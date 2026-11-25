@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { type Account, type AccountRole, type SwitchOnPreview, type UncostedReceipt } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
@@ -134,9 +135,9 @@ export function AdvancedSetup({ preview, reloadPreview }: { preview: SwitchOnPre
                 <td>
                   {canManage ? (
                     <span className="flex items-center gap-2">
-                      <input inputMode="decimal" placeholder={r.currentAvgCostMinor === null ? '0.00' : (r.currentAvgCostMinor / 100).toFixed(2)} value={costs[r.moveId] ?? ''}
-                        onChange={(e) => setCosts({ ...costs, [r.moveId]: e.target.value })} aria-label={trf('Unit cost of {sku}', { sku: r.sku })} />
-                      <Button size="sm" variant="outline" disabled={busy || !(costs[r.moveId] ?? '').trim() || Number.isNaN(Number(costs[r.moveId]))} onClick={() => run(async () => {
+                      <AmountField placeholder={r.currentAvgCostMinor === null ? '0.00' : (r.currentAvgCostMinor / 100).toFixed(2)} value={costs[r.moveId] ?? ''}
+                        onChange={(v) => setCosts({ ...costs, [r.moveId]: v })} ariaLabel={trf('Unit cost of {sku}', { sku: r.sku })} />
+                      <Button size="sm" variant="outline" disabled={busy || !(costs[r.moveId] ?? '').trim() || !fieldOk.amount(costs[r.moveId] ?? '')} onClick={() => run(async () => {
                         await api(`/v1/accounting/setup/receipt-costs/${r.moveId}`, { method: 'PUT', body: JSON.stringify({ unitCostMinor: toMinor(costs[r.moveId] ?? '') }) });
                         return trf('Cost saved for {sku}.', { sku: r.sku });
                       }, () => { uncosted.reload(); reloadPreview(); })}>{tr('Save')}</Button>

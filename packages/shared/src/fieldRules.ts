@@ -1,14 +1,15 @@
 // Field rules shared by the screens (checked while the person types), the API and the sample build (Ben, 25 Nov 2026: "checking
 // only when Save is pressed is not enough"). The database repeats the lengths and the phone rule (sql/019, 076, 081, 114) and the
 // email rule (sql/116).
-import { checkPhone } from './phone';
+import { checkPhone, compactPhone, DEFAULT_PHONE_REGION, PHONE_MAX_DIGITS, type PhoneRegion } from './phone';
 
 /** The longest text each kind of box takes (the same limits as the API and the database). */
 export const FIELD_MAX = {
   name: 200,
   contact: 120,
   city: 80,
-  phone: 20,
+  /** Characters, with spaces and dashes; the digits stop at 15 (PHONE_MAX_DIGITS, limitPhoneDigits). */
+  phone: 24,
   email: 200,
   address: 500,
   notes: 500,
@@ -29,21 +30,28 @@ export const phoneCharsOnly = (s: string): string => s.replace(/[^0-9٠-٩۰-۹+
  * Where a phone number stands while it is typed: `empty`, `ok`, `incomplete` (it can still become a valid number) or `invalid` (it
  * can no longer become one: too many digits, a wrong start). The final rule is `checkPhone`.
  */
-export function phoneState(input: string): 'empty' | 'ok' | 'incomplete' | 'invalid' {
-  const compact = western(input)
-    .trim()
-    .replace(/[\s().-]/g, '');
+export function phoneState(input: string, region: PhoneRegion = DEFAULT_PHONE_REGION): 'empty' | 'ok' | 'incomplete' | 'invalid' {
+  const compact = compactPhone(input);
   if (!compact) return 'empty';
   if (!/^(\+|00)?\d*$/.test(compact) || (compact.includes('+') && !compact.startsWith('+'))) return 'invalid';
-  if (checkPhone(input).ok) return 'ok';
+  if (checkPhone(input, region).ok) return 'ok';
+  if (compact.replace(/\D/g, '').length > PHONE_MAX_DIGITS) return 'invalid';
   let eg: string;
   if (compact.startsWith('+') || compact.startsWith('00')) {
     const n = compact.startsWith('+') ? compact.slice(1) : compact.slice(2);
     if (n.length < 2) return '20'.startsWith(n) || /^[1-9]?$/.test(n) ? 'incomplete' : 'invalid';
-    if (!n.startsWith('20')) return n.startsWith('0') || n.length > 15 ? 'invalid' : 'incomplete';
+    if (!n.startsWith('20')) return n.startsWith('0') || n.length > PHONE_MAX_DIGITS ? 'invalid' : 'incomplete';
     eg = n.slice(2);
+  } else if (compact === '0') {
+    return region === 'none' ? 'invalid' : 'incomplete';
+  } else if (compact.startsWith('0')) {
+    // A local number: Egypt has its own shapes; another region any 10 to 15 digits; no region: + or 00 only.
+    if (region === 'none') return 'invalid';
+    if (region !== 'EG') return 'incomplete';
+    eg = compact.slice(1);
   } else {
-    eg = compact.startsWith('0') ? compact.slice(1) : compact;
+    // A phone starts with +, 00 or 0.
+    return 'invalid';
   }
   // Egyptian: at most 10 digits after the 0 (a mobile 1x + 8; Cairo 2 + 8; others fewer); never another 0; a mobile is 10, 11, 12 or 15
   if (eg.length > 10 || eg.startsWith('0')) return 'invalid';

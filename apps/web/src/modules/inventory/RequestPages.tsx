@@ -2,6 +2,7 @@ import { localName } from '../../lib/names';
 import { readOrderLink } from '../../lib/orderLink';
 import { useState, type FormEvent } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Notes } from '../../components/Notes';
 import { RecordHistory } from '../../components/RecordHistory';
 import { Button } from '../../components/ui/button';
@@ -163,10 +164,13 @@ export function NewRequest() {
                 {cat.items.data?.map((it) => <option key={it.id} value={it.id}>{it.sku} · {it.name}</option>)}
               </select>
             </label>
-            <label>
-              {tr('Quantity')} {l.itemId && <span className="muted small">{trf('({n} available)', { n: available(l.itemId) })}</span>}
-              <input inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
-            </label>
+            <AmountField
+              label={<>{tr('Quantity')} {l.itemId && <span className="muted small">{trf('({n} available)', { n: available(l.itemId) })}</span>}</>}
+              above
+              decimals={3}
+              value={l.qty}
+              onChange={(v) => setLine(i, { qty: v })}
+            />
           </div>
         ))}
         <div className="form-actions">
@@ -174,7 +178,7 @@ export function NewRequest() {
         </div>
         <ErrorToast message={error} onClose={() => setError(null)} />
         <div className="form-actions">
-          <Button type="submit" disabled={busy}>{busy ? tr('Submitting…') : tr('Submit for approval')}</Button>
+          <Button type="submit" disabled={busy || lines.some((l) => l.itemId && !fieldOk.amount(l.qty, { above: true, decimals: 3 }))}>{busy ? tr('Submitting…') : tr('Submit for approval')}</Button>
         </div>
       </form>
     </section>

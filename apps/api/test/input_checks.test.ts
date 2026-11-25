@@ -22,7 +22,14 @@ describe('phone numbers', () => {
   });
   it('refuses 40 digits, letters, too few digits and +20 with 11 digits (Ben, 25 Nov)', () => {
     for (const bad of ['1'.repeat(40), 'call me', '12345', '+20 10x 123', '+2015556487744'])
-      expect(() => phoneOrNull(bad), bad).toThrow(/an Egyptian number is/);
+      expect(() => phoneOrNull(bad), bad).toThrow(/a phone number is 10 to 15 digits/);
+  });
+  it('reads a number that starts with 0 with the company phone region (sql/117)', () => {
+    expect(phoneOrNull('050 123 4567', 'Phone', 'AE')).toBe('050 123 4567');
+    expect(() => phoneOrNull('01001234567', 'Phone', 'none')).toThrow(/a phone number is/);
+    expect(phoneOrNull('+20 100 123 4567', 'Phone', 'none')).toBe('+20 100 123 4567');
+    expect(partyBasics({ name: 'Gulf', phone: '0591234567' }, 'Customer name', 'SA').phone).toBe('0591234567');
+    expect(() => partyBasics({ name: 'Gulf', phone: '0591234567' }, 'Customer name')).toThrow(/a phone number is/);
   });
 });
 

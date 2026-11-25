@@ -11,6 +11,42 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-25 — Item cost "10" error and one parser for every number box; phone numbers by company region (sql/117 NOT applied)
+
+**Objective.** Ben's live checklist, item 11: "Item cost typed as 1,500: it saves as 1500 (but gives me the same error message for
+10)", and item 1: "10-15 with either + or 00 or 0 if the company set a region (if company is local only ask them in the intro as
+well)". Order from erp-master; Ben allowed Alexandria landlines (03 + 7 = 9 digits) as the one exception.
+
+**Actions Completed.**
+- Cost error, found: live has no new item and no cost change since 24 Nov (audit log, `inv_items`, `inv_cost_log`, read-only), so both
+  of Ben's tries were refused before saving. The parser reads "10" and "1,500" correctly (sample build: both save). The one refusal
+  that does not depend on the cost is a typed item code that already exists: `inv_create_item` reports it only as "That value is not
+  valid: SKU already exists or a value is not valid", which reads as a cost problem. The API now checks the code first and says
+  "This item code is already used; choose another code: CODE (item name)" (`apps/api/src/modules/inventory/items.ts`; sample build
+  the same, `lib/demoInventory.ts`; Arabic in `i18nErrors.ts`). Not proven that this was Ben's case: asked erp-master for the exact
+  screen.
+- One parser for every money and quantity box: `lib/numbers.ts` `amountProblem`, `amountCharsOnly`; `components/Fields.tsx`
+  `AmountField` (text box, letters can not be typed, red line at once: not a number, below the minimum, too many decimals) and
+  `fieldOk.amount`. About 60 boxes in 33 files moved from `type="number"` or `Number()` to it (add item, receive batch, order lines,
+  invoices, notes, bills, scan bill, expenses, payments, treasury, VAT, prices, units, counts, transfers, adjustments, reorder levels,
+  approval policies, alerts, report filters, onboarding tables). Save stays off while a box is wrong.
+- Phone rule: `packages/shared/src/phone.ts` `checkPhone(v, region)`, `limitPhoneDigits`, `readPhoneRegion`, `PHONE_REGIONS`;
+  `fieldRules.ts` `phoneState(v, region)`; the phone box stops at 15 digits (spaces and dashes do not count). API reads the region
+  from `settings.phone_region` (`middleware/tenant.ts`, `lib/body.ts`, customer and supplier routes), sends it in the session, and
+  `PUT /v1/core/org/phone-region` (503 before 117). Screens: `components/PhoneRegion.tsx` ("Does your company work only in one
+  country?"), in Settings > General and in the setup intro (company step); every phone box reads the region. Arabic added.
+- `sql/117_core_phone_region.sql` and `sql/tests/114_phone_region.sql` (rule, default Egypt, member refused, owner audited, another
+  region, unchanged phone not blocked, "none", isolation between companies, helpers closed).
+
+**Database / System Result.** sql/117 NOT applied. Rolled-back dry run on live: 0 of 2 customer phones and 0 of 1 supplier phone break
+the new rule; afterwards live still has the old CHECK, no trigger and no setter. Read-only queries on live for the cost error.
+
+**Safety Status.** typecheck clean (shared, API, web); unit tests: shared 128, API 840, web 236 pass; biome ci 0 errors; PGlite SQL
+tests 112 of 112 with 117 (and 114 fails when an expectation is flipped); e2e `input-boxes` 6 of 6 (desktop and phone), smoke 4 of 4.
+Screenshots in `.temp/input-boxes/`. Changed rule: a phone must start with +, 00 or 0 ("1001234567" is refused now). Open: UAE-style
+9-digit local landlines are refused under a non-Egyptian region (Ben's 10 minimum); decide with Ben. Next free numbers after 117:
+migration 118, test 115.
+
 ## 2026-11-25 — sql/116 applied to live (customer and supplier detail rules)
 
 **Objective.** Ben's "yes 116" (via erp-master), after the rolled-back dry run in the entry below. Ben: names stay at 200 characters.

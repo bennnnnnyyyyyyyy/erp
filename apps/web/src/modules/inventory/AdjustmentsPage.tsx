@@ -4,7 +4,9 @@ import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
 import { hasPermission } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { api } from '../../lib/api';
+import { parseAmount } from '../../lib/numbers';
 import type { StockAdjustment, StockRow } from '../../lib/demoInventory';
 import { failed, useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -37,7 +39,7 @@ export function AdjustmentsPage() {
     setBusy(true);
     setError(null);
     try {
-      await api('/v1/inventory/adjustments', { method: 'POST', body: JSON.stringify({ ...form, countedQty: Number(form.countedQty) }) });
+      await api('/v1/inventory/adjustments', { method: 'POST', body: JSON.stringify({ ...form, countedQty: parseAmount(form.countedQty) }) });
       setForm({ itemId: '', warehouseId: '', countedQty: '', reason: '' });
       setFormOpen(false);
       adjustments.reload();
@@ -71,10 +73,10 @@ export function AdjustmentsPage() {
         <div className="form-row">
           <label>{tr('Item')}<select required value={form.itemId} onChange={(e) => setForm((f) => ({ ...f, itemId: e.target.value }))}><option value="">{tr('Choose an item…')}</option>{cat.items.data?.map((i) => <option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label>
           <label>{tr('Warehouse')}<select required value={form.warehouseId} onChange={(e) => setForm((f) => ({ ...f, warehouseId: e.target.value }))}><option value="">{tr('Choose a warehouse…')}</option>{cat.warehouses.data.map((w) => <option key={w.id} value={w.id}>{localName(w)}</option>)}</select></label>
-          <label>{tr('Counted quantity')}<input required type="number" min="0" step="0.001" value={form.countedQty} onChange={(e) => setForm((f) => ({ ...f, countedQty: e.target.value }))} />{expected !== null && <span className="muted small">{tr('System quantity:')} {expected}</span>}</label>
+          <label>{tr('Counted quantity')}<AmountField required ariaLabel={tr('Counted quantity')} decimals={3} value={form.countedQty} onChange={(countedQty) => setForm((f) => ({ ...f, countedQty }))} />{expected !== null && <span className="muted small">{tr('System quantity:')} {expected}</span>}</label>
         </div>
         <label>{tr('Reason')}<input required value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} placeholder={tr('Physical count, damaged stock…')} /></label>
-        <div className="form-actions"><Button type="submit" disabled={busy}>{busy ? tr('Submitting…') : tr('Submit count')}</Button></div>
+        <div className="form-actions"><Button type="submit" disabled={busy || !fieldOk.amount(form.countedQty, { decimals: 3 })}>{busy ? tr('Submitting…') : tr('Submit count')}</Button></div>
       </form></FormToggle>}
       <div className="table-wrap">
         <table>

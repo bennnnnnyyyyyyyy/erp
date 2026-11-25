@@ -3,6 +3,7 @@ import {
   DOC_LANGUAGES,
   DOC_LAYOUTS,
   hasPermission,
+  readPhoneRegion,
   type DocLanguage,
   type DocLayout,
   type DocPrintData,
@@ -211,7 +212,7 @@ export function InvoicePrintPage() {
             {whatsappByServer ? (
               <PhoneField label={tr('Customer WhatsApp')} value={phoneTo} onChange={setPhone} placeholder="+20 100 000 0000" />
             ) : null}
-            <Button variant="outline" disabled={!!busy || (whatsappByServer && !fieldOk.phone(phoneTo))} onClick={doWhatsApp}>{whatsappByServer ? tr('Send by WhatsApp from the company') : tr('Send by WhatsApp')}</Button>
+            <Button variant="outline" disabled={!!busy || (whatsappByServer && !fieldOk.phone(phoneTo, readPhoneRegion(session.org?.phoneRegion)))} onClick={doWhatsApp}>{whatsappByServer ? tr('Send by WhatsApp from the company') : tr('Send by WhatsApp')}</Button>
             <EmailField label={tr('Customer email')} value={emailTo} onChange={setEmail} placeholder="name@example.com" />
             <Button variant="outline" disabled={!!busy || !looksLikeEmail(emailTo) || !fieldOk.email(emailTo)} onClick={doEmail}>{emailByServer ? tr('Send by email from the company') : tr('Send by email')}</Button>
             <Button variant="ghost" disabled={!!busy} onClick={doCopy}>{tr('Copy link')}</Button>

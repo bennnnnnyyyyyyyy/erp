@@ -30,12 +30,12 @@ export const ISO_DAY = { test: (v: unknown): boolean => isIsoDay(v) };
 
 /**
  * A phone number as people type it (spaces, dashes, brackets, Arabic digits), by the shared rule (`checkPhone`, packages/shared):
- * Egyptian numbers (+20, 0020 or a leading 0) must have the Egyptian shape, other countries the international one. Returns the trimmed
+ * 10 to 15 digits starting with + or 00, or with 0 for a number in the company's phone region (Egypt: its own shapes). Returns the trimmed
  * text as typed (Western digits), null when empty; refuses anything else with a plain 400. (Ben's live test, 25 Nov 2026: the old
  * "7 to 15 digits" rule accepted +20 with 11 digits.)
  */
-export function phoneOrNull(v: unknown, label = 'Phone'): string | null {
-  const r = checkPhone(v);
+export function phoneOrNull(v: unknown, label = 'Phone', region?: string): string | null {
+  const r = checkPhone(v, region);
   if (!r.ok) invalid(`${label}: ${PHONE_RULE_MESSAGE}`);
   return r.value;
 }
@@ -56,12 +56,19 @@ export const MAX_QTY = 1_000_000_000;
 export const isGoodQty = (n: number): boolean =>
   Number.isFinite(n) && n > 0 && n <= MAX_QTY && Math.abs(Math.round(n * 1000) - n * 1000) < 1e-6;
 
-/** A customer's or supplier's name (required, at most 200), contact (120), city (80) and phone (7 to 15 digits). */
+/** A customer's or supplier's name (required, at most 200), contact (120), city (80) and phone (the shared rule, by company region). */
 export function partyBasics(
   b: Record<string, unknown>,
   nameLabel: string,
+  /** The company's phone region (c.var.tenant.phoneRegion): a number starting with 0 is read with it. */
+  phoneRegion?: string,
 ): { name: string; contact: string | null; city: string | null; phone: string | null } {
   const name = textUpTo(b.name, 200, nameLabel);
   if (!name) invalid(`${nameLabel} is required`);
-  return { name, contact: textUpTo(b.contact, 120, 'Contact'), city: textUpTo(b.city, 80, 'City'), phone: phoneOrNull(b.phone) };
+  return {
+    name,
+    contact: textUpTo(b.contact, 120, 'Contact'),
+    city: textUpTo(b.city, 80, 'City'),
+    phone: phoneOrNull(b.phone, 'Phone', phoneRegion),
+  };
 }

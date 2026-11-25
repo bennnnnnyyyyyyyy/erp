@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { localName, unitLabel } from '../../lib/names';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Notes } from '../../components/Notes';
 import { RecordHistory } from '../../components/RecordHistory';
 import { Button } from '../../components/ui/button';
@@ -11,6 +12,7 @@ import { api } from '../../lib/api';
 import { demoMode } from '../../lib/demo';
 import type { DemoTransfer, InTransitRow, StockRow, TransferStatus } from '../../lib/demoInventory';
 import { formatDateTime, ltrIsolate, qtyLine } from '../../lib/format';
+import { parseAmount } from '../../lib/numbers';
 import { usePeople } from '../../lib/people';
 import { BackLink, Link, navigate, useParam } from '../../lib/router';
 import { readTransferLink } from '../../lib/orderLink';
@@ -144,7 +146,7 @@ export function NewTransfer() {
     try {
       const made = await api<DemoTransfer>('/v1/inventory/transfers', {
         method: 'POST',
-        body: JSON.stringify({ fromWarehouseId: fromId, toWarehouseId: toId, reason, lines: lines.map((l) => ({ itemId: l.itemId, qty: Number(l.qty) })) }),
+        body: JSON.stringify({ fromWarehouseId: fromId, toWarehouseId: toId, reason, lines: lines.map((l) => ({ itemId: l.itemId, qty: parseAmount(l.qty) })) }),
       });
       navigate(`/inventory/transfers/${made.id}`);
     } catch (err) {
@@ -175,13 +177,13 @@ export function NewTransfer() {
         {lines.map((l, i) => (
           <div className="form-row" key={i}>
             <label>{tr('Item')}<select required value={l.itemId} onChange={(e) => setLine(i, { itemId: e.target.value })}><option value="">{tr('Choose an item…')}</option>{cat.items.data?.map((it) => <option key={it.id} value={it.id}>{it.sku} · {it.name}</option>)}</select></label>
-            <label>{tr('Quantity')}<input required type="number" min="0.001" step="0.001" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />{l.itemId && <span className="muted small">{tr('Available here:')} {available(l.itemId)}</span>}</label>
+            <label>{tr('Quantity')}<AmountField required ariaLabel={tr('Quantity')} above decimals={3} value={l.qty} onChange={(v) => setLine(i, { qty: v })} />{l.itemId && <span className="muted small">{tr('Available here:')} {available(l.itemId)}</span>}</label>
             {lines.length > 1 && <Button variant="outline" type="button" onClick={() => setLines((ls) => ls.filter((_, n) => n !== i))}>{tr('Remove')}</Button>}
           </div>
         ))}
         <div><Button variant="outline" type="button" onClick={() => setLines((ls) => [...ls, { itemId: '', qty: '1' }])}>{tr('Add another item')}</Button></div>
         <label>{tr('Reason')}<input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder={tr('Restock the branch, move to the cold room…')} /></label>
-        <div className="form-actions"><Button type="submit" disabled={busy || same}>{busy ? tr('Submitting…') : tr('Submit transfer')}</Button></div>
+        <div className="form-actions"><Button type="submit" disabled={busy || same || lines.some((l) => !fieldOk.amount(l.qty, { above: true, decimals: 3 }))}>{busy ? tr('Submitting…') : tr('Submit transfer')}</Button></div>
       </form>
     </section>
   );

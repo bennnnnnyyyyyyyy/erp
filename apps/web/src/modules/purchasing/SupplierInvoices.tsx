@@ -2,6 +2,8 @@ import { DateInput } from '../../components/DateInput';
 import { todayIn } from '../../lib/dates';
 import { Attachments } from '../../components/Attachments';
 import { Notes } from '../../components/Notes';
+import { AmountField, fieldOk } from '../../components/Fields';
+import { parseAmount } from '../../lib/numbers';
 import { useState } from 'react';
 import { Loading } from '../../components/Loading';
 import { formatMoney, hasPermission, type VatSettings } from '@erp/shared';
@@ -21,7 +23,7 @@ import { BackLink, Link, useParam } from '../../lib/router';
 import { PaymentsAgainst } from '../finance/FinanceRecords';
 import { UnpaidBills } from './UnpaidBills';
 import { SupplierNotes } from './SupplierNotes';
-import { PurchaseVatFields, emptyPurchaseVat, purchaseVatPayload, type PurchaseVat } from '../finance/PurchaseVatFields';
+import { PurchaseVatFields, emptyPurchaseVat, purchaseVatOk, purchaseVatPayload, type PurchaseVat } from '../finance/PurchaseVatFields';
 
 import { TheirCodeCell, TheirCodeHeader, codesFor, usePartyCodes } from '../inventory/PartyCodes';
 import { tr, trf } from '../../lib/i18n';
@@ -53,12 +55,14 @@ export function SupplierInvoices(){
   const summaryRows=summaries.data??[];
   // Each line starts with what is left to bill (received - billed), as sales does (dead-ends audit, 25 Nov); a typed value wins.
   const qtyFor=(l:{orderLineId:string;receivedQty:number;billedQty:number})=>quantities[l.orderLineId]??String(Math.max(0,l.receivedQty-l.billedQty));
-  const anyQty=!!summary&&summary.lines.some(l=>Number(qtyFor(l))>0);
+  const anyQty=!!summary&&summary.lines.some(l=>parseAmount(qtyFor(l))>0);
+  const leftOf=(l:{receivedQty:number;billedQty:number})=>Math.round((l.receivedQty-l.billedQty)*1000)/1000;
+  const qtysOk=!summary||summary.lines.every(l=>fieldOk.amount(qtyFor(l),{decimals:3,max:leftOf(l)}));
   const supplierName=(id:string)=>suppliers.data?.find(s=>s.id===id)?.name??id;
   const itemName=(id:string)=>{const i=items.data?.find(v=>v.id===id);return i?`${i.sku} · ${i.name}`:id};
   async function submit(){
     if(!summary)return;setBusy(true);setMessage(null);
-    try{await api('/v1/purchasing/supplier-invoices',{method:'POST',body:JSON.stringify({supplierId:summary.supplierId,orderId,number,invoiceDate,lines:summary.lines.filter(l=>Number(qtyFor(l))>0).map(l=>({orderLineId:l.orderLineId,qty:Number(qtyFor(l)),...(lineRate[l.orderLineId]?{taxRateId:lineRate[l.orderLineId]}:{}),...(lineKind[l.orderLineId]?{vatClass:lineKind[l.orderLineId]}:{})})),vat:purchaseVatPayload(vatIn)})});setMessage({ok:true,text:tr('Purchase invoice recorded.')});setOrderId('');setNumber('');setQuantities({});setVatIn(emptyPurchaseVat);setLineRate({});setLineKind({});summaries.reload();invoices.reload();}
+    try{await api('/v1/purchasing/supplier-invoices',{method:'POST',body:JSON.stringify({supplierId:summary.supplierId,orderId,number,invoiceDate,lines:summary.lines.filter(l=>parseAmount(qtyFor(l))>0).map(l=>({orderLineId:l.orderLineId,qty:parseAmount(qtyFor(l)),...(lineRate[l.orderLineId]?{taxRateId:lineRate[l.orderLineId]}:{}),...(lineKind[l.orderLineId]?{vatClass:lineKind[l.orderLineId]}:{})})),vat:purchaseVatPayload(vatIn)})});setMessage({ok:true,text:tr('Purchase invoice recorded.')});setOrderId('');setNumber('');setQuantities({});setVatIn(emptyPurchaseVat);setLineRate({});setLineKind({});summaries.reload();invoices.reload();}
     catch(e){setMessage({ok:false,text:(e as Error).message})}finally{setBusy(false)}
   }
   if(!summaries.data||!invoices.data||!suppliers.data||!items.data)return <section className="page"><Loading {...failed(summaries, invoices, suppliers, items)} /></section>;
@@ -85,7 +89,7 @@ export function SupplierInvoices(){
         <label>{tr('Supplier\'s invoice number')}<input value={number} onChange={e=>setNumber(e.target.value)} required /></label>
         <label>{tr('Invoice date')}<DateInput value={invoiceDate} onChange={e=>setInvoiceDate(e.target.value)} max={todayIn()} required onBad={dates.watch('date')} /></label>
       </div>
-      {summary&&<><div className="table-wrap"><table><thead><tr><th scope="col">{tr('Item')}</th><th scope="col" className="right">{tr('Received')}</th><th scope="col" className="right">{tr('Already billed')}</th><th scope="col">{tr('Quantity on this invoice')}</th>{vat.data?.rates.length?<th scope="col">{tr('VAT')}</th>:null}<th scope="col">{tr('Kind of purchase')}</th></tr></thead><tbody>{summary.lines.map(l=><tr key={l.orderLineId}><td>{itemName(l.itemId)}</td><td className="right">{l.receivedQty}</td><td className="right">{l.billedQty}</td><td><input aria-label={trf('Quantity billed for {item}', { item: itemName(l.itemId) })} type="number" min="0" max={l.receivedQty-l.billedQty} step="0.001" value={qtyFor(l)} onChange={e=>setQuantities(q=>({...q,[l.orderLineId]:e.target.value}))} /></td>{vat.data?.rates.length?<td><select aria-label={trf('VAT for {item}',{item:itemName(l.itemId)})} value={lineRate[l.orderLineId]??''} onChange={e=>setLineRate(r=>({...r,[l.orderLineId]:e.target.value}))}><option value="">{tr('Item or company default')}</option>{vat.data.rates.map(r=><option key={r.id} value={r.id}>{r.label} ({r.rate}%)</option>)}<option value="exempt">{tr('No VAT (exempt)')}</option></select></td>:null}<td><select aria-label={trf('Kind of purchase for {item}',{item:itemName(l.itemId)})} value={lineKind[l.orderLineId]??'local'} onChange={e=>setLineKind(k=>({...k,[l.orderLineId]:e.target.value}))}><option value="local">{tr('Goods and services')}</option><option value="capital">{tr('Capital asset (equipment, machinery)')}</option><option value="import">{tr('Import (customs)')}</option></select></td></tr>)}</tbody></table></div><PurchaseVatFields value={vatIn} onChange={setVatIn} vat={vat.data} kind="bill" />{message&&!message.ok&&<p className="error notice" role="alert">{message.text}</p>}<Button type="submit" disabled={busy||dates.blocked||!number.trim()||!anyQty} onClick={submit}>{busy?tr('Recording…'):tr('Record purchase invoice')}</Button>{!busy&&(!number.trim()||!anyQty)&&<p className="muted small">{!number.trim()?tr('Enter the supplier\'s invoice number.'):''} {!anyQty?tr('Enter a quantity on at least one line.'):''}</p>}</>}
+      {summary&&<><div className="table-wrap"><table><thead><tr><th scope="col">{tr('Item')}</th><th scope="col" className="right">{tr('Received')}</th><th scope="col" className="right">{tr('Already billed')}</th><th scope="col">{tr('Quantity on this invoice')}</th>{vat.data?.rates.length?<th scope="col">{tr('VAT')}</th>:null}<th scope="col">{tr('Kind of purchase')}</th></tr></thead><tbody>{summary.lines.map(l=><tr key={l.orderLineId}><td>{itemName(l.itemId)}</td><td className="right">{l.receivedQty}</td><td className="right">{l.billedQty}</td><td><AmountField ariaLabel={trf('Quantity billed for {item}', { item: itemName(l.itemId) })} decimals={3} max={leftOf(l)} value={qtyFor(l)} onChange={v=>setQuantities(q=>({...q,[l.orderLineId]:v}))} /></td>{vat.data?.rates.length?<td><select aria-label={trf('VAT for {item}',{item:itemName(l.itemId)})} value={lineRate[l.orderLineId]??''} onChange={e=>setLineRate(r=>({...r,[l.orderLineId]:e.target.value}))}><option value="">{tr('Item or company default')}</option>{vat.data.rates.map(r=><option key={r.id} value={r.id}>{r.label} ({r.rate}%)</option>)}<option value="exempt">{tr('No VAT (exempt)')}</option></select></td>:null}<td><select aria-label={trf('Kind of purchase for {item}',{item:itemName(l.itemId)})} value={lineKind[l.orderLineId]??'local'} onChange={e=>setLineKind(k=>({...k,[l.orderLineId]:e.target.value}))}><option value="local">{tr('Goods and services')}</option><option value="capital">{tr('Capital asset (equipment, machinery)')}</option><option value="import">{tr('Import (customs)')}</option></select></td></tr>)}</tbody></table></div><PurchaseVatFields value={vatIn} onChange={setVatIn} vat={vat.data} kind="bill" />{message&&!message.ok&&<p className="error notice" role="alert">{message.text}</p>}<Button type="submit" disabled={busy||dates.blocked||!number.trim()||!anyQty||!qtysOk||!purchaseVatOk(vatIn)} onClick={submit}>{busy?tr('Recording…'):tr('Record purchase invoice')}</Button>{!busy&&(!number.trim()||!anyQty)&&<p className="muted small">{!number.trim()?tr('Enter the supplier\'s invoice number.'):''} {!anyQty?tr('Enter a quantity on at least one line.'):''}</p>}</>}
     </FormToggle>}
     <UnpaidBills supplierName={supplierName} />
     <h2 className="related">{tr('Recorded invoices')}</h2>

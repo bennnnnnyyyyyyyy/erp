@@ -307,7 +307,7 @@ purchasingRoutes.put('/suppliers/:id/terms', requirePermission('purchasing.suppl
 // Fix a supplier's name, contact, city or phone (sql/062, decision D4). The code stays; the old and new values are audited.
 purchasingRoutes.put('/suppliers/:id', requirePermission('purchasing.suppliers.manage'), async (c) => {
   const body = await jsonBody(c);
-  const { name, contact, city, phone } = partyBasics(body, 'Supplier name');
+  const { name, contact, city, phone } = partyBasics(body, 'Supplier name', c.var.tenant.phoneRegion);
   const id = idParam(c);
   await callRpc<void>(userDb(c), 'pur_update_supplier', {
     p_supplier_id: id,
@@ -330,7 +330,7 @@ purchasingRoutes.get('/orders', requirePermission('purchasing.orders.read'), asy
 purchasingRoutes.get('/orders/:id', requirePermission('purchasing.orders.read'), async (c) => ok(c, await oneOrder(c, idParam(c))));
 purchasingRoutes.post('/suppliers', requirePermission('purchasing.suppliers.manage'), async (c) => {
   const body = await jsonBody(c);
-  const { name, contact, city, phone } = partyBasics(body, 'Supplier name');
+  const { name, contact, city, phone } = partyBasics(body, 'Supplier name', c.var.tenant.phoneRegion);
   const id = await callRpc<string>(userDb(c), 'pur_create_supplier', {
     p_name: name,
     p_contact: contact,

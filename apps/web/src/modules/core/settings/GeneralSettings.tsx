@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { WorkWeekCard } from './WorkWeekCard';
+import { PhoneRegionCard } from '../../../components/PhoneRegion';
 import { Button } from '../../../components/ui/button';
 import { Loading } from '../../../components/Loading';
 import { TextField } from '../../../components/Fields';
@@ -202,6 +203,8 @@ export function GeneralSettings() {
           </ul>
         </div>
       )}
+      {/* Phone numbers by country (sql/117): also in the sample build. */}
+      {canEdit ? <PhoneRegionCard /> : null}
       {canEdit && !demoMode ? <WorkWeekCard /> : null}
       {canEdit && !demoMode && session.modules.includes('sales') ? <VatSettingsCard /> : null}
       {canEdit && !demoMode && org.data ? <PeriodSettings org={org.data} onSaved={org.reload} /> : null}

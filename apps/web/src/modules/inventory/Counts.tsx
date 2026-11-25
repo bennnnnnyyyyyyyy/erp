@@ -2,6 +2,7 @@ import { localName } from '../../lib/names';
 import { useEffect, useState, type FormEvent } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
 import { hasPermission } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
 import { Notes } from '../../components/Notes';
@@ -134,7 +135,7 @@ function CountedCell({ count, line, onSaved, editable }: { count: Count; line: C
   const save = async () => {
     if (value === initial) return;
     const n = value.trim() === '' ? null : parseAmount(value);
-    if (n !== null && (!Number.isFinite(n) || n < 0)) return setState('error');
+    if (n !== null && (!Number.isFinite(n) || !fieldOk.amount(value, { decimals: 3 }))) return setState('error');
     setState('saving');
     try {
       onSaved(await api<Count>(`/v1/inventory/counts/${count.id}/lines`, { method: 'PUT', body: JSON.stringify({ itemId: line.itemId, countedQty: n }) }));
@@ -143,22 +144,27 @@ function CountedCell({ count, line, onSaved, editable }: { count: Count; line: C
       setState('error');
     }
   };
+  // React's blur and key events bubble, so the wrapper saves when the box inside it is left (the shared box has no onBlur of its own).
   return (
-    <input
-      className="w-24"
-      inputMode="decimal"
-      value={value}
-      aria-invalid={state === 'error' || undefined}
-      disabled={state === 'saving'}
-      onChange={(e) => {
-        setValue(e.target.value);
-        setState('idle');
-      }}
+    <span
+      className={state === 'error' ? 'error' : undefined}
       onBlur={save}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
       }}
-    />
+    >
+      <AmountField
+        className="w-24"
+        ariaLabel={tr('Counted quantity')}
+        decimals={3}
+        value={value}
+        disabled={state === 'saving'}
+        onChange={(v) => {
+          setValue(v);
+          setState('idle');
+        }}
+      />
+    </span>
   );
 }
 

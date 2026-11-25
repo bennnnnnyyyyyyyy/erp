@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Attachments } from '../../components/Attachments';
+import { AmountField } from '../../components/Fields';
 import { Notes } from '../../components/Notes';
 import { parseAmount } from '../../lib/numbers';
 import { RecordHistory } from '../../components/RecordHistory';
@@ -181,8 +182,8 @@ function ReceiveForm({ order, itemName, onDone, onCancel }: {
                 <td>{itemName(l.itemId)}</td>
                 <td className="right">{left(l)}</td>
                 <td className="right">
-                  <input className="w-24" inputMode="decimal" aria-label={trf('Arrived now: {item}', { item: itemName(l.itemId) })}
-                    value={qtys[l.lineId as string] ?? ''} onChange={(e) => setQtys((q) => ({ ...q, [l.lineId as string]: e.target.value }))} />
+                  <AmountField className="w-24" decimals={3} max={left(l)} ariaLabel={trf('Arrived now: {item}', { item: itemName(l.itemId) })}
+                    value={qtys[l.lineId as string] ?? ''} onChange={(v) => setQtys((q) => ({ ...q, [l.lineId as string]: v }))} />
                 </td>
               </tr>
             ))}
@@ -204,7 +205,7 @@ function ReceiveForm({ order, itemName, onDone, onCancel }: {
       )}
       {error && <p className="error">{error}</p>}
       <div className="form-actions">
-        <Button type="submit" disabled={busy || nothing}>{total === 0 ? tr('Close the order') : tr('Receive into stock')}</Button>
+        <Button type="submit" disabled={busy || nothing || !!bad}>{total === 0 ? tr('Close the order') : tr('Receive into stock')}</Button>
         <Button type="button" variant="outline" onClick={onCancel}>{tr('Cancel')}</Button>
       </div>
     </form>

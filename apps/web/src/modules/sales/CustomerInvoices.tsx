@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Attachments } from '../../components/Attachments';
 import { Notes } from '../../components/Notes';
+import { AmountField, fieldOk } from '../../components/Fields';
+import { parseAmount } from '../../lib/numbers';
 import { Loading } from '../../components/Loading';
 import { billingFor, formatMoney, type BillingFlag, type VatSettings } from '@erp/shared';
 import { api } from '../../lib/api';
@@ -112,7 +114,7 @@ export function CustomerInvoices() {
   ];
   const qtyFor = (b: { orderLineId: string; delivered: number; invoiced: number }) => {
     const typed = qty[b.orderLineId];
-    return typed === undefined ? left(b) : Number(typed) || 0;
+    return typed === undefined ? left(b) : parseAmount(typed) || 0;
   };
 
   async function create() {
@@ -175,7 +177,7 @@ export function CustomerInvoices() {
               <div className="table-wrap"><table><thead><tr><th scope="col">{tr('Item')}</th><th scope="col" className="right">{tr('Delivered')}</th><th scope="col" className="right">{tr('Already invoiced')}</th><th scope="col">{tr('Quantity to invoice')}</th>{vatOn ? <th scope="col">{tr('VAT')}</th> : null}</tr></thead><tbody>
                 {chosen.billing.map((b) => (
                   <tr key={b.orderLineId}><td>{item(b.itemId)}</td><td className="right">{b.delivered}</td><td className="right">{b.invoiced}</td>
-                    <td><input type="number" min="0" max={left(b)} step="0.001" aria-label={trf('Quantity to invoice for {item}', { item: item(b.itemId) })} value={qty[b.orderLineId] ?? String(left(b))} onChange={(e) => setQty((q) => ({ ...q, [b.orderLineId]: e.target.value }))} /></td>
+                    <td><AmountField decimals={3} max={left(b)} ariaLabel={trf('Quantity to invoice for {item}', { item: item(b.itemId) })} value={qty[b.orderLineId] ?? String(left(b))} onChange={(v) => setQty((q) => ({ ...q, [b.orderLineId]: v }))} /></td>
                     {vatOn ? (
                       <td>
                         <select aria-label={trf('VAT for {item}', { item: item(b.itemId) })} value={lineRate[b.orderLineId] ?? ''} onChange={(e) => setLineRate((r) => ({ ...r, [b.orderLineId]: e.target.value }))}>
@@ -190,7 +192,7 @@ export function CustomerInvoices() {
               </tbody></table></div>
               {vatOn ? <p className="muted small">{vat.data?.pricesIncludeVat ? tr('Prices include VAT: each line is split into the amount before VAT and the VAT when the invoice is created, and never changes afterwards.') : tr('Prices are before VAT. The VAT is worked out on each line when the invoice is created and never changes afterwards.')}</p> : null}
               {!chosen.billing.some((b) => qtyFor(b) > 0) ? <p className="muted small">{tr('Nothing is left to invoice on this order.')}</p> : null}
-              <Button disabled={busy || dates.blocked || !chosen.billing.some((b) => qtyFor(b) > 0)} onClick={create}>{busy ? tr('Saving…') : editing ? tr('Save draft') : tr('Create draft invoice')}</Button>
+              <Button disabled={busy || dates.blocked || !chosen.billing.some((b) => qtyFor(b) > 0) || chosen.billing.some((b) => !fieldOk.amount(qty[b.orderLineId] ?? '', { decimals: 3, max: left(b) }))} onClick={create}>{busy ? tr('Saving…') : editing ? tr('Save draft') : tr('Create draft invoice')}</Button>
             </>
           )}
         </FormToggle>

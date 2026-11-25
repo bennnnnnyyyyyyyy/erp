@@ -3,6 +3,7 @@ import { Button } from './components/ui/button';
 import { defaultPermissionsFor, type ModuleStatus, type Role, type SessionInfo } from '@erp/shared';
 import { Shell } from './components/Shell';
 import { demoActor, demoApi } from './lib/demo';
+import { demoPhone } from './lib/demoTrade';
 import { ACTOR_NAMES } from './lib/demoInventory';
 import { tr } from './lib/i18n';
 import { SessionContext } from './session';
@@ -36,14 +37,16 @@ export function DemoApp() {
       modules && {
         userId: ACTOR_BY_ROLE[role],
         email: `${(ACTOR_NAMES[ACTOR_BY_ROLE[role]] ?? 'demo user').toLowerCase().replace(/[^a-z]+/g, '.')}@demo.example`,
-        org: { id: 'demo-org', name: 'Demo Trading Co.', slug: 'demo-trading', defaultCurrency: 'EGP', timezone: 'Africa/Cairo', dateFormat: 'DD/MM/YYYY', language: 'en', showTutorial: false, showTour: true, blindCounts: false },
+        org: { id: 'demo-org', name: 'Demo Trading Co.', slug: 'demo-trading', defaultCurrency: 'EGP', timezone: 'Africa/Cairo', dateFormat: 'DD/MM/YYYY', language: 'en', showTutorial: false, showTour: true, blindCounts: false, phoneRegion: demoPhone.region },
         userLanguage: null,
         userLanguageAsked: true,
         role,
         permissions: defaultPermissionsFor(role),
         modules,
       },
-    [role, modules],
+    // tick: Settings reloads the session after changing the phone region.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: tick re-reads demoPhone.region
+    [role, modules, tick],
   );
 
   if (!session) return null;

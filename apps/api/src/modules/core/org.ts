@@ -204,6 +204,16 @@ orgRoutes.put('/vat/return', requirePermission('core.org.manage'), async (c) => 
   if (typeof b.smallEnterprise !== 'boolean') invalid('smallEnterprise must be true or false');
   return ok(c, await callRpc<unknown>(userDb(c), 'core_set_vat_return', { p_due_days: days, p_small_enterprise: b.smallEnterprise }));
 });
+// The company's phone region (sql/117; Ben, 25 Nov 2026): a phone number that starts with 0 is read as a number of this country. "none"
+// for a company that works in several countries: then numbers start with + or 00. Owners and admins in the database, audited. Before
+// sql/117 is applied the function is missing and the answer is 503 not_set_up.
+orgRoutes.put('/phone-region', requirePermission('core.org.manage'), async (c) => {
+  const region = (await jsonBody(c)).region;
+  if (region !== 'none' && (typeof region !== 'string' || !/^[A-Z]{2}$/.test(region)))
+    invalid('region must be a two-letter country code or none');
+  const saved = await callRpc<string>(userDb(c), 'core_set_phone_region', { p_region: region });
+  return ok(c, { phoneRegion: saved });
+});
 // Sales prices include VAT (sql/093). Owner only in the database; refused off while VAT and Shopify are both on. New invoices only.
 orgRoutes.put('/vat/prices-include', requirePermission('core.org.manage'), async (c) => {
   const on = (await jsonBody(c)).on;

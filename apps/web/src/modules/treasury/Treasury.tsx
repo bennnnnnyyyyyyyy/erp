@@ -2,7 +2,7 @@ import { DateInput } from '../../components/DateInput';
 import { todayIn } from '../../lib/dates';
 import { useState } from 'react';
 import { FIELD_MAX, hasPermission, type AccountLine, type Branch, type TreasuryAccount, type TreasuryKind, type TreasuryTransfer } from '@erp/shared';
-import { BankAccountField, TextField, fieldOk } from '../../components/Fields';
+import { AmountField, BankAccountField, TextField, fieldOk } from '../../components/Fields';
 
 /** A cash box's or bank account's account number: at most 40 characters (sql/051). */
 const BANK_ACCOUNT_MAX = 40;
@@ -263,11 +263,11 @@ export function TransfersPage() {
                 {targets.map((a) => <option key={a.id} value={a.id}>{label(a.id)}</option>)}
               </select>
             </label>
-            <label>{tr('Amount')}<input inputMode="decimal" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label>
+            <AmountField label={tr('Amount')} above placeholder="0.00" value={form.amount} onChange={(amount) => setForm({ ...form, amount })} />
             <label>{tr('Date')}<DateInput value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} max={todayIn()} onBad={dates.watch('date')} /></label>
           </div>
           <TextField label={tr('Note (optional)')} max={FIELD_MAX.notes} value={form.note} onChange={(v) => setForm({ ...form, note: v })} />
-          <div><Button disabled={busy || !form.fromAccountId || !form.toAccountId || toMinor(form.amount) <= 0 || !form.date || dates.blocked} onClick={() => run(async () => {
+          <div><Button disabled={busy || !form.fromAccountId || !form.toAccountId || toMinor(form.amount) <= 0 || !fieldOk.amount(form.amount, { above: true }) || !form.date || dates.blocked} onClick={() => run(async () => {
             const r = await api<{ number: string }>('/v1/treasury/transfers', { method: 'POST', body: JSON.stringify({
               fromAccountId: form.fromAccountId, toAccountId: form.toAccountId, amountMinor: toMinor(form.amount), date: form.date, note: form.note,
             }) });

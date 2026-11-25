@@ -7,8 +7,11 @@ import type { DemoItem, StockRow } from '../../lib/demoInventory';
 import { failed, useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import { tr, trf } from '../../lib/i18n';
-import { formatQty } from '../../lib/numbers';
+import { formatQty, parseAmount } from '../../lib/numbers';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { useCatalog } from './inventoryShared';
+
+const QTY = { decimals: 3 };
 
 // ------------------------------------------------------------------ reorder levels
 
@@ -47,7 +50,7 @@ export function ReorderLevelsPage() {
   async function saveAll() {
     const bad = changed.find(({ row, f }) => {
       const raw = drafts[`${row.id}:${f}`]!.trim();
-      return raw !== '' && (!Number.isFinite(Number(raw)) || Number(raw) < 0);
+      return raw !== '' && !fieldOk.amount(raw, QTY);
     });
     if (bad) {
       setError(trf('{sku}: a reorder level must be zero or more, or empty.', { sku: bad.row.sku }));
@@ -61,7 +64,7 @@ export function ReorderLevelsPage() {
       for (const { row, f } of changed) {
         const key = `${row.id}:${f}`;
         const raw = drafts[key]!.trim();
-        const level = raw === '' ? null : Number(raw);
+        const level = raw === '' ? null : parseAmount(raw);
         if (f === 'level') await api(`/v1/inventory/items/${row.id}/reorder-level`, { method: 'POST', body: JSON.stringify({ level }) });
         else await api(`/v1/inventory/items/${row.id}/max-level`, { method: 'PUT', body: JSON.stringify({ level }) });
         saved += 1;
@@ -83,7 +86,7 @@ export function ReorderLevelsPage() {
       <h1>{tr('Reorder levels')}</h1>
       <div className="page-head">
         <p className="muted">{tr('Minimum available quantity per item before reordering.')}</p>
-        {canManage && <span style={{ marginInlineStart: 'auto' }}><Button disabled={saving || changed.length === 0} onClick={() => void saveAll()}>{saving ? tr('Saving…') : changed.length ? trf('Save changes ({n})', { n: changed.length }) : tr('Save changes')}</Button></span>}
+        {canManage && <span style={{ marginInlineStart: 'auto' }}><Button disabled={saving || changed.length === 0 || changed.some(({ row, f }) => !fieldOk.amount(drafts[`${row.id}:${f}`] ?? '', QTY))} onClick={() => void saveAll()}>{saving ? tr('Saving…') : changed.length ? trf('Save changes ({n})', { n: changed.length }) : tr('Save changes')}</Button></span>}
       </div>
       {notice && <p className="notice">{notice}</p>}
       {error && <p className="error notice">{error}</p>}
@@ -102,14 +105,14 @@ export function ReorderLevelsPage() {
                   <td className="right">
                     {canManage ? (
                       <span className="flex items-center gap-2">
-                        <input className="narrow-input" type="number" min="0" step="0.001" aria-label={trf('Reorder level for {sku}', { sku: row.sku })} value={value} onChange={(e) => setDrafts((current) => ({ ...current, [`${row.id}:level`]: e.target.value }))} placeholder={tr('Not watched')} />
+                        <AmountField className="narrow-input" decimals={3} ariaLabel={trf('Reorder level for {sku}', { sku: row.sku })} value={value} onChange={(v) => setDrafts((current) => ({ ...current, [`${row.id}:level`]: v }))} placeholder={tr('Not watched')} />
                         <span className="muted small">{unitLabel(row.uom)}</span>
                       </span>
                     ) : row.reorderLevel === null ? tr('Not watched') : `${formatQty(row.reorderLevel)} ${unitLabel(row.uom)}`}
                   </td>
                   <td className="right">
                     {canManage ? (
-                      <input className="narrow-input" type="number" min="0" step="0.001" aria-label={trf('Maximum level for {sku}', { sku: row.sku })} value={valueOf(row, 'max')} onChange={(e) => setDrafts((current) => ({ ...current, [`${row.id}:max`]: e.target.value }))} placeholder="—" />
+                      <AmountField className="narrow-input" decimals={3} ariaLabel={trf('Maximum level for {sku}', { sku: row.sku })} value={valueOf(row, 'max')} onChange={(v) => setDrafts((current) => ({ ...current, [`${row.id}:max`]: v }))} placeholder="—" />
                     ) : row.maxLevel == null ? '—' : formatQty(row.maxLevel)}
                   </td>
                   <td>{row.reorderLevel === null ? <span className="muted">{tr('Not watched')}</span> : row.low ? <span className="pill st-rejected">{tr('Low stock')}</span> : <span className="pill st-approved">{tr('Healthy')}</span>}</td>

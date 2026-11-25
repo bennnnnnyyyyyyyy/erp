@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { UnitSelect } from '../../components/UnitSelect';
 import { api } from '../../lib/api';
@@ -89,13 +90,13 @@ export function ItemUnits({ itemId, baseUnit, units, canManage, onChanged }: {
           <p className="muted small">{trf('For example a box that holds 12 {base}. Orders can then be typed in boxes; stock stays in {base}.', { base: tr(baseUnit) })}</p>
           <div className="form-row">
             <label>{tr('Unit')}<UnitSelect value={unit} onChange={setUnit} label={tr('Unit')} /></label>
-            <label>{trf('How many {base} in one', { base: tr(baseUnit) })}<input inputMode="decimal" value={factor} placeholder="12" onChange={(e) => setFactor(e.target.value)} /></label>
+            <AmountField label={trf('How many {base} in one', { base: tr(baseUnit) })} above decimals={6} value={factor} placeholder="12" onChange={setFactor} />
           </div>
           <div className="flex items-center gap-2">
             <label className="flex items-center gap-2"><input type="checkbox" checked={forPurchase} onChange={(e) => setForPurchase(e.target.checked)} />{tr('Buying')}</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={forSale} onChange={(e) => setForSale(e.target.checked)} />{tr('Selling')}</label>
           </div>
-          <div className="form-actions"><Button type="submit" disabled={busy}>{tr('Save unit')}</Button></div>
+          <div className="form-actions"><Button type="submit" disabled={busy || !fieldOk.amount(factor, { above: true, decimals: 6 })}>{tr('Save unit')}</Button></div>
         </form>
       ) : null}
 

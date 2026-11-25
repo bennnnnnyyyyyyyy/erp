@@ -237,7 +237,7 @@ salesRoutes.put('/customers/:id/terms', requirePermission('sales.customers.manag
 // Fix a customer's name, contact, city or phone (sql/062, decision D4). The code stays; the old and new values are audited.
 salesRoutes.put('/customers/:id', requirePermission('sales.customers.manage'), async (c) => {
   const b = await jsonBody(c);
-  const { name, contact, city, phone } = partyBasics(b, 'Customer name');
+  const { name, contact, city, phone } = partyBasics(b, 'Customer name', c.var.tenant.phoneRegion);
   const id = idParam(c);
   await callRpc<void>(userDb(c), 'sal_update_customer', {
     p_customer_id: id,
@@ -260,7 +260,7 @@ salesRoutes.get('/orders', requirePermission('sales.orders.read'), async (c) => 
 salesRoutes.get('/orders/:id', requirePermission('sales.orders.read'), async (c) => ok(c, await one(c, idParam(c))));
 salesRoutes.post('/customers', requirePermission('sales.customers.manage'), async (c) => {
   const b = await jsonBody(c);
-  const { name, contact, city, phone } = partyBasics(b, 'Customer name');
+  const { name, contact, city, phone } = partyBasics(b, 'Customer name', c.var.tenant.phoneRegion);
   const id = await callRpc<string>(userDb(c), 'sal_create_customer', {
     p_name: name,
     p_contact: contact,

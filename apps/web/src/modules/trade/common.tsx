@@ -21,7 +21,7 @@ import { SearchSelect } from '../../components/SearchSelect';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import { checkPhone, FIELD_MAX, formatMoney, hasPermission, PHONE_RULE_MESSAGE, vatLine, vatLineInclusive } from '@erp/shared';
-import { BankAccountField, EmailField, fieldOk, PhoneField, RegistryField, TextField } from '../../components/Fields';
+import { AmountField, BankAccountField, EmailField, fieldOk, PhoneField, RegistryField, TextField, usePhoneRegion } from '../../components/Fields';
 
 import { tr, trf } from '../../lib/i18n';
 import { usePartyCodes } from '../inventory/PartyCodes';
@@ -107,6 +107,7 @@ const detailsOf = (p: Party) => ({
 export function PartyList({ title, endpoint, noun, addPermission, detailed }: { title: string; endpoint: string; noun: string; addPermission?: string; detailed?: boolean }) {
   const parties = useLoad(() => api<Party[]>(endpoint));
   const session = useSession();
+  const phoneRegion = usePhoneRegion();
   // Terms are set by owners and admins (the database checks again). Not in the sample-data demo build, which has no such route.
   const canSetTerms = !demoMode && (session.role === 'owner' || session.role === 'admin');
   const [adding, setAdding] = useState(false);
@@ -124,7 +125,7 @@ export function PartyList({ title, endpoint, noun, addPermission, detailed }: { 
   // Save stays off while a box cannot be saved (the boxes say why, while the person types).
   const formOk =
     form.name.trim() !== '' &&
-    fieldOk.phone(form.phone) &&
+    fieldOk.phone(form.phone, phoneRegion) &&
     (!withDetails || (fieldOk.email(form.email) && fieldOk.registry(form.taxNumber) && fieldOk.registry(form.commercialRegistry) && fieldOk.bankAccount(form.bankAccount)));
   const close = () => {
     setAdding(false);
@@ -142,7 +143,7 @@ export function PartyList({ title, endpoint, noun, addPermission, detailed }: { 
     e.preventDefault();
     setError(null);
     // The phone by the shared rule (Egyptian or international), before anything is sent (Ben's live test, 25 Nov 2026).
-    if (!checkPhone(form.phone).ok) {
+    if (!checkPhone(form.phone, phoneRegion).ok) {
       setError(`${tr('Phone')}: ${tr(PHONE_RULE_MESSAGE)}`);
       return;
     }
@@ -509,7 +510,7 @@ export function NewOrderForm(props: {
             <label>
               {tr('Quantity')}
               <span className="flex items-center gap-2">
-                <input inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
+                <AmountField ariaLabel={tr('Quantity')} above decimals={3} value={l.qty} onChange={(v) => setLine(i, { qty: v })} />
                 {l.itemId && unitsOf(l.itemId).length ? (
                   <select
                     aria-label={tr('Unit')}
@@ -531,7 +532,7 @@ export function NewOrderForm(props: {
             </label>
             <label>
               {vatOn ? (props.vat?.pricesIncludeVat ? trf('{label} including VAT', { label: props.priceLabel }) : trf('{label} before VAT', { label: props.priceLabel })) : props.priceLabel} ({currency})
-              <input inputMode="decimal" placeholder="0.00" value={l.price} onChange={(e) => setLine(i, { price: e.target.value, suggested: false })} />
+              <AmountField placeholder="0.00" value={l.price} onChange={(v) => setLine(i, { price: v, suggested: false })} />
               {l.suggested ? <span className="hint muted">{tr('Suggested price; you can change it.')}</span> : null}
             </label>
             {l.itemId && l.unit ? <LineUnitHint b={saved(l)} unit={tr(l.unit)} base={tr(baseUnitOf(l.itemId))} money={money2} /> : null}
@@ -549,7 +550,7 @@ export function NewOrderForm(props: {
         {scanned ? <p className="notice small" role="status">{scanned}</p> : null}
         {scanning ? <BarcodeScanner onCode={(code) => void addScanned(code)} onClose={() => setScanning(false)} /> : null}
         <ErrorToast message={error} onClose={() => setError(null)} />
-        <div className="form-actions"><Button type="submit" disabled={busy || (cat.warehouses.data ?? []).length === 0}>{busy ? tr('Saving…') : props.submitLabel}</Button></div>
+        <div className="form-actions"><Button type="submit" disabled={busy || (cat.warehouses.data ?? []).length === 0 || lines.some((l) => !fieldOk.amount(l.qty, { above: true, decimals: 3 }) || !fieldOk.amount(l.price))}>{busy ? tr('Saving…') : props.submitLabel}</Button></div>
       </form>
       {quickAdd ? (
         <QuickAddParty
@@ -569,6 +570,7 @@ export function NewOrderForm(props: {
  * submit the order.
  */
 function QuickAddParty({ title, endpoint, onClose, onAdded }: { title: string; endpoint: string; onClose: () => void; onAdded: (id: string) => void }) {
+  const phoneRegion = usePhoneRegion();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -592,7 +594,7 @@ function QuickAddParty({ title, endpoint, onClose, onAdded }: { title: string; e
         <PhoneField label={tr('Phone')} value={phone} onChange={setPhone} />
         {error ? <p className="error">{error}</p> : null}
         <div className="form-actions">
-          <Button type="submit" disabled={busy || !name.trim() || !fieldOk.phone(phone)}>{busy ? tr('Saving…') : tr('Add and use')}</Button>
+          <Button type="submit" disabled={busy || !name.trim() || !fieldOk.phone(phone, phoneRegion)}>{busy ? tr('Saving…') : tr('Add and use')}</Button>
           <Button type="button" variant="ghost" onClick={onClose}>{tr('Cancel')}</Button>
         </div>
       </form>

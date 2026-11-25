@@ -1,5 +1,6 @@
 import { DateInput } from '../../components/DateInput';
 import { useState } from 'react';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import type { PurchaseOrder } from '../../lib/demoTrade';
@@ -171,13 +172,10 @@ export function OrderApprovalSetting({ currency }: { currency: string }) {
         {tr('New orders need approval by an owner or manager before goods can be received')}
       </label>
       {curOn && (
-        <label className="narrow">
-          {trf('From an order total of ({currency})', { currency })}
-          <input inputMode="decimal" value={curFrom} onChange={(e) => setFrom(e.target.value)} />
-        </label>
+        <AmountField label={trf('From an order total of ({currency})', { currency })} value={curFrom} onChange={setFrom} />
       )}
       <p className="muted small">{tr('0 means every order. Orders already created keep their state.')}</p>
-      <div className="form-actions"><Button size="sm" disabled={busy || (on === null && from === null)} onClick={save}>{tr('Save')}</Button></div>
+      <div className="form-actions"><Button size="sm" disabled={busy || (on === null && from === null) || !fieldOk.amount(curFrom)} onClick={save}>{tr('Save')}</Button></div>
       {msg && <p className={msg.ok ? 'success' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
     </div>
   );

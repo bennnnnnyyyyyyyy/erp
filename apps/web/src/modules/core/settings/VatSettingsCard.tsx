@@ -2,7 +2,9 @@ import { DateInput } from '../../../components/DateInput';
 import { useState } from 'react';
 import type { VatSettings } from '@erp/shared';
 import { Button } from '../../../components/ui/button';
+import { AmountField, fieldOk } from '../../../components/Fields';
 import { api } from '../../../lib/api';
+import { parseAmount, toMinor } from '../../../lib/numbers';
 import { tr, trf } from '../../../lib/i18n';
 import { useDateGuard } from '../../../lib/dateGuard';
 import { useLoad } from '../../../lib/useLoad';
@@ -64,7 +66,7 @@ export function VatSettingsCard() {
 
   const saveRate = (f: RateForm) =>
     run(async () => {
-      const body = JSON.stringify({ subType: f.subType, rate: Number(f.rate), label: f.label, isDefault: f.isDefault });
+      const body = JSON.stringify({ subType: f.subType, rate: parseAmount(f.rate), label: f.label, isDefault: f.isDefault });
       if (f.id) await api(`/v1/core/org/vat/rates/${f.id}`, { method: 'PUT', body });
       else await api('/v1/core/org/vat/rates', { method: 'POST', body });
       setForm(null);
@@ -242,10 +244,7 @@ export function VatSettingsCard() {
                 ))}
               </select>
             </label>
-            <label>
-              {tr('Rate (%)')}
-              <input inputMode="decimal" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} />
-            </label>
+            <AmountField label={tr('Rate (%)')} max={100} value={form.rate} onChange={(rate) => setForm({ ...form, rate })} />
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm({ ...form, isDefault: e.target.checked })} />
               {tr('Default rate for new items and invoice lines')}
@@ -253,7 +252,7 @@ export function VatSettingsCard() {
             <p className="muted small">{tr('An item with no VAT rate of its own, and any line typed by hand, uses the default rate. Only one rate can be the default.')}</p>
           </div>
           <div className="form-actions">
-            <Button disabled={busy || !form.label.trim() || !Number.isFinite(Number(form.rate)) || form.rate.trim() === ''} onClick={() => saveRate(form)}>
+            <Button disabled={busy || !form.label.trim() || !Number.isFinite(parseAmount(form.rate)) || !fieldOk.amount(form.rate, { max: 100 })} onClick={() => saveRate(form)}>
               {busy ? tr('Saving…') : tr('Save rate')}
             </Button>
             <Button variant="ghost" onClick={() => setForm(null)}>
@@ -299,15 +298,15 @@ export function VatSettingsCard() {
             <div className="form-row">
               <label>
                 {tr('Opening VAT balance at the start date')}
-                <input inputMode="decimal" value={opening} placeholder="0.00" onChange={(e) => setOpening(e.target.value)} />
+                <AmountField ariaLabel={tr('Opening VAT balance at the start date')} min={-1e15} value={opening} placeholder="0.00" onChange={setOpening} />
                 <span className="hint muted">{tr('Only if the company already filed VAT returns: a credit brought forward is positive, VAT still owed is negative.')}</span>
               </label>
               <Button
                 variant="outline"
-                disabled={busy || !opening.trim() || !Number(opening)}
+                disabled={busy || !opening.trim() || !parseAmount(opening) || !fieldOk.amount(opening, { min: -1e15 })}
                 onClick={() =>
                   run(async () => {
-                    await api('/v1/accounting/vat-opening', { method: 'POST', body: JSON.stringify({ amountMinor: Math.round(Number(opening) * 100), post: true }) });
+                    await api('/v1/accounting/vat-opening', { method: 'POST', body: JSON.stringify({ amountMinor: toMinor(opening), post: true }) });
                     setOpening('');
                     return tr('Opening VAT balance entered.');
                   })
