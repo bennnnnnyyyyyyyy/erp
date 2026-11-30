@@ -12,6 +12,7 @@ function lazyNamed<M, K extends keyof M>(load: () => Promise<M>, name: K): Compo
 const AppsSettings = lazyNamed(() => import('./core/settings/AppsSettings'), 'AppsSettings');
 const AuditLog = lazyNamed(() => import('./core/settings/AuditLog'), 'AuditLog');
 const GeneralSettings = lazyNamed(() => import('./core/settings/GeneralSettings'), 'GeneralSettings');
+const LicenceSettings = lazyNamed(() => import('./core/settings/LicenceSettings'), 'LicenceSettings');
 const UsersSettings = lazyNamed(() => import('./core/settings/UsersSettings'), 'UsersSettings');
 const MySettings = lazyNamed(() => import('./core/settings/MySettings'), 'MySettings');
 const BatchesPage = lazyNamed(() => import('./inventory/Batches'), 'BatchesPage');
@@ -117,6 +118,8 @@ export type AppPage = {
   parent?: string;
   /** Shown even before the app's module is switched on (its set-up pages; the module must list them in `openBeforeEnabled`). */
   beforeEnabled?: boolean;
+  /** Extra rule for showing the page (for example only on a server that uses a licence). */
+  visible?: (session: SessionInfo) => boolean;
 };
 
 export type AppDef = {
@@ -386,6 +389,8 @@ export const APPS: AppDef[] = [
     pages: [
       { path: '', label: 'General', permission: 'core.org.manage', component: GeneralSettings },
       { path: '/me', label: 'My settings', component: MySettings },
+      // The licence (on-premises servers only, LICENCE_PLAN.md): owners and admins; never shown in the cloud.
+      { path: '/licence', label: 'Licence', permission: 'core.org.manage', component: LicenceSettings, visible: (s: SessionInfo) => Boolean(s.licence && s.licence.state !== 'not_required') },
       { path: '/users', label: 'Users', permission: 'core.users.manage', component: UsersSettings },
       // Real API only: the sample-data demo has no branches (it stayed on the loading skeleton; found by the smoke test).
       ...(demoMode ? [] : [{ path: '/branches', label: 'Branches', permission: 'core.org.manage', component: BranchesSettings }]),
@@ -440,7 +445,7 @@ export function visibleApps(session: SessionInfo): AppDef[] {
   return APPS.filter((a) => (session.modules.includes(a.module) || a.pages.some((p) => p.beforeEnabled)) && (a.visible?.(session) ?? true))
     .map((a) => {
       const on = session.modules.includes(a.module);
-      return { ...a, pages: a.pages.filter((p) => (on || p.beforeEnabled) && (!p.permission || hasPermission(session.permissions, p.permission)) && (!p.anyPermission || p.anyPermission.some((k) => hasPermission(session.permissions, k)))) };
+      return { ...a, pages: a.pages.filter((p) => (on || p.beforeEnabled) && (!p.permission || hasPermission(session.permissions, p.permission)) && (!p.anyPermission || p.anyPermission.some((k) => hasPermission(session.permissions, k))) && (p.visible?.(session) ?? true)) };
     })
     .filter((a) => a.pages.length > 0);
 }

@@ -23,6 +23,10 @@ SMTP_SENDER_NAME=ERP
 # true only for a first test without a mail server (no email confirmation).
 MAILER_AUTOCONFIRM=false
 
+# Our licence public key (not a secret; documentation/plans/LICENCE_PLAN.md). Without it the server accepts no licence and stays
+# read-only. The licence itself is loaded once by the installer (scripts/licence/install-sql.mjs), then renewed in Settings, Licence.
+LICENCE_PUBLIC_KEY=
+
 # Backups (another disk or a network share mounted on the server).
 BACKUP_DIR=./backups
 BACKUP_KEEP_DAYS=14

@@ -744,6 +744,10 @@ tr.scan-row-warn > td { background: color-mix(in srgb, var(--signal-soft) 60%, t
   .rb-sentence select { flex: 1 1 100%; }
   .rb-bar { flex-direction: column; align-items: stretch; }
 }
+/* The licence banner (components/LicenceBanner.tsx; on-premises servers only). */
+.licence-banner { margin: 0 0 1rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; border: 1px solid var(--border-strong, var(--border)); background: var(--surface, var(--card)); font-size: 0.9rem; }
+.licence-banner.strong { border-color: var(--danger, #b42318); background: color-mix(in srgb, var(--danger, #b42318) 10%, var(--surface, var(--card))); }
+.licence-banner a { text-decoration: underline; color: inherit; font-weight: 600; }
 /* The report chart (modules/reports/ReportChart.tsx; Ben, 30 Nov 2026: calm, readable, phone and Arabic). */
 .report-chart { margin: 0.5rem 0 1rem; color: var(--text, var(--foreground)); }
 .report-chart figcaption { margin-block-start: 0.5rem; }

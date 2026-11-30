@@ -11,6 +11,36 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Licence for on-premises servers (on-prem step 2; sql/119 + test 116 NOT applied)
+
+**Objective.** Ben: "go license" (the next coding job after the input fixes). Decisions from the on-prem plan (19 Nov): a signed file
+checked without calling home; expiry, users, companies, modules; warnings 30 days before, 14 days' grace, then read-only.
+
+**Actions Completed.**
+- Plan: [`documentation/plans/LICENCE_PLAN.md`](../plans/LICENCE_PLAN.md), checklist line.
+- Database `sql/119_core_licence.sql`: `core_licence` (one row for the server), `core_licence_status()`, `core_import_licence` (owners,
+  audited), `core__install_licence` (installer only), limits on people, companies and modules, and read-only through a guard on
+  `audit_log` (every change writes its audit row in the same transaction). In force only on a server the installer marked; the cloud
+  is never limited. Test `sql/tests/116_core_licence.sql`.
+- Shared `packages/shared/src/licence.ts`: file format `erp-licence-1`, reading and checking, Ed25519 check (WebCrypto), states; test.
+- API: `lib/licence.ts` (signature checked whenever the stored licence changes; a changed or unsigned licence is "invalid", so
+  read-only), guard after the tenant check (changes refused while read-only; reads, the licence upload and report runs pass; when the
+  state can not be read the request goes on and the database still guards), `GET/PUT /v1/core/licence`, licence state in the session,
+  plain message when switching on a module the licence does not list, reasons `LICENCE_LIMIT` and `LICENCE_READ_ONLY`,
+  `LICENCE_PUBLIC_KEY` setting; test `apps/api/test/licence.test.ts`.
+- Web: Settings > Licence (only on a server that uses a licence; page-level `visible` in the registry), banners (warning for owners
+  and admins, grace and read-only for everyone), Arabic.
+- Scripts: `scripts/licence/keygen.mjs`, `sign.mjs`, `install-sql.mjs` (the private key is read from a path outside the repository and
+  is refused inside it); on-prem `settings.example` and README.
+
+**Database / System Result.** sql/119 NOT applied. Rolled-back dry run on live: the licence is not required (cloud), so nothing changes;
+8 companies, 11 active people; live unchanged afterwards.
+
+**Safety Status.** typecheck clean; tests: shared licence 3, API 851 (licence 9), web 242, PGlite SQL 114 (116 fails when an
+expectation is flipped); biome ci 0 errors; a Node-signed licence verifies with the WebCrypto check and a changed one does not.
+Open for Ben: who holds the private signing key (on-prem plan question 5); the public key then goes into the build. The Docker
+package has still not been run on a real server (step 1). Next free numbers after 119: migration 120, test 117.
+
 ## 2026-11-30 — sql/118 applied to live (9-digit local numbers abroad)
 
 **Objective.** Ben's "yes 118" (via erp-master), after the rolled-back dry run in the entry below.

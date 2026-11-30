@@ -22,3 +22,4 @@ export * from './reportSchedules';
 export * from './notes';
 export * from './phone';
 export * from './fieldRules';
+export * from './licence';

@@ -7,6 +7,9 @@ const REASONS: Record<string, { status: number; message: string; code: string }>
   NOT_A_MEMBER: { status: 403, message: "You aren't a member of this organization", code: 'not_a_member' },
   FORBIDDEN: { status: 403, message: "You don't have permission to do that", code: 'forbidden' },
   INVALID_INPUT: { status: 400, message: 'That value is not valid', code: 'invalid_input' },
+  // The licence of an on-premises server (sql/119).
+  LICENCE_LIMIT: { status: 403, message: 'The licence limit is reached', code: 'licence_limit' },
+  LICENCE_READ_ONLY: { status: 403, message: 'This server is read-only until a valid licence is uploaded', code: 'licence_read_only' },
   APPROVAL_REQUIRED: { status: 409, message: 'This needs an approved request first', code: 'approval_required' },
   SELF_APPROVAL: {
     status: 403,

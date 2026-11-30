@@ -22,6 +22,7 @@ import { reportLinkCsv } from './lib/reportLinks';
 import { invoiceLinkData } from './lib/invoiceLinks';
 import { rateLimit } from './middleware/rateLimit';
 import { requireModule, requireTenant } from './middleware/tenant';
+import { licenceGuard } from './lib/licence';
 import { MODULE_ROUTES } from './modules/registry';
 
 const app = new Hono<AppEnv>();
@@ -36,7 +37,8 @@ app.get('/health', (c) => ok(c, { status: 'ok', env: c.env.APP_ENV }));
 // Everything under /v1 needs a signed-in user acting inside one organization.
 const v1 = new Hono<AppEnv>();
 // The IP limiter runs before sign-in so unauthenticated floods and token guessing are counted; the per-user one runs after.
-v1.use('*', rateLimit('ip'), requireAuth, rateLimit('api'), requireTenant);
+// The licence (on-premises servers, sql/119): changes are refused early while the server is read-only; the cloud is never limited.
+v1.use('*', rateLimit('ip'), requireAuth, rateLimit('api'), requireTenant, licenceGuard);
 for (const [key, routes] of Object.entries(MODULE_ROUTES)) {
   v1.use(`/${key}/*`, requireModule(key, findModule(key)?.openBeforeEnabled));
   v1.route(`/${key}`, routes);
