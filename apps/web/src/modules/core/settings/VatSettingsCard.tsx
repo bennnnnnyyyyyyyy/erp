@@ -237,7 +237,7 @@ export function VatSettingsCard() {
             <label>
               {tr('ETA code')}
               <select value={form.subType} onChange={(e) => setForm({ ...form, subType: e.target.value })}>
-                {(v.subTypes ?? [{ code: 'V009', description: 'General item sales' }]).map((s) => (
+                {(v.subTypes ?? [{ code: 'V009', description: tr('General item sales') }]).map((s) => (
                   <option key={s.code} value={s.code}>
                     {s.code} · {s.description}
                   </option>

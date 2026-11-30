@@ -129,7 +129,22 @@ function extract(file) {
 // The Arabic dictionaries: every string key of an object literal in these files counts as translated.
 function dictionaryKeys() {
   const known = new Set();
-  for (const f of ['lib/i18n.tsx', 'lib/i18nNav.ts', 'lib/i18nScreens.ts']) {
+  // Include every dictionary merged by lib/i18n.tsx. Omitting these makes `--missing` report
+  // translations that are already present in the domain dictionaries as missing.
+  for (const f of [
+    'lib/i18n.tsx',
+    'lib/i18nNav.ts',
+    'lib/i18nScreens.ts',
+    'lib/i18nAudit.ts',
+    'lib/i18nErrors.ts',
+    'lib/i18nUxAudit.ts',
+    'lib/i18nDecisions.ts',
+    'lib/i18nMasterData.ts',
+    'lib/i18nPeople.ts',
+    'lib/i18nPrinting.ts',
+    'lib/i18nScanning.ts',
+    'lib/i18nReports.ts',
+  ]) {
     let src;
     try {
       src = readFileSync(join(root, f), 'utf8');
@@ -149,7 +164,7 @@ function dictionaryKeys() {
 
 const only = valueOf('--files')?.split(',').map((f) => join(root, f.trim()));
 const BILINGUAL = /(components\/LanguageChooser|modules\/help\/TourHost|DemoApp|modules\/registry)\.tsx$/;
-const files = (only ?? walkDir(root)).filter((f) => !f.endsWith('.test.tsx') && !BILINGUAL.test(f.replaceAll('\\\\', '/')));
+const files = (only ?? walkDir(root)).filter((f) => !f.endsWith('.test.tsx') && !BILINGUAL.test(f.replaceAll('\\', '/')));
 const all = files.flatMap(extract);
 const known = dictionaryKeys();
 const missing = all.filter((s) => s.kind === 'dynamic' || !known.has(s.text));

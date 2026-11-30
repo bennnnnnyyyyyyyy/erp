@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LanguageChooser, LanguageSwitch, useDialogFocus } from '../../components/LanguageChooser';
 import { Button } from '../../components/ui/button';
-import { useI18n } from '../../lib/i18n';
+import { tr, useI18n } from '../../lib/i18n';
 import { navigate, usePath } from '../../lib/router';
 import { demoMode } from '../../lib/demo';
 import { useSession } from '../../session';
@@ -248,8 +248,8 @@ export function TourHost() {
       <div ref={rootRef} className="pointer-events-none fixed inset-0 z-[60]" data-tour-overlay>
         <div role="status" aria-live="polite" className="pointer-events-auto absolute inset-x-0 bottom-6 mx-auto flex w-fit items-center gap-3 rounded-full border border-border bg-card px-4 py-2 text-sm text-card-foreground shadow-lg">
           <span className="tour-spinner" aria-hidden="true" />
-          {lang === 'ar' ? 'جارٍ تحميل الشاشة…' : 'Loading this screen…'}
-          <Button variant="ghost" size="sm" className="h-8" onClick={() => close()}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</Button>
+          {tr('Loading this screen…')}
+          <Button variant="ghost" size="sm" className="h-8" onClick={() => close()}>{tr('Cancel')}</Button>
         </div>
       </div>
     );
