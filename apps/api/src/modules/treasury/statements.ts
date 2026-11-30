@@ -4,6 +4,7 @@ import type { AppEnv } from '../../env';
 import { ISO_DAY, invalid, jsonBody } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
 import { HttpError } from '../../lib/errors';
+import { fetchAllByIds, pageRange } from '../../lib/paging';
 import { ok } from '../../lib/response';
 import { callRpc } from '../../lib/rpc';
 import { requirePermission } from '../../middleware/tenant';
@@ -77,27 +78,28 @@ async function candidates(c: Ctx, accountId: string): Promise<(LedgerCandidate &
   const transferIds = rows.filter((r) => r.e?.source_type === 'treasury_transfer').map((r) => r.e?.source_id ?? '');
   const numbers = new Map<string, string[]>();
   if (paymentIds.length) {
-    const { data: pays, error } = await db
-      .from('fin_payments')
-      .select('id, number, customer_invoice_id, supplier_invoice_id')
-      .eq('org_id', org)
-      .in('id', paymentIds);
-    if (error) throw error;
     type Pay = { id: string; number: string; customer_invoice_id: string | null; supplier_invoice_id: string | null };
-    const ps = (pays ?? []) as Pay[];
+    // In chunks (a long id list makes the request address too long) and page by page.
+    const ps = await fetchAllByIds<Pay>(paymentIds, (chunk, from, to) =>
+      db
+        .from('fin_payments')
+        .select('id, number, customer_invoice_id, supplier_invoice_id')
+        .eq('org_id', org)
+        .in('id', chunk)
+        .order('id')
+        .range(from, to),
+    );
     const invNo = new Map<string, string>();
     const cust = ps.map((p) => p.customer_invoice_id).filter((x): x is string => Boolean(x));
     const supp = ps.map((p) => p.supplier_invoice_id).filter((x): x is string => Boolean(x));
-    if (cust.length) {
-      const { data: inv, error: ie } = await db.from('sal_invoices').select('id, number').eq('org_id', org).in('id', cust);
-      if (ie) throw ie;
-      for (const i of (inv ?? []) as { id: string; number: string }[]) invNo.set(i.id, i.number);
-    }
-    if (supp.length) {
-      const { data: inv, error: ie } = await db.from('pur_supplier_invoices').select('id, number').eq('org_id', org).in('id', supp);
-      if (ie) throw ie;
-      for (const i of (inv ?? []) as { id: string; number: string }[]) invNo.set(i.id, i.number);
-    }
+    for (const i of await fetchAllByIds<{ id: string; number: string }>(cust, (chunk, from, to) =>
+      db.from('sal_invoices').select('id, number').eq('org_id', org).in('id', chunk).order('id').range(from, to),
+    ))
+      invNo.set(i.id, i.number);
+    for (const i of await fetchAllByIds<{ id: string; number: string }>(supp, (chunk, from, to) =>
+      db.from('pur_supplier_invoices').select('id, number').eq('org_id', org).in('id', chunk).order('id').range(from, to),
+    ))
+      invNo.set(i.id, i.number);
     for (const p of ps) {
       numbers.set(
         p.id,
@@ -110,9 +112,10 @@ async function candidates(c: Ctx, accountId: string): Promise<(LedgerCandidate &
     }
   }
   if (transferIds.length) {
-    const { data: trs, error } = await db.from('trs_transfers').select('id, number').eq('org_id', org).in('id', transferIds);
-    if (error) throw error;
-    for (const t of (trs ?? []) as { id: string; number: string }[]) numbers.set(t.id, [t.number]);
+    for (const t of await fetchAllByIds<{ id: string; number: string }>(transferIds, (chunk, from, to) =>
+      db.from('trs_transfers').select('id, number').eq('org_id', org).in('id', chunk).order('id').range(from, to),
+    ))
+      numbers.set(t.id, [t.number]);
   }
   return rows.map((r) => ({
     id: String(r.id),
@@ -271,7 +274,9 @@ statementRoutes.get('/imports', requirePermission('treasury.statements.view'), a
     )
     .eq('org_id', orgOf(c))
     .order('imported_at', { ascending: false })
-    .limit(200);
+    .order('id', { ascending: false })
+    // Older statements page by page (?offset=; input and speed audit).
+    .range(...pageRange(c, 200));
   const accountId = c.req.query('accountId');
   if (accountId) {
     if (!UUID_RE.test(accountId)) invalid('accountId must be an id');
@@ -282,13 +287,18 @@ statementRoutes.get('/imports', requirePermission('treasury.statements.view'), a
   const ids = (data ?? []).map((r) => r.id as string);
   const counts = new Map<string, Record<string, number>>();
   if (ids.length) {
-    const { data: st, error: se } = await userDb(c)
-      .from('trs_statement_lines')
-      .select('import_id, status')
-      .eq('org_id', orgOf(c))
-      .in('import_id', ids);
-    if (se) throw se;
-    for (const l of (st ?? []) as { import_id: string; status: string }[]) {
+    // Every line of these statements, page by page: a statement can hold more than 1000 lines, and one read is cut at 1000 rows without
+    // a word, which made the open / matched counts wrong (input and speed audit).
+    const st = await fetchAllByIds<{ import_id: string; status: string }>(ids, (chunk, from, to) =>
+      userDb(c)
+        .from('trs_statement_lines')
+        .select('import_id, status')
+        .eq('org_id', orgOf(c))
+        .in('import_id', chunk)
+        .order('id')
+        .range(from, to),
+    );
+    for (const l of st) {
       const m = counts.get(l.import_id) ?? { open: 0, matched: 0, ignored: 0 };
       m[l.status] = (m[l.status] ?? 0) + 1;
       counts.set(l.import_id, m);

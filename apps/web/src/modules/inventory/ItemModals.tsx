@@ -3,10 +3,10 @@ import { localName, unitLabel } from '../../lib/names';
 import { Button } from '../../components/ui/button';
 import { Modal } from '../../components/Modal';
 import { BarcodeField } from '../../components/BarcodeScanner';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { SkuFormatForm, useCanSetSkuFormat, useSkuFormat } from '../../components/SkuFormat';
 import { UnitSelect } from '../../components/UnitSelect';
-import { hasPermission, type VatSettings } from '@erp/shared';
+import { FIELD_MAX, hasPermission, type VatSettings } from '@erp/shared';
 import { api } from '../../lib/api';
 import { parseAmount } from '../../lib/numbers';
 import { demoMode } from '../../lib/demo';
@@ -14,7 +14,11 @@ import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import type { DemoItem, DemoWarehouse } from '../../lib/demoInventory';
 import { tr, trf } from '../../lib/i18n';
-import { GroupSelect, useItemGroups, type CodeRule } from './ItemGroups';
+import { GroupSelect, leafGroupCount, useItemGroups, type CodeRule } from './ItemGroups';
+import { Link } from '../../lib/router';
+
+/** The plain reason an item needs a group (Ben, 30 Nov 2026). The API says the same (inventory/items.ts). */
+const GROUP_NEEDED = 'Choose an item group: this company gives item codes by group.';
 
 export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: DemoWarehouse[]; onClose: () => void; onDone: () => void }) {
   const [form, setForm] = useState({ sku: '', name: '', nameAr: '', uom: 'piece', openingQty: '0', warehouseId: warehouses[0]?.id ?? '', cost: '', barcode: '' });
@@ -59,6 +63,10 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
     // as "no cost" or 0 without a word (input and speed audit, 25 Nov 2026).
     const qty = form.openingQty.trim() === '' ? 0 : parseAmount(form.openingQty);
     const cost = form.cost.trim() === '' ? null : parseAmount(form.cost);
+    if (byGroup && !groupId) {
+      setError(tr(GROUP_NEEDED));
+      return;
+    }
     if (!Number.isFinite(qty) || qty < 0 || (cost !== null && (!Number.isFinite(cost) || cost < 0))) {
       setError(tr('Enter a number of 0 or more.'));
       return;
@@ -91,17 +99,24 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
         ) : null}
         {groups.data?.length || byGroup ? (
           <label>
-            {tr('Item group')}
-            <GroupSelect leafOnly groups={groups.data ?? []} value={groupId} separator={codeRule.data?.separator} emptyLabel={byGroup ? tr('Choose a group') : tr('No group')} onChange={setGroupId} />
-            {byGroup ? <span className="hint muted">{tr('The code is built from the group. Items keep their code if they move later.')}</span> : null}
+            {byGroup ? tr('Item group (required)') : tr('Item group')}
+            <GroupSelect leafOnly required={byGroup} groups={groups.data ?? []} value={groupId} separator={codeRule.data?.separator} emptyLabel={byGroup ? tr('Choose a group') : tr('No group')} onChange={setGroupId} />
+            {/* Ben's live test, 30 Nov 2026: a new code and cost 10 failed with "an item group is required under the group code rule". */}
+            {byGroup && !groupId && leafGroupCount(groups.data ?? []) > 0 ? <span className="field-error">{tr(GROUP_NEEDED)}</span> : null}
+            {byGroup && groups.data && leafGroupCount(groups.data) === 0 ? (
+              <span className="field-error" role="alert">
+                {tr('This company gives item codes by group, and it has no item group yet.')} <Link to="/inventory/item-groups">{tr('Add an item group')}</Link>
+              </span>
+            ) : null}
+            {byGroup && groupId ? <span className="hint muted">{tr('The code is built from the group. Items keep their code if they move later.')}</span> : null}
           </label>
         ) : null}
         <div className="form-row">
           <label>SKU<input required={!byGroup} value={form.sku} onChange={(e) => { setTouchedSku(true); set('sku')(e); }} /></label>
           <label>{tr('Unit')}<UnitSelect label={tr('Unit')} value={form.uom} onChange={(uom) => setForm((f) => ({ ...f, uom }))} /></label>
         </div>
-        <label>{tr('Name')}<input required value={form.name} onChange={set('name')} /></label>
-        <label>{tr('Name in Arabic (optional)')}<input dir="rtl" value={form.nameAr} onChange={set('nameAr')} /></label>
+        <TextField label={tr('Name')} required max={FIELD_MAX.name} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
+        <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
         {demoMode ? null : <BarcodeField value={form.barcode} onChange={(barcode) => setForm((f) => ({ ...f, barcode }))} />}
         <div className="form-row">
           <AmountField label={tr('Opening stock (optional)')} decimals={3} value={form.openingQty} onChange={(openingQty) => setForm((f) => ({ ...f, openingQty }))} />
@@ -123,7 +138,7 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
         {canTrack && <p className="muted small">{tr('Switch this on for items that expire. You then enter the batch number and the expiry date under Receive goods, Batch. Opening stock goes into an UNBATCHED lot that is issued last.')}</p>}
         <p className="muted small">{tr('The item is added as soon as you press Add item. Opening stock, if any, goes into the warehouse straight away.')}</p>
         {error && <p className="error">{error}</p>}
-        <div className="form-actions">{trackFailed ? <Button type="button" onClick={onDone}>{tr('Close')}</Button> : <Button type="submit" disabled={!fieldOk.amount(form.openingQty, { decimals: 3 }) || !fieldOk.amount(form.cost)}>{tr('Add item')}</Button>}</div>
+        <div className="form-actions">{trackFailed ? <Button type="button" onClick={onDone}>{tr('Close')}</Button> : <Button type="submit" disabled={(byGroup && !groupId) || !fieldOk.amount(form.openingQty, { decimals: 3 }) || !fieldOk.amount(form.cost)}>{tr('Add item')}</Button>}</div>
       </form>
     </Modal>
   );
@@ -142,7 +157,6 @@ export function EditItemModal({ item, onClose, onDone }: { item: DemoItem; onClo
   // The item's barcode (sql/108), sent only when it changed, so editing an item works before that database update.
   const [barcode, setBarcode] = useState(item.barcode ?? '');
   const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -165,8 +179,8 @@ export function EditItemModal({ item, onClose, onDone }: { item: DemoItem; onClo
           {tr('The SKU and unit stay the same, because documents and quantities depend on them. Every change is kept in the history.')}{' '}
           <code>{item.sku}</code> · {unitLabel(item.uom)}
         </p>
-        <label>{tr('Name')}<input required value={form.name} onChange={set('name')} /></label>
-        <label>{tr('Name in Arabic (optional)')}<input dir="rtl" value={form.nameAr} onChange={set('nameAr')} /></label>
+        <TextField label={tr('Name')} required max={FIELD_MAX.name} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
+        <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
         {demoMode ? null : <BarcodeField value={barcode} onChange={setBarcode} />}
         {groups.data?.length ? (
           <label>
@@ -215,9 +229,9 @@ export function AddWarehouseModal({ onClose, onDone }: { onClose: () => void; on
         <p className="muted small">{tr('A warehouse is any place you keep stock: a store room, a cold room, a shelf area. Items are received into one.')}</p>
         <div className="form-row">
           <label>{tr('Short code')}<input required maxLength={32} placeholder="MAIN" value={form.code} onChange={set('code')} /></label>
-          <label>{tr('Name')}<input required placeholder={tr('Main warehouse')} value={form.name} onChange={set('name')} /></label>
+          <TextField label={tr('Name')} required max={FIELD_MAX.name} placeholder={tr('Main warehouse')} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
         </div>
-        <label>{tr('Name in Arabic (optional)')}<input dir="rtl" maxLength={200} value={form.nameAr} onChange={set('nameAr')} /></label>
+        <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
         {error && <p className="error">{error}</p>}
         <div className="form-actions"><Button type="submit">{tr('Add warehouse')}</Button></div>
       </form>
@@ -250,9 +264,9 @@ export function EditWarehouseModal({ warehouse, onClose, onDone }: { warehouse: 
       <form className="stack" onSubmit={submit}>
         <div className="form-row">
           <label>{tr('Short code')}<input maxLength={32} value={form.code} onChange={set('code')} /></label>
-          <label>{tr('Name')}<input required value={form.name} onChange={set('name')} /></label>
+          <TextField label={tr('Name')} required max={FIELD_MAX.name} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
         </div>
-        <label>{tr('Name in Arabic (optional)')}<input dir="rtl" maxLength={200} value={form.nameAr} onChange={set('nameAr')} /></label>
+        <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
         <p className="muted small">{tr('Changing the name or code does not change any stock or history.')}</p>
         {error && <p className="error">{error}</p>}
         <div className="form-actions"><Button type="submit">{tr('Save changes')}</Button></div>

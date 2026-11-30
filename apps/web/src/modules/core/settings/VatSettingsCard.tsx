@@ -2,7 +2,7 @@ import { DateInput } from '../../../components/DateInput';
 import { useState } from 'react';
 import type { VatSettings } from '@erp/shared';
 import { Button } from '../../../components/ui/button';
-import { AmountField, fieldOk } from '../../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../../components/Fields';
 import { api } from '../../../lib/api';
 import { parseAmount, toMinor } from '../../../lib/numbers';
 import { tr, trf } from '../../../lib/i18n';
@@ -230,10 +230,7 @@ export function VatSettingsCard() {
       {form ? (
         <div className="stack">
           <div className="form-row">
-            <label>
-              {tr('Name')}
-              <input value={form.label} maxLength={100} placeholder={tr('e.g. VAT 14%')} onChange={(e) => setForm({ ...form, label: e.target.value })} />
-            </label>
+            <TextField label={tr('Name')} max={100} placeholder={tr('e.g. VAT 14%')} value={form.label} onChange={(label) => setForm({ ...form, label })} />
             <label>
               {tr('ETA code')}
               <select value={form.subType} onChange={(e) => setForm({ ...form, subType: e.target.value })}>

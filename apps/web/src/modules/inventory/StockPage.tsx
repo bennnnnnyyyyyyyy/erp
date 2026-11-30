@@ -128,7 +128,7 @@ export function StockPage() {
             <div className="stat-value">{items.length}</div>
             <div className="stat-note">{warehouseId === 'all' ? trf('in {n} warehouses', { n: cat.warehouses.data?.length ?? 0 }) : cat.warehouseName(warehouseId)}</div>
           </div>
-          <Link to="/inventory/reorder-levels" className={lowCount > 0 ? 'stat warn' : 'stat'} style={{ '--i': 1, textDecoration: 'none', color: 'inherit' } as CSSProperties}>
+          <Link to="/inventory/restock" className={lowCount > 0 ? 'stat warn' : 'stat'} style={{ '--i': 1, textDecoration: 'none', color: 'inherit' } as CSSProperties}>
             <div className="stat-label">{tr('Low on stock')}</div>
             <div className="stat-value">{lowCount}</div>
             <div className="stat-note">{lowCount > 0 ? tr('at or below their reorder level') : tr('nothing below its reorder level')}</div>

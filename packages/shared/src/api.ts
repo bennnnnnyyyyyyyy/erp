@@ -40,6 +40,8 @@ export type SessionInfo = {
     /** The company's phone region (sql/117): a country code, or "none" (several countries). Optional until every API sends it; EG. */
     phoneRegion?: string;
   } | null;
+  /** The server's licence (on-premises servers, sql/119), for the banners. Absent from older APIs; "not_required" in the cloud. */
+  licence?: { state: import('./licence').LicenceState; expires: string | null; graceUntil: string | null };
   /** The person's own saved language (sql/038), or null to follow the company default. Same in every company they belong to. */
   userLanguage: 'en' | 'ar' | null;
   /** True once the person has been asked about language (a saved row exists, even if they chose the company default), so they are asked only once. */

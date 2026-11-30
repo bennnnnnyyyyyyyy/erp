@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../../components/ui/button';
+import { TextField } from '../../../components/Fields';
 import { api } from '../../../lib/api';
 import { tr, trf } from '../../../lib/i18n';
 import { Notice, useNotice } from '../../accounting/common';
@@ -20,10 +21,7 @@ export function AiTry({ canManage }: { canManage: boolean }) {
       <h3>{tr('Try it')}</h3>
       <p className="muted small">{tr('Ask about your stock in plain words, for example "how many of this item do we have in the main warehouse?". The assistant only answers; it cannot change anything.')}</p>
       <Notice message={message} />
-      <label>
-        {tr('Your question')}
-        <input value={question} maxLength={500} onChange={(e) => setQuestion(e.target.value)} />
-      </label>
+      <TextField label={tr('Your question')} max={500} value={question} onChange={setQuestion} />
       <div className="form-row">
         <Button
           disabled={busy || question.trim().length < 3}

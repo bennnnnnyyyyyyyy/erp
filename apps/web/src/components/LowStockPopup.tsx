@@ -136,7 +136,7 @@ export function LowStockPopup() {
         ))}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="form-actions">
-          <Button variant="outline" onClick={() => go('/inventory/reorder-levels')}>{tr('Show all')}</Button>
+          <Button variant="outline" onClick={() => go('/inventory/restock')}>{tr('Show all')}</Button>
           <Button variant="ghost" onClick={() => setOpen(false)}>{tr('Close')}</Button>
         </div>
       </div>

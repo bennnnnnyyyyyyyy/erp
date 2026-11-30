@@ -6,6 +6,7 @@ import { callRpc } from '../../lib/rpc';
 import { ok } from '../../lib/response';
 import { invalid, jsonBody } from '../../lib/body';
 import { requirePermission } from '../../middleware/tenant';
+import { pageRange } from '../../lib/paging';
 import { branchRoutes } from './branchRoutes';
 import { aiRoutes } from './aiRoutes';
 import { attachmentRoutes } from './attachmentRoutes';
@@ -17,10 +18,13 @@ import { moduleRoutes } from './moduleRoutes';
 import { orgRoutes } from './org';
 import { reportLinkRoutes } from './reportLinkRoutes';
 import { docSettingsRoutes } from './docSettingsRoutes';
+import { licenceRoutes } from './licenceRoutes';
+import { readLicence } from '../../lib/licence';
 
 export const coreRoutes = new Hono<AppEnv>();
 
 coreRoutes.route('/org', orgRoutes);
+coreRoutes.route('/licence', licenceRoutes);
 coreRoutes.route('/members', memberRoutes);
 coreRoutes.route('/modules', moduleRoutes);
 coreRoutes.route('/branches', branchRoutes);
@@ -77,7 +81,11 @@ async function mayApproveOwn(c: Context<AppEnv>): Promise<boolean> {
 
 coreRoutes.get('/session', async (c) => {
   const { user, tenant } = c.var;
-  const [saved, name, approveOwn] = await Promise.all([savedLanguage(c), ownName(c), mayApproveOwn(c)]);
+  // The licence state for the banners (on-premises servers; sql/119). Not essential: on any error the session loads without it.
+  const licence = readLicence(c)
+    .then((l) => ({ state: l.state, expires: l.expires, graceUntil: l.graceUntil }))
+    .catch(() => undefined);
+  const [saved, name, approveOwn, lic] = await Promise.all([savedLanguage(c), ownName(c), mayApproveOwn(c), licence]);
   const session: SessionInfo = {
     userId: user.id,
     email: user.email,
@@ -100,6 +108,7 @@ coreRoutes.get('/session', async (c) => {
     role: tenant.role,
     permissions: tenant.permissions,
     mayApproveOwn: approveOwn,
+    ...(lic ? { licence: lic } : {}),
     modules: tenant.modules,
     userLanguage: saved.language,
     userLanguageAsked: saved.asked,
@@ -137,7 +146,8 @@ coreRoutes.get('/audit', requirePermission('core.audit.read'), async (c) => {
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entity)) q = q.eq('entity_id', entity);
   // `id` is the insertion order. Several entries from one database function share the same timestamp,
   // so ordering by time alone would shuffle them.
-  const { data, error } = await q.order('id', { ascending: false }).limit(limit);
+  // Older entries page by page (?offset=; input and speed audit: the log stopped at 200).
+  const { data, error } = await q.order('id', { ascending: false }).range(...pageRange(c, limit));
   if (error) throw error;
   return ok(c, data);
 });

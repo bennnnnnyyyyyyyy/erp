@@ -1,5 +1,6 @@
 import { Fragment, useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/button';
+import { TextField } from '../../components/Fields';
 import { Loading } from '../../components/Loading';
 import { api } from '../../lib/api';
 import { demoMode } from '../../lib/demo';
@@ -61,8 +62,10 @@ export function flattenGroups(groups: ItemGroup[], separator = '-'): (ItemGroup 
 export const groupName = (g: ItemGroup, lang: string) => (lang === 'ar' && g.nameAr ? g.nameAr : g.name);
 
 /** A select of live groups, indented by level. */
-export function GroupSelect({ groups, value, onChange, separator, emptyLabel, activeOnly = true, exclude, leafOnly = false }: {
+export function GroupSelect({ groups, value, onChange, separator, emptyLabel, activeOnly = true, exclude, leafOnly = false, required = false }: {
   groups: ItemGroup[]; value: string; onChange: (id: string) => void; separator?: string; emptyLabel: string; activeOnly?: boolean; exclude?: Set<string>;
+  /** Under the group code rule an item needs a group (sql/098): the box is required and marked while empty. */
+  required?: boolean;
   /** For items (Ben's walkthrough 18 Nov; the database enforces it, sql/098): only groups without sub-groups can be chosen. Each main
    *  group with sub-groups is a heading, its sub-groups listed under it; a main group without sub-groups is a choice of its own. */
   leafOnly?: boolean;
@@ -74,7 +77,7 @@ export function GroupSelect({ groups, value, onChange, separator, emptyLabel, ac
     const label = (g: (typeof live)[number]) => `${g.fullCode} · ${groupName(g, lang)}`;
     const tops = live.filter((g) => !g.parentId);
     return (
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <select value={value} required={required} aria-invalid={required && !value ? true : undefined} onChange={(e) => onChange(e.target.value)}>
         <option value="">{emptyLabel}</option>
         {tops.map((t) =>
           hasChildren.has(t.id) ? (
@@ -99,6 +102,13 @@ export function GroupSelect({ groups, value, onChange, separator, emptyLabel, ac
         .map((g) => <option key={g.id} value={g.id}>{`${'  '.repeat(g.depth)}${g.fullCode} · ${groupName(g, lang)}`}</option>)}
     </select>
   );
+}
+
+/** How many active groups an item can be put in (groups without sub-groups, sql/098). */
+export function leafGroupCount(groups: ItemGroup[]): number {
+  const live = groups.filter((g) => g.active);
+  const parents = new Set(live.filter((g) => g.parentId).map((g) => g.parentId as string));
+  return live.filter((g) => !parents.has(g.id)).length;
 }
 
 const descendants = (groups: ItemGroup[], id: string): Set<string> => {
@@ -175,8 +185,8 @@ export function ItemGroupsPage() {
           </label>
         </div>
         <div className="form-row">
-          <label>{tr('Name')}<input required maxLength={120} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-          <label>{tr('Name in Arabic (optional)')}<input dir="rtl" maxLength={120} value={draft.nameAr} onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })} /></label>
+          <TextField label={tr('Name')} required max={120} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
+          <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={120} value={draft.nameAr} onChange={(nameAr) => setDraft({ ...draft, nameAr })} />
         </div>
         {draft.id ? (
           <label className="option-switch">

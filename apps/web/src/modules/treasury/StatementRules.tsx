@@ -10,6 +10,7 @@ import {
   type StatementRowError,
   type TreasuryAccount,
 } from '@erp/shared';
+import { TextField } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
@@ -79,7 +80,7 @@ export function Rules({ banks, canEdit }: { banks: TreasuryAccount[]; canEdit: b
       </div>
       {canEdit && (
         <div className="form-card form-row">
-          <label>{tr('The text contains')}<input value={contains} maxLength={100} onChange={(e) => setContains(e.target.value)} placeholder={tr('for example: COMMISSION')} /></label>
+          <TextField label={tr('The text contains')} max={80} value={contains} onChange={setContains} placeholder={tr('for example: COMMISSION')} />
           <label>
             {tr('Expense category')}
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>

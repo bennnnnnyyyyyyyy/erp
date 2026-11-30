@@ -41,6 +41,178 @@ entry, so Arabic users saw English (the extractor skips `TourHost.tsx` as biling
 key `Imported on` (`تاريخ الاستيراد`). (3) "2/3/{n} approvals" still said موافقة while "1 approval" said اعتماد; now all say اعتماد.
 Open for Ben: audit-log verbs `submitted` and `dispatched` both read `تم الإرسال`.
 
+## 2026-11-30 — A size limit on every request to the API (no migration)
+
+**Objective.** Ben's answer 3a (30 Nov, via erp-master): yes to a size limit per request ("no size limit on the app's API" in the
+input and speed audit). Per-column list filters: not now (later, new UI only); not built.
+
+**Actions Completed.** `apps/api/src/middleware/bodyLimit.ts`: `requestBodyLimit` runs on every `/v1` request right after the per-IP
+rate limit and before sign-in, so nothing large is read or held first. Default 256 KB for every change request (POST, PUT, PATCH,
+DELETE); reads have no body. Bigger, each with its reason in `BIGGER_BODIES`: attachments and bill scans 10 MB, voice notes 5 MB,
+document settings (logo and letterhead pictures) 3 MB, bank statement import (up to 5,000 lines of up to about 1 KB) 5 MB, manual
+and opening journals (up to 500 lines with 500-character memos, about 400 KB at most) 1 MB. The routes' own limits stay as a second
+line. Checked to fit the default, largest real body each (erp-master's check): orders, invoices, bills, notes, transfers and requests
+(about 2,000 lines fit), a count's item list (about 6,500 items), report definitions (20,000 characters), recipients (50), price list
+item ids (200), the licence file; file import, price list entries, party codes, counted quantities and batches send one row a request. Too large: 413 `too_large`, "This is too large to send. Make it smaller, or send it in parts" (Arabic added). Webhooks
+keep their own limits. Test `apps/api/test/body_limit_routes.test.ts` (over the default, streamed without a length, normal bodies,
+the bigger routes and their ceilings).
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; API tests 873 (47 files), web 242; biome ci 0 errors.
+
+## 2026-11-30 — Every remaining free-text box counts while typing (no migration)
+
+**Objective.** The last open input item (Ben, 25 Nov: "checking only when Save is pressed is not enough"): the free-text boxes not yet
+on the shared `TextField` showed no limit while typing.
+
+**Actions Completed.** About 50 boxes in 33 files (journals, fiscal year, alert rules and teams, expense categories, payment notes,
+adjustments, batches, counts, requests, transfers, item groups, items and warehouses, purchase orders, bills, scanned bills, supplier
+notes, report builder and alerts, credit/debit notes, customer groups and price lists, tasks, bank statements, AI try-out, my name,
+report links, VAT rates, company name, notes on records) now use `TextField` with the limit the API or the database enforces (the
+default from `FIELD_MAX` where the server has none). One box allowed more than the database: "The text contains" in bank statement
+rules (100 on screen, 80 in sql/068); now 80. `TextField` takes `minLength` and `autoComplete`. Codes, amounts, dates, searches and
+read-only boxes are left as they were.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; web tests 242; biome ci 0 errors.
+
+## 2026-11-30 — Input and speed audit, the items left over (no migration)
+
+**Objective.** Ben: "start working" on what was still open from the input and speed audit (`.temp/2026-11-25-input-speed-audit.md`).
+The two decision items (a size limit per request, filters per column) wait for Ben.
+
+**Actions Completed.**
+- No list loses lines past 1,000 rows: `apps/api/src/lib/paging.ts` `fetchAllByIds` reads the lines of a page of records in chunks of
+  ids, each chunk page by page. Used for transfers (lines, batches, approvals), stock requests, sales notes (lines, approvals), sales
+  and purchase order lines, the purchase billing summary, manual journal lines (150 journals could hold more than 1,000 lines), bank
+  statement line counts (a statement over 1,000 lines gave wrong open / matched counts) and their payment, invoice and transfer
+  numbers. Test `apps/api/test/paging.test.ts`.
+- Paging on the lists that stopped at a fixed number: message outbox (100), batches (500; the item page now asks for its own item's
+  batches with `?itemId=`), bank statements (200) and the audit log (200) get "Load more" (`components/LoadMore.tsx` for plain tables);
+  shipments and payment links page by `?offset=` too (their screens show one order or invoice).
+- Lock date on stock moves: **not needed.** Stock adjustments, counts, transfers, receipts and credit / debit notes have no date a
+  person types: they are dated when posted, and the lock date can not be in the future (sql/040), so they can not fall into a closed
+  period. Every record with a typed date (invoices, bills, expenses, payments, entries, manual journals, treasury transfers,
+  revaluation, reconciliations) is already checked.
+- A promised delivery date before today shows "This date is already past: the order will show as late at once." (allowed: it records
+  a late supplier).
+- Report results: a search box over the rows on screen (more than 10 rows); the totals and the PDF keep every row.
+- Arabic for the new lines.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; API tests 867 (paging 16), web 242; biome ci 0 errors. The free-text box sweep is in a separate
+commit with its own entry.
+
+## 2026-11-30 — sql/119 applied to live (licence for on-premises servers)
+
+**Objective.** Ben's "yes 119", after the rolled-back dry run in the entry below.
+
+**Actions Completed.** Applied `sql/119_core_licence.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran tests 116
+and 092 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification as expected: the licence is not required (live is the cloud), state not_required, the
+write, people, company and module guards are in place, users can not read `core_licence` or call the installer. Both tests pass on
+live. Checked afterwards: live still has no licence and is not marked as on-prem, so nothing changed for any company.
+
+**Safety Status.** The code (feat/licence, 5229b0f and 3abcdc6) reaches live when Ben ships; until then the old API simply never asks
+for the licence. Open: who holds the private signing key. Next free numbers: migration 120, test 117.
+
+## 2026-11-30 — Licence for on-premises servers (on-prem step 2; sql/119 + test 116 NOT applied)
+
+**Objective.** Ben: "go license" (the next coding job after the input fixes). Decisions from the on-prem plan (19 Nov): a signed file
+checked without calling home; expiry, users, companies, modules; warnings 30 days before, 14 days' grace, then read-only.
+
+**Actions Completed.**
+- Plan: [`documentation/plans/LICENCE_PLAN.md`](../plans/LICENCE_PLAN.md), checklist line.
+- Database `sql/119_core_licence.sql`: `core_licence` (one row for the server), `core_licence_status()`, `core_import_licence` (owners,
+  audited), `core__install_licence` (installer only), limits on people, companies and modules, and read-only through a guard on
+  `audit_log` (every change writes its audit row in the same transaction). In force only on a server the installer marked; the cloud
+  is never limited. Test `sql/tests/116_core_licence.sql`.
+- Shared `packages/shared/src/licence.ts`: file format `erp-licence-1`, reading and checking, Ed25519 check (WebCrypto), states; test.
+- API: `lib/licence.ts` (signature checked whenever the stored licence changes; a changed or unsigned licence is "invalid", so
+  read-only), guard after the tenant check (changes refused while read-only; reads, the licence upload and report runs pass; when the
+  state can not be read the request goes on and the database still guards), `GET/PUT /v1/core/licence`, licence state in the session,
+  plain message when switching on a module the licence does not list, reasons `LICENCE_LIMIT` and `LICENCE_READ_ONLY`,
+  `LICENCE_PUBLIC_KEY` setting; test `apps/api/test/licence.test.ts`.
+- Web: Settings > Licence (only on a server that uses a licence; page-level `visible` in the registry), banners (warning for owners
+  and admins, grace and read-only for everyone), Arabic.
+- Scripts: `scripts/licence/keygen.mjs`, `sign.mjs`, `install-sql.mjs` (the private key is read from a path outside the repository and
+  is refused inside it); on-prem `settings.example` and README.
+
+**Database / System Result.** sql/119 NOT applied. Rolled-back dry run on live: the licence is not required (cloud), so nothing changes;
+8 companies, 11 active people; live unchanged afterwards.
+
+**Safety Status.** typecheck clean; tests: shared licence 3, API 851 (licence 9), web 242, PGlite SQL 114 (116 fails when an
+expectation is flipped); biome ci 0 errors; a Node-signed licence verifies with the WebCrypto check and a changed one does not.
+Open for Ben: who holds the private signing key (on-prem plan question 5); the public key then goes into the build. The Docker
+package has still not been run on a real server (step 1). Next free numbers after 119: migration 120, test 117.
+## 2026-11-30 — Item group on Add item and import; Items to restock; QR codes as pictures (no migration)
+
+**Objective.** Ben's checklist notes (via erp-master): (3) Add item with a new code and cost 10 failed with "That value is not valid:
+an item group is required under the group code rule"; (4) the low stock card opened the reorder SETTINGS page, not what to restock;
+(6) the phone scanner's QR: "invert qr code in dark mode please" and "qr code should be an image I can copy or open in a new tab".
+
+**Actions Completed.**
+- Item group: under the group code rule, Add item (`inventory/ItemModals.tsx`) marks the group box required, keeps Add item off until a
+  group without sub-groups is chosen, says "Choose an item group: this company gives item codes by group." under the box, and, when
+  the company has no such group, says so with a link to Item groups. The API turns the database's detail into that plain sentence
+  (`lib/rpc.ts` PLAIN_DETAILS). File import (`lib/importRows.ts`, `core/settings/ImportFromFile.tsx`) reads an optional "Item group"
+  column (the group's code, e.g. 10-03, or its name) and names the problem per row before sending. The onboarding item step is left
+  as it is: a new company starts with typed codes; if the group rule is switched on first, it now gets the plain message. Tests:
+  `importRows.test.ts`, `rpc_messages.test.ts`. Arabic.
+- Items to restock: new page `/inventory/restock` (`inventory/RestockPage.tsx`): every item at or below its reorder level, shortest
+  first, with on hand, reorder level, suggested quantity and supplier (from the low stock pop-up's list, sql/106; else reorder level
+  x 2 - on hand), and Create purchase order (or Ask for it). The Inventory overview "Low on stock" tile, the Stock page tile, the pop-up's
+  "Show all" and the bell's low stock notice open it (all went to Reorder levels). The owner home's stock card stays a link to the stock
+  value report (its line about low items cannot be a second link inside it).
+- QR: `sales/print/DocQr.tsx` draws the QR as a PNG (ZXing's SVG with a white background, through a canvas) shown as an `<img>` with a
+  blob: URL: black modules on white with the 4-module quiet zone whatever the page colours; Copy image and Open image in new tab work.
+  The phone scanner adds "Open QR in a new tab" and gets its own sizes (`styles.css`); printed documents use the same picture. The
+  print e2e waits for the `img`.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; web unit tests 242, API 840 (+1 new message test) pass; biome ci 0 errors; e2e input-boxes 8 of 8,
+smoke 4 of 4, print 8 of 8 (snapshots unchanged). Screenshots in `.temp/input-boxes/`: `item-group-needed-*`, `item-group-chosen-*`,
+`item-group-none-yet-*` (sample build with temporary, uncommitted groups and group rule), `restock-list-*`, `qr-light-*`, `qr-dark-*`
+(the scanner panel's QR on a temporary page, since the sample build has no scanner session).
+
+## 2026-11-30 — sql/118 applied to live (9-digit local numbers abroad)
+
+**Objective.** Ben's "yes 118" (via erp-master), after the rolled-back dry run in the entry below.
+
+**Actions Completed.** Applied `sql/118_core_phone_region_nine.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`,
+before the code ships (the rule only gets wider, so the live screens, which still say 10 to 15, stay inside it). Ran tests 115 and
+114 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification as expected: a UAE 9-digit landline accepted, 8 digits refused, Alexandria accepted, a
+9-digit Cairo number refused, + numbers unchanged, a local number without a region refused. Both tests pass on live.
+
+**Safety Status.** The screen and API part (49d9157) reaches live when Ben ships. Next free numbers: migration 119, test 116.
+
+## 2026-11-30 — 9-digit local numbers in a company of another country (sql/118 + test 115, NOT applied)
+
+**Objective.** Ben's answer (via erp-master) to the open phone question: 9-digit local landlines are allowed "if the company is
+there". "This is an Egypt-first ERP but allow regionals."
+
+**Actions Completed.** `packages/shared/src/phone.ts`: in a company of another country, a number starting with 0 may be 9 to 15
+digits (was 10 to 15); Egypt and + / 00 unchanged. The phone box's help for another country says "In {country}: 0 and the number, 9
+to 15 digits. Abroad: + or 00 and the country code, 10 to 15 digits." (Arabic added). `sql/118_core_phone_region_nine.sql` (only
+`core__phone_ok(text, text)`), `sql/tests/115_phone_region_nine.sql`; test 114 changed with it (its refused local numbers abroad now
+have 8 digits). e2e `input-boxes`: a UAE company saves "04 555 0102" and gets a red line for "04 555 010".
+
+**Database / System Result.** sql/118 NOT applied. Rolled-back dry run on live: 0 customers and 0 suppliers break (the rule only gets
+wider); no company has a phone region yet; inside the transaction a UAE 9-digit landline is accepted, 8 digits refused, Alexandria
+accepted, a 9-digit Cairo number refused.
+
+**Safety Status.** Shared tests 128, API phone tests 9, PGlite SQL tests 113 (all) pass; e2e `input-boxes` 8 of 8. Screenshot
+`.temp/input-boxes/phone-uae-nine-digits-*.png`. Waiting for "yes 118"; then run tests 115 and 114 on live. Until 118 is applied,
+the screen and API accept a 9-digit number abroad that the database still refuses (only for a company with a non-Egypt region; none
+has one yet). Next free numbers after 118: migration 119, test 116.
+
 ## 2026-11-30 — Company basics in one place (where the company works); calmer report chart (no migration)
 
 **Objective.** Ben's checklist (via erp-master): the separate "Phone numbers" box was "stupid in the essence that this rule should be

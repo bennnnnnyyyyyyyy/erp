@@ -154,7 +154,7 @@ export function ExpensesPage() {
             rememberBox('expense', fromValue);
             return trf('Expense {number} recorded and paid.', { number: made.number });
           }, () => { setAmount(''); setNote(''); setVatIn(emptyPurchaseVat); expenses.reload(); })}>{busy ? tr('Saving…') : paidNow ? tr('Record expense and payment') : tr('Record expense')}</Button>
-          <label>{tr('New category')}<input placeholder={tr('e.g. Rent')} value={newCategory} onChange={(e) => setNewCategory(e.target.value)} /></label>
+          <TextField label={tr('New category')} max={80} placeholder={tr('e.g. Rent')} value={newCategory} onChange={setNewCategory} />
           <Button variant="outline" disabled={busy || !newCategory.trim()} onClick={() => run(async () => {
             await api('/v1/finance/categories', { method: 'POST', body: JSON.stringify({ name: newCategory }) });
             return trf('Category "{name}" added.', { name: newCategory.trim() });
@@ -306,7 +306,7 @@ export function PaymentsPage() {
               {boxes.length === 0 && <span className="muted small">{tr('No active cash box or bank account for this method and currency.')} <Link to="/treasury">{tr('Treasury')}</Link></span>}
             </label>
           ) : null}
-          <label>{tr('Note (optional)')}<input value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <TextField label={tr('Note (optional)')} max={FIELD_MAX.notes} value={note} onChange={setNote} />
         </div>
         <div><Button disabled={busy || dates.blocked || !chosen || toMinor(amount) <= 0 || !fieldOk.amount(amount, { above: true }) || toMinor(amount) > (chosen?.left ?? 0) || (needsBox && !boxes.some((b) => b.id === boxId))} onClick={() => run(async () => {
           const [kind, id] = target.split(':');

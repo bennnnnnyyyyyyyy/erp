@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { hasPermission } from '@erp/shared';
 import { Button } from '../../../components/ui/button';
+import { TextField } from '../../../components/Fields';
 import { demoMode } from '../../../lib/demo';
 import { useI18n, type Lang, tr, trf } from '../../../lib/i18n';
 import { Link } from '../../../lib/router';
@@ -64,11 +65,8 @@ function ChangeName({ current }: { current: string }) {
   }
   return (
     <form className="stack" onSubmit={save}>
-      <label>
-        {tr('Name')}
-        <input required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-        <span className="hint muted">{tr('Shown to your colleagues and in the audit log.')}</span>
-      </label>
+      <TextField label={tr('Name')} required minLength={2} max={120} autoComplete="name" value={name} onChange={setName} />
+      <span className="hint muted">{tr('Shown to your colleagues and in the audit log.')}</span>
       {message ? <p className={message.ok ? 'notice' : 'error'} role={message.ok ? 'status' : 'alert'}>{message.text}</p> : null}
       <div className="form-actions"><Button type="submit" variant="outline" disabled={busy || clean === current || clean.length < 2}>{busy ? tr('Saving…') : tr('Change name')}</Button></div>
     </form>

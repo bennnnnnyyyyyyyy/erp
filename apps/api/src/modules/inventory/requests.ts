@@ -2,7 +2,7 @@ import type { Context, Hono } from 'hono';
 import type { AppEnv } from '../../env';
 import { invalid, jsonBody } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
-import { pageRange } from '../../lib/paging';
+import { fetchAllByIds, pageRange, readAllByIds } from '../../lib/paging';
 import { HttpError } from '../../lib/errors';
 import { callRpc } from '../../lib/rpc';
 import { ok } from '../../lib/response';
@@ -38,11 +38,16 @@ async function loadRequests(c: Context<AppEnv>, filter?: { id: string }) {
   const ids = rows.map((r) => r.id);
   const lines = new Map<string, { itemId: string; qty: number }[]>();
   if (ids.length > 0) {
-    const { data: l, error: lErr } = await client
-      .from('inv_request_lines')
-      .select('request_id, item_id, qty')
-      .eq('org_id', orgOf(c))
-      .in('request_id', ids);
+    // Every line of the page's requests, page by page (one read is cut at 1000 rows; input and speed audit).
+    const { data: l, error: lErr } = await readAllByIds(ids, (chunk, from, to) =>
+      client
+        .from('inv_request_lines')
+        .select('request_id, item_id, qty')
+        .eq('org_id', orgOf(c))
+        .in('request_id', chunk)
+        .order('id')
+        .range(from, to),
+    );
     if (lErr) throw lErr;
     for (const row of (l ?? []) as { request_id: string; item_id: string; qty: number }[]) {
       lines.set(row.request_id, [...(lines.get(row.request_id) ?? []), { itemId: row.item_id, qty: Number(row.qty) }]);

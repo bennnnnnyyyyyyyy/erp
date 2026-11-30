@@ -7,6 +7,9 @@ const REASONS: Record<string, { status: number; message: string; code: string }>
   NOT_A_MEMBER: { status: 403, message: "You aren't a member of this organization", code: 'not_a_member' },
   FORBIDDEN: { status: 403, message: "You don't have permission to do that", code: 'forbidden' },
   INVALID_INPUT: { status: 400, message: 'That value is not valid', code: 'invalid_input' },
+  // The licence of an on-premises server (sql/119).
+  LICENCE_LIMIT: { status: 403, message: 'The licence limit is reached', code: 'licence_limit' },
+  LICENCE_READ_ONLY: { status: 403, message: 'This server is read-only until a valid licence is uploaded', code: 'licence_read_only' },
   APPROVAL_REQUIRED: { status: 409, message: 'This needs an approved request first', code: 'approval_required' },
   SELF_APPROVAL: {
     status: 403,
@@ -164,6 +167,12 @@ export async function callRpcRows<T>(
   }
 }
 
+/** Database details that are shown as the whole message, in plain words, instead of "That value is not valid: <detail>". */
+const PLAIN_DETAILS: Record<string, string> = {
+  // sql/095, sql/098: a typed code without a group under the group code rule.
+  'an item group is required under the group code rule': 'Choose an item group: this company gives item codes by group',
+};
+
 /** Calls a database function as the signed-in user and turns our reason codes into HTTP errors. */
 export async function callRpc<T>(client: SupabaseClient, fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await client.rpc(fn, args);
@@ -187,6 +196,9 @@ export async function callRpc<T>(client: SupabaseClient, fn: string, args: Recor
             .trim()
         : '';
       if (reason.code === 'account_role_missing') detail = detail.replace(/_/g, ' ');
+      // A few details read as the whole message, in plain words (Ben's live test, 30 Nov 2026).
+      const plain = PLAIN_DETAILS[detail];
+      if (plain) throw new HttpError(reason.status, plain, reason.code);
       const repeats = detail && reason.message.toLowerCase().includes(detail.toLowerCase().replace(/\.$/, ''));
       throw new HttpError(reason.status, detail && !repeats ? `${reason.message}: ${detail}` : reason.message, reason.code);
     }

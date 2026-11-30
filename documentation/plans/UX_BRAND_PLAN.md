@@ -53,7 +53,8 @@ The product becomes **Bellvox ERP**. It uses Bellvox colours and font. Each cust
 - The report is [`documentation/planning/2026-11-20-ux-audit.md`](../planning/2026-11-20-ux-audit.md) (done 20 Nov). Screenshots stay on the computer. They do not go into git.
 
 **2. Bellvox look**
-- For now we take colours and fonts from **bellvox.ai**. There is no brand guide yet. We ask Grant for one.
+- **Colours (30 Nov 2026):** use the [Bellvox brand kit](BELLVOX_BRAND_KIT.md): background `#F2EFE9` and the red
+  `#C9222E` (hover `#C51827`, pressed `#C01727`). Fonts and logo files still come from **bellvox.ai** until the kit has them.
 - We set colour, font, corner radius and shadows for **light and dark** mode.
 - The app already keeps these in CSS variables (`--primary`, `--font` in `styles.css`). So we change the look in one place.
   Today's font is IBM Plex Sans Arabic.
