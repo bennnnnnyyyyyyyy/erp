@@ -3,9 +3,9 @@ import { tr } from '../lib/i18n';
 import { currencyChoices, timeZoneList } from '../lib/zonesCurrencies';
 
 /** Currency as a dropdown of ISO 4217 codes with their names. */
-export function CurrencySelect({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+export function CurrencySelect({ value, onChange, disabled, className }: { value: string; onChange: (v: string) => void; disabled?: boolean; className?: string }) {
   return (
-    <select required value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+    <select required className={className} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {currencyChoices(value).map((c) => (
         <option key={c.code} value={c.code}>
           {c.code} - {tr(c.name)}
@@ -16,13 +16,14 @@ export function CurrencySelect({ value, onChange, disabled }: { value: string; o
 }
 
 /** Searchable time zone picker: type to filter the list of IANA zones; only a zone from the list is accepted. */
-export function TimeZoneSelect({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+export function TimeZoneSelect({ value, onChange, disabled, className }: { value: string; onChange: (v: string) => void; disabled?: boolean; className?: string }) {
   const id = useId();
   const zones = useMemo(() => timeZoneList(), []);
   return (
     <>
       <input
         required
+        className={className}
         list={id}
         value={value}
         disabled={disabled}

@@ -70,9 +70,10 @@ test('phone numbers: a 0-number, a +-number, and the company phone region', asyn
       window.dispatchEvent(new PopStateEvent('popstate'));
     }, path);
   await go('/settings');
-  const card = page.locator('.form-card', { has: page.getByRole('heading', { name: 'Phone numbers' }) });
-  await card.getByLabel('In several countries (every number starts with + or 00)').check();
-  await card.getByRole('button', { name: 'Save' }).click();
+  // Where the company works is part of the company profile (Ben, 30 Nov 2026), saved with it.
+  const card = page.locator('form.form-card', { has: page.getByRole('heading', { name: 'Company profile, region and formats' }) });
+  await card.getByLabel('Where does your company work?').selectOption('none');
+  await card.getByRole('button', { name: 'Save changes' }).click();
   await expect(card.getByText('Saved.')).toBeVisible();
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ ...shot(`phone-region-settings-${info.project.name}`) });
