@@ -109,4 +109,45 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .vsum p{margin:0}
 .small{font-size:12px}
 @media (max-width:600px){.panel{inset-block:auto 0;block-size:60vh;width:100vw;border-inline-start:0;border-block-start:1px solid #ddd}}
+.edit{position:fixed;z-index:2147483001;inset-block:0 var(--barh,56px);inset-inline-end:0;width:400px;box-sizing:border-box;display:flex;flex-direction:column;
+  background:#fff;color:#141414;border-inline-start:1px solid #ddd;box-shadow:-8px 0 30px rgb(0 0 0/.12);font-size:14px;animation:slidein .22s ease}
+.edit.start{inset-inline-end:auto;inset-inline-start:0;border-inline-start:0;border-inline-end:1px solid #ddd}
+@keyframes slidein{from{opacity:0;translate:24px 0}to{opacity:1;translate:0 0}}
+@media (prefers-reduced-motion:reduce){.edit{animation:none}}
+.edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px}
+.edit-head b{font-size:15px}
+.edit-tools{display:flex;gap:2px}
+.edit .btn{border-color:#ccc;color:#141414}.edit .btn.main{color:#fff}
+.edit .btn.ghost{border-color:transparent;background:transparent;padding:4px 8px;font-size:16px}
+.edit .btn.ghost:hover:not(:disabled){background:#f0f0ed}
+.edit .btn:disabled{opacity:.4;cursor:default}
+.edit-tabs{display:flex;gap:2px;padding:0 10px;border-block-end:1px solid #e2e2df}
+.edit-tabs button{all:unset;cursor:pointer;padding:8px 10px;font-weight:600;font-size:13px;color:#5f5f5f;border-block-end:2px solid transparent}
+.edit-tabs button[aria-selected=true]{color:#141414;border-block-end-color:#141414}
+.edit-tabs button:focus-visible{outline:2px solid #141414;outline-offset:-2px}
+.edit-draft{margin:0;padding:8px 12px;background:#faf7f0;border-block-end:1px solid #eee;font-size:13px}
+.edit .link{all:unset;cursor:pointer;color:#141414;text-decoration:underline;text-underline-offset:2px;font-weight:600}
+.edit-body{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.edit .muted{color:#6b6b66;font-size:12.5px;margin:0}
+.edit .acts{display:flex;flex-wrap:wrap;gap:6px}
+.edit-shots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shot{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:5px;border:1px solid #e2e2df;border-radius:10px;background:#fff}
+.shot:hover{border-color:#141414}.shot.on{border:2px solid #141414;padding:4px}
+.shot:focus-visible{outline:2px solid #141414;outline-offset:2px}
+.shot img,.shot-none{display:block;width:100%;aspect-ratio:1360/860;object-fit:cover;object-position:top;border-radius:6px;background:#f2efe9}
+.shot-none{display:grid;place-items:center;font-size:28px;font-weight:700;color:#8a857c}
+.shot-name{font-size:12px;line-height:1.3}
+.edit-parts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.edit-part{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:8px;width:100%;padding:7px 9px;border-radius:8px}
+.edit-part:hover,.edit-part:focus-visible{background:#f0f0ed}
+.edit-part.on{background:#141414;color:#fff}.edit-part.on .muted{color:#d8d2c8}
+.edit-part.off{color:#9a958c}
+.edit-partbox{display:flex;flex-direction:column;gap:8px;padding:8px 9px 12px;border-inline-start:2px solid #141414;margin-inline-start:9px}
+.edit-next{border:1px dashed #ccc;border-radius:8px;padding:6px 8px;margin:0;opacity:.55}
+.edit-next legend{font-size:12px;font-weight:600;padding:0 4px}
+.edit-hist{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.edit .panel{position:static;inset:auto;width:auto;box-shadow:none;border:0;padding:0;background:transparent;max-height:none;overflow:visible}
+.edit .panel-head .btn{display:none}
+.edit-btn[aria-pressed=true]{background:#f4f4f2;color:#141414;border-color:#f4f4f2}
+@media (max-width:760px){.edit{inset-block:auto var(--barh,56px);block-size:62vh;width:100vw;inset-inline:0;border-inline:0;border-block-start:1px solid #ddd}}
 `;

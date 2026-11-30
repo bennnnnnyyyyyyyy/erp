@@ -11,6 +11,38 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Design Lab 2 side panel (track-c, feat/bellvox-look)
+
+**Objective.** Ben's go (30 Nov, in the track-c chat): "go with all the advised options on the panel" (plan
+`.temp/2026-11-30-lab2-side-panel-plan.md`, Q1a–Q6a). A panel beside the screen, like the old Design Lab's, so editing feels good and
+parts are not misclicked.
+
+**Actions Completed.**
+- `lab2/Edit.tsx` (new): the panel with four tabs.
+  - Versions: a small picture of every version (Q3a), the like/dislike and pick box.
+  - Parts: the screen's named parts as a list; resting on a row outlines the part on the page; a click selects it (solid outline,
+    "Comment on this part"); parts not in the version shown are grey (Q2a). "Take this part from" and "Tweak" are shown greyed:
+    they come with mixing and the knobs (Q5a).
+  - Notes: the comments panel, moved in.
+  - History: version changes with Undo/Redo (also Ctrl+Z, Ctrl+Shift+Z), "Back to the saved pick", "Back to the start", "Save as my
+    pick". Changes are a draft until saved (Q4a); a "Draft" line shows when the version shown is not the pick.
+- `lab2/Lab2.tsx`: one "Edit" button (and Ctrl+Shift+D) replaces "Your view" and "Comments"; the page gets 400 px narrower while the
+  panel is open (Q1a); ⇄ moves it to the other side; on phone widths it opens from the bottom. Grant and Chris get the same panel;
+  their saves are advice (Q6a, unchanged rule).
+- `lab2/lab2Css.ts`: the panel's styles. `mountLab2` lists the screens for the picture script.
+- Outside the repo: `.temp/lab-site/shots.mjs` takes the pictures (127 for 21 screens, about 4 minutes, 2.7 MB) and `release.sh`
+  runs it after the build.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 318 pass.
+- Headless check on the local Lab: open (body margin 400 px, nothing too wide), 6 pictures load, Ctrl+Z and Ctrl+Shift+Z, outline on
+  hover, select, "Comment on this part" opens Notes on that part, 3 history rows, ⇄, Ctrl+Shift+D closes and clears the margins; no
+  page errors.
+- Not done: the panel in the phone-width frame (it closes while the frame is open).
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Menu version G from Ben's notes (track-c, feat/bellvox-look)
 
 **Objective.** Ben's two notes on the menu (Lab 2, "Note on this screen", version B): "C, and expands to B on demand (hover or click)"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, pickOf, resolveComment, saveSpec } from './api';
+import { type EditTab, EditPanel, useVersionHistory } from './Edit';
 import { Lab2Index, useQuestions } from './Index';
 import { Views, WALKED, WalkCard, WalkIntro, WalkNav, screenOfQuestion, stepUrl, walkSteps } from './Walk';
 import { LAB2_CSS } from './lab2Css';
@@ -93,7 +94,38 @@ function Lab2() {
     if (!onPage.some((s) => s.key === stepScreen.key) || new URLSearchParams(location.search).get('lab2screen') !== stepScreen.key) location.replace(stepUrl(steps, walkN));
   }, [walkN, qs, stepScreen, steps]);
   // The side panel shows "Your view" (likes, dislikes, pick) or the comments on a part.
-  const [tab, setTab] = useState<'view' | 'comments'>('view');
+  const [tab, setTabState] = useState<EditTab>(() => (localStorage.getItem('lab2.tab') as EditTab | null) ?? 'versions');
+  const setTab = (t: EditTab) => { setTabState(t); try { localStorage.setItem('lab2.tab', t); } catch { /* private mode */ } };
+  // The side panel (Edit.tsx): which side, the part picked from its list, the part outlined while the mouse rests on a row.
+  const [side, setSideState] = useState<'end' | 'start'>(() => (localStorage.getItem('lab2.side') === 'start' ? 'start' : 'end'));
+  const setSide = (v: 'end' | 'start') => { setSideState(v); try { localStorage.setItem('lab2.side', v); } catch { /* private mode */ } };
+  const [selected, setSelected] = useState<string | null>(null);
+  const [listHover, setListHover] = useState<string | null>(null);
+  const hist = useVersionHistory(screen?.key ?? null);
+  const undoRef = useRef<() => void>(() => {});
+  const redoRef = useRef<() => void>(() => {});
+  // Q1a: the page gets narrower while the panel is open, so nothing is hidden under it (not at phone widths, not over the phone frame).
+  useEffect(() => {
+    const wide = window.innerWidth > 760;
+    const on = panel && !framed && !frame && wide;
+    document.body.style.marginInlineEnd = on && side === 'end' ? '400px' : '';
+    document.body.style.marginInlineStart = on && side === 'start' ? '400px' : '';
+    return () => { document.body.style.marginInlineEnd = ''; document.body.style.marginInlineStart = ''; };
+  }, [panel, side, frame]);
+  // Ctrl+Shift+D opens and closes the panel; Ctrl+Z and Ctrl+Shift+Z undo and redo while it is open (not while typing).
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const el = e.composedPath()[0] as HTMLElement | undefined;
+      const typing = !!el && typeof el.closest === 'function' && !!el.closest('input, textarea, select, [contenteditable]');
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); setPanel((p) => !p); return; }
+      if (!panel || typing || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+      e.preventDefault();
+      (e.shiftKey ? redoRef : undoRef).current();
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [panel]);
+  useEffect(() => { setSelected(null); setListHover(null); }, [screen?.key]);
   // The bar can wrap to two lines: the side panel and the page's bottom space follow its real height.
   const barRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -109,7 +141,8 @@ function Lab2() {
     ro.observe(el);
     return () => ro.disconnect();
   });
-  useEffect(() => { if (stepIsScreen) { setPanel(true); setTab('view'); } }, [stepIsScreen]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: open the Versions tab once when a walk step is a screen
+  useEffect(() => { if (stepIsScreen) { setPanel(true); setTabState('versions'); } }, [stepIsScreen]);
 
   // The app's router changes the address without reloading: follow it.
   useEffect(() => {
@@ -195,7 +228,7 @@ function Lab2() {
   function openPart(p: Picked) {
     setSelKey(p.part.split('.')[0] ?? null); // a click on the menu while on the home page comments on the menu
     setPicked({ part: p.part, pin: p.pin, hint: p.hint });
-    setTab('comments');
+    setTab('notes');
     setPanel(true);
     setArmed(null);
   }
@@ -226,7 +259,11 @@ function Lab2() {
   }
 
   const isDecider = !!feed && me === feed.decider;
-  const choose = (v: string) => { setVer(screen, v); setVerState(v); setPicked(null); };
+  // Every version change is a draft step with Undo (Q4a); it becomes the pick only with "Save as my pick".
+  const choose = (v: string) => { if (v !== ver) hist.record(ver, v); setVer(screen, v); setVerState(v); setPicked(null); };
+  const jump = (v: string | null) => { if (v) { setVer(screen, v); setVerState(v); setPicked(null); } };
+  undoRef.current = () => jump(hist.undo());
+  redoRef.current = () => jump(hist.redo());
   const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
   const switchLang = () => {
     try { localStorage.setItem('erp.lang', lang === 'ar' ? 'en' : 'ar'); localStorage.setItem('erp.lang.asked', '1'); } catch { /* ignore */ }
@@ -245,6 +282,16 @@ function Lab2() {
 
   return (
     <>
+      {(() => {
+        // Parts tab: the row under the mouse is outlined (dashed); the selected part stays outlined (solid).
+        const shown = [listHover ? { p: listHover, cls: 'hover' } : null, panel && tab === 'parts' && selected ? { p: selected, cls: 'hover armed' } : null];
+        return shown.map((x) => {
+          if (!x) return null;
+          const r = partEl(x.p)?.getBoundingClientRect();
+          if (!r) return null;
+          return <div key={x.cls} className={x.cls} style={{ left: r.left - 2, top: r.top - 2, width: r.width + 4, height: r.height + 4 }}><span>{partLabel(screen, x.p)}</span></div>;
+        });
+      })()}
       {mode === 'comment' && hover ? (
         <div className="hover" style={{ left: hover.rect.left - 2, top: hover.rect.top - 2, width: hover.rect.width + 4, height: hover.rect.height + 4 }}>
           <span>{partLabel(screen, hover.part)}</span>
@@ -280,7 +327,7 @@ function Lab2() {
         return (
           <button key={c.id} type="button" className={`pin${picked?.part === c.part ? ' on' : ''}`} style={{ left: pt.left - 12, top: pt.top - 12 }}
             title={`${c.person}: ${c.text}`} aria-label={`Comment ${n} by ${c.person}`}
-            onClick={() => { setPicked({ part: c.part, pin: null, hint: '' }); setPanel(true); }}>{n}</button>
+            onClick={() => { setPicked({ part: c.part, pin: null, hint: '' }); setTab('notes'); setPanel(true); }}>{n}</button>
         );
       })}
 
@@ -308,10 +355,9 @@ function Lab2() {
           <button type="button" aria-pressed={mode === 'use'} onClick={() => setMode('use')}>Use</button>
           <button type="button" aria-pressed={mode === 'comment'} onClick={() => { setMode('comment'); setMsg('Click a part to select it, then confirm. Esc goes back to Use.'); }}>Comment on a part</button>
         </fieldset>
-        <button type="button" className="btn" aria-pressed={panel && tab === 'comments' && !!picked && isWhole(picked.part)} title="A note on the whole screen, not on one part"
+        <button type="button" className="btn" aria-pressed={panel && tab === 'notes' && !!picked && isWhole(picked.part)} title="A note on the whole screen, not on one part"
           onClick={() => { setMode('use'); openPart({ part: wholeOf(screen), pin: null, hint: '' }); }}>Note on this screen</button>
-        <button type="button" className="btn" aria-pressed={panel && tab === 'view'} onClick={() => { setTab('view'); setPanel((p) => !(p && tab === 'view')); }}>Your view</button>
-        <button type="button" className="btn" aria-pressed={panel && tab === 'comments'} onClick={() => { setTab('comments'); setPanel((p) => !(p && tab === 'comments')); }}>Comments ({roots.length})</button>
+        <button type="button" className="btn edit-btn" aria-pressed={panel} title="Versions, parts, notes and history (Ctrl+Shift+D)" onClick={() => setPanel((p) => !p)}>Edit{roots.length ? ` · ${roots.length} comment${roots.length === 1 ? '' : 's'}` : ''}</button>
         {!framed && (
           <fieldset className="seg" aria-label="Width">
             <button type="button" onClick={() => setFrame(390)}>Phone 390</button>
@@ -326,7 +372,7 @@ function Lab2() {
             {feed.people.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         ) : null}
-        {feed && me && !(panel && tab === 'view') ? (
+        {feed && me && !(panel && (tab === 'versions' || tab === 'history')) ? (
           <button type="button" className="btn main" onClick={() => void savePick()}>
             {isDecider ? (spec?.base === ver ? `✓ ${ver} is your pick` : `Save ${ver} as my pick`) : myAdvice?.base === ver ? `✓ You advised ${ver}` : `Advise ${ver}`}
           </button>
@@ -339,13 +385,17 @@ function Lab2() {
 
       {walkView}
       {indexView}
-      {panel && tab === 'view' ? (
-        <Views screen={screen} question={(qs ?? []).find((q) => q.id === screen.question) ?? null} ver={ver} choose={choose} me={me} feed={feed} setFeed={setFeed}
-          onClose={() => setPanel(false)} />
-      ) : null}
-      {panel && tab === 'comments' ? (
-        <Panel screen={screen} ver={ver} me={me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
-          setFeed={setFeed} onClose={() => { setPanel(false); setPicked(null); }} />
+      {panel && !frame ? (
+        <EditPanel screen={screen} ver={ver} pickBase={spec?.base ?? null} decider={feed?.decider ?? 'Ben'} isDecider={isDecider} me={me}
+          tab={tab} setTab={setTab} side={side} setSide={setSide} onClose={() => { setPanel(false); setPicked(null); setListHover(null); }}
+          choose={choose} savePick={() => void savePick()} hist={hist} undo={() => undoRef.current()} redo={() => redoRef.current()}
+          comments={comments} selected={selected} select={(p) => { setSelected(p); const el = p ? partEl(p) : null; el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }}
+          hoverPart={setListHover} partOnPage={(p) => !!partEl(p)}
+          openNotes={(p) => { setPicked(p ? { part: p, pin: null, hint: '' } : null); setTab('notes'); }}
+          views={<Views screen={screen} question={(qs ?? []).find((q) => q.id === screen.question) ?? null} ver={ver} choose={choose} me={me} feed={feed} setFeed={setFeed}
+            onClose={() => setPanel(false)} />}
+          notes={<Panel screen={screen} ver={ver} me={me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
+            setFeed={setFeed} onClose={() => { setPanel(false); setPicked(null); }} />} />
       ) : null}
 
       {frame ? (
@@ -448,6 +498,8 @@ function Panel(props: {
 }
 
 export function mountLab2() {
+  // For the release script that takes the Versions tab's pictures (.temp/lab-site/shots.mjs): which screens and versions exist.
+  (window as unknown as { __LAB2_SCREENS: unknown }).__LAB2_SCREENS = LAB2_SCREENS.map((s) => ({ key: s.key, open: s.open, phoneOnly: !!s.phoneOnly, versions: s.versions.map((v) => v.value) }));
   // Apply the versions chosen earlier on this computer before the first screen renders.
   for (const s of LAB2_SCREENS) {
     const v = localStorage.getItem(verKey(s.key));
