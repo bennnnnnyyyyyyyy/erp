@@ -4,7 +4,7 @@ import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteCommen
 import { ASSEMBLE_CSS, type Draft, applyDraft, clearDraft, emptyDraft, shownPart } from './assemble';
 import { type EditTab, EditPanel, useDraft } from './Edit';
 import { Lab2Index, useQuestions } from './Index';
-import { L } from './l10n';
+import { L, N } from './l10n';
 import { Views, WALKED, WALK_SCREENS, screenUrl } from './Walk';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, isWhole, partLabel, screensFor, wholeOf } from './parts';
@@ -75,6 +75,12 @@ function Lab2() {
     if (!framed) try { localStorage.setItem(PANEL, n ? 'open' : 'folded'); } catch { /* private mode */ }
     return n;
   });
+  // Phone widths (erp-master, 1 Dec 2026): the panel is a bottom sheet with three heights, opening at "peek" (one row), so the screen
+  // being judged stays in view; half and full show the whole panel.
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+  useEffect(() => { const m = window.matchMedia('(max-width: 760px)'); const f = () => setPhone(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  const [sheet, setSheetState] = useState<'peek' | 'half' | 'full'>(() => (localStorage.getItem('lab2.sheet') as 'peek' | 'half' | 'full' | null) ?? 'peek');
+  const setSheet = (v: 'peek' | 'half' | 'full') => { setSheetState(v); try { localStorage.setItem('lab2.sheet', v); } catch { /* private mode */ } };
   // First time (Ben, 1 Dec 2026: "consider I didn't choose anything and it's my first time"): a short intro in the panel.
   const [intro] = useState(() => !framed && !localStorage.getItem(INTRO));
   const [hover, setHover] = useState<{ part: string; rect: DOMRect } | null>(null);
@@ -82,6 +88,11 @@ function Lab2() {
   const armedRef = useRef<Armed | null>(null);
   armedRef.current = armed;
   const [frame, setFrame] = useState<number | null>(null);
+  // Room under the page for the bottom sheet on phone widths.
+  useEffect(() => {
+    document.body.style.paddingBlockEnd = phone && panel && !frame ? (sheet === 'peek' ? '72px' : sheet === 'half' ? '52vh' : '') : '';
+    return () => { document.body.style.paddingBlockEnd = ''; };
+  }, [phone, panel, sheet, frame]);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState('');
   const [index, setIndex] = useState(() => new URLSearchParams(location.search).get('lab2') === 'index');
@@ -244,8 +255,17 @@ function Lab2() {
   const at = screen ? WALK_SCREENS.findIndex((s) => s.key === screen.key) : -1;
   const pickedCount = WALK_SCREENS.filter((s) => pickOf(feed, s.key, s.question)).length;
   const go = (s: (typeof WALK_SCREENS)[number] | undefined) => { if (s) location.href = screenUrl(s); };
+  // Phone widths: a handle to make the sheet smaller or bigger.
+  const handle = phone ? (
+    <div className="sheet-handle">
+      <button type="button" className="btn ghost" aria-label={L('Show less')} title={L('Show less')} onClick={() => setSheet(sheet === 'full' ? 'half' : 'peek')}>▾</button>
+      <span className="sheet-grip" aria-hidden="true" />
+      <button type="button" className="btn ghost" aria-label={L('Show more')} title={L('Show more')} disabled={sheet === 'full'} onClick={() => setSheet('full')}>▴</button>
+    </div>
+  ) : null;
   const top = (
     <div className="edit-top">
+      {handle}
       <div className="edit-row-who">
         {feed ? (
           <select aria-label={L('Your name…')} value={me} onChange={(e) => chooseMe(e.target.value)}>
@@ -264,7 +284,7 @@ function Lab2() {
           <button type="button" className="btn small" disabled={at <= 0} onClick={() => go(WALK_SCREENS[at - 1])}>{L('← Back')}</button>
           <select aria-label={L('Go to a screen')} value={at >= 0 ? (WALK_SCREENS[at]?.key ?? '') : ''} onChange={(e) => go(WALK_SCREENS.find((s) => s.key === e.target.value))}>
             {at < 0 ? <option value="">—</option> : null}
-            {WALK_SCREENS.map((s, n) => <option key={s.key} value={s.key}>{`${n + 1}. ${s.label}${pickOf(feed, s.key, s.question) ? ' ✓' : ''}`}</option>)}
+            {WALK_SCREENS.map((s, n) => <option key={s.key} value={s.key}>{`${n + 1}. ${N(s.label)}${pickOf(feed, s.key, s.question) ? ' ✓' : ''}`}</option>)}
           </select>
           <button type="button" className="btn small main" disabled={at >= WALK_SCREENS.length - 1} onClick={() => go(at < 0 ? WALK_SCREENS[0] : WALK_SCREENS[at + 1])}>{L('Next →')}</button>
         </div>
@@ -281,7 +301,7 @@ function Lab2() {
     </button>
   );
   const shell = (body: ReactNode) => (
-    <aside className={`edit ${side}`} aria-label={L('Design Lab')}>
+    <aside className={`edit ${side}${phone ? ` sheet ${sheet === 'full' ? 'full' : 'half'}` : ''}`} aria-label={L('Design Lab')}>
       <div className="edit-head">
         <b className="edit-brand">{L('Design Lab')}</b>
         <span className="edit-tools">
@@ -365,13 +385,13 @@ function Lab2() {
       {screens.length > 1 ? (
         <label className="edit-onpage"><span className="muted">{L('Screen on this page')}</span>
         <select className="screen" aria-label={L('Screen on this page')} value={screen.key} onChange={(e) => { setSelKey(e.target.value); setPicked(null); }}>
-          {screens.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          {screens.map((s) => <option key={s.key} value={s.key}>{N(s.label)}</option>)}
         </select></label>
-      ) : <b>{screen.label}</b>}
+      ) : <b>{N(screen.label)}</b>}
       <div className="edit-verrow">
         <fieldset className="seg" aria-label={L('Version')}>
           {screen.versions.map((v) => (
-            <button key={v.value} type="button" aria-pressed={ver === v.value} title={v.label} onClick={() => choose(v.value)}>{v.value}{spec?.base === v.value ? ' ✓' : ''}</button>
+            <button key={v.value} type="button" aria-pressed={ver === v.value} title={N(v.label)} onClick={() => choose(v.value)}>{v.value}{spec?.base === v.value ? ' ✓' : ''}</button>
           ))}
         </fieldset>
       </div>
@@ -437,8 +457,18 @@ function Lab2() {
       })}
 
       {indexView}
-      {panel && !frame ? (
-        <EditPanel screen={screen} pickBase={spec?.base ?? null} decider={feed?.decider ?? 'Ben'} isDecider={isDecider} me={me}
+      {panel && !frame && phone && sheet === 'peek' ? (
+        <aside className="edit sheet peek" aria-label={L('Design Lab')}>
+          <div className="peek-row">
+            <button type="button" className="btn small" disabled={at <= 0} aria-label={L('← Back')} onClick={() => go(WALK_SCREENS[at - 1])}>{lang === 'ar' ? '→' : '←'}</button>
+            <span className="peek-pos">{at >= 0 ? `${at + 1} / ${WALK_SCREENS.length}` : '–'}</span>
+            <button type="button" className="btn small main" disabled={at >= WALK_SCREENS.length - 1} aria-label={L('Next →')} onClick={() => go(at < 0 ? WALK_SCREENS[0] : WALK_SCREENS[at + 1])}>{lang === 'ar' ? '←' : '→'}</button>
+            {me ? <button type="button" className="btn small main peek-save" onClick={() => void savePick()}>{saveLabel}</button> : <span className="muted peek-save">{L('Choose your name above to save.')}</span>}
+            <button type="button" className="btn small" onClick={() => setSheet('half')}>{L('More ▴')}</button>
+          </div>
+        </aside>
+      ) : panel && !frame ? (
+        <EditPanel screen={screen} cls={phone ? `sheet ${sheet}` : undefined} pickBase={spec?.base ?? null} decider={feed?.decider ?? 'Ben'} isDecider={isDecider} me={me}
           tab={tab} setTab={setTab} side={side} setSide={setSide} onFold={fold} top={top} title={title}
           choose={choose} savePick={() => void savePick()} saveLabel={saveLabel} dr={dr} saved={savedDraft}
           comments={comments} selected={selected} select={(p) => { setSelected(p); const el = p ? partEl(p) : null; el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }}
@@ -501,7 +531,7 @@ function Panel(props: {
     <aside className="panel" aria-label={L('Notes ({n})', { n: roots.length })}>
       <div className="panel-head">
         <div>
-          <b>{picked ? (isWhole(picked.part) ? L('The whole screen') : partLabel(screen, picked.part)) : L('{screen}: all comments', { screen: screen.label })}</b>
+          <b>{picked ? (isWhole(picked.part) ? L('The whole screen') : partLabel(screen, picked.part)) : L('{screen}: all comments', { screen: N(screen.label) })}</b>
           {picked?.hint ? <span className="muted"> · “{picked.hint}”</span> : null}
         </div>
         <button type="button" className="btn" onClick={onClose}>{L('Close')}</button>

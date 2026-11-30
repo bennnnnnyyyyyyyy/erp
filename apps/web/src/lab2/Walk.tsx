@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Lab2Feed, pickOf, saveNote, saveSpec } from './api';
 import { Card, type Lab2Question } from './Index';
-import { L } from './l10n';
+import { L, N } from './l10n';
 import { LAB2_SCREENS, type Lab2Screen } from './parts';
 
 // Design Lab 2 walk (Ben, 30 Nov 2026: "the lab should introduce me from the sign up page then the next, same as the team link for
@@ -139,8 +139,8 @@ export function Views({ screen, question, ver, choose, me, feed, setFeed, onClos
   // are in the panel itself (a second save here sent only the version and would drop the parts and tweaks).
   void onClose; void pick; void isDecider; void spec; void advice; void question;
   return (
-    <div className="views" aria-label={screen.label}>
-      <p className="muted">{screen.versions.find((v) => v.value === ver)?.label}</p>
+    <div className="views" aria-label={N(screen.label)}>
+      <p className="muted">{N(screen.versions.find((v) => v.value === ver)?.label ?? '')}</p>
       <label className="vbox">{L('What do you like in this version?')}
         <textarea rows={3} value={like} maxLength={2000} onChange={(e) => { setLike(e.target.value); queue(e.target.value, dislike); }} />
       </label>

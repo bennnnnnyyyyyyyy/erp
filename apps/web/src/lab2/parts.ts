@@ -4,6 +4,8 @@
 // every name listed here is on its screen and that the screen has no unlisted name.
 // Renaming a part: add the old name to `moved` so its comments follow. Removing one: its comments show under "Parts that no longer exist".
 
+import { L, N } from './l10n';
+
 export type Lab2Part = { id: string; label: string };
 export type Lab2Screen = {
   /** The Design Lab key: the screen reads its version from data-d-<key> (lib/labChoice.ts). */
@@ -208,6 +210,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
     ],
     files: ['components/CreateCompanyNew.tsx'],
     parts: [
+      { id: 'country', label: 'Where the company works' },
       { id: 'top', label: 'Top bar' },
       { id: 'title', label: 'Title' },
       { id: 'steps', label: 'Steps' },
@@ -688,12 +691,12 @@ export const wholeOf = (screen: Lab2Screen) => `${screen.key}.${WHOLE}`;
 export const isWhole = (part: string) => part.endsWith(`.${WHOLE}`);
 
 export function partLabel(screen: Lab2Screen, full: string): string {
-  if (isWhole(full)) return 'The whole screen';
+  if (isWhole(full)) return L('The whole screen');
   const id = full.startsWith(`${screen.key}.`) ? full.slice(screen.key.length + 1) : full;
   const exact = screen.parts.find((p) => p.id === id);
-  if (exact) return exact.label;
+  if (exact) return N(exact.label);
   const wild = screen.parts.find((p) => p.id.endsWith('.*') && id.startsWith(p.id.slice(0, -1)));
-  return wild ? `${wild.label}: ${id.slice(wild.id.length - 1)}` : id;
+  return wild ? `${N(wild.label)}: ${id.slice(wild.id.length - 1)}` : id;
 }
 
 /** Follows renames (screen.moved) so an old comment lands on the part's current name. */

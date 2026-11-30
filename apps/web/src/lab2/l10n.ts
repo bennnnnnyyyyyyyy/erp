@@ -24,6 +24,9 @@ const AR: Record<string, string> = {
   'Undo (Ctrl+Z)': 'تراجع (Ctrl+Z)',
   'Redo (Ctrl+Shift+Z)': 'إعادة (Ctrl+Shift+Z)',
   'Close': 'إغلاق',
+  'Show less': 'أصغر',
+  'Show more': 'أكبر',
+  'More ▴': 'المزيد ▴',
   'This page is not a Lab screen. Use the list or Next to go to one.': 'هذه الصفحة ليست شاشة في المختبر. استخدم القائمة أو «التالي» للانتقال إلى شاشة.',
   'The phone menu shows at phone width: press Phone 390.': 'قائمة الهاتف تظهر بعرض الهاتف: اضغط «هاتف 390».',
   'Comments are not connected on this address.': 'التعليقات غير متصلة على هذا العنوان.',
@@ -151,7 +154,12 @@ const AR: Record<string, string> = {
   'Not saved: no connection. Keep typing to try again.': 'لم يُحفظ: لا يوجد اتصال. تابع الكتابة للمحاولة مرة أخرى.',
 };
 
-export const isAr = () => document.documentElement.lang === 'ar';
+import { NAMES_AR } from './l10nNames';
+
+export const isAr = () => typeof document !== 'undefined' && document.documentElement.lang === 'ar';
+
+/** A screen, version or part name (lab2/parts.ts) in Arabic when the page is in Arabic. */
+export const N = (en: string): string => (isAr() ? NAMES_AR[en] ?? en : en);
 
 /** The Arabic of a Lab panel text when the page is in Arabic; {name} places are filled from vars. */
 export function L(en: string, vars?: Record<string, string | number>): string {

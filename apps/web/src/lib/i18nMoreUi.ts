@@ -316,6 +316,10 @@ export const MORE_UI_AR: Record<string, string> = {
   '{n} accounts': '{n} حساب',
   'No account matches.': 'لا يوجد حساب مطابق.',
   'Each bar is an account’s closing balance; the longest bar is the biggest balance. Dr is a debit balance, Cr a credit balance.': 'كل شريط هو الرصيد الختامي لحساب؛ أطول شريط هو أكبر رصيد. «مدين» رصيد مدين و«دائن» رصيد دائن.',
+  // Create company A: where the company works (main #133)
+  'Country, money and time': 'البلد والعملة والوقت',
+  'Time zone: {zone}, the usual one for that country.': 'المنطقة الزمنية: {zone}، المعتادة لذلك البلد.',
+  'Time zone: {zone}.': 'المنطقة الزمنية: {zone}.',
   // Menu G (Ben's note, 30 Nov 2026)
   'Let the menu fold': 'اترك القائمة تنطوي',
   'Keep the menu open': 'أبقِ القائمة مفتوحة',

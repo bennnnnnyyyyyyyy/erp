@@ -190,6 +190,19 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .views{display:flex;flex-direction:column;gap:6px}
 .views .vbox{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
 .views textarea{font:inherit;font-weight:400;padding:6px 8px;border:1px solid #ccc;border-radius:8px}
+.sheet-handle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sheet-grip{flex:1;block-size:5px;max-inline-size:56px;margin-inline:auto;border-radius:99px;background:#cfcfcb}
+.peek-row{display:flex;align-items:center;gap:6px;padding:8px 10px}
+.peek-pos{font-weight:700;font-size:13px;min-inline-size:44px;text-align:center}
+.peek-save{flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+@media (max-width:760px){
+  .edit.sheet{inset-block:auto 0;inset-inline:0;inline-size:100vw;border:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgb(0 0 0/.18)}
+  .edit.sheet.peek{block-size:auto}
+  .edit.sheet.half{block-size:50vh}
+  .edit.sheet.full{block-size:92vh}
+  .edgetab{inset-block:auto 0;inset-inline:auto 12px;inline-size:auto;block-size:34px;padding:0 14px;border-radius:12px 12px 0 0}
+  .edgetab span{writing-mode:horizontal-tb}
+}
 .edgetab{all:unset;cursor:pointer;position:fixed;z-index:2147483001;inset-block:0;inset-inline-end:0;inline-size:32px;display:flex;align-items:center;justify-content:center;
   background:#141414;color:#f4f4f2;font-size:12.5px;font-weight:600;letter-spacing:.03em;box-shadow:-4px 0 14px rgb(0 0 0/.15)}
 .edgetab.start{inset-inline-end:auto;inset-inline-start:0}

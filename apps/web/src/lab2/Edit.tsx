@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Lab2Comment, Lab2Spec, Lab2Tweak } from './api';
 import { type Draft, emptyDraft, itemText, itemsOf, labelOf, shownPart, versionsWith } from './assemble';
-import { L } from './l10n';
+import { L, N } from './l10n';
 import type { Lab2Screen } from './parts';
 
 // The Lab 2 side panel (plan .temp/2026-11-30-lab2-side-panel-plan.md; Ben's go with every advised option, 30 Nov 2026):
@@ -66,6 +66,8 @@ export function EditPanel(props: {
   tab: EditTab; setTab: (t: EditTab) => void; side: 'end' | 'start'; setSide: (s: 'end' | 'start') => void; onFold: () => void;
   /** The panel's header (Lab2.tsx): person, language, widths, the walk, versions and comment buttons. */
   top: ReactNode; title: ReactNode;
+  /** Extra classes (the bottom sheet's height on phone widths). */
+  cls?: string;
   choose: (v: string) => void; savePick: () => void; saveLabel: string; dr: DraftApi; saved: Draft | null;
   comments: Lab2Comment[]; selected: string | null; select: (part: string | null) => void; hoverPart: (part: string | null) => void;
   openNotes: (part: string | null) => void;
@@ -81,7 +83,7 @@ export function EditPanel(props: {
     <button type="button" className="btn main" onClick={props.savePick}>{props.saveLabel}</button>
   ) : <span className="muted">{L('Choose your name above to save.')}</span>;
   return (
-    <aside className={`edit ${props.side}`} aria-label={L('Design Lab')}>
+    <aside className={`edit ${props.side}${props.cls ? ` ${props.cls}` : ''}`} aria-label={L('Design Lab')}>
       <div className="edit-head">
         <b className="edit-brand">{L('Design Lab')}</b>
         <span className="edit-tools">
@@ -105,9 +107,9 @@ export function EditPanel(props: {
           <>
             <div className="edit-shots">
               {screen.versions.map((v) => (
-                <button key={v.value} type="button" className={`shot${ver === v.value ? ' on' : ''}`} aria-pressed={ver === v.value} onClick={() => props.choose(v.value)} title={v.label}>
+                <button key={v.value} type="button" className={`shot${ver === v.value ? ' on' : ''}`} aria-pressed={ver === v.value} onClick={() => props.choose(v.value)} title={N(v.label)}>
                   <ShotImage screenKey={screen.key} v={v.value} />
-                  <span className="shot-name">{v.label}{pickBase === v.value ? ' ✓' : ''}</span>
+                  <span className="shot-name">{N(v.label)}{pickBase === v.value ? ' ✓' : ''}</span>
                 </button>
               ))}
             </div>
@@ -128,7 +130,7 @@ export function EditPanel(props: {
                     <button type="button" className={`edit-part${props.selected === full ? ' on' : ''}${here ? '' : ' off'}`} aria-pressed={props.selected === full}
                       onMouseEnter={() => props.hoverPart(here ? full : null)} onMouseLeave={() => props.hoverPart(null)} onFocus={() => props.hoverPart(here ? full : null)} onBlur={() => props.hoverPart(null)}
                       onClick={() => props.select(props.selected === full ? null : full)}>
-                      <span>{edited ? <span className="edit-dot" title={L('Edited')} aria-hidden="true">● </span> : null}{p.label}</span>
+                      <span>{edited ? <span className="edit-dot" title={L('Edited')} aria-hidden="true">● </span> : null}{N(p.label)}</span>
                       <span className="muted">{here ? (n ? L('{n} open', { n }) : '') : L('Not in version {v}', { v: ver })}</span>
                     </button>
                     {props.selected === full ? <PartEditor screen={screen} id={p.id} here={here} dr={dr} openNotes={() => props.openNotes(full)} comments={n} /> : null}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { api, setActiveOrgId } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { BRAND } from '../lib/brand';
 import { tr, trf } from '../lib/i18n';
@@ -6,6 +7,8 @@ import { useLabChoice } from '../lib/labChoice';
 import { timeZoneList } from '../lib/zonesCurrencies';
 import { CurrencySelect, TimeZoneSelect } from './ZoneCurrencyFields';
 import { CreateCompanyMore } from './CreateCompanyMore';
+import { countryName } from './Fields';
+import { CountrySelect } from './PhoneRegion';
 import './createco.css';
 
 // "Set up your company": the second step of sign-up (sql/032). The person is already signed in; this creates the company, makes them
@@ -43,6 +46,10 @@ export function useCompanyForm(onCreated: (id: string) => void) {
   const [language, setLanguage] = useState<'en' | 'ar'>('en');
   const [currency, setCurrency] = useState('EGP');
   const [timezone, setTimezone] = useState(browserTimeZone());
+  // Where the company works (its phone region, sql/117; main PR #133, Ben 30 Nov 2026), asked with the other company basics.
+  // Choosing a country fills its usual currency and time zone (both can be changed); zoneFrom says where the time zone came from.
+  const [region, setRegion] = useState('EG');
+  const [zoneFrom, setZoneFrom] = useState<'computer' | 'country' | 'you'>('computer');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nameOk = name.trim().length >= 2;
@@ -52,9 +59,18 @@ export function useCompanyForm(onCreated: (id: string) => void) {
     const { data, error: rpcError } = await supabase.rpc('core_create_organization', { p_name: name.trim(), p_language: language, p_currency: currency, p_timezone: timezone });
     setBusy(false);
     if (rpcError) return setError(tr(REASONS[rpcError.message] ?? rpcError.message));
+    // Same as the old screen: a new company is Egyptian until told otherwise. Another answer is saved for the new company now; if that
+    // one call fails, the company still exists and the answer can be changed in the setup intro or in Settings.
+    if (region !== 'EG') {
+      setActiveOrgId(data as string);
+      await api('/v1/core/org/phone-region', { method: 'PUT', body: JSON.stringify({ region }) }).catch(() => undefined);
+    }
     onCreated(data as string);
   }
-  return { name, setName, language, setLanguage, currency, setCurrency, timezone, setTimezone, error, busy, nameOk, create };
+  const pickCountry = (r: string) => setRegion(r);
+  const countryDefaults = (d: { currency: string; timezone: string }) => { setCurrency(d.currency); setTimezone(d.timezone); setZoneFrom('country'); };
+  const chooseZone = (z: string) => { setTimezone(z); setZoneFrom('you'); };
+  return { name, setName, language, setLanguage, currency, setCurrency, timezone, setTimezone: chooseZone, region, pickCountry, countryDefaults, zoneFrom, error, busy, nameOk, create };
 }
 export type Form = ReturnType<typeof useCompanyForm>;
 
@@ -104,6 +120,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 function Review({ f }: { f: Form }) {
   const rows: [string, string][] = [
     [tr('Company name'), f.name.trim() || '—'],
+    [tr('Where does your company work?'), f.region === 'none' ? tr('In several countries') : countryName(f.region)],
     [tr('Language'), f.language === 'ar' ? 'العربية' : 'English'],
     [tr('Currency'), f.currency],
     [tr('Time zone'), f.timezone],
@@ -121,7 +138,7 @@ export const Err = ({ f }: { f: Form }) => (f.error ? <p className="cc-error" ro
 
 /* ---------------- A: Wizard ---------------- */
 function VersionA({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>) {
-  const STEPS = [tr('Company name'), tr('Money and time'), tr('Language'), tr('Review')];
+  const STEPS = [tr('Company name'), tr('Country, money and time'), tr('Language'), tr('Review')];
   const [step, setStep] = useState(0);
   const [zoneOpen, setZoneOpen] = useState(false);
   const canNext = step !== 0 || f.nameOk;
@@ -155,10 +172,16 @@ function VersionA({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>
           )}
           {step === 1 && (
             <>
+              <div className="cc-field" {...part('country')}>
+                <CountrySelect value={f.region} onChange={f.pickCountry} onPicked={f.countryDefaults} />
+              </div>
               <Field label={tr('Currency')}><CurrencySelect value={f.currency} onChange={f.setCurrency} /></Field>
-              {/* Ben, 30 Nov 2026: the time zone is picked up at once (from this computer), not asked; it can still be changed. */}
+              {/* Ben, 30 Nov 2026: the time zone is picked up at once (from this computer), not asked; it can still be changed.
+                  Choosing a country takes that country's usual time zone (main #133); the line says where it came from. */}
               <p className="cc-zone">
-                {trf('Time zone: {zone}, taken from this computer.', { zone: f.timezone })}{' '}
+                {f.zoneFrom === 'country' ? trf('Time zone: {zone}, the usual one for that country.', { zone: f.timezone })
+                  : f.zoneFrom === 'you' ? trf('Time zone: {zone}.', { zone: f.timezone })
+                  : trf('Time zone: {zone}, taken from this computer.', { zone: f.timezone })}{' '}
                 <button type="button" className="cc-link" aria-expanded={zoneOpen} onClick={() => setZoneOpen((o) => !o)}>{zoneOpen ? tr('Done') : tr('Change')}</button>
               </p>
               {zoneOpen && <Field label={tr('Time zone')}><TimeZoneSelect value={f.timezone} onChange={f.setTimezone} /></Field>}

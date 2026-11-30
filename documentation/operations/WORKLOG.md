@@ -11,6 +11,32 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Create company A asks where the company works; Lab panel as a phone bottom sheet; Lab names in Arabic (track-c, feat/bellvox-look)
+
+**Objective.** Queue item from the main merge (inputs-fix #133: "Where does your company work?"), and erp-master's two follow-ups on
+the panel-first Lab: a bottom sheet on phones, and Arabic for screen, version and part names.
+
+**Actions Completed.**
+- `components/CreateCompanyNew.tsx`: the shared form logic (`useCompanyForm`) keeps the company's country (phone region) and, after
+  creating the company, saves it the same way as the old screen (`PUT /v1/core/org/phone-region` when it is not Egypt). Version A
+  (Ben's pick) asks "Where does your company work?" (`CountrySelect`) in its renamed step "Country, money and time"; choosing a
+  country fills its usual currency and time zone, and the time zone line says where it came from (this computer, the country, or
+  you). The review shows the country by name. New Lab part `createco.country`. Arabic for the new texts.
+- Lab panel on phone widths (`lab2/Lab2.tsx`, `lab2Css.ts`): a bottom sheet with three heights. Peek (the default) is one row:
+  Back, "4 / 21", Next, Save, "More ▴"; half and full show the whole panel with a handle (▾ ▴). The page gets room under it. The
+  folded tab sits at the bottom edge on phones.
+- `lab2/l10nNames.ts` (new): Arabic for all 349 screen, version and part names in `parts.ts`, shown through `N()` in the panel
+  (screen list, versions, parts, comments); `l10n.test.ts` checks that every name has Arabic.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 326 pass.
+- Headless check on the local Lab: peek (41 px), half and full at 390 px in English and Arabic; nothing too wide; no page errors.
+  Create company A in English and Arabic at 1360 px: the UAE fills AED and Asia/Dubai; the review shows "United Arab Emirates".
+- Not checked: creating a real company with another country (the sample build has no server); the save call is the old screen's.
+- Not pushed; Ben pushes.
+
 ## 2026-12-01 — Design Lab 2: the side panel is the way in; Ben starts fresh (track-c, feat/bellvox-look)
 
 **Objective.** Ben (via erp-master): "the ui menu is stupid; for tomorrow consider I didn't choose anything and it's my first time;
