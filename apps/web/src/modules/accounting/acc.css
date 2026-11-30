@@ -117,3 +117,26 @@
 /* Amounts keep their own direction inside Arabic text: "-EGP 118,700.00" never shows its minus at the far end (mixed-direction
    text, a known right-to-left problem; Dynamics docs flag the same). Alignment still follows the page. */
 .ac .pk-num, .ac .pk-strip strong, .ac-totals strong, .ac-side-total strong, .ac-plain, .ac .pk-dl dd { unicode-bidi: plaintext; }
+
+/* Journal D (T-accounts), E (start from a common entry), F (paste lines): JournalMore.tsx. */
+.ac-t-wrap { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 1.5rem; align-items: start; margin-block: 1rem; }
+.ac-t-lines { min-width: 0; }
+.ac-t-boards { display: flex; flex-direction: column; gap: 1rem; }
+.ac-t { border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; background: var(--card); }
+.ac-t-name { margin: 0 0 0.4rem; font-weight: 600; text-align: center; }
+.ac-t-body { display: grid; grid-template-columns: 1fr 1fr; border-block-start: 2px solid var(--foreground); }
+.ac-t-body > div { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.4rem 0.6rem; min-block-size: 3rem; font-variant-numeric: tabular-nums; }
+.ac-t-body > div + div { border-inline-start: 2px solid var(--foreground); }
+.ac-t-net { margin: 0.4rem 0 0; font-size: 0.85rem; color: var(--muted-foreground); text-align: center; }
+@media (max-width: 900px) { .ac-t-wrap { grid-template-columns: minmax(0, 1fr); } }
+.ac-starters { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.6rem; margin-block-end: 1rem; }
+.ac-starter { all: unset; cursor: pointer; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.3rem; padding: 0.9rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.ac-starter span { font-size: 0.85rem; color: var(--muted-foreground); }
+.ac-starter:hover, .ac-starter.on { border-color: var(--primary); }
+.ac-starter.on { box-shadow: 0 0 0 3px var(--primary-soft); }
+.ac-starter:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ac .fm-paste { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; inline-size: 100%; box-sizing: border-box; padding: 0.75rem; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); }
+.ac .fm-check { display: flex; flex-direction: column; gap: 0.6rem; margin-block: 0.75rem; }
+.ac .fm-check ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.ac .fm-check li { display: grid; grid-template-columns: 1.2rem minmax(0, 12rem) minmax(0, 1fr); gap: 0.6rem; font-size: 0.9rem; }
+.ac .fm-check li.bad { color: var(--destructive-foreground); }

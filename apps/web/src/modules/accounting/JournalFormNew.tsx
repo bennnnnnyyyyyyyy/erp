@@ -9,6 +9,7 @@ import { Link, navigate } from '../../lib/router';
 import { AccountSelect, Notice, accountLabel, money } from './common';
 import { blankLine, useJournalEditor, type DraftLine } from './Ledger';
 import '../sales/pagekit.css';
+import { JournalMore } from './JournalMore';
 import './acc.css';
 
 // New UI (24 Nov 2026, erp-master: Grant's accounting screens, Grant signs off): a manual journal in three versions, Design Lab
@@ -18,7 +19,10 @@ import './acc.css';
 //      difference), problems in a bar that never stops typing, and "Preview posting" (how the entry will post) before saving.
 //   B  Two sides: debits on one side, credits on the other, a balance line between them that shows which side is short.
 //   C  Simple: one sentence ("move this amount from this account to that one"); "Split into more lines" opens the full grid.
-const VERSIONS = ['A', 'B', 'C'] as const;
+//   D, E, F (30 Nov 2026, "3 more options"): T-accounts, start from a common entry, paste lines (JournalMore.tsx).
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+/** Design Lab 2: fixed part names (lab2/parts.ts). */
+const part = (id: string) => ({ 'data-part': `journal.${id}` });
 
 export function JournalFormNew() {
   const version = useLabChoice('journal', VERSIONS, 'A');
@@ -131,6 +135,15 @@ export function JournalFormNew() {
   );
   const back = <Link to="/accounting/journals" className="back-link">← {tr('Manual journals')}</Link>;
 
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return (
+      <JournalMore version={version} f={f} set={set} accounts={accounts} dr={dr} cr={cr} grid={grid} totals={totals} bar={bar} part={part}
+        head={<>{back}<div className="pk-head" {...part('title')}><div><p className="pk-kind">{tr('Manual journal')}</p><h1>{title}</h1></div></div><Notice message={message} /></>}
+        general={general}
+        foot={<div className="ac-foot" {...part('actions')}>{who}<span className="pk-bar-gap" /><button type="button" className="pk-act" onClick={() => navigate('/accounting/journals')}>{tr('Cancel')}</button>{actions()}</div>} />
+    );
+  }
+
   if (version === 'B') {
     // A line with a debit sits on the debit side, one with a credit on the credit side; a blank line stays where it was added.
     const sideOf = (l: DraftLine, i: number): 'debit' | 'credit' => (l.debit ? 'debit' : l.credit ? 'credit' : (blankSide[i] ?? (i % 2 === 0 ? 'debit' : 'credit')));
@@ -163,20 +176,20 @@ export function JournalFormNew() {
     return (
       <section className="page pk pk-wide ac">
         {back}
-        <div className="pk-head"><div><p className="pk-kind">{tr('Manual journal')}</p><h1>{title}</h1></div></div>
+        <div className="pk-head" {...part('title')}><div><p className="pk-kind">{tr('Manual journal')}</p><h1>{title}</h1></div></div>
         <Notice message={message} />
-        {general}
-        <div className="ac-sides">
+        <div {...part('general')}>{general}</div>
+        <div className="ac-sides" {...part('lines')}>
           {sideCol('debit', debitRows)}
           {sideCol('credit', creditRows)}
         </div>
-        <div className="ac-scale" role="status" aria-label={tr('Balance')}>
+        <div className="ac-scale" role="status" aria-label={tr('Balance')} {...part('totals')}>
           <span className="ac-scale-bar"><i style={{ width: `${(dr / max) * 100}%` }} /></span>
           <strong>{diff === 0 && dr > 0 ? `✓ ${tr('Balanced')}` : diff > 0 ? trf('The credit side is short by {amount}', { amount: money(diff, f.currency) }) : diff < 0 ? trf('The debit side is short by {amount}', { amount: money(-diff, f.currency) }) : tr('Enter the amounts')}</strong>
           <span className="ac-scale-bar ac-scale-cr"><i style={{ width: `${(cr / max) * 100}%` }} /></span>
         </div>
         {bar}
-        <div className="ac-foot">{who}<span className="pk-bar-gap" /><button type="button" className="pk-act" onClick={() => navigate('/accounting/journals')}>{tr('Cancel')}</button>{actions()}</div>
+        <div className="ac-foot" {...part('actions')}>{who}<span className="pk-bar-gap" /><button type="button" className="pk-act" onClick={() => navigate('/accounting/journals')}>{tr('Cancel')}</button>{actions()}</div>
       </section>
     );
   }
@@ -191,9 +204,9 @@ export function JournalFormNew() {
     return (
       <section className="page pk ac ac-simple">
         {back}
-        <div className="pk-head"><div><p className="pk-kind">{tr('Manual journal')}</p><h1>{title}</h1></div></div>
+        <div className="pk-head" {...part('title')}><div><p className="pk-kind">{tr('Manual journal')}</p><h1>{title}</h1></div></div>
         <Notice message={message} />
-        <div className="ac-sentence">
+        <div className="ac-sentence" {...part('sentence')}>
           <label className="ac-field"><span>{tr('Amount')}</span><input className="ac-amt ac-big" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
           <span className="ac-word">{tr('from')}</span>
           <div className="ac-field"><span>{tr('From account (credit)')}</span><AccountSelect accounts={accounts} value={fromL.accountId} onChange={(v) => set({ lines: [toL, { ...fromL, accountId: v }] })} label={tr('From account (credit)')} /></div>
@@ -220,8 +233,8 @@ export function JournalFormNew() {
   return (
     <section className="page pk pk-wide ac">
       {back}
-      <div className="pk-head"><div><p className="pk-kind">{tr('Manual journal')}</p><h1>{title}</h1></div>{existing ? <span className="pk-muted">{tr('Draft')}</span> : null}</div>
-      <div className="pk-bar" role="toolbar" aria-label={tr('Actions')}>
+      <div className="pk-head" {...part('title')}><div><p className="pk-kind">{tr('Manual journal')}</p><h1>{title}</h1></div>{existing ? <span className="pk-muted">{tr('Draft')}</span> : null}</div>
+      <div className="pk-bar" role="toolbar" aria-label={tr('Actions')} {...part('actions')}>
         {actions()}
         <button type="button" className="pk-act" aria-pressed={preview} onClick={() => setPreview(!preview)} disabled={!lines.length}>{preview ? tr('Hide the preview') : tr('Preview posting')}</button>
         <span className="pk-bar-gap" />
@@ -229,8 +242,8 @@ export function JournalFormNew() {
       </div>
       <Notice message={message} />
       {bar}
-      <section className="pk-section"><h2>{tr('General')}</h2>{general}</section>
-      <section className="pk-section">
+      <section className="pk-section" {...part('general')}><h2>{tr('General')}</h2>{general}</section>
+      <section className="pk-section" {...part('lines')}>
         <div className="ac-lines-head"><h2>{tr('Lines')}</h2><button type="button" className="ac-add" onClick={() => set({ lines: [...f.lines, blankLine()] })}>+ {tr('Add a line')}</button></div>
         <div className="pk-table-wrap">{grid}</div>
         {totals}
