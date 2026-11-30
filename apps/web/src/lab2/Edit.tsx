@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Lab2Comment, Lab2Spec, Lab2Tweak } from './api';
 import { type Draft, emptyDraft, itemText, itemsOf, labelOf, shownPart, versionsWith } from './assemble';
-import { type Lab2Screen, partLabel } from './parts';
+import { L } from './l10n';
+import type { Lab2Screen } from './parts';
 
 // The Lab 2 side panel (plan .temp/2026-11-30-lab2-side-panel-plan.md; Ben's go with every advised option, 30 Nov 2026):
 //   Q1a it slides in at the side and the page gets narrower; ⇄ moves it to the other side.
@@ -62,7 +63,9 @@ const changed = (d: Draft) => Object.keys(d.parts).length + Object.keys(d.tweaks
 
 export function EditPanel(props: {
   screen: Lab2Screen; pickBase: string | null; decider: string; isDecider: boolean; me: string;
-  tab: EditTab; setTab: (t: EditTab) => void; side: 'end' | 'start'; setSide: (s: 'end' | 'start') => void; onClose: () => void;
+  tab: EditTab; setTab: (t: EditTab) => void; side: 'end' | 'start'; setSide: (s: 'end' | 'start') => void; onFold: () => void;
+  /** The panel's header (Lab2.tsx): person, language, widths, the walk, versions and comment buttons. */
+  top: ReactNode; title: ReactNode;
   choose: (v: string) => void; savePick: () => void; saveLabel: string; dr: DraftApi; saved: Draft | null;
   comments: Lab2Comment[]; selected: string | null; select: (part: string | null) => void; hoverPart: (part: string | null) => void;
   openNotes: (part: string | null) => void;
@@ -72,27 +75,29 @@ export function EditPanel(props: {
   const ver = dr.draft.base;
   const roots = props.comments.filter((c) => !c.replyTo);
   const countOf = (part: string) => roots.filter((c) => c.part === part && !c.resolved).length;
-  const tabs: [EditTab, string][] = [['versions', 'Versions'], ['parts', `Parts${changed(dr.draft) ? ` (${changed(dr.draft)} edited)` : ''}`], ['notes', `Notes (${roots.filter((c) => !c.resolved).length})`], ['history', 'History']];
+  const tabs: [EditTab, string][] = [['versions', L('Versions')], ['parts', changed(dr.draft) ? L('Parts ({n} edited)', { n: changed(dr.draft) }) : L('Parts')], ['notes', L('Notes ({n})', { n: roots.filter((c) => !c.resolved).length })], ['history', L('History')]];
   const draft = props.saved ? JSON.stringify(props.saved) !== JSON.stringify(dr.draft) : changed(dr.draft) > 0;
   const saveBtn = props.me ? (
     <button type="button" className="btn main" onClick={props.savePick}>{props.saveLabel}</button>
-  ) : <span className="muted">Choose your name in the bar to save.</span>;
+  ) : <span className="muted">{L('Choose your name above to save.')}</span>;
   return (
-    <aside className={`edit ${props.side}`} aria-label="Lab 2 panel">
+    <aside className={`edit ${props.side}`} aria-label={L('Design Lab')}>
       <div className="edit-head">
-        <b>{screen.label}</b>
+        <b className="edit-brand">{L('Design Lab')}</b>
         <span className="edit-tools">
-          <button type="button" className="btn ghost" onClick={dr.undo} disabled={!dr.past.length} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-          <button type="button" className="btn ghost" onClick={dr.redo} disabled={!dr.future.length} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-          <button type="button" className="btn ghost" onClick={() => props.setSide(props.side === 'end' ? 'start' : 'end')} title="Move the panel to the other side" aria-label="Move the panel to the other side">⇄</button>
-          <button type="button" className="btn ghost" onClick={props.onClose} title="Close (Ctrl+Shift+D)" aria-label="Close">✕</button>
+          <button type="button" className="btn ghost" onClick={dr.undo} disabled={!dr.past.length} title={L('Undo (Ctrl+Z)')} aria-label={L('Undo (Ctrl+Z)')}>↶</button>
+          <button type="button" className="btn ghost" onClick={dr.redo} disabled={!dr.future.length} title={L('Redo (Ctrl+Shift+Z)')} aria-label={L('Redo (Ctrl+Shift+Z)')}>↷</button>
+          <button type="button" className="btn ghost" onClick={() => props.setSide(props.side === 'end' ? 'start' : 'end')} title={L('Move the panel to the other side')} aria-label={L('Move the panel to the other side')}>⇄</button>
+          <button type="button" className="btn ghost" onClick={props.onFold} title={L('Fold the panel (Ctrl+Shift+D)')} aria-label={L('Fold the panel (Ctrl+Shift+D)')}>⇥</button>
         </span>
       </div>
+      {props.top}
+      <div className="edit-title">{props.title}</div>
       <div className="edit-tabs" role="tablist" aria-label="Panel">
         {tabs.map(([t, label]) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{label}</button>)}
       </div>
       <div className="edit-draft">
-        <span>{draft ? <>Draft: version <b>{ver}</b>{changed(dr.draft) ? `, ${changed(dr.draft)} part${changed(dr.draft) === 1 ? '' : 's'} edited` : ''}{pickBase ? <>; {props.decider}’s pick is <b>{pickBase}</b>{props.saved && changed(props.saved) ? ' with edits' : ''}</> : ''}.</> : <>No changes since the saved pick.</>}</span>
+        <span>{draft ? `${L('Draft: version {v}', { v: ver })}${changed(dr.draft) === 1 ? L(', 1 part edited') : changed(dr.draft) ? L(', {n} parts edited', { n: changed(dr.draft) }) : ''}${pickBase ? L('; {who} picked {v}', { who: props.decider, v: pickBase }) : L('; not picked yet')}.` : L('No changes since the saved pick.')}</span>
         {saveBtn}
       </div>
       <div className="edit-body" role="tabpanel">
@@ -106,12 +111,12 @@ export function EditPanel(props: {
                 </button>
               ))}
             </div>
-            <p className="muted">Click a picture to build on that version. Parts you took from other versions and your tweaks stay. Pictures are made at each release.</p>
+            <p className="muted">{L('Click a picture to build on that version. Parts you took from other versions and your tweaks stay.')}</p>
             {props.views}
           </>
         ) : tab === 'parts' ? (
           <>
-            <p className="muted">Rest the mouse on a part to see it outlined; click it to edit it here. Every edit shows on the page at once and goes to the draft.</p>
+            <p className="muted">{L('Rest the mouse on a part to see it outlined; click it to edit it here. Every edit shows on the page at once and goes to the draft.')}</p>
             <ul className="edit-parts">
               {screen.parts.map((p) => {
                 const full = `${screen.key}.${p.id}`;
@@ -123,31 +128,31 @@ export function EditPanel(props: {
                     <button type="button" className={`edit-part${props.selected === full ? ' on' : ''}${here ? '' : ' off'}`} aria-pressed={props.selected === full}
                       onMouseEnter={() => props.hoverPart(here ? full : null)} onMouseLeave={() => props.hoverPart(null)} onFocus={() => props.hoverPart(here ? full : null)} onBlur={() => props.hoverPart(null)}
                       onClick={() => props.select(props.selected === full ? null : full)}>
-                      <span>{edited ? <span className="edit-dot" title="Edited" aria-hidden="true">● </span> : null}{p.label}</span>
-                      <span className="muted">{here ? (n ? `${n} open` : '') : `Not in version ${ver}`}</span>
+                      <span>{edited ? <span className="edit-dot" title={L('Edited')} aria-hidden="true">● </span> : null}{p.label}</span>
+                      <span className="muted">{here ? (n ? L('{n} open', { n }) : '') : L('Not in version {v}', { v: ver })}</span>
                     </button>
                     {props.selected === full ? <PartEditor screen={screen} id={p.id} here={here} dr={dr} openNotes={() => props.openNotes(full)} comments={n} /> : null}
                   </li>
                 );
               })}
             </ul>
-            <p className="muted">{`Plus "${partLabel(screen, `${screen.key}.whole`)}": notes on the whole screen, in Notes.`}</p>
+            <p className="muted">{L('Plus “The whole screen”: notes on the whole screen, in Notes.')}</p>
           </>
         ) : tab === 'notes' ? (
           props.notes
         ) : (
           <>
             <div className="acts">
-              <button type="button" className="btn" onClick={dr.undo} disabled={!dr.past.length}>↶ Undo</button>
-              <button type="button" className="btn" onClick={dr.redo} disabled={!dr.future.length}>↷ Redo</button>
-              {props.saved ? <button type="button" className="btn" disabled={!draft} onClick={() => dr.change(props.saved as Draft, 'Back to the saved pick')}>Back to the saved pick</button> : null}
-              <button type="button" className="btn" onClick={() => dr.change(emptyDraft(screen.versions[0]?.value ?? 'A'), 'Back to the start')}>Back to the start ({screen.versions[0]?.value ?? 'A'}, no edits)</button>
+              <button type="button" className="btn" onClick={dr.undo} disabled={!dr.past.length}>{L('↶ Undo')}</button>
+              <button type="button" className="btn" onClick={dr.redo} disabled={!dr.future.length}>{L('↷ Redo')}</button>
+              {props.saved ? <button type="button" className="btn" disabled={!draft} onClick={() => dr.change(props.saved as Draft, 'Back to the saved pick')}>{L('Back to the saved pick')}</button> : null}
+              <button type="button" className="btn" onClick={() => dr.change(emptyDraft(screen.versions[0]?.value ?? 'A'), 'Back to the start')}>{L('Back to the start ({v}, no edits)', { v: screen.versions[0]?.value ?? 'A' })}</button>
             </div>
             <ol className="edit-hist">
               {[...dr.past].reverse().map((e, i) => <li key={`${e.at}-${i}`}><span className="muted">{time(e.at)}</span> {e.what}</li>)}
-              {!dr.past.length ? <li className="muted">No changes on this screen yet.</li> : null}
+              {!dr.past.length ? <li className="muted">{L('No changes on this screen yet.')}</li> : null}
             </ol>
-            <p className="muted">History is kept on this computer. “Save as my pick” saves the version, the parts taken from other versions and the tweaks.</p>
+            <p className="muted">{L('History is kept on this computer. “Save as my pick” saves the version, the parts taken from other versions and the tweaks.')}</p>
           </>
         )}
       </div>
@@ -201,77 +206,77 @@ function PartEditor({ screen, id, here, dr, openNotes, comments }: { screen: Lab
     setT({ order: o.every((v, i) => v === i) ? undefined : o }, `item “${itemText(items[o[to] as number] as HTMLElement)}” moved ${by < 0 ? 'up' : 'down'}`);
   };
   if (!here) {
-    return <div className="edit-partbox"><p className="muted">This part is not in version {d.base}. Build on a version that has it (Versions tab), or take it from there into another part of this screen.</p></div>;
+    return <div className="edit-partbox"><p className="muted">{L('This part is not in version {v}. Build on a version that has it (Versions tab).', { v: d.base })}</p></div>;
   }
   return (
     <div className="edit-partbox">
       <div className="acts">
-        <button type="button" className="btn" onClick={openNotes}>{comments ? `Comments (${comments})` : 'Comment on this part'}</button>
-        {d.parts[id] || d.tweaks[id] ? <button type="button" className="btn" onClick={() => { const parts = { ...d.parts }; const tweaks = { ...d.tweaks }; delete parts[id]; delete tweaks[id]; dr.change({ ...d, parts, tweaks }, `${label}: back to version ${d.base} as built`); }}>Reset this part</button> : null}
+        <button type="button" className="btn" onClick={openNotes}>{comments ? L('Comments ({n})', { n: comments }) : L('Comment on this part')}</button>
+        {d.parts[id] || d.tweaks[id] ? <button type="button" className="btn" onClick={() => { const parts = { ...d.parts }; const tweaks = { ...d.tweaks }; delete parts[id]; delete tweaks[id]; dr.change({ ...d, parts, tweaks }, `${label}: back to version ${d.base} as built`); }}>{L('Reset this part')}</button> : null}
       </div>
 
       <fieldset className="edit-knob">
-        <legend>Take this part from</legend>
-        {screen.noMix ? <p className="muted">{screen.noMix}</p> : (
+        <legend>{L('Take this part from')}</legend>
+        {screen.noMix ? <p className="muted">{L(screen.noMix)}</p> : (
           <>
             <div className="seg">
               {screen.versions.map((v) => {
                 const ok = v.value === d.base || (has ? has[v.value] : false);
-                const why = v.value === d.base ? 'The version you are building on' : has === null ? 'Checking…' : has[v.value] ? `Show version ${v.value}’s ${label.toLowerCase()} here` : `Version ${v.value} has no ${label.toLowerCase()}`;
+                const why = v.value === d.base ? L('The version you are building on') : has === null ? L('Checking…') : has[v.value] ? L('Show version {v}’s part here', { v: v.value }) : L('Version {v} does not have this part', { v: v.value });
                 return <button key={v.value} type="button" aria-pressed={from === v.value} disabled={!ok} title={why} onClick={() => mix(v.value)}>{v.value}</button>;
               })}
             </div>
-            <p className="muted">{has === null ? 'Checking which versions have this part…' : from !== d.base ? `Showing version ${from}’s ${label.toLowerCase()} (a preview: its buttons work once the screen is built).` : 'Greyed letters: that version has no such part.'}</p>
+            <p className="muted">{has === null ? L('Checking which versions have this part…') : from !== d.base ? L('Showing version {v}’s part (a preview: its buttons work once the screen is built).', { v: from }) : L('Greyed letters: that version does not have this part.')}</p>
           </>
         )}
       </fieldset>
 
       <fieldset className="edit-knob">
-        <legend>Show</legend>
-        <label className="edit-row"><input type="checkbox" checked={!t.hidden} onChange={(e) => setT({ hidden: e.target.checked ? undefined : true }, e.target.checked ? 'shown' : 'hidden')} /> Show this part</label>
+        <legend>{L('Show')}</legend>
+        <label className="edit-row"><input type="checkbox" checked={!t.hidden} onChange={(e) => setT({ hidden: e.target.checked ? undefined : true }, e.target.checked ? 'shown' : 'hidden')} /> {L('Show this part')}</label>
       </fieldset>
 
       <fieldset className="edit-knob">
-        <legend>Spacing</legend>
+        <legend>{L('Spacing')}</legend>
         <div className="seg">
           {(['tight', 'normal', 'roomy'] as const).map((s) => (
-            <button key={s} type="button" aria-pressed={(t.space ?? 'normal') === s} onClick={() => setT({ space: s === 'normal' ? undefined : s }, `spacing ${s}`)}>{s === 'tight' ? 'Tight' : s === 'normal' ? 'Normal' : 'Roomy'}</button>
+            <button key={s} type="button" aria-pressed={(t.space ?? 'normal') === s} onClick={() => setT({ space: s === 'normal' ? undefined : s }, `spacing ${s}`)}>{L(s === 'tight' ? 'Tight' : s === 'normal' ? 'Normal' : 'Roomy')}</button>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="edit-knob">
-        <legend>Look</legend>
+        <legend>{L('Look')}</legend>
         <div className="seg">
           {([['', 'As built'], ['card', 'Card'], ['plain', 'Plain'], ['highlight', 'Highlight']] as const).map(([v, name]) => (
-            <button key={name} type="button" aria-pressed={(t.variant ?? '') === v} onClick={() => setT({ variant: v || undefined }, `look ${name.toLowerCase()}`)}>{name}</button>
+            <button key={name} type="button" aria-pressed={(t.variant ?? '') === v} onClick={() => setT({ variant: v || undefined }, `look ${name.toLowerCase()}`)}>{L(name)}</button>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="edit-knob">
-        <legend>Order</legend>
+        <legend>{L('Order')}</legend>
         {items.length >= 2 ? (
           <>
             <ol className="edit-order">
               {order.map((i, pos) => (
                 <li key={i}>
                   <span>{itemText(items[i] as HTMLElement)}</span>
-                  <button type="button" className="btn ghost" disabled={pos === 0} aria-label="Move up" onClick={() => move(pos, -1)}>↑</button>
-                  <button type="button" className="btn ghost" disabled={pos === order.length - 1} aria-label="Move down" onClick={() => move(pos, 1)}>↓</button>
+                  <button type="button" className="btn ghost" disabled={pos === 0} aria-label={L('Move up')} onClick={() => move(pos, -1)}>↑</button>
+                  <button type="button" className="btn ghost" disabled={pos === order.length - 1} aria-label={L('Move down')} onClick={() => move(pos, 1)}>↓</button>
                 </li>
               ))}
             </ol>
-            {t.order ? <button type="button" className="link" onClick={() => setT({ order: undefined }, 'usual order')}>Back to the usual order</button> : null}
+            {t.order ? <button type="button" className="link" onClick={() => setT({ order: undefined }, 'usual order')}>{L('Back to the usual order')}</button> : null}
           </>
-        ) : <p className="muted">This part has no list of items to put in another order.</p>}
+        ) : <p className="muted">{L('This part has no list of items to put in another order.')}</p>}
       </fieldset>
 
       <fieldset className="edit-knob">
-        <legend>Label</legend>
+        <legend>{L('Label')}</legend>
         {head ? (
           <LabelBoxes key={`${full}-${from}`} now={(head.textContent ?? '').trim()} value={t.label} onSave={(label, what) => setT({ label }, what)} />
-        ) : <p className="muted">This part has no heading or label to rename.</p>}
+        ) : <p className="muted">{L('This part has no heading or label to rename.')}</p>}
       </fieldset>
     </div>
   );
@@ -289,9 +294,9 @@ function LabelBoxes({ now, value, onSave }: { now: string; value: Lab2Tweak['lab
   };
   return (
     <div className="edit-label">
-      <label>English<input value={en} maxLength={80} placeholder={now} onChange={(e) => setEn(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} /></label>
-      <label>Arabic<input value={ar} maxLength={80} dir="rtl" placeholder="(the English, until the Arabic is written)" onChange={(e) => setAr(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} /></label>
-      {value ? <button type="button" className="link" onClick={() => { setEn(''); setAr(''); onSave(undefined, 'label back to the original'); }}>Back to the original</button> : null}
+      <label>{L('English')}<input value={en} maxLength={80} placeholder={now} onChange={(e) => setEn(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} /></label>
+      <label>{L('Arabic')}<input value={ar} maxLength={80} dir="rtl" placeholder={L('(the English, until the Arabic is written)')} onChange={(e) => setAr(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} /></label>
+      {value ? <button type="button" className="link" onClick={() => { setEn(''); setAr(''); onSave(undefined, 'label back to the original'); }}>{L('Back to the original')}</button> : null}
     </div>
   );
 }

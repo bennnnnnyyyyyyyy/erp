@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, pickOf, resolveComment, saveSpec } from './api';
 import { ASSEMBLE_CSS, type Draft, applyDraft, clearDraft, emptyDraft, shownPart } from './assemble';
 import { type EditTab, EditPanel, useDraft } from './Edit';
 import { Lab2Index, useQuestions } from './Index';
-import { Views, WALKED, WalkCard, WalkIntro, WalkNav, screenOfQuestion, stepUrl, walkSteps } from './Walk';
+import { L } from './l10n';
+import { Views, WALKED, WALK_SCREENS, screenUrl } from './Walk';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, isWhole, partLabel, screensFor, wholeOf } from './parts';
 
@@ -19,6 +20,9 @@ import { LAB2_SCREENS, type Lab2Screen, currentPart, isWhole, partLabel, screens
 // First slice: the three report screens. Mixing parts and the tweaks (show/hide, spacing, order, label, variant) come next.
 
 const ME = 'lab2.me';
+const PANEL = 'lab2.panel';
+/** Set when the first-time intro was started (Ben's fresh start, 1 Dec 2026). */
+const INTRO = 'lab2.start.2026-12-01';
 const verKey = (k: string) => `lab2.v.${k}`;
 const framed = new URLSearchParams(location.search).has('lab2frame');
 type Mode = 'use' | 'comment';
@@ -64,7 +68,15 @@ function Lab2() {
   const [mode, setMode] = useState<Mode>('use');
   const [ver, setVerState] = useState('A');
   const [picked, setPicked] = useState<Picked | null>(null);
-  const [panel, setPanel] = useState(false);
+  // The side panel is the way into the Lab (Ben, 1 Dec 2026): open unless folded to its edge tab; folded in the phone frame.
+  const [panel, setPanelState] = useState(() => !framed && localStorage.getItem(PANEL) !== 'folded');
+  const setPanel = (v: boolean | ((p: boolean) => boolean)) => setPanelState((p) => {
+    const n = typeof v === 'function' ? v(p) : v;
+    if (!framed) try { localStorage.setItem(PANEL, n ? 'open' : 'folded'); } catch { /* private mode */ }
+    return n;
+  });
+  // First time (Ben, 1 Dec 2026: "consider I didn't choose anything and it's my first time"): a short intro in the panel.
+  const [intro] = useState(() => !framed && !localStorage.getItem(INTRO));
   const [hover, setHover] = useState<{ part: string; rect: DOMRect } | null>(null);
   const [armed, setArmed] = useState<Armed | null>(null);
   const armedRef = useRef<Armed | null>(null);
@@ -73,30 +85,7 @@ function Lab2() {
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState('');
   const [index, setIndex] = useState(() => new URLSearchParams(location.search).get('lab2') === 'index');
-  // In the phone frame the bar would cover the page's own bottom bar (phone menu B): it folds into a small tab at the side.
-  const [folded, setFolded] = useState(framed);
-  // The walk (Walk.tsx): ?lab2walk=0 is the intro, n the n-th step. A first visit with no Lab address starts at the intro.
-  const [walkN] = useState<number | null>(() => {
-    if (framed) return null;
-    const q = new URLSearchParams(location.search);
-    const w = q.get('lab2walk');
-    if (w !== null) return Math.max(0, Number.parseInt(w, 10) || 0);
-    const anyLab = [...q.keys()].some((k) => k.startsWith('lab2') || k === 'preview');
-    return !anyLab && location.pathname === '/' && !localStorage.getItem(WALKED) ? 0 : null;
-  });
   const qs = useQuestions();
-  const steps = walkSteps(qs ?? []);
-  const stepQ = walkN && walkN > 0 ? steps[walkN - 1] ?? null : null;
-  const stepScreen = stepQ ? screenOfQuestion(stepQ.id) : null;
-  const stepIsScreen = !!stepScreen;
-  // A walk address that is not on its step's own page (an old link, or a step that became a Lab screen later) moves to that page,
-  // so the step always shows the real screen and its votes (Ben, 30 Nov: "/?lab2walk=5 is broken").
-  useEffect(() => {
-    if (!walkN || !qs || !stepScreen) return;
-    const onPage = screensFor(location.pathname, location.search);
-    if (!onPage.some((s) => s.key === stepScreen.key) || new URLSearchParams(location.search).get('lab2screen') !== stepScreen.key) location.replace(stepUrl(steps, walkN));
-  }, [walkN, qs, stepScreen, steps]);
-  // The side panel shows "Your view" (likes, dislikes, pick) or the comments on a part.
   const [tab, setTabState] = useState<EditTab>(() => (localStorage.getItem('lab2.tab') as EditTab | null) ?? 'versions');
   const setTab = (t: EditTab) => { setTabState(t); try { localStorage.setItem('lab2.tab', t); } catch { /* private mode */ } };
   // The side panel (Edit.tsx): which side, the part picked from its list, the part outlined while the mouse rests on a row.
@@ -109,9 +98,10 @@ function Lab2() {
   // Q1a: the page gets narrower while the panel is open, so nothing is hidden under it (not at phone widths, not over the phone frame).
   useEffect(() => {
     const wide = window.innerWidth > 760;
-    const on = panel && !framed && !frame && wide;
-    document.body.style.marginInlineEnd = on && side === 'end' ? '400px' : '';
-    document.body.style.marginInlineStart = on && side === 'start' ? '400px' : '';
+    // Open: the page gets 400 px narrower; folded: room for the thin edge tab. Not over the phone frame, not at phone widths.
+    const room = framed || frame || !wide ? '' : panel ? '400px' : '34px';
+    document.body.style.marginInlineEnd = side === 'end' ? room : '';
+    document.body.style.marginInlineStart = side === 'start' ? room : '';
     return () => { document.body.style.marginInlineEnd = ''; document.body.style.marginInlineStart = ''; };
   }, [panel, side, frame]);
   // Ctrl+Shift+D opens and closes the panel; Ctrl+Z and Ctrl+Shift+Z undo and redo while it is open (not while typing).
@@ -128,23 +118,6 @@ function Lab2() {
     return () => document.removeEventListener('keydown', key);
   }, [panel]);
   useEffect(() => { setSelected(null); setListHover(null); }, [screen?.key]);
-  // The bar can wrap to two lines: the side panel and the page's bottom space follow its real height.
-  const barRef = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const el = barRef.current;
-    if (!el) return;
-    const fit = () => {
-      const h = Math.ceil(el.getBoundingClientRect().height);
-      (el.getRootNode() as ShadowRoot).host?.setAttribute('style', `--barh:${h}px`);
-      if (!framed) document.body.style.paddingBlockEnd = `${h + 8}px`;
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: open the Versions tab once when a walk step is a screen
-  useEffect(() => { if (stepIsScreen) { setPanel(true); setTabState('versions'); } }, [stepIsScreen]);
 
   // The app's router changes the address without reloading: follow it.
   useEffect(() => {
@@ -206,7 +179,7 @@ function Lab2() {
       e.preventDefault();
       e.stopPropagation();
       const el = partOf(e);
-      if (!el) { setArmed(null); setMsg('That spot is not a named part. Click inside an outlined part, or press Note for the whole screen.'); return; }
+      if (!el) { setArmed(null); setMsg(L('That spot is not a named part. Click inside an outlined part, or press Note on this screen.')); return; }
       const hint = (e.target instanceof HTMLElement ? (e.target.getAttribute('aria-label') ?? e.target.textContent ?? '') : '').trim().replace(/\s+/g, ' ').slice(0, 60);
       const name = el.dataset.part as string;
       const next: Armed = { part: name, pin: pinOf(el, e.clientX, e.clientY), hint, x: e.clientX, y: e.clientY };
@@ -251,19 +224,105 @@ function Lab2() {
   const pins = roots.filter((c) => c.pin && c.ver === ver && !c.resolved);
 
   const chooseMe = (p: string) => { setMe(p); try { localStorage.setItem(ME, p); } catch { /* ignore */ } };
-  const walkView = walkN === 0 ? <WalkIntro steps={steps} feed={feed} me={me} setMe={chooseMe} />
-    : stepQ && !stepIsScreen ? <WalkCard steps={steps} n={walkN as number} feed={feed} me={me} setFeed={setFeed} /> : null;
   const indexView = index ? <Lab2Index feed={feed} me={me} setFeed={setFeed} onClose={() => setIndex(false)} /> : null;
+  const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+  const switchLang = () => {
+    try { localStorage.setItem('erp.lang', lang === 'ar' ? 'en' : 'ar'); localStorage.setItem('erp.lang.asked', '1'); } catch { /* ignore */ }
+    location.reload();
+  };
+  // The walk: every Lab screen in the order a new user meets them, with Back, Next and how many are picked.
+  const at = screen ? WALK_SCREENS.findIndex((s) => s.key === screen.key) : -1;
+  const pickedCount = WALK_SCREENS.filter((s) => pickOf(feed, s.key, s.question)).length;
+  const go = (s: (typeof WALK_SCREENS)[number] | undefined) => { if (s) location.href = screenUrl(s); };
+  const top = (
+    <div className="edit-top">
+      <div className="edit-row-who">
+        {feed ? (
+          <select aria-label={L('Your name…')} value={me} onChange={(e) => chooseMe(e.target.value)}>
+            <option value="">{L('Your name…')}</option>
+            {feed.people.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        ) : null}
+        {!framed ? <button type="button" className="btn small" onClick={switchLang}>{lang === 'ar' ? 'English' : 'عربي'}</button> : null}
+        {!framed && screen ? <button type="button" className="btn small" onClick={() => setFrame(390)}>{L('Phone 390')}</button> : null}
+        {!framed && screen ? <button type="button" className="btn small" onClick={() => setFrame(360)}>{L('Phone 360')}</button> : null}
+        {!framed ? <button type="button" className="btn small" onClick={() => setIndex(true)}>{L('All questions')}</button> : null}
+      </div>
+      <div className="edit-walk">
+        <div className="walk-line" aria-hidden="true"><i style={{ width: `${(pickedCount / WALK_SCREENS.length) * 100}%` }} /></div>
+        <div className="edit-walk-row">
+          <button type="button" className="btn small" disabled={at <= 0} onClick={() => go(WALK_SCREENS[at - 1])}>{L('← Back')}</button>
+          <select aria-label={L('Go to a screen')} value={at >= 0 ? (WALK_SCREENS[at]?.key ?? '') : ''} onChange={(e) => go(WALK_SCREENS.find((s) => s.key === e.target.value))}>
+            {at < 0 ? <option value="">—</option> : null}
+            {WALK_SCREENS.map((s, n) => <option key={s.key} value={s.key}>{`${n + 1}. ${s.label}${pickOf(feed, s.key, s.question) ? ' ✓' : ''}`}</option>)}
+          </select>
+          <button type="button" className="btn small main" disabled={at >= WALK_SCREENS.length - 1} onClick={() => go(at < 0 ? WALK_SCREENS[0] : WALK_SCREENS[at + 1])}>{L('Next →')}</button>
+        </div>
+        <p className="muted">{L('{i} of {n} · {p} picked', { i: at >= 0 ? at + 1 : '–', n: WALK_SCREENS.length, p: pickedCount })}</p>
+      </div>
+      {offline ? <p className="warn">{L('Comments are not connected on this address.')}</p> : null}
+      {msg ? <p className="msg" role="status">{msg}</p> : null}
+    </div>
+  );
+  const fold = () => { setPanel(false); setPicked(null); setListHover(null); };
+  const edgeTab = (
+    <button type="button" className={`edgetab ${side}`} onClick={() => setPanel(true)} title={L('Open the Design Lab (Ctrl+Shift+D)')} aria-label={L('Open the Design Lab (Ctrl+Shift+D)')}>
+      <span>{L('Design Lab')} · {at >= 0 ? `${at + 1}/${WALK_SCREENS.length}` : `${WALK_SCREENS.length}`}</span>
+    </button>
+  );
+  const shell = (body: ReactNode) => (
+    <aside className={`edit ${side}`} aria-label={L('Design Lab')}>
+      <div className="edit-head">
+        <b className="edit-brand">{L('Design Lab')}</b>
+        <span className="edit-tools">
+          <button type="button" className="btn ghost" onClick={() => setSide(side === 'end' ? 'start' : 'end')} title={L('Move the panel to the other side')} aria-label={L('Move the panel to the other side')}>⇄</button>
+          <button type="button" className="btn ghost" onClick={fold} title={L('Fold the panel (Ctrl+Shift+D)')} aria-label={L('Fold the panel (Ctrl+Shift+D)')}>⇥</button>
+        </span>
+      </div>
+      {body}
+    </aside>
+  );
+  // First time: three lines, who you are, Start. Start forgets this computer's old drafts and versions (your comments stay).
+  if (intro && !framed) {
+    const start = () => {
+      try {
+        for (const k of Object.keys(localStorage)) if (/^lab2\.(v|draft|hist|hist2)\./.test(k)) localStorage.removeItem(k);
+        localStorage.setItem(INTRO, new Date().toISOString());
+        localStorage.setItem(WALKED, '1');
+        localStorage.setItem(PANEL, 'open');
+      } catch { /* private mode */ }
+      location.href = screenUrl(WALK_SCREENS[0] as (typeof WALK_SCREENS)[number]);
+    };
+    return (
+      <>
+        {shell(
+          <div className="edit-body edit-intro">
+            <h2>{L('Welcome to the Design Lab')}</h2>
+            <p>{L('You will go through every screen, from Sign in onwards. On each one:')}</p>
+            <ol>
+              <li>{L('Pick a version (A, B, C…).')}</li>
+              <li>{L('Edit its parts: take a part from another version, hide it, space it, rename it.')}</li>
+              <li>{L('Save your pick.')}</li>
+            </ol>
+            <label className="edit-who">{L('Who are you?')}
+              <select value={me} onChange={(e) => chooseMe(e.target.value)}>
+                <option value="">{L('Your name…')}</option>
+                {(feed?.people ?? []).map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </label>
+            <button type="button" className="btn main big" disabled={!me} onClick={start}>{L('Start')}</button>
+            <p className="muted">{L('Your comments and notes are kept.')}</p>
+            <button type="button" className="btn small" onClick={switchLang}>{lang === 'ar' ? 'English' : 'عربي'}</button>
+          </div>,
+        )}
+      </>
+    );
+  }
   if (!screen) {
     return (
       <>
-        {walkView}
         {indexView}
-        <section className={`bar${framed ? ' framed' : ''}`} aria-label="Design Lab 2">
-          <b className="brand">Design Lab 2</b>
-          <span className="muted">This page is not in Lab 2 yet.</span>
-          <button type="button" className="btn main" onClick={() => setIndex(true)}>All questions</button>
-        </section>
+        {panel ? shell(<>{top}<div className="edit-body"><p className="muted">{L('This page is not a Lab screen. Use the list or Next to go to one.')}</p></div></>) : edgeTab}
       </>
     );
   }
@@ -276,28 +335,44 @@ function Lab2() {
     dr.change({ ...dr.draft, base: v, parts }, `Built on version ${v}`);
     setPicked(null);
   };
-  const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
-  const switchLang = () => {
-    try { localStorage.setItem('erp.lang', lang === 'ar' ? 'en' : 'ar'); localStorage.setItem('erp.lang.asked', '1'); } catch { /* ignore */ }
-    location.reload();
-  };
   const savePick = async () => {
-    if (!me) { setMsg('Choose your name first.'); return; }
+    if (!me) { setMsg(L('Choose your name first.')); return; }
     try {
       const d = dr.draft;
       const r = await saveSpec(me, screen.key, screen.question, d.base, d.parts, d.tweaks);
       setFeed(r.feed);
-      const n = Object.keys(d.parts).length + Object.keys(d.tweaks).length;
-      const what = `${d.base}${n ? ` with ${n} part${n === 1 ? '' : 's'} edited` : ''}`;
-      setMsg(isDecider ? `Saved: ${what} is your pick for the ${screen.label.toLowerCase()}.` : `Saved as your advice: ${what}.`);
-    } catch { setMsg('Not saved: no connection. Try again.'); }
+      setMsg(isDecider ? L('Saved: this is your pick.') : L('Saved as your advice.'));
+    } catch { setMsg(L('Not saved: no connection. Try again.')); }
   };
-  // One save, one label (Ben misclicks two buttons): the bar's button hides while the panel (with its own) is open; both save the draft.
+  // One save, one label: in the panel only.
   const nEdits = Object.keys(dr.draft.parts).length + Object.keys(dr.draft.tweaks).length;
   const savedDraft = spec ? { base: spec.base, parts: spec.parts ?? {}, tweaks: spec.tweaks ?? {} } : null;
   const unsaved = !savedDraft || JSON.stringify(savedDraft) !== JSON.stringify(dr.draft);
-  const editsText = nEdits ? ` (${nEdits} edit${nEdits === 1 ? '' : 's'})` : '';
-  const saveLabel = isDecider ? (unsaved ? `Save as my pick${editsText}` : '✓ This is your pick') : `Save as my advice${editsText}`;
+  const editsText = nEdits === 1 ? L(' (1 edit)') : nEdits ? L(' ({n} edits)', { n: nEdits }) : '';
+  const saveLabel = isDecider ? (unsaved ? `${L('Save as my pick')}${editsText}` : L('✓ This is your pick')) : `${L('Save as my advice')}${editsText}`;
+  const title = (
+    <>
+      {screens.length > 1 ? (
+        <label className="edit-onpage"><span className="muted">{L('Screen on this page')}</span>
+        <select className="screen" aria-label={L('Screen on this page')} value={screen.key} onChange={(e) => { setSelKey(e.target.value); setPicked(null); }}>
+          {screens.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+        </select></label>
+      ) : <b>{screen.label}</b>}
+      <div className="edit-verrow">
+        <fieldset className="seg" aria-label={L('Version')}>
+          {screen.versions.map((v) => (
+            <button key={v.value} type="button" aria-pressed={ver === v.value} title={v.label} onClick={() => choose(v.value)}>{v.value}{spec?.base === v.value ? ' ✓' : ''}</button>
+          ))}
+        </fieldset>
+      </div>
+      <div className="acts">
+        <button type="button" className="btn small" aria-pressed={mode === 'comment'} onClick={() => { const on = mode !== 'comment'; setMode(on ? 'comment' : 'use'); setMsg(on ? L('Click a part to select it, then confirm. Esc goes back.') : ''); }}>{L('Comment on a part')}</button>
+        <button type="button" className="btn small" aria-pressed={panel && tab === 'notes' && !!picked && isWhole(picked.part)} title={L('A note on the whole screen, not on one part')}
+          onClick={() => { setMode('use'); openPart({ part: wholeOf(screen), pin: null, hint: '' }); }}>{L('Note on this screen')}</button>
+      </div>
+      {screen.phoneOnly && !framed ? <p className="warn">{L('The phone menu shows at phone width: press Phone 390.')}</p> : null}
+    </>
+  );
   void tick; // re-render for pin positions
 
   return (
@@ -321,20 +396,20 @@ function Lab2() {
         const el = partEl(armed.part);
         const r = el?.getBoundingClientRect();
         if (!r) return null;
-        const top = Math.min(armed.y + 14, window.innerHeight - 120);
+        const topY = Math.min(armed.y + 14, window.innerHeight - 120);
         const left = Math.max(8, Math.min(armed.x - 20, window.innerWidth - 260));
         return (
           <>
             <div className="hover armed" style={{ left: r.left - GAP, top: r.top - GAP, width: r.width + 2 * GAP, height: r.height + 2 * GAP }}>
               <span>{partLabel(screen, armed.part)}</span>
             </div>
-            <div className="arm" role="dialog" aria-label="Comment on this part?" style={{ left, top }}>
-              <p>Comment on <b>{partLabel(screen, armed.part)}</b>?</p>
+            <div className="arm" role="dialog" aria-label={L('Comment on {part}?', { part: partLabel(screen, armed.part) })} style={{ left, top: topY }}>
+              <p>{L('Comment on {part}?', { part: partLabel(screen, armed.part) })}</p>
               <div className="acts">
-                <button type="button" className="btn main" onClick={() => openPart(armed)}>Comment here</button>
-                <button type="button" className="btn" onClick={() => setArmed(null)}>Cancel</button>
+                <button type="button" className="btn main" onClick={() => openPart(armed)}>{L('Comment here')}</button>
+                <button type="button" className="btn" onClick={() => setArmed(null)}>{L('Cancel')}</button>
               </div>
-              <p className="muted">Or click it again. Esc cancels.</p>
+              <p className="muted">{L('Or click it again. Esc cancels.')}</p>
             </div>
           </>
         );
@@ -346,84 +421,31 @@ function Lab2() {
         const n = roots.indexOf(c) + 1;
         return (
           <button key={c.id} type="button" className={`pin${picked?.part === c.part ? ' on' : ''}`} style={{ left: pt.left - 12, top: pt.top - 12 }}
-            title={`${c.person}: ${c.text}`} aria-label={`Comment ${n} by ${c.person}`}
+            title={`${c.person}: ${c.text}`} aria-label={`${c.person}: ${c.text}`}
             onClick={() => { setPicked({ part: c.part, pin: null, hint: '' }); setTab('notes'); setPanel(true); }}>{n}</button>
         );
       })}
 
-      {framed && folded ? (
-        <button type="button" className="unfold" onClick={() => setFolded(false)} aria-label="Open the Lab 2 bar">Lab 2</button>
-      ) : null}
-      <section ref={barRef} className={`bar${framed ? ' framed' : ''}`} hidden={framed && folded} aria-label="Design Lab 2">
-        <b className="brand">Lab 2</b>
-        {!framed ? <button type="button" className="btn" onClick={() => setIndex(true)}>All questions</button> : null}
-        {stepIsScreen && walkN ? <WalkNav steps={steps} n={walkN} /> : null}
-        {framed ? <button type="button" className="btn" onClick={() => setFolded(true)}>Fold</button> : null}
-        {screens.length > 1 ? (
-          <select className="screen" aria-label="Screen" value={screen.key} onChange={(e) => { setSelKey(e.target.value); setPicked(null); }}>
-            {screens.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-          </select>
-        ) : <span className="screen">{screen.label}</span>}
-        <fieldset className="seg" aria-label="Version">
-          {screen.versions.map((v) => (
-            <button key={v.value} type="button" aria-pressed={ver === v.value} title={v.label} onClick={() => choose(v.value)}>
-              {v.value}{spec?.base === v.value ? ' ✓' : ''}
-            </button>
-          ))}
-        </fieldset>
-        <fieldset className="seg" aria-label="Mode">
-          <button type="button" aria-pressed={mode === 'use'} onClick={() => setMode('use')}>Use</button>
-          <button type="button" aria-pressed={mode === 'comment'} onClick={() => { setMode('comment'); setMsg('Click a part to select it, then confirm. Esc goes back to Use.'); }}>Comment on a part</button>
-        </fieldset>
-        <button type="button" className="btn" aria-pressed={panel && tab === 'notes' && !!picked && isWhole(picked.part)} title="A note on the whole screen, not on one part"
-          onClick={() => { setMode('use'); openPart({ part: wholeOf(screen), pin: null, hint: '' }); }}>Note on this screen</button>
-        <button type="button" className="btn edit-btn" aria-pressed={panel} title="Versions, parts, notes and history (Ctrl+Shift+D)" onClick={() => setPanel((p) => !p)}>Edit{roots.length ? ` · ${roots.length} comment${roots.length === 1 ? '' : 's'}` : ''}</button>
-        {!framed && (
-          <fieldset className="seg" aria-label="Width">
-            <button type="button" onClick={() => setFrame(390)}>Phone 390</button>
-            <button type="button" onClick={() => setFrame(360)}>360</button>
-          </fieldset>
-        )}
-        {!framed && <button type="button" className="btn" onClick={switchLang}>{lang === 'ar' ? 'English' : 'عربي'}</button>}
-        <span className="grow" />
-        {feed ? (
-          <select aria-label="Your name" value={me} onChange={(e) => chooseMe(e.target.value)}>
-            <option value="">Your name…</option>
-            {feed.people.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-        ) : null}
-        {feed && me && !panel ? (
-          <button type="button" className="btn main" onClick={() => void savePick()}>
-            {saveLabel}
-          </button>
-        ) : null}
-        {spec ? <span className="muted">{feed?.decider} picked {spec.base} · {fmt(spec.saved)}</span> : <span className="muted">{feed ? `Needs ${feed.decider}’s pick` : ''}</span>}
-        {screen.phoneOnly && !framed ? <span className="warn">The phone menu shows at phone width: press Phone 390.</span> : null}
-        {offline ? <span className="warn">Comments are not connected on this address.</span> : null}
-        {msg ? <span className="msg" role="status">{msg}</span> : null}
-      </section>
-
-      {walkView}
       {indexView}
       {panel && !frame ? (
         <EditPanel screen={screen} pickBase={spec?.base ?? null} decider={feed?.decider ?? 'Ben'} isDecider={isDecider} me={me}
-          tab={tab} setTab={setTab} side={side} setSide={setSide} onClose={() => { setPanel(false); setPicked(null); setListHover(null); }}
+          tab={tab} setTab={setTab} side={side} setSide={setSide} onFold={fold} top={top} title={title}
           choose={choose} savePick={() => void savePick()} saveLabel={saveLabel} dr={dr} saved={savedDraft}
           comments={comments} selected={selected} select={(p) => { setSelected(p); const el = p ? partEl(p) : null; el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }}
           hoverPart={setListHover} partOnPage={(p) => !!partEl(p)}
           openNotes={(p) => { setPicked(p ? { part: p, pin: null, hint: '' } : null); setTab('notes'); }}
           views={<Views screen={screen} question={(qs ?? []).find((q) => q.id === screen.question) ?? null} ver={ver} choose={choose} me={me} feed={feed} setFeed={setFeed}
-            onClose={() => setPanel(false)} />}
+            onClose={fold} />}
           notes={<Panel screen={screen} ver={ver} me={me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
-            setFeed={setFeed} onClose={() => { setPanel(false); setPicked(null); }} />} />
-      ) : null}
+            setFeed={setFeed} onClose={fold} />} />
+      ) : !frame ? edgeTab : null}
 
       {frame ? (
         <div className="frame" role="dialog" aria-label={`Phone width ${frame}`}>
           <div className="frame-top">
-            <b>Phone width {frame} px</b>
-            <span className="muted">The same page; comments and pins work here too.</span>
-            <button type="button" className="btn" onClick={() => setFrame(null)}>Close</button>
+            <b>{L('Phone width {w} px', { w: frame })}</b>
+            <span className="muted">{L('The same page; comments and pins work here too.')}</span>
+            <button type="button" className="btn" onClick={() => setFrame(null)}>{L('Close')}</button>
           </div>
           <iframe title={`Phone ${frame}`} src={`${location.pathname}${location.search ? `${location.search}&` : '?'}lab2frame=1&lab2screen=${screen.key}`} style={{ width: frame }} />
         </div>
@@ -450,10 +472,10 @@ function Panel(props: {
   const post = async () => {
     const t = text.trim();
     if (!t) return;
-    if (!me) { setErr('Choose your name in the bar first.'); return; }
+    if (!me) { setErr(L('Choose your name first.')); return; }
     const parent = reply ? comments.find((c) => c.id === reply) : null;
     const part = parent?.part ?? picked?.part;
-    if (!part) { setErr('Pick a part first: switch to Comment and click it.'); return; }
+    if (!part) { setErr(L('Pick a part first: press “Comment on a part” and click it.')); return; }
     try {
       const r = await addComment({ person: me, screen: screen.key, part, ver: parent?.ver ?? ver, text: t, ...(parent ? { replyTo: parent.id } : picked?.pin ? { pin: picked.pin } : {}), ...(picked?.hint && !parent ? { hint: picked.hint } : {}) });
       setFeed(r.feed);
@@ -461,55 +483,55 @@ function Panel(props: {
       setReply(null);
       setErr('');
       if (!parent && picked) setPicked({ ...picked, pin: null });
-    } catch { setErr('Not sent: no connection. Your text is still here; try again.'); }
+    } catch { setErr(L('Not sent: no connection. Your text is still here; try again.')); }
   };
-  const act = async (f: () => Promise<{ feed: Lab2Feed }>) => { try { setFeed((await f()).feed); } catch { setErr('No connection. Try again.'); } };
+  const act = async (f: () => Promise<{ feed: Lab2Feed }>) => { try { setFeed((await f()).feed); } catch { setErr(L('No connection. Try again.')); } };
 
   return (
-    <aside className="panel" aria-label="Comments">
+    <aside className="panel" aria-label={L('Notes ({n})', { n: roots.length })}>
       <div className="panel-head">
         <div>
-          <b>{picked ? partLabel(screen, picked.part) : `${screen.label}: all comments`}</b>
+          <b>{picked ? (isWhole(picked.part) ? L('The whole screen') : partLabel(screen, picked.part)) : L('{screen}: all comments', { screen: screen.label })}</b>
           {picked?.hint ? <span className="muted"> · “{picked.hint}”</span> : null}
         </div>
-        <button type="button" className="btn" onClick={onClose}>Close</button>
+        <button type="button" className="btn" onClick={onClose}>{L('Close')}</button>
       </div>
-      {picked ? <button type="button" className="link" onClick={() => setPicked(null)}>← All comments on this screen</button> : null}
-      {!feed ? <p className="muted">Comments are not connected on this address.</p> : null}
-      {feed && shown.length === 0 ? <p className="muted">{picked ? (isWhole(picked.part) ? 'No notes on the whole screen yet.' : 'No comments on this part yet.') : 'No comments on this screen yet. Write a note below, or press "Comment on a part" and click a part.'}</p> : null}
+      {picked ? <button type="button" className="link" onClick={() => setPicked(null)}>{L('← All comments on this screen')}</button> : null}
+      {!feed ? <p className="muted">{L('Comments are not connected on this address.')}</p> : null}
+      {feed && shown.length === 0 ? <p className="muted">{picked ? (isWhole(picked.part) ? L('No notes on the whole screen yet.') : L('No comments on this part yet.')) : L('No comments on this screen yet. Write a note below, or press “Comment on a part” and click a part.')}</p> : null}
       <ol className="thread">
         {shown.map((c) => (
           <li key={c.id} className={c.resolved ? 'done' : undefined}>
             <div className="meta">
-              <b>{c.person}</b> <span className="muted">· version {c.ver} · {fmt(c.at)}</span>
-              {!picked ? <button type="button" className="link" onClick={() => setPicked({ part: c.part, pin: null, hint: '' })}>{partLabel(screen, c.part)}{onPage(c.part) ? '' : ' (not on this version)'}</button> : null}
+              <b>{c.person}</b> <span className="muted">· {L('version {v}', { v: c.ver })} · {fmt(c.at)}</span>
+              {!picked ? <button type="button" className="link" onClick={() => setPicked({ part: c.part, pin: null, hint: '' })}>{isWhole(c.part) ? L('The whole screen') : partLabel(screen, c.part)}{onPage(c.part) ? '' : L(' (not on this version)')}</button> : null}
             </div>
-            {c.hint ? <div className="muted">On “{c.hint}”</div> : null}
+            {c.hint ? <div className="muted">{L('On “{h}”', { h: c.hint })}</div> : null}
             <p>{c.text}</p>
             {repliesOf(c.id).map((x) => (
               <div key={x.id} className="reply"><b>{x.person}</b> <span className="muted">{fmt(x.at)}</span><p>{x.text}</p>
-                {x.person === me ? <button type="button" className="link" onClick={() => void act(() => deleteComment(me, x.id))}>Delete</button> : null}</div>
+                {x.person === me ? <button type="button" className="link" onClick={() => void act(() => deleteComment(me, x.id))}>{L('Delete')}</button> : null}</div>
             ))}
             <div className="acts">
-              <button type="button" className="link" onClick={() => { setReply(c.id); box.current?.focus(); }}>Reply</button>
-              {me ? <button type="button" className="link" onClick={() => void act(() => resolveComment(me, c.id, !c.resolved))}>{c.resolved ? 'Open again' : 'Done'}</button> : null}
-              {c.person === me ? <button type="button" className="link" onClick={() => void act(() => deleteComment(me, c.id))}>Delete</button> : null}
+              <button type="button" className="link" onClick={() => { setReply(c.id); box.current?.focus(); }}>{L('Reply')}</button>
+              {me ? <button type="button" className="link" onClick={() => void act(() => resolveComment(me, c.id, !c.resolved))}>{c.resolved ? L('Open again') : L('Done')}</button> : null}
+              {c.person === me ? <button type="button" className="link" onClick={() => void act(() => deleteComment(me, c.id))}>{L('Delete')}</button> : null}
             </div>
           </li>
         ))}
       </ol>
       {feed && (picked || reply) ? (
         <div className="write">
-          {reply ? <p className="muted">Replying to {comments.find((c) => c.id === reply)?.person}. <button type="button" className="link" onClick={() => setReply(null)}>Cancel</button></p>
-            : picked && isWhole(picked.part) ? <p className="muted">A note on the whole screen, version {ver}.</p>
-            : picked?.pin ? <p className="muted">Pinned where you clicked, on version {ver}.</p> : <p className="muted">On this part, version {ver}.</p>}
-          <textarea ref={box} value={text} maxLength={2000} rows={3} placeholder={picked && isWhole(picked.part) ? 'What should change on this screen?' : 'What should change here?'} onChange={(e) => setText(e.target.value)}
+          {reply ? <p className="muted">{L('Replying to {who}.', { who: comments.find((c) => c.id === reply)?.person ?? '' })} <button type="button" className="link" onClick={() => setReply(null)}>{L('Cancel')}</button></p>
+            : picked && isWhole(picked.part) ? <p className="muted">{L('A note on the whole screen, version {v}.', { v: ver })}</p>
+            : picked?.pin ? <p className="muted">{L('Pinned where you clicked, on version {v}.', { v: ver })}</p> : <p className="muted">{L('On this part, version {v}.', { v: ver })}</p>}
+          <textarea ref={box} value={text} maxLength={2000} rows={3} placeholder={picked && isWhole(picked.part) ? L('What should change on this screen?') : L('What should change here?')} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void post(); }} />
-          <div className="acts"><button type="button" className="btn main" disabled={!text.trim()} onClick={() => void post()}>Post</button><span className="muted">Ctrl+Enter</span></div>
+          <div className="acts"><button type="button" className="btn main" disabled={!text.trim()} onClick={() => void post()}>{L('Post')}</button><span className="muted">Ctrl+Enter</span></div>
         </div>
       ) : feed ? (
         <div className="write">
-          <button type="button" className="btn main" onClick={() => setPicked({ part: wholeOf(screen), pin: null, hint: '' })}>Write a note on the whole screen</button>
+          <button type="button" className="btn main" onClick={() => setPicked({ part: wholeOf(screen), pin: null, hint: '' })}>{L('Write a note on the whole screen')}</button>
         </div>
       ) : null}
       {err ? <p className="warn" role="alert">{err}</p> : null}
@@ -538,9 +560,14 @@ export function mountLab2() {
     if (v) document.documentElement.setAttribute(`data-d-${s.key}`, v);
   }
   const host = document.createElement('div');
+  // First visit (no intro started yet) at the Lab's front page: open Sign in, where the panel shows the intro (Ben, 1 Dec 2026).
+  if (!framed && !localStorage.getItem(INTRO) && location.pathname === '/' && !q.has('lab2screen') && !q.has('preview') && !q.has('lab2')) {
+    const first = WALK_SCREENS[0];
+    if (first) { location.replace(screenUrl(first)); return; }
+  }
   host.id = 'lab2-root';
+  host.style.setProperty('--barh', '0px'); // no bottom bar any more: the panel runs the full height
   document.body.appendChild(host);
-  if (!framed) document.body.style.paddingBlockEnd = '64px';
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = LAB2_CSS;

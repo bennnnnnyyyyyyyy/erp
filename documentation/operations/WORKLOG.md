@@ -11,6 +11,40 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Design Lab 2: the side panel is the way in; Ben starts fresh (track-c, feat/bellvox-look)
+
+**Objective.** Ben (via erp-master): "the ui menu is stupid; for tomorrow consider I didn't choose anything and it's my first time;
+redo the side panel to be the main access for Design Lab, from sign in to all the pages; and keep the comments I mentioned".
+
+**Actions Completed.**
+- `lab2/Lab2.tsx`: the bottom Lab bar is gone. Everything is in the side panel:
+  - a header with the person, language, phone widths and "All questions";
+  - the walk: Back, a list of every Lab screen in walk order (Sign in first, ✓ when picked), Next, a progress line and
+    "4 of 21 · 0 picked";
+  - the screen's version letters, "Comment on a part" and "Note on this screen";
+  - then the draft line with the one save, and the tabs Versions, Parts (mix and tweaks), Notes, History.
+  The panel folds to a thin dark tab on the page's edge ("Design Lab · 4/21"), never a floating bar. The first visit to the Lab's
+  front page opens Sign in with a three-line intro and "Start" (Start forgets that computer's old drafts and versions).
+- `lab2/Walk.tsx`: `WALK_SCREENS` (the Lab screens in walk order) and `screenUrl`. The "Your view" box keeps only likes and
+  dislikes: its own version tabs and save button are gone (that save sent only the version and would have dropped parts and tweaks).
+- `lab2/l10n.ts` (new) and `l10n.test.ts`: the panel's own words in Arabic, with a test that every panel text has its Arabic.
+  Part and version names (from `parts.ts`) are still English.
+- Lab store (KV `DECISIONS`, outside the repo), Ben's fresh start:
+  - archived, each copy checked against the original: `archive:p:Ben:2026-12-01`, `archive:lab2:notes:Ben:2026-12-01`,
+    `archive:lab2:spec:{createco,emptypage,sample,signin}:Ben:2026-12-01`;
+  - then `p:Ben` emptied, `lab2:notes:Ben` emptied, the four `lab2:spec:*` keys deleted;
+  - kept: all comments (`lab2:c:Ben`): 3 on Home "Figures", 2 whole-screen notes on the Menu, all still open.
+
+**Database / System Result.** No ERP database change. Lab store as above. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 323 pass (2 new).
+- Headless check on the local Lab, English and Arabic at 1360 and 390 px: the front page opens Sign in with the intro; Start, then
+  Next three times reaches Home ("4 of 21"); the panel tabs are in Arabic in Arabic mode; folding leaves the edge tab; no bottom bar;
+  nothing too wide; no page errors.
+- The live feed after the reset: 0 picks, 5 comments kept.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Lab 2 panel fixes after erp-master's check of the Home A pictures (track-c, feat/bellvox-look)
 
 **Objective.** Four points from erp-master on the first pictures of the panel's editing.

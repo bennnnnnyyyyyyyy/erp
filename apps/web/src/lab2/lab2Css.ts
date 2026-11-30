@@ -165,6 +165,36 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .edit-label input{font:inherit;font-weight:400;font-size:14px;padding:6px 8px;border:1px solid #ccc;border-radius:8px}
 .edit-draft{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .edit-dot{color:#8a6fd1}
+.edit{inset-block:0}
+.edit .btn.small{padding:3px 10px;font-size:12.5px}
+.edit .btn.big{padding:9px 22px;font-size:15px;text-align:center}
+.edit .btn[aria-pressed=true]:not(.ghost){background:#141414;color:#fff;border-color:#141414}
+.edit select{background:#fff;color:#141414;border:1px solid #ccc;border-radius:8px;padding:4px 6px;font:inherit;font-size:13px;max-inline-size:100%}
+.edit-brand{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#5f5f5f}
+.edit-top{display:flex;flex-direction:column;gap:6px;padding:0 12px 8px;border-block-end:1px solid #e2e2df}
+.edit-row-who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.edit-walk{display:flex;flex-direction:column;gap:4px}
+.edit-walk .walk-line{position:static;block-size:4px;background:#e2e2df}
+.edit-walk .walk-line i{background:#1f7a4d}
+.edit-walk-row{display:flex;gap:6px;align-items:center}
+.edit-walk-row select{flex:1;min-inline-size:0}
+.edit-top .msg{color:#1f5f3b;margin:0;font-size:13px}.edit-top .warn{color:#8f1d14;margin:0;font-size:13px}
+.edit-title{display:flex;flex-direction:column;gap:6px;padding:8px 12px;border-block-end:1px solid #e2e2df}
+.edit-title b{font-size:16px}
+.edit-title .warn{color:#8f1d14;margin:0;font-size:13px}
+.edit-onpage{display:flex;flex-direction:column;gap:2px}
+.edit-intro h2{margin:0;font-size:20px}
+.edit-intro ol{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.edit-intro p{margin:0}
+.edit-who{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.views{display:flex;flex-direction:column;gap:6px}
+.views .vbox{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+.views textarea{font:inherit;font-weight:400;padding:6px 8px;border:1px solid #ccc;border-radius:8px}
+.edgetab{all:unset;cursor:pointer;position:fixed;z-index:2147483001;inset-block:0;inset-inline-end:0;inline-size:32px;display:flex;align-items:center;justify-content:center;
+  background:#141414;color:#f4f4f2;font-size:12.5px;font-weight:600;letter-spacing:.03em;box-shadow:-4px 0 14px rgb(0 0 0/.15)}
+.edgetab.start{inset-inline-end:auto;inset-inline-start:0}
+.edgetab span{writing-mode:vertical-rl;white-space:nowrap}
+.edgetab:hover{background:#2a2a2a}.edgetab:focus-visible{outline:2px solid #f0b456;outline-offset:-3px}
 .edit-btn[aria-pressed=true]{background:#f4f4f2;color:#141414;border-color:#f4f4f2}
 @media (max-width:760px){.edit{inset-block:auto var(--barh,56px);block-size:62vh;width:100vw;inset-inline:0;border-inline:0;border-block-start:1px solid #ddd}}
 `;

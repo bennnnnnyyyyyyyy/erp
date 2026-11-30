@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Lab2Feed, pickOf, saveNote, saveSpec } from './api';
 import { Card, type Lab2Question } from './Index';
+import { L } from './l10n';
 import { LAB2_SCREENS, type Lab2Screen } from './parts';
 
 // Design Lab 2 walk (Ben, 30 Nov 2026: "the lab should introduce me from the sign up page then the next, same as the team link for
@@ -14,6 +15,15 @@ const WALK_ORDER = [
   'clerkform', 'confirmstyle', 'insightswhere', 'replib', 'repbuild', 'repfc', 'journalpage', 'tbpage', 'vatpage',
 ];
 export const WALKED = 'lab2.walked';
+
+/** The Lab screens in walk order (the side panel's screen list, Next and Back; Ben, 1 Dec 2026): Sign in first, then the order a new
+ *  user meets them. Questions that are only cards (no screen) are reached from "All questions". */
+export const WALK_SCREENS: Lab2Screen[] = [...LAB2_SCREENS].sort((a, b) => {
+  const r = (s: Lab2Screen) => { const i = WALK_ORDER.indexOf(s.question); return i < 0 ? WALK_ORDER.length + LAB2_SCREENS.indexOf(s) : i; };
+  return r(a) - r(b);
+});
+/** The address that opens a Lab screen. */
+export const screenUrl = (s: Lab2Screen) => `${s.open}${s.open.includes('?') ? '&' : '?'}lab2screen=${s.key}`;
 
 /** The questions in walk order; questions not in the list (added later) come at the end, in the team page's order. */
 export function walkSteps(qs: Lab2Question[]): Lab2Question[] {
@@ -109,12 +119,12 @@ export function Views({ screen, question, ver, choose, me, feed, setFeed, onClos
   useEffect(() => { dirty.current = false; }, [ver]);
   const queue = (l: string, d: string) => {
     dirty.current = true;
-    if (!me) { setStatus('Choose your name in the bar to save.'); return; }
-    setStatus('Saving…');
+    if (!me) { setStatus(L('Choose your name above to save your notes.')); return; }
+    setStatus(L('Saving…'));
     if (timer.current) clearTimeout(timer.current);
     const v = ver;
     timer.current = setTimeout(() => {
-      saveNote(me, screen.key, v, l, d).then((r) => { setFeed(r.feed); dirty.current = false; setStatus(`Saved for version ${v} ✓`); }, () => setStatus('Not saved: no connection. Keep typing to try again.'));
+      saveNote(me, screen.key, v, l, d).then((r) => { setFeed(r.feed); dirty.current = false; setStatus(L('Saved for version {v} ✓', { v })); }, () => setStatus(L('Not saved: no connection. Keep typing to try again.')));
     }, 800);
   };
   const isDecider = !!feed && me === feed.decider;
@@ -125,41 +135,27 @@ export function Views({ screen, question, ver, choose, me, feed, setFeed, onClos
     try { setFeed((await saveSpec(me, screen.key, screen.question, ver)).feed); setStatus(isDecider ? `${ver} is your pick ✓` : `Saved as your advice: ${ver}`); } catch { setStatus('Not saved: no connection.'); }
   };
   const mine = feed?.notes[me]?.[screen.key] ?? {};
+  // Inside the side panel's Versions tab: only what you like and dislike in the version shown. The version letters and the one save
+  // are in the panel itself (a second save here sent only the version and would drop the parts and tweaks).
+  void onClose; void pick; void isDecider; void spec; void advice; void question;
   return (
-    <aside className="panel" aria-label="Your view">
-      <div className="panel-head">
-        <div><b>Your view: {screen.label}</b>{question ? <div className="muted">{question.q}</div> : null}</div>
-        <button type="button" className="btn" onClick={onClose}>Close</button>
-      </div>
-      <div className="vtabs" role="tablist" aria-label="Version">
-        {screen.versions.map((v) => (
-          <button key={v.value} type="button" role="tab" aria-selected={ver === v.value} title={v.label} onClick={() => choose(v.value)}>
-            {v.value}{mine[v.value] ? ' •' : ''}{spec?.base === v.value ? ' ✓' : ''}
-          </button>
-        ))}
-      </div>
+    <div className="views" aria-label={screen.label}>
       <p className="muted">{screen.versions.find((v) => v.value === ver)?.label}</p>
-      <label className="vbox">What do you like in this version?
+      <label className="vbox">{L('What do you like in this version?')}
         <textarea rows={3} value={like} maxLength={2000} onChange={(e) => { setLike(e.target.value); queue(e.target.value, dislike); }} />
       </label>
-      <label className="vbox">What do you dislike?
+      <label className="vbox">{L('What do you dislike?')}
         <textarea rows={3} value={dislike} maxLength={2000} onChange={(e) => { setDislike(e.target.value); queue(like, e.target.value); }} />
       </label>
       <p className="muted small" role="status">{status}</p>
-      <div className="acts">
-        <button type="button" className="btn main" onClick={() => void pick()}>
-          {isDecider ? (spec?.base === ver ? `✓ ${ver} is your pick` : `Save ${ver} as my pick`) : advice?.base === ver ? `✓ You advised ${ver}` : `Advise ${ver}`}
-        </button>
-        <span className="muted small">Mixing parts of versions comes next.</span>
-      </div>
       {Object.keys(mine).length ? (
         <div className="vsum">
-          <b>Your notes on this screen</b>
+          <b>{L('Your notes on this screen')}</b>
           {Object.entries(mine).sort(([a], [b]) => a.localeCompare(b)).map(([v, n]) => (
             <p key={v}><b>{v}</b> {n.like ? <span>👍 {n.like}</span> : null} {n.dislike ? <span>👎 {n.dislike}</span> : null}</p>
           ))}
         </div>
       ) : null}
-    </aside>
+    </div>
   );
 }
