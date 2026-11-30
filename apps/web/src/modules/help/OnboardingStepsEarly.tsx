@@ -1,9 +1,10 @@
 import { DateInput } from '../../components/DateInput';
 import { demoMode } from '../../lib/demo';
 import { WorkWeekCard } from '../core/settings/WorkWeekCard';
-import { PhoneRegionCard } from '../../components/PhoneRegion';
+import { CountrySelect } from '../../components/PhoneRegion';
+import { CurrencySelect, TimeZoneSelect } from '../../components/ZoneCurrencyFields';
 import { useEffect, useState, type FormEvent } from 'react';
-import { DATE_FORMATS, hasPermission } from '@erp/shared';
+import { DATE_FORMATS, hasPermission, readPhoneRegion } from '@erp/shared';
 import { Button } from '../../components/ui/button';
 import { tr } from '../../lib/i18n';
 import { useDateGuard } from '../../lib/dateGuard';
@@ -153,45 +154,71 @@ export function BusinessStep({ c, value, onChoose }: { c: OnboardingContent; val
   );
 }
 
-/** The company's name, currency and time zone are asked once, on the sign-up "Set up your company" page (Ben, 10 Nov 2026: "why 2 pages").
- *  Here they are shown read-only with a link to change them in Settings; only the date format, which sign-up does not ask, is set here. */
+/** The company basics are asked once, on the sign-up "Set up your company" page (Ben, 10 Nov 2026: "why 2 pages"). Here they come
+ *  back already filled in as one "How your company works" form (Ben, 30 Nov 2026: the phone rule belongs "under a more general
+ *  customization for the company"): where it works (its phone region, sql/117), language, currency, time zone and date format. A
+ *  country fills in its usual currency and time zone; everything stays editable and is saved with one button. */
 export function CompanyStep({ c, onDone }: { c: OnboardingContent; onDone: () => void }) {
   const session = useSession();
   const reload = useReloadSession();
   const canManage = hasPermission(session.permissions, 'core.org.manage');
   const org = session.org;
-  const [dateFormat, setDateFormat] = useState(org?.dateFormat ?? 'DD/MM/YYYY');
+  const savedRegion = readPhoneRegion(org?.phoneRegion);
+  const [form, setForm] = useState({
+    region: savedRegion,
+    language: org?.language ?? 'en',
+    currency: org?.defaultCurrency ?? 'EGP',
+    timezone: org?.timezone ?? 'Africa/Cairo',
+    dateFormat: org?.dateFormat ?? 'DD/MM/YYYY',
+  });
   const { busy, error, run } = useSave(onDone);
   if (!canManage) return <p className="m-0 text-sm text-muted-foreground">{c.notAllowed}</p>;
-  const fill = () => setDateFormat(SAMPLE_COMPANY.dateFormat);
+  const fill = () => setForm((f) => ({ ...f, region: 'EG', dateFormat: SAMPLE_COMPANY.dateFormat }));
   const submit = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      if (dateFormat !== org?.dateFormat) {
-        await api('/v1/core/org', { method: 'PATCH', body: JSON.stringify({ dateFormat }) });
-        reload();
-      }
+      const changes: Record<string, string> = {};
+      if (form.currency !== org?.defaultCurrency) changes.defaultCurrency = form.currency;
+      if (form.timezone !== org?.timezone) changes.timezone = form.timezone;
+      if (form.dateFormat !== org?.dateFormat) changes.dateFormat = form.dateFormat;
+      if (Object.keys(changes).length) await api('/v1/core/org', { method: 'PATCH', body: JSON.stringify(changes) });
+      if (form.language !== org?.language) await api('/v1/core/org/language', { method: 'POST', body: JSON.stringify({ language: form.language }) });
+      if (form.region !== savedRegion) await api('/v1/core/org/phone-region', { method: 'PUT', body: JSON.stringify({ region: form.region }) });
+      reload();
     });
   };
   return (
     <>
       <FillButton c={c} onFill={fill} />
-      <div className="mb-4 rounded-lg border border-border p-3 text-sm">
-        <dl className="m-0 grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-x-4">
-          <dt className="font-medium">{c.company.name}</dt>
-          <dd className="m-0">{org?.name}</dd>
-          <dt className="font-medium">{c.company.currency}</dt>
-          <dd className="m-0">{org?.defaultCurrency}</dd>
-          <dt className="font-medium">{c.company.timezone}</dt>
-          <dd className="m-0" dir="ltr">{org?.timezone}</dd>
-        </dl>
-        <p className="m-0 mt-2 text-xs text-muted-foreground">
-          {tr('You entered these when you set up your company.')} <Link to="/settings">{tr('Change them in Settings')}</Link>
-        </p>
-      </div>
+      <p className="m-0 mb-3 text-sm">
+        <span className="font-medium">{c.company.name}:</span> {org?.name}{' '}
+        <span className="text-xs text-muted-foreground">
+          {tr('You entered these when you set up your company. Check them here.')} <Link to="/settings">{tr('Change them in Settings')}</Link>
+        </span>
+      </p>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <CountrySelect
+            className={inputClass}
+            value={form.region}
+            onChange={(region) => setForm((f) => ({ ...f, region }))}
+            onPicked={(d) => setForm((f) => ({ ...f, currency: d.currency, timezone: d.timezone }))}
+          />
+        </div>
+        <Field label={tr('Default language for the company')}>
+          <select className={inputClass} value={form.language} onChange={(e) => setForm((f) => ({ ...f, language: e.target.value as 'en' | 'ar' }))}>
+            <option value="en">{tr('English (left to right)')}</option>
+            <option value="ar">{tr('Arabic (right to left)')}</option>
+          </select>
+        </Field>
+        <Field label={c.company.currency}>
+          <CurrencySelect className={inputClass} value={form.currency} onChange={(currency) => setForm((f) => ({ ...f, currency }))} />
+        </Field>
+        <Field label={c.company.timezone}>
+          <TimeZoneSelect className={inputClass} value={form.timezone} onChange={(timezone) => setForm((f) => ({ ...f, timezone }))} />
+        </Field>
         <Field label={c.company.dateFormat}>
-          <select className={inputClass} value={dateFormat} onChange={(e) => setDateFormat(e.target.value)}>
+          <select className={inputClass} value={form.dateFormat} onChange={(e) => setForm((f) => ({ ...f, dateFormat: e.target.value }))}>
             {DATE_FORMATS.map((f) => (
               <option key={f} value={f}>
                 {f}
@@ -204,11 +231,6 @@ export function CompanyStep({ c, onDone }: { c: OnboardingContent; onDone: () =>
         </div>
       </form>
       {/* Ben, 23 Nov: the company sets its workdays and hours at the start (sql/106; "Remind me: next workday"). Saved on its own button. */}
-      {/* Ben, 25 Nov: "if company is local only ask them in the intro as well" (sql/117). Saved on its own button. */}
-      <div className="mt-4 rounded-lg border border-border p-3">
-        <p className="m-0 mb-2 font-medium">{tr('Phone numbers')}</p>
-        <PhoneRegionCard compact />
-      </div>
       {!demoMode && <div className="mt-4"><WorkWeekCard /></div>}
     </>
   );

@@ -11,6 +11,30 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Company basics in one place (where the company works); calmer report chart (no migration)
+
+**Objective.** Ben's checklist (via erp-master): the separate "Phone numbers" box was "stupid in the essence that this rule should be
+under a more general customization for the company in the intro of the signup"; and the scheduled report's chart "looks like shit".
+
+**Actions Completed.**
+- `components/PhoneRegion.tsx` is now `CountrySelect`: "Where does your company work?" (only in one country, or several). Choosing a
+  country fills in its usual currency and time zone (still editable). It is asked on the sign-up page ("Set up your company",
+  `components/CreateCompany.tsx`; saved right after the company is made), in the setup intro's company step (now one editable form "How
+  your company works": where, language, currency, time zone, date format, one Save; `help/OnboardingStepsEarly.tsx`), and in Settings
+  > General inside the company form, now "Company profile, region and formats" (saved with it). The separate box is gone. Arabic added;
+  the e2e `input-boxes` test uses the new form.
+- `modules/reports/ReportChart.tsx` rewritten (old UI, shared by the report builder and the report a schedule opens): a ranked list is
+  horizontal bars in plain HTML (full names, value at the bar end, mirrors in Arabic, stacks on a phone); a date axis gets a line or
+  columns drawn at the real width with four round gridlines, K/M numbers, thinned dates without a repeated year; a pie is a ring with
+  its total and a legend. Calm palette. Helpers `shortNumber`, `niceTicks`, `shortDates` with a unit test. CSS in `styles.css`.
+
+**Database / System Result.** None (the phone region data and sql/117 are unchanged).
+
+**Safety Status.** typecheck clean; web unit tests 239 pass; biome ci 0 errors; e2e `input-boxes` 6 of 6, smoke 4 of 4. Screenshots:
+`.temp/input-boxes/company-*.png` (Settings, intro step, sign-up; the sign-up and intro were opened in the sample build through a
+temporary, uncommitted route) and `.temp/report-chart/before-*.png` / `after-*.png` (bar, line, pie; English and right to left;
+desktop and phone). The sample data has only 4 items, so a 20-row ranked chart was not seen with real names.
+
 ## 2026-11-30 — sql/117 applied to live (phone numbers by company region)
 
 **Objective.** Ben's "yes 117" (via erp-master), after the rolled-back dry run in the entry below. The screens (PR #131) were already

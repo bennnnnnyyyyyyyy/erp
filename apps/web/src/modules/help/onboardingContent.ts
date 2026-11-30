@@ -72,7 +72,7 @@ const EN: OnboardingContent = {
   steps: {
     welcome: { title: 'Welcome', body: 'This app runs your warehouse, buying and selling, with a manager approval on every outgoing stock movement and a history nobody can change. A few short steps set up your company; after this first screen you can skip any step or leave, and change everything later.' },
     business: { title: 'What do you sell?', body: 'Choose the closest. Setup then shows only the steps that fit your business; you can change your mind on this step at any time.' },
-    company: { title: 'Your company', body: 'These appear on your documents and decide how money, dates and times are shown.' },
+    company: { title: 'How your company works', body: 'Where you work, your language, currency, time zone and date format. They appear on your documents and decide how money, dates, times and phone numbers are read and shown.' },
     vat: { title: 'VAT', body: 'If the company is registered for VAT, invoices, bills and expenses carry VAT on every line and the app keeps the VAT accounts and the monthly VAT summary. Prices are typed before VAT.' },
     storage: { title: 'Storage conditions', body: 'Some goods must stay cool. A storage condition (for example a cold room at 2 to 8 °C) stops cold items being put in a warm warehouse.' },
     suppliers: { title: 'Your suppliers', body: 'The companies you buy from. Purchase orders and supplier invoices use them.' },
@@ -200,7 +200,7 @@ const AR: OnboardingContent = {
   steps: {
     welcome: { title: 'مرحبًا بك', body: 'يدير هذا التطبيق مستودعك ومشترياتك ومبيعاتك، مع موافقة مدير على كل حركة مخزون صادرة وسجل لا يمكن لأحد تغييره. بضع خطوات قصيرة تُعدّ شركتك؛ وبعد هذه الشاشة الأولى يمكنك تخطي أي خطوة أو المغادرة، وتغيير كل شيء لاحقًا.' },
     business: { title: 'ماذا تبيع؟', body: 'اختر الأقرب. بعدها يعرض الإعداد الخطوات التي تناسب نشاطك فقط، ويمكنك تغيير اختيارك في هذه الخطوة في أي وقت.' },
-    company: { title: 'شركتك', body: 'تظهر هذه البيانات على مستنداتك وتحدد طريقة عرض المبالغ والتواريخ والأوقات.' },
+    company: { title: 'طريقة عمل شركتك', body: 'أين تعمل، ولغتك وعملتك ومنطقتك الزمنية وتنسيق التاريخ. تظهر على مستنداتك وتحدد طريقة قراءة وعرض المبالغ والتواريخ والأوقات وأرقام الهاتف.' },
     vat: { title: 'ضريبة القيمة المضافة', body: 'إذا كانت الشركة مسجلة في ضريبة القيمة المضافة، تحمل الفواتير والمشتريات والمصروفات الضريبة على كل بند، ويحتفظ التطبيق بحسابات الضريبة والملخص الشهري. تُكتب الأسعار قبل الضريبة.' },
     storage: { title: 'ظروف التخزين', body: 'بعض البضائع يجب أن تبقى باردة. تمنع ظروف التخزين (مثل غرفة تبريد من 2 إلى 8 درجات) وضع الأصناف المبرّدة في مستودع دافئ.' },
     suppliers: { title: 'مورّدوك', body: 'الشركات التي تشتري منها. تستخدمها أوامر الشراء وفواتير المورّدين.' },
