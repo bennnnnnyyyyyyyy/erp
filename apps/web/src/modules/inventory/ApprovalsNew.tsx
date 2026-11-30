@@ -13,6 +13,7 @@ import { Link, navigate } from '../../lib/router';
 import { usePaged } from '../../lib/usePaged';
 import { useSession } from '../../session';
 import { StatusPill, useCatalog } from './inventoryShared';
+import { ApprovalsMore } from './ApprovalsMore';
 import '../sales/pagekit.css';
 
 // New UI (plan of 23 Nov 2026): the approvals workspace in three versions (Design Lab "Approvals"). Approving stays exactly as before:
@@ -21,7 +22,8 @@ import '../sales/pagekit.css';
 //   A  Workspace (Dynamics): counts that filter, ready-made filters at the side, the picked request beside the list with its decision.
 //   B  One at a time: one request large, Approve / Reject / Skip, then the next (like approving on WhatsApp).
 //   C  Decide in the list: each waiting row has its own Approve and Reject.
-const VERSIONS = ['A', 'B', 'C'] as const;
+//   D, E, F (30 Nov 2026, "3 more options"): by person with several at once, board, oldest first (ApprovalsMore.tsx).
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 type Filter = 'waiting' | 'approved' | 'decided' | 'all';
 
 export function ApprovalsNew() {
@@ -106,6 +108,10 @@ export function ApprovalsNew() {
   );
   const notManager = !isManager && <p className="notice">{tr('Only owners and managers decide requests. You can see them here.')}{demoMode && tr(' Switch to Layla Hassan or Karim Adel in the yellow bar to approve.')}</p>;
 
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return <ApprovalsMore version={version} all={all} who={who} warehouseName={cat.warehouseName} lines={lines} age={age} canDecide={canDecide} decide={decide}
+      busy={busy} message={message} ownNote={ownNote} notManager={notManager} part={part} />;
+  }
   if (version === 'B') {
     const queue = all.filter((r) => r.status === 'submitted' && !skipped.includes(r.id));
     const r = queue[0];
@@ -145,6 +151,7 @@ export function ApprovalsNew() {
         <div className="pk-head" {...part('title')}><h1>{tr('Approvals')}</h1></div>
         {notManager}
         {filterTabs}
+        <div className="pk-table-wrap">
         <table className="pk-table" {...part('list')}>
           <thead><tr><th scope="col">{tr('Request')}</th><th scope="col">{tr('Who and what')}</th><th scope="col">{tr('Waiting')}</th><th scope="col" className="pk-num">{tr('Decision')}</th></tr></thead>
           <tbody>
@@ -166,6 +173,7 @@ export function ApprovalsNew() {
             {rows.length === 0 && <tr><td colSpan={4} className="pk-empty">{tr('Nothing here.')}</td></tr>}
           </tbody>
         </table>
+        </div>
       </section>
     );
   }

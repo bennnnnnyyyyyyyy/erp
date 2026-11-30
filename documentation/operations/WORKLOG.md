@@ -11,6 +11,25 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Approvals versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": approvals.
+
+**Actions Completed.**
+- `ApprovalsMore.tsx`, three new layouts:
+  - D: by person, with ticks to approve several at once (each one decided by the same call, rule and audit as before, one by one);
+  - E: a board (waiting / approved, not sent out / decided);
+  - F: oldest first, with a waiting bar that turns red after a day.
+- Arabic for the new texts and for 19 approvals A–C texts that had none.
+- Approvals C's table gets a scroll wrapper; it was wider than a phone.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 294 pass.
+- Headless check: A–F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Report page in Lab 2, with versions D, E, F; red link buttons readable (track-c, feat/bellvox-look)
 
 **Objective.** The walk's next screen: the report page (Stock report). It was a card in Lab 2.

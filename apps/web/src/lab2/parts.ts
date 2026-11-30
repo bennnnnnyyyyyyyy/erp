@@ -364,8 +364,11 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'A', label: 'A: Workspace, request beside the list' },
       { value: 'B', label: 'B: One at a time' },
       { value: 'C', label: 'C: Decide in the list' },
+      { value: 'D', label: 'D: By person, several at once' },
+      { value: 'E', label: 'E: Board' },
+      { value: 'F', label: 'F: Oldest first' },
     ],
-    files: ['modules/inventory/ApprovalsNew.tsx'],
+    files: ['modules/inventory/ApprovalsNew.tsx', 'modules/inventory/ApprovalsMore.tsx'],
     parts: [
       { id: 'title', label: 'Title' },
       { id: 'figures', label: 'Figures' },
@@ -376,6 +379,8 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'decide', label: 'Approve and reject' },
       { id: 'skip', label: 'Skip for now' },
       { id: 'all-requests', label: '"All stock requests" link' },
+      { id: 'bulk', label: 'Approve several at once' },
+      { id: 'board', label: 'Board' },
     ],
   },
   {

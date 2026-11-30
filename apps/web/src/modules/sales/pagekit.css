@@ -378,3 +378,14 @@
 .sr-paper-totals dd { margin: 0; font-size: 1.3rem; font-weight: 700; }
 @media (max-width: 760px) { .sr-paper { padding: 1rem; } .sr-paper-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sr-paper .pk-table { display: block; overflow-x: auto; } }
 @media print { .sr-paper { box-shadow: none; border: 0; padding: 0; } }
+
+/* Approvals D (by person, several at once), E (board), F (oldest first): ApprovalsMore.tsx. */
+.ap-person { margin-block-start: 1rem; }
+.ap-rows, .ap-oldest { list-style: none; margin: 0; padding: 0; }
+.ap-rows li, .ap-oldest li { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; padding-block: 0.75rem; border-block-end: 1px solid var(--border); }
+.ap-rows input[type='checkbox'] { inline-size: 1.15rem; block-size: 1.15rem; accent-color: var(--primary); }
+.ap-row-what { flex: 1; min-width: 12rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.ap-board .ap-card-s { cursor: default; }
+.ap-wait { display: block; block-size: 6px; border-radius: 6px; background: var(--border); overflow: hidden; max-inline-size: 360px; }
+.ap-wait i { display: block; block-size: 100%; background: #f59e0b; }
+.ap-oldest li.late .ap-wait i { background: var(--destructive); }
