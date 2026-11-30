@@ -10,6 +10,7 @@ import {
   type StatementRowError,
   type TreasuryAccount,
 } from '@erp/shared';
+import { TextField } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
@@ -18,6 +19,8 @@ import { formatDateTime, formatDay } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
 import { BackLink, Link, navigate, useParam } from '../../lib/router';
 import { useLoad } from '../../lib/useLoad';
+import { usePaged } from '../../lib/usePaged';
+import { LoadMore } from '../../components/LoadMore';
 import { useSession } from '../../session';
 import { Pill } from '../trade/common';
 import { money } from '../accounting/common';
@@ -36,7 +39,8 @@ export function BankStatementsPage() {
   const session = useSession();
   const can = (key: string) => hasPermission(session.permissions, key);
   const accounts = useLoad(() => api<TreasuryAccount[]>('/v1/treasury/accounts'));
-  const imports = useLoad(() => api<ImportRow[]>('/v1/treasury/statements/imports'));
+  // Older statements page by page (input and speed audit: the list stopped at 200).
+  const imports = usePaged<ImportRow>('/v1/treasury/statements/imports', 200);
   const banks = (accounts.data ?? []).filter((a) => a.kind === 'bank' && a.active);
   const [accountId, setAccountId] = useState('');
   useEffect(() => {
@@ -81,6 +85,7 @@ export function BankStatementsPage() {
           </tbody>
         </table>
       </div>
+      <LoadMore paged={imports} />
       {account && <Periods account={account} lastClosing={imports.data.find((i) => i.accountId === account.id && i.closingMinor !== null)} />}
       {banks.length > 0 && <Rules banks={banks} canEdit={can('treasury.statements.reconcile')} />}
       <ReconcileRoles isOwner={session.role === 'owner'} />
@@ -190,7 +195,7 @@ export function BankStatementPage() {
                   ))}
                   {l.status === 'open' && canReconcile && (ignoring === l.id ? (
                     <div className="form-row">
-                      <label>{tr('Why ignore it?')}<input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+                      <TextField label={tr('Why ignore it?')} max={300} value={reason} onChange={setReason} />
                       <Button size="sm" variant="outline" disabled={busy || !reason.trim()} onClick={() => run(async () => {
                         await api(`/v1/treasury/statements/lines/${l.id}/ignore`, { method: 'POST', body: JSON.stringify({ reason }) });
                         setIgnoring(null);

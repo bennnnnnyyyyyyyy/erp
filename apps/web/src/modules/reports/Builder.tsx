@@ -19,7 +19,7 @@ import {
   type SavedReport,
 } from '@erp/shared';
 import { DateInput } from '../../components/DateInput';
-import { AmountField } from '../../components/Fields';
+import { AmountField, TextField } from '../../components/Fields';
 import { MoreMenu, type MoreItem } from '../../components/MoreMenu';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
@@ -91,6 +91,8 @@ export function ReportBuilderPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
+  // A quick search inside the results on screen (input and speed audit); the totals and the PDF keep every row.
+  const [find, setFind] = useState('');
   // Filters, more numbers, a second split, order and chart wait behind one "Options" control (declutter, Ben 25 Nov 2026).
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -196,6 +198,19 @@ export function ReportBuilderPage() {
   const canEditSaved = !!meta.id && (meta.visibility === 'private' ? meta.mine && canCreate : canManage);
   const fileBase = safeFileName(meta.name || tr(sourceLabel(def.source)));
   const curIdx = result?.columns.findIndex((c) => c.type === 'currency') ?? -1;
+  // The rows on screen: all of them, or those with a cell (as shown, so "1,500" and dates match how they read) containing the search.
+  const q = find.trim().toLowerCase();
+  const shownRows = !result
+    ? []
+    : !q
+      ? result.rows
+      : result.rows.filter((r) => {
+          const cur = curIdx >= 0 ? (r[curIdx] as string | null) : (session.org?.defaultCurrency ?? null);
+          return r.some((v, j) => {
+            const col = result.columns[j];
+            return String(cellText(v, col?.type ?? 'text', col?.key ?? '', cur, session.org)).toLowerCase().includes(q);
+          });
+        });
   const label = (raw: unknown, key: string) => {
     const col = result?.columns.find((c) => c.key === key);
     return cellText((raw ?? null) as string | number | null, col?.type ?? 'text', key, session.org?.defaultCurrency ?? null, session.org);
@@ -549,10 +564,7 @@ export function ReportBuilderPage() {
         <fieldset className="report-panel no-print">
           <legend>{tr('Save the report')}</legend>
           <div className="report-row">
-            <label>
-              {tr('Name')}
-              <input value={meta.name} maxLength={100} onChange={(e) => setMeta({ ...meta, name: e.target.value })} />
-            </label>
+            <TextField label={tr('Name')} max={100} value={meta.name} onChange={(name) => setMeta({ ...meta, name })} />
             <label>
               {tr('Who sees it')}
               <select value={meta.visibility} onChange={(e) => setMeta({ ...meta, visibility: e.target.value as ReportVisibility })}>
@@ -561,10 +573,7 @@ export function ReportBuilderPage() {
               </select>
             </label>
           </div>
-          <label>
-            {tr('Description (optional)')}
-            <input value={meta.description} maxLength={500} onChange={(e) => setMeta({ ...meta, description: e.target.value })} />
-          </label>
+          <TextField label={tr('Description (optional)')} max={500} value={meta.description} onChange={(description) => setMeta({ ...meta, description })} />
           <div className="report-actions">
             {meta.id && canEditSaved && <Button disabled={busy !== null || !meta.name.trim()} onClick={() => save(false)}>{tr('Save changes')}</Button>}
             <Button variant={meta.id && canEditSaved ? 'outline' : 'default'} disabled={busy !== null || !meta.name.trim()} onClick={() => save(true)}>
@@ -582,6 +591,15 @@ export function ReportBuilderPage() {
           <h2 className="report-title">{meta.name || tr(sourceLabel(def.source))}</h2>
           {def.period && <p className="muted small">{trf('{from} to {to}', { from: formatDay(def.period.from, session.org), to: formatDay(def.period.to, session.org) })}</p>}
           {def.chart && grouped && <ReportChart result={result} type={def.chart.type} x={def.chart.x} y={def.chart.y} label={label} />}
+          {result.rows.length > 10 ? (
+            <div className="form-row no-print">
+              <label>
+                {tr('Search in these results')}
+                <input type="search" value={find} maxLength={100} onChange={(e) => setFind(e.target.value)} />
+              </label>
+              {find.trim() ? <p className="muted small" aria-live="polite">{trf('{shown} of {total} rows', { shown: shownRows.length, total: result.rows.length })}</p> : null}
+            </div>
+          ) : null}
           <div className="table-wrap">
             <table>
               <thead>
@@ -594,7 +612,7 @@ export function ReportBuilderPage() {
                 </tr>
               </thead>
               <tbody>
-                {result.rows.map((r, i) => (
+                {shownRows.map((r, i) => (
                   <tr key={i}>
                     {r.map((v, j) => {
                       const col = result.columns[j];
@@ -607,7 +625,7 @@ export function ReportBuilderPage() {
                     })}
                   </tr>
                 ))}
-                {result.rows.length === 0 && <tr><td colSpan={result.columns.length} className="muted empty">{tr('No rows match.')}</td></tr>}
+                {shownRows.length === 0 && <tr><td colSpan={result.columns.length} className="muted empty">{find.trim() && result.rows.length ? trf('No row contains "{q}".', { q: find.trim() }) : tr('No rows match.')}</td></tr>}
               </tbody>
             </table>
           </div>

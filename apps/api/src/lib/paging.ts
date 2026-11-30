@@ -37,6 +37,38 @@ export async function fetchAllPages<T>(
   return out;
 }
 
+/**
+ * Every row for a list of ids (the lines of a page of orders, journals, transfers...): the ids in chunks (a long `in (...)` list makes
+ * the request address too long), each chunk read 1000 rows at a time (one chunk of 150 journals can hold more than 1000 lines, and
+ * PostgREST would cut them without saying so; input and speed audit, 25 Nov 2026). `page(chunk, from, to)` must apply `.in(..., chunk)`
+ * and `.range(from, to)` to a query with a stable order.
+ */
+export async function fetchAllByIds<T>(
+  ids: readonly string[],
+  page: (chunk: string[], from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+  chunkSize = 150,
+): Promise<T[]> {
+  const out: T[] = [];
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    const chunk = unique.slice(i, i + chunkSize);
+    out.push(...(await fetchAllPages<T>((from, to) => page(chunk, from, to))));
+  }
+  return out;
+}
+
+/** `fetchAllByIds` with the `{ data, error }` shape of a single read, for routes that retry with fewer columns on an older database. */
+export async function readAllByIds(
+  ids: readonly string[],
+  page: (chunk: string[], from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<{ data: unknown[] | null; error: unknown }> {
+  try {
+    return { data: await fetchAllByIds<unknown>(ids, page), error: null };
+  } catch (error) {
+    return { data: null, error };
+  }
+}
+
 /** `fetchAllPages` with the `{ data, error }` shape of a single read, for routes that retry with fewer columns on an older database. */
 export async function readAllPages(
   page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,

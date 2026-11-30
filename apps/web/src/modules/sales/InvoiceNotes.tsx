@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { hasPermission, formatMoney } from '@erp/shared';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Modal } from '../../components/Modal';
 import { ErrorToast } from '../../components/Toast';
 import { Button } from '../../components/ui/button';
@@ -207,7 +207,7 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
         {overQty && <p className="error small">{tr('A quantity is above what can still be credited.')}</p>}
         {overPrice && <p className="error small">{tr('A credit note cannot credit more per unit than was invoiced.')}</p>}
         {badBack && <p className="error small">{tr('The quantity back into stock cannot be negative or more than the quantity credited.')}</p>}
-        <label>{tr('Reason (required)')}<textarea value={reason} maxLength={500} rows={2} onChange={(e) => setReason(e.target.value)} /></label>
+        <TextField label={tr('Reason (required)')} multiline rows={2} max={500} value={reason} onChange={setReason} />
         {canStock && (
           <>
             <label><input type="checkbox" checked={returnGoods} onChange={(e) => setReturnGoods(e.target.checked)} /> {tr('The goods come back into stock')}</label>
@@ -249,7 +249,7 @@ function DecideForm({ note, decision, onClose, onError, onDone }: { note: Note; 
     <Modal title={trf(approving ? 'Approve {number}' : 'Reject {number}', { number: note.number })} onClose={onClose}>
       <div className="stack">
         <p className="muted small">{note.reason}</p>
-        <label>{approving ? tr('Comment (optional)') : tr('Reason for rejecting (required)')}<textarea value={comment} rows={2} maxLength={500} onChange={(e) => setComment(e.target.value)} /></label>
+        <TextField label={approving ? tr('Comment (optional)') : tr('Reason for rejecting (required)')} multiline rows={2} max={500} value={comment} onChange={setComment} />
         <div className="form-actions">
           <Button variant={approving ? 'default' : 'outline'} disabled={busy || (!approving && comment.trim() === '')} onClick={send}>{approving ? tr('Approve') : tr('Reject')}</Button>
           <Button variant="ghost" onClick={onClose}>{tr('Close')}</Button>

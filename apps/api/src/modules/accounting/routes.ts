@@ -24,7 +24,7 @@ import {
 import type { AppEnv } from '../../env';
 import { ISO_DAY, invalid, jsonBody, textUpTo } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
-import { pageRange } from '../../lib/paging';
+import { fetchAllByIds, pageRange, readAllByIds } from '../../lib/paging';
 import { HttpError } from '../../lib/errors';
 import { ok } from '../../lib/response';
 import { callRpc } from '../../lib/rpc';
@@ -510,18 +510,18 @@ type JournalLineRow = {
 const JOURNAL_COLS =
   'id, number, kind, entry_date, currency, memo, status, direct, created_by, decided_by, decided_at, decision_comment, entry_id, created_at';
 
+// Every line of the given journals: 150 journals at a time, each batch page by page (150 journals can hold more than 1000 lines, and
+// one read is cut at 1000 rows without a word; input and speed audit).
 async function journalLines(c: Ctx, ids: string[]): Promise<JournalLineRow[]> {
-  const out: JournalLineRow[] = [];
-  for (let i = 0; i < ids.length; i += 150) {
-    const { data, error } = await userDb(c)
+  return fetchAllByIds<JournalLineRow>(ids, (chunk, from, to) =>
+    userDb(c)
       .from('acc_manual_journal_lines')
       .select('journal_id, line_no, account_id, debit_minor, credit_minor, party_type, party_id, memo')
       .eq('org_id', orgOf(c))
-      .in('journal_id', ids.slice(i, i + 150));
-    if (error) throw error;
-    out.push(...((data ?? []) as JournalLineRow[]));
-  }
-  return out;
+      .in('journal_id', chunk)
+      .order('id')
+      .range(from, to),
+  );
 }
 
 function shapeJournal(j: JournalRow, lines: JournalLineRow[], withLines: boolean): ManualJournal {

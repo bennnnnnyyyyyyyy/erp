@@ -2,7 +2,7 @@ import type { Context, Hono } from 'hono';
 import type { AppEnv } from '../../env';
 import { invalid, jsonBody } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
-import { pageRange } from '../../lib/paging';
+import { fetchAllByIds, pageRange, readAllByIds } from '../../lib/paging';
 import { HttpError } from '../../lib/errors';
 import { callRpc } from '../../lib/rpc';
 import { ok } from '../../lib/response';
@@ -62,14 +62,21 @@ async function loadNotes(c: Context<AppEnv>, id?: string, invoiceId?: string) {
     { approverId: string; decision: string; comment: string | null; channel: string; decidedAt: string }[]
   >();
   if (ids.length > 0) {
+    // Every line and decision of the page's notes, page by page (one read is cut at 1000 rows; input and speed audit).
     const [l, a] = await Promise.all([
-      client.from('sal_note_lines').select('*').eq('org_id', org).in('note_id', ids),
-      client
-        .from('sal_note_approvals')
-        .select('note_id, approver_id, decision, comment, channel, decided_at')
-        .eq('org_id', org)
-        .in('note_id', ids)
-        .order('decided_at'),
+      readAllByIds(ids, (chunk, from, to) =>
+        client.from('sal_note_lines').select('*').eq('org_id', org).in('note_id', chunk).order('id').range(from, to),
+      ),
+      readAllByIds(ids, (chunk, from, to) =>
+        client
+          .from('sal_note_approvals')
+          .select('note_id, approver_id, decision, comment, channel, decided_at')
+          .eq('org_id', org)
+          .in('note_id', chunk)
+          .order('decided_at')
+          .order('id')
+          .range(from, to),
+      ),
     ]);
     if (l.error) throw l.error;
     if (a.error) throw a.error;

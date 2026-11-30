@@ -11,6 +11,51 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Every remaining free-text box counts while typing (no migration)
+
+**Objective.** The last open input item (Ben, 25 Nov: "checking only when Save is pressed is not enough"): the free-text boxes not yet
+on the shared `TextField` showed no limit while typing.
+
+**Actions Completed.** About 50 boxes in 33 files (journals, fiscal year, alert rules and teams, expense categories, payment notes,
+adjustments, batches, counts, requests, transfers, item groups, items and warehouses, purchase orders, bills, scanned bills, supplier
+notes, report builder and alerts, credit/debit notes, customer groups and price lists, tasks, bank statements, AI try-out, my name,
+report links, VAT rates, company name, notes on records) now use `TextField` with the limit the API or the database enforces (the
+default from `FIELD_MAX` where the server has none). One box allowed more than the database: "The text contains" in bank statement
+rules (100 on screen, 80 in sql/068); now 80. `TextField` takes `minLength` and `autoComplete`. Codes, amounts, dates, searches and
+read-only boxes are left as they were.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; web tests 242; biome ci 0 errors.
+
+## 2026-11-30 — Input and speed audit, the items left over (no migration)
+
+**Objective.** Ben: "start working" on what was still open from the input and speed audit (`.temp/2026-11-25-input-speed-audit.md`).
+The two decision items (a size limit per request, filters per column) wait for Ben.
+
+**Actions Completed.**
+- No list loses lines past 1,000 rows: `apps/api/src/lib/paging.ts` `fetchAllByIds` reads the lines of a page of records in chunks of
+  ids, each chunk page by page. Used for transfers (lines, batches, approvals), stock requests, sales notes (lines, approvals), sales
+  and purchase order lines, the purchase billing summary, manual journal lines (150 journals could hold more than 1,000 lines), bank
+  statement line counts (a statement over 1,000 lines gave wrong open / matched counts) and their payment, invoice and transfer
+  numbers. Test `apps/api/test/paging.test.ts`.
+- Paging on the lists that stopped at a fixed number: message outbox (100), batches (500; the item page now asks for its own item's
+  batches with `?itemId=`), bank statements (200) and the audit log (200) get "Load more" (`components/LoadMore.tsx` for plain tables);
+  shipments and payment links page by `?offset=` too (their screens show one order or invoice).
+- Lock date on stock moves: **not needed.** Stock adjustments, counts, transfers, receipts and credit / debit notes have no date a
+  person types: they are dated when posted, and the lock date can not be in the future (sql/040), so they can not fall into a closed
+  period. Every record with a typed date (invoices, bills, expenses, payments, entries, manual journals, treasury transfers,
+  revaluation, reconciliations) is already checked.
+- A promised delivery date before today shows "This date is already past: the order will show as late at once." (allowed: it records
+  a late supplier).
+- Report results: a search box over the rows on screen (more than 10 rows); the totals and the PDF keep every row.
+- Arabic for the new lines.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; API tests 867 (paging 16), web 242; biome ci 0 errors. The free-text box sweep is in a separate
+commit with its own entry.
+
 ## 2026-11-30 — sql/119 applied to live (licence for on-premises servers)
 
 **Objective.** Ben's "yes 119", after the rolled-back dry run in the entry below.

@@ -4,10 +4,12 @@ import { todayIn } from '../../lib/dates';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
 import { ReceiveBatchForm } from './ReceiveBatchForm';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { api } from '../../lib/api';
 import { parseAmount } from '../../lib/numbers';
 import { useLoad } from '../../lib/useLoad';
+import { usePaged } from '../../lib/usePaged';
+import { LoadMore } from '../../components/LoadMore';
 import { useSession } from '../../session';
 import { Pill } from '../trade/common';
 
@@ -32,7 +34,8 @@ function bucket(days: number): { label: string; pill: string } {
 
 export function BatchesPage() {
   const session = useSession();
-  const batches = useLoad(() => api<Batch[]>('/v1/inventory/batches'));
+  // More batches page by page (input and speed audit: the list stopped at 500).
+  const batches = usePaged<Batch>('/v1/inventory/batches', 500);
   const expiry = useLoad(() => api<Expiry[]>('/v1/inventory/expiry?days=90'));
   const items = useLoad(() => api<Item[]>('/v1/inventory/items'));
   const warehouses = useLoad(() => api<Named[]>('/v1/inventory/warehouses'));
@@ -85,13 +88,14 @@ export function BatchesPage() {
         ))}
         {!batches.data.length && <tr><td colSpan={7} className="muted empty">{canReceive ? tr('No batches yet. Use "Receive a batch" above to add the first one.') : tr('No batches yet.')}</td></tr>}
       </tbody></table></div>
+      <LoadMore paged={batches} />
 
       <h2 className="related">{tr('Storage conditions')}</h2>
       <p className="muted small">{tr('Name the places stock must be kept (for example Cold room 2 to 8 °C). An item with a condition cannot be received into a warehouse with a different one.')}</p>
       <ul>{conditions.data.map((c) => <li key={c.id}>{c.name}{range(c)}</li>)}{!conditions.data.length && <li className="muted">{tr('None yet.')}</li>}</ul>
       {canManage && (
         <div className="form-row">
-          <label>{tr('Name')}<input value={cond.name} onChange={(e) => setCond({ ...cond, name: e.target.value })} /></label>
+          <TextField label={tr('Name')} max={80} value={cond.name} onChange={(name) => setCond({ ...cond, name })} />
           <AmountField label={tr('From °C')} min={-100} max={100} value={cond.min} onChange={(min) => setCond({ ...cond, min })} />
           <AmountField label={tr('To °C')} min={-100} max={100} value={cond.max} onChange={(max) => setCond({ ...cond, max })} />
           <Button variant="outline" disabled={busy || !cond.name.trim() || !fieldOk.amount(cond.min, TEMP) || !fieldOk.amount(cond.max, TEMP)} onClick={() => run(async () => {

@@ -1,7 +1,7 @@
 import { localName } from '../../lib/names';
 import { DateInput } from '../../components/DateInput';
 import { useState } from 'react';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { FormToggle } from '../../components/FormToggle';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
@@ -50,7 +50,7 @@ export function ReceiveBatchForm({ items, warehouses, open, onOpenChange, onRece
         <div className="form-row">
           <label>{tr('Item')}<select value={f.itemId} onChange={(e) => setF({ ...f, itemId: e.target.value })}><option value="">{tr('Choose…')}</option>{tracked.map((i) => <option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label>
           <label>{tr('Warehouse')}<select value={f.warehouseId} onChange={(e) => setF({ ...f, warehouseId: e.target.value })}><option value="">{tr('Choose…')}</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{localName(w)}</option>)}</select></label>
-          <label>{tr('Batch number')}<input value={f.batchNo} onChange={(e) => setF({ ...f, batchNo: e.target.value })} /></label>
+          <TextField label={tr('Batch number')} max={60} value={f.batchNo} onChange={(batchNo) => setF({ ...f, batchNo })} />
           <AmountField label={tr('Quantity')} above decimals={3} value={f.qty} onChange={(qty) => setF({ ...f, qty })} />
           <label>{tr('Made on (optional)')}<DateInput value={f.mfg} onChange={(e) => setF({ ...f, mfg: e.target.value })} onBad={dates.watch('mfg')} /></label>
           <label>{tr('Expires on')}<DateInput value={f.exp} onChange={(e) => setF({ ...f, exp: e.target.value })} onBad={dates.watch('exp')} /></label>

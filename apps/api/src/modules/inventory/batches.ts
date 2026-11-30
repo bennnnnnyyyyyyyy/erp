@@ -5,6 +5,7 @@ import { userDb } from '../../lib/db.user';
 import { callRpc, callRpcRows } from '../../lib/rpc';
 import { ok } from '../../lib/response';
 import { requirePermission } from '../../middleware/tenant';
+import { pageRange } from '../../lib/paging';
 import { UUID_RE, idParam, orgOf, text } from './helpers';
 
 const DATE_RE = ISO_DAY; // a real day, years 1900-2100 (lib/body.ts)
@@ -57,13 +58,20 @@ export function registerBatchRoutes(inventoryRoutes: Hono<AppEnv>) {
   });
 
   inventoryRoutes.get('/batches', requirePermission('inventory.batches.read'), async (c) => {
-    const { data, error } = await userDb(c)
+    // ?itemId=: one item's batches (its item page), so they are never cut by the page size of the whole list.
+    const item = c.req.query('itemId') ?? '';
+    if (item && !UUID_RE.test(item)) invalid('Invalid item');
+    let q = userDb(c)
       .from('inv_batches')
       .select('id, item_id, batch_no, mfg_date, expiry_date, status, supplier_id, inv_batch_balances(warehouse_id, qty)')
       .eq('org_id', orgOf(c))
-      .neq('batch_no', 'UNBATCHED')
+      .neq('batch_no', 'UNBATCHED');
+    if (item) q = q.eq('item_id', item);
+    const { data, error } = await q
       .order('expiry_date', { ascending: true, nullsFirst: false })
-      .limit(500);
+      .order('id')
+      // More batches page by page (?offset=; input and speed audit: the list stopped at 500).
+      .range(...pageRange(c, 500));
     if (error) throw error;
     return ok(
       c,

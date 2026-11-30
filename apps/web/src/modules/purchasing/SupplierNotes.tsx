@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
 import { formatMoney, hasPermission } from '@erp/shared';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { parseAmount } from '../../lib/numbers';
 import { api } from '../../lib/api';
@@ -149,11 +149,11 @@ export function SupplierNotes({ billId, currency, lines, itemOf, onChanged }: { 
             </table>
           </div>
           <div className="form-row">
-            <label>{tr('Supplier\'s note number')}<input value={supplierRef} maxLength={100} onChange={(e) => setSupplierRef(e.target.value)} /></label>
-            <label>{tr('Supplier\'s e-invoice number')}<input value={eta} maxLength={100} onChange={(e) => setEta(e.target.value)} /></label>
+            <TextField label={tr('Supplier\'s note number')} max={100} value={supplierRef} onChange={setSupplierRef} />
+            <TextField label={tr('Supplier\'s e-invoice number')} max={100} value={eta} onChange={setEta} />
             <AmountField label={tr('VAT on the supplier\'s note')} value={vat} placeholder={tr('Worked out from the lines')} onChange={setVat} />
           </div>
-          <label>{tr('Reason (required)')}<textarea value={reason} maxLength={500} rows={2} onChange={(e) => setReason(e.target.value)} /></label>
+          <TextField label={tr('Reason (required)')} multiline rows={2} max={500} value={reason} onChange={setReason} />
           <div className="form-actions">
             <Button
               disabled={busy || !chosen.length || !reason.trim() || !amountsOk}
