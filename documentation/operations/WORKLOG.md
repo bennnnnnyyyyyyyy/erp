@@ -11,6 +11,23 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — sql/117 applied to live (phone numbers by company region)
+
+**Objective.** Ben's "yes 117" (via erp-master), after the rolled-back dry run in the entry below. The screens (PR #131) were already
+merged and deployed.
+
+**Actions Completed.** Applied `sql/117_core_phone_region.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran
+tests 114, 111 and 092 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** All 14 verification values were as expected: an Egyptian mobile, an Alexandria landline (9 digits), a +971
+number and a UAE 0-number under region AE are accepted; Ben's "+2015556487744", a 0-number without a region, a number without +/00/0
+and a too-short number are refused; both triggers are in place; the two old phone CHECKs are gone; users can call
+`core_set_phone_region` but not the region helper. All three tests pass on live. No company has a region set yet, so all are Egypt.
+
+**Safety Status.** Live now matches the code on main. Two questions to Ben are still open; nothing was changed for them: the exact
+cost-error screen, and whether to allow 9-digit landlines in other countries (erp-master recommends allowing them). Next free numbers:
+migration 118, test 115.
+
 ## 2026-11-25 — Item cost "10" error and one parser for every number box; phone numbers by company region (sql/117 NOT applied)
 
 **Objective.** Ben's live checklist, item 11: "Item cost typed as 1,500: it saves as 1500 (but gives me the same error message for
