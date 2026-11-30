@@ -69,7 +69,7 @@ export function BankStatementsPage() {
       <h2 className="related">{tr('Imported statements')}</h2>
       <div className="table-wrap">
         <table>
-          <thead><tr><th scope="col">{tr('File')}</th><th scope="col">{tr('Period')}</th><th scope="col" className="right">{tr('Open')}</th><th scope="col" className="right">{tr('Matched')}</th><th scope="col" className="right">{tr('Ignored')}</th><th scope="col">{tr('Imported')}</th></tr></thead>
+          <thead><tr><th scope="col">{tr('File')}</th><th scope="col">{tr('Period')}</th><th scope="col" className="right">{tr('Open')}</th><th scope="col" className="right">{tr('Matched')}</th><th scope="col" className="right">{tr('Ignored')}</th><th scope="col">{tr('Imported on')}</th></tr></thead>
           <tbody>
             {imports.data.filter((i) => !accountId || i.accountId === accountId).map((i) => (
               <tr key={i.id}>

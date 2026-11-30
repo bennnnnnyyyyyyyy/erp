@@ -39,7 +39,7 @@ export const UX_AUDIT_AR: Record<string, string> = {
   'Yes, change': 'نعم، غيّر',
   // stock
   'Switch on for items that expire. Existing stock moves into an "UNBATCHED" lot that is issued last. Choose where the item must be kept.':
-    'فعّله للأصناف التي تنتهي صلاحيتها. ينتقل المخزون الحالي إلى دفعة «UNBATCHED» تُصرف أخيرًا. اختر أين يجب حفظ الصنف.',
+    'فعّله للأصناف التي تنتهي صلاحيتها. ينتقل المخزون الحالي إلى تشغيلة «UNBATCHED» تُصرف أخيرًا. اختر أين يجب حفظ الصنف.',
   'You made this request, so someone else must approve it: another owner or manager.': 'أنت من قدّم هذا الطلب، لذا يجب أن يعتمده شخص آخر: مالك أو مدير آخر.',
   'Yes, issue': 'نعم، اصرف',
   'Issue this stock now? It leaves the warehouse and is recorded in the ledger.': 'صرف هذا المخزون الآن؟ سيخرج من المستودع ويُسجَّل في السجل.',
@@ -125,7 +125,7 @@ export const UX_AUDIT_AR: Record<string, string> = {
   'Choose a customer first.': 'اختر عميلًا أولًا.',
   '(days; empty = company default)': '(بالأيام؛ فارغ = افتراضي الشركة)',
   // Plain subtitles, one name per idea (UX audit 20 Nov, Track A)
-  'Batches and expiry dates. The batch that expires first goes out first.': 'الدفعات وتواريخ انتهاء الصلاحية. الدفعة التي تنتهي أولًا تخرج أولًا.',
+  'Batches and expiry dates. The batch that expires first goes out first.': 'التشغيلات وتواريخ انتهاء الصلاحية. تُصرف التشغيلة الأقرب انتهاءً أولًا.',
   'Move stock between warehouses. A manager approves first.': 'نقل المخزون بين المستودعات. يعتمد المدير أولًا.',
   'Correct a quantity after a count. A manager approves the difference before stock changes.': 'تصحيح كمية بعد الجرد. يعتمد المدير الفرق قبل أن يتغير المخزون.',
   'Orders to suppliers. Stock goes up when you receive the goods.': 'طلبات الشراء من الموردين. يزيد المخزون عند استلام البضاعة.',
@@ -144,7 +144,7 @@ export const UX_AUDIT_AR: Record<string, string> = {
   '{sku}: a reorder level must be zero or more, or empty.': '{sku}: يجب أن يكون حد إعادة الطلب صفرًا أو أكثر، أو فارغًا.',
   'A customer gets the price list of their group; otherwise the item’s own sales price. You can still change the price on an order.':
     'يحصل العميل على قائمة أسعار مجموعته؛ وإلا فسعر البيع الخاص بالصنف. يمكنك تغيير السعر في الطلب.',
-  Markup: 'هامش الربح',
+  Markup: 'نسبة الزيادة على التكلفة',
   'Net loss in {month}: {amount}': 'صافي الخسارة في {month}: {amount}',
   'Net profit in {month}: {amount}': 'صافي الربح في {month}: {amount}',
   // Low stock pop-up (phase 1a, sql/106)
