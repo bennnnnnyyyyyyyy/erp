@@ -214,7 +214,7 @@
 .st-pane { border-inline-start: 1px solid var(--border); padding-inline-start: 2rem; min-width: 0; }
 .st-pane .page { max-width: none; animation: none; }
 .st-search { width: 100%; font: inherit; font-size: 1.15rem; padding: 0.8rem 1.1rem; margin: 0 0 0.5rem; border-radius: var(--radius-pill); border: 1px solid var(--input); background: var(--card); color: var(--foreground); }
-@media (max-width: 900px) { .st-panes { grid-template-columns: 1fr; } .st-pane { border: 0; padding: 0; } .st-row { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .st-panes { grid-template-columns: minmax(0, 1fr); } .st-panes > nav { min-width: 0; } .st-pane { border: 0; padding: 0; } .st-row { grid-template-columns: 1fr; } }
 
 /* empty start */
 .es { display: flex; flex-direction: column; gap: 0.75rem; padding-block: 1.5rem; }
@@ -389,3 +389,14 @@
 .ap-wait { display: block; block-size: 6px; border-radius: 6px; background: var(--border); overflow: hidden; max-inline-size: 360px; }
 .ap-wait i { display: block; block-size: 100%; background: #f59e0b; }
 .ap-oldest li.late .ap-wait i { background: var(--destructive); }
+
+/* Settings D (tabs), E ("I want to…"), F (most used first, then A to Z). */
+.st-d .pk-tabs { margin-block-end: 0.75rem; }
+.st-tasks { list-style: none; margin: 0; padding: 0; max-width: 46rem; }
+.st-task { all: unset; cursor: pointer; box-sizing: border-box; inline-size: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 1rem; padding: 0.9rem 0.5rem; border-block-end: 1px solid var(--border); font-size: 1.05rem; }
+.st-task:hover { color: var(--primary-text); }
+.st-task:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 8px; }
+.st-task-where { grid-column: 1; font-size: 0.82rem; color: var(--muted-foreground); }
+.st-task .st-go { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.st-letter { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 0.5rem; align-items: start; }
+.st-letter-h { font-size: 1.4rem; font-weight: 700; color: var(--primary-text); padding-block-start: 0.6rem; }

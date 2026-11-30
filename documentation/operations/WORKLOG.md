@@ -11,6 +11,28 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Settings in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** The walk's next screen: settings (the "All settings" page). It was a card in Lab 2.
+
+**Actions Completed.**
+- `SettingsNew.tsx`: named parts on A–C, and three new layouts:
+  - D: tabs by group;
+  - E: "I want to…", every setting written as a task;
+  - F: most used first (counted per person on this computer), then everything A to Z under letters.
+- Lab 2 screen `settings` (`/settings/all`).
+- Arabic for the new texts and for 13 settings texts that had none (the descriptions, the search).
+- Phone-width fixes, new UI only:
+  - B's panes now shrink;
+  - long option labels wrap (`new-ui.css`), which also fixes the company settings page at 390 px. The old UI is unchanged.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 297 pass.
+- Headless check: A–F in English and Arabic at 1360 and 390 px; nothing too wide after the fixes; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Approvals versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": approvals.

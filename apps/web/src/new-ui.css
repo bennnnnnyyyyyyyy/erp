@@ -154,3 +154,7 @@ html.nu .pk-act-main:active:not(:disabled), html.nu .si-go:active:not(:disabled)
 
 /* A link styled as the main red button keeps white text (the link colour rule above would make it red on red). */
 html.nu a.pk-act-main, html.nu a.pk-act-main:hover { color: var(--primary-foreground); text-decoration: none; }
+
+/* Long option labels wrap on a phone (the old UI keeps them on one line; found on the company settings page at 390 px). */
+html.nu .option-switch { white-space: normal; }
+html.nu .option-switch > span { min-width: 0; }
