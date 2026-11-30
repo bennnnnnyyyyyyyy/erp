@@ -5,6 +5,7 @@ import { tr, trf } from '../lib/i18n';
 import { useLabChoice } from '../lib/labChoice';
 import { timeZoneList } from '../lib/zonesCurrencies';
 import { CurrencySelect, TimeZoneSelect } from './ZoneCurrencyFields';
+import { CreateCompanyMore } from './CreateCompanyMore';
 import './createco.css';
 
 // "Set up your company": the second step of sign-up (sql/032). The person is already signed in; this creates the company, makes them
@@ -14,9 +15,10 @@ import './createco.css';
 //   A  Wizard (Dynamics 365 set-up wizard): steps at the side, defaults filled in, a review step, then Create.
 //   B  One question at a time (like the chosen sign in): one big question per page.
 //   C  One page with a live preview: the fields beside a preview of how documents, money and dates will look.
+//   D, E, F (30 Nov 2026, "3 more options"): one sentence, name first with defaults folded, a set-up checklist (CreateCompanyMore.tsx).
 
 /** Design Lab 2: fixed part names (lab2/parts.ts), so comments and choices stick to a part across rebuilds. */
-const part = (id: string) => ({ 'data-part': `createco.${id}` });
+export const part = (id: string) => ({ 'data-part': `createco.${id}` });
 
 function browserTimeZone(): string {
   try {
@@ -33,10 +35,10 @@ const REASONS: Record<string, string> = {
   INVALID_INPUT: 'Please check the company name (at least 2 letters), currency and time zone.',
   NOT_SIGNED_IN: 'Please sign in again.',
 };
-const VERSIONS = ['A', 'B', 'C'] as const;
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 type Props = { onCreated: (orgId: string) => void; onCancel?: () => void; first: boolean };
 
-function useCompanyForm(onCreated: (id: string) => void) {
+export function useCompanyForm(onCreated: (id: string) => void) {
   const [name, setName] = useState('');
   const [language, setLanguage] = useState<'en' | 'ar'>('en');
   const [currency, setCurrency] = useState('EGP');
@@ -54,14 +56,14 @@ function useCompanyForm(onCreated: (id: string) => void) {
   }
   return { name, setName, language, setLanguage, currency, setCurrency, timezone, setTimezone, error, busy, nameOk, create };
 }
-type Form = ReturnType<typeof useCompanyForm>;
+export type Form = ReturnType<typeof useCompanyForm>;
 
 const LANGS: { value: 'en' | 'ar'; label: string; note: string }[] = [
   { value: 'ar', label: 'العربية', note: 'Arabic, right to left' },
   { value: 'en', label: 'English', note: 'English, left to right' },
 ];
 
-function Top({ onCancel }: { onCancel?: () => void }) {
+export function Top({ onCancel }: { onCancel?: () => void }) {
   return (
     <header className="cc-top" {...part('top')}>
       <span className="cc-logo">
@@ -76,7 +78,7 @@ function Top({ onCancel }: { onCancel?: () => void }) {
   );
 }
 
-function LanguageCards({ f }: { f: Form }) {
+export function LanguageCards({ f }: { f: Form }) {
   return (
     <div className="cc-cards" {...part('language')} role="radiogroup" aria-label={tr('Language for the whole company')}>
       {LANGS.map((l) => (
@@ -89,7 +91,7 @@ function LanguageCards({ f }: { f: Form }) {
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="cc-field">
       <span className="cc-label">{label}</span>
@@ -115,7 +117,7 @@ function Review({ f }: { f: Form }) {
   );
 }
 
-const Err = ({ f }: { f: Form }) => (f.error ? <p className="cc-error" role="alert">{f.error}</p> : null);
+export const Err = ({ f }: { f: Form }) => (f.error ? <p className="cc-error" role="alert">{f.error}</p> : null);
 
 /* ---------------- A: Wizard ---------------- */
 function VersionA({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>) {
@@ -298,5 +300,6 @@ export function CreateCompanyNew({ onCreated, onCancel, first }: Props) {
   const f = useCompanyForm(onCreated);
   const version = useLabChoice('createco', VERSIONS, 'A');
   const props = { f, onCancel, first };
+  if (version === 'D' || version === 'E' || version === 'F') return <CreateCompanyMore version={version} {...props} />;
   return version === 'B' ? <VersionB {...props} /> : version === 'C' ? <VersionC {...props} /> : <VersionA {...props} />;
 }

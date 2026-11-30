@@ -78,7 +78,7 @@ export function SignInMore({ version, k }: { version: 'D' | 'E' | 'F'; k: SignIn
         </div>
         <form className="si1-compose" onSubmit={k.next} {...k.part('email')}>
           {k.step === 1 || k.mode === 'forgot' ? (
-            <input ref={k.field} type="email" autoComplete="email" required aria-label={tr('Email')} placeholder={tr('name@company.com')} value={k.email} onChange={(e) => k.setEmail(e.target.value)} />
+            <input ref={k.field} type="email" autoComplete="email" required aria-label={tr('Email')} placeholder="name@company.com" value={k.email} onChange={(e) => k.setEmail(e.target.value)} />
           ) : <div className="si1-compose-pass"><PasswordBoxes k={k} /></div>}
           <button type="submit" className="si1-send" disabled={k.busy} aria-label={k.action} {...k.part('submit')}>{k.step === 1 && k.mode !== 'forgot' ? '→' : '✓'}</button>
         </form>

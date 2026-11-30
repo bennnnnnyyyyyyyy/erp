@@ -104,3 +104,44 @@ html:lang(ar) .cc-b-stage h1 { letter-spacing: 0; line-height: 1.25; }
 .cc-a-steps { background: none; padding-inline-start: 0; }
 .cc-a-foot { padding-inline-end: 0; }
 .cc-c-preview { border-radius: var(--radius); }
+
+/* D: one sentence; every blank a box inside it. */
+.cc-d-stage { flex: 1; inline-size: min(52rem, 100%); margin: 0 auto; padding: 3rem 1.25rem; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+.cc-d-kicker { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary-text); }
+.cc-d-sentence { margin: 0; font-size: clamp(1.5rem, 3.4vw, 2.4rem); line-height: 1.7; font-weight: 600; }
+.cc-d-sentence input, .cc-d-pick select { font: inherit; font-weight: 700; color: var(--primary-text); background: transparent; border: 0; border-block-end: 3px solid var(--primary); padding: 0 0.2rem; border-radius: 0; }
+.cc-d-name { inline-size: min(14ch, 100%); }
+.cc-d-name::placeholder { color: color-mix(in srgb, var(--primary-text) 45%, transparent); font-weight: 600; }
+.cc-d-sentence input:focus, .cc-d-pick select:focus { outline: none; background: var(--primary-soft); }
+.cc-d-pick select { max-inline-size: 100%; field-sizing: content; cursor: pointer; }
+.cc-d-act { display: flex; }
+/* E: name first, defaults folded; what Create does beside it. */
+.cc-e-grid { flex: 1; inline-size: min(64rem, 100%); margin: 0 auto; padding: 2.5rem 1.25rem; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+.cc-e-form { display: flex; flex-direction: column; gap: 1.25rem; }
+.cc-e-form h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.4rem); }
+.cc-e-form .cc-btn { align-self: flex-start; }
+.cc-e-defaults { border-block: 1px solid var(--border); padding-block: 0.9rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.cc-e-defaults p { margin: 0; }
+.cc-e-what { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 1.5rem; }
+.cc-e-what h2 { margin: 0 0 0.8rem; font-size: 1.1rem; }
+.cc-e-what ol { margin: 0; padding-inline-start: 1.25rem; display: flex; flex-direction: column; gap: 0.7rem; color: var(--muted-foreground); }
+@media (max-width: 760px) { .cc-e-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+/* F: a set-up checklist; each row opens in place. */
+.cc-f-box { inline-size: min(40rem, 100%); margin: 2rem auto; padding: 0 1.25rem; box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; }
+.cc-f-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.cc-f-head h1 { margin: 0; font-size: 1.8rem; }
+.cc-f-count { font-weight: 700; color: var(--primary-text); }
+.cc-f-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); overflow: hidden; }
+.cc-f-list li + li { border-block-start: 1px solid var(--border); }
+.cc-f-row { all: unset; cursor: pointer; box-sizing: border-box; inline-size: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; padding: 1rem 1.1rem; }
+.cc-f-row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.cc-f-tick { inline-size: 1.6rem; block-size: 1.6rem; border-radius: 50%; border: 2px solid var(--input); display: grid; place-items: center; font-size: 0.85rem; font-weight: 700; }
+.cc-f-tick.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.cc-f-label { font-weight: 600; }
+.cc-f-value { color: var(--muted-foreground); max-inline-size: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-f-body { padding: 0 1.1rem 1.1rem 3.6rem; }
+.cc-f-body input { font: inherit; inline-size: 100%; box-sizing: border-box; padding: 0.7rem 0.9rem; border-radius: 0.6rem; border: 1px solid var(--input); background: var(--background); color: var(--foreground); }
+.cc-f-act { display: flex; justify-content: flex-end; }
+@media (max-width: 520px) { .cc-f-body { padding-inline-start: 1.1rem; } .cc-f-value { display: none; } }
+.cc-d-pick { display: inline-block; white-space: nowrap; }
+.cc-d-pick select, .cc-d-pick input { inline-size: auto !important; min-inline-size: 4ch; field-sizing: content; font: inherit; font-weight: 700; color: var(--primary-text); background: transparent; border: 0; border-block-end: 3px solid var(--primary); border-radius: 0; padding: 0 0.2rem; }

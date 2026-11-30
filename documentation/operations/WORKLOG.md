@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Create company versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything", second screen of the walk.
+
+**Actions Completed.**
+- `components/CreateCompanyMore.tsx`, three new layouts:
+  - D: one sentence with the boxes inside it;
+  - E: name and language first, Egypt's defaults folded under "Change", what Create does beside it;
+  - F: a set-up checklist that opens in place.
+  They share the form of A–C (`useCompanyForm`, passed in).
+- Arabic for D–F in a new table, `lib/i18nMoreUi.ts`, with its own test (`i18nMoreUi.test.ts`): Arabic, placeholders, no duplicates,
+  every text covered. It also covers sign-in D–F.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 276 pass.
+- Headless check: D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Official Bellvox colours in the new UI; sign-in versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** Ben's official colours (brand kit, `docs/brand-kit` f25ee86), and "3 more options on everything", starting with sign-in.

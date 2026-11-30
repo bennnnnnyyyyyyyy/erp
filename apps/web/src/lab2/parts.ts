@@ -147,6 +147,9 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'A', label: 'A: Wizard, steps at the side (Dynamics)' },
       { value: 'B', label: 'B: One question at a time' },
       { value: 'C', label: 'C: One page with a live preview' },
+      { value: 'D', label: 'D: One sentence' },
+      { value: 'E', label: 'E: Name first, defaults folded' },
+      { value: 'F', label: 'F: Set-up checklist' },
     ],
     files: ['components/CreateCompanyNew.tsx'],
     parts: [
