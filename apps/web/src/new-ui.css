@@ -158,3 +158,20 @@ html.nu a.pk-act-main, html.nu a.pk-act-main:hover { color: var(--primary-foregr
 /* Long option labels wrap on a phone (the old UI keeps them on one line; found on the company settings page at 390 px). */
 html.nu .option-switch { white-space: normal; }
 html.nu .option-switch > span { min-width: 0; }
+
+/* Confirm D (hold), E (type to confirm), F (slide to confirm): components/FormToggle.tsx. */
+html.nu .hold-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; min-height: 40px; padding: 0 1.1rem; border-radius: var(--radius-pill); border: 1px solid var(--destructive); background: var(--card); color: var(--destructive-foreground); font: inherit; font-weight: 600; cursor: pointer; user-select: none; touch-action: none; }
+html.nu .hold-btn i { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--destructive) 22%, transparent); }
+html.nu .hold-btn span { position: relative; }
+html.nu .hold-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+html.nu .confirm-type input { inline-size: 6rem; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: var(--foreground); }
+html.nu .confirm-slide { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+html.nu .slide-track { position: relative; display: inline-block; inline-size: 240px; block-size: 44px; border-radius: 999px; background: color-mix(in srgb, var(--destructive) 14%, var(--card)); }
+html.nu .slide-track input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0.9; accent-color: var(--destructive); cursor: grab; z-index: 1; background: transparent; }
+html.nu .slide-track em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 0.85rem; font-weight: 600; color: var(--destructive-foreground); pointer-events: none; }
+html.nu .slide-track input[type='range'] { appearance: none; -webkit-appearance: none; opacity: 1; }
+html.nu .slide-track input[type='range']::-webkit-slider-runnable-track { background: transparent; block-size: 100%; }
+html.nu .slide-track input[type='range']::-moz-range-track { background: transparent; }
+html.nu .slide-track input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 40px; block-size: 40px; margin-block-start: 2px; border-radius: 50%; background: var(--destructive); border: 3px solid #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
+html.nu .slide-track input[type='range']::-moz-range-thumb { inline-size: 36px; block-size: 36px; border-radius: 50%; background: var(--destructive); border: 3px solid #fff; }
+html.nu .slide-track input[type='range']:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 999px; }

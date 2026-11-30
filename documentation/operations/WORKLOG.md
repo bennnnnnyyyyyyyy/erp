@@ -11,6 +11,31 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Confirm (risky actions) in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** The walk's next question: how a risky action is confirmed (shown on Cancel order). It was a card in Lab 2.
+
+**Actions Completed.**
+- `components/FormToggle.tsx` (`ConfirmButton`, new UI only; the old UI still asks in place): named parts on A–C, and three new ways:
+  - D: press and hold (mouse, touch, Enter or Space) until the button fills; letting go early does nothing;
+  - E: type "yes" to confirm;
+  - F: slide to confirm (works with the arrow keys too).
+  The action itself is unchanged.
+- Lab 2 screen `confirm` (on `/sales/orders/o2`, beside the document page).
+- Arabic for the new texts and for 3 texts that had none ("Keep it", the undo count, "Order taken").
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 303 pass.
+- Headless check:
+  - D: a short press did nothing; a full hold cancelled the sample order;
+  - E: the button stays off until the word is typed;
+  - F: reaching the end confirms;
+  - English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- One run hit a headless-browser screenshot crash (not a page error); rerun clean.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Send goods out in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** The walk's next screen: send goods out (the warehouse clerk's phone form). It was a card in Lab 2.

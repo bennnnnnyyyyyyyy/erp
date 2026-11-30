@@ -240,4 +240,16 @@ export const MORE_UI_AR: Record<string, string> = {
   'What goes out?': 'ما الذي سيخرج؟',
   'Why?': 'لماذا؟',
   'Choose an item to add…': 'اختر صنفًا لإضافته…',
+  // confirm D (hold), E (type), F (slide)
+  '{action}: press and hold': '{action}: اضغط مطولًا',
+  'Keep holding…': 'استمر في الضغط…',
+  'Hold to {action}': 'اضغط مطولًا لـ {action}',
+  yes: 'نعم',
+  'Type "{word}" to confirm.': 'اكتب "{word}" للتأكيد.',
+  'Slide to {action}': 'اسحب لـ {action}',
+  'Slide to {action} →': 'اسحب لـ {action} ←',
+  // confirm B and C texts that had no Arabic yet
+  '{action} in {n} s': '{action} خلال {n} ث',
+  'Keep it': 'أبقِه',
+  'Order taken': 'تم أخذ الطلب',
 };
