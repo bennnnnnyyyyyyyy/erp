@@ -4,6 +4,7 @@ import type { AppEnv } from '../../env';
 import { callRpc } from '../../lib/rpc';
 import { userDb } from '../../lib/db.user';
 import { HttpError } from '../../lib/errors';
+import { readLicence } from '../../lib/licence';
 import { ok } from '../../lib/response';
 import { requirePermission } from '../../middleware/tenant';
 
@@ -40,6 +41,10 @@ for (const action of ['enable', 'disable'] as const) {
     if (action === 'enable') {
       const missing = mod.dependsOn.filter((d) => !enabled.includes(d));
       if (missing.length) throw new HttpError(400, `Switch on ${missing.join(', ')} first`, 'invalid_input');
+      // On an on-premises server the licence lists the modules (sql/119 keeps any other one switched off): say so plainly.
+      const licence = await readLicence(c);
+      if (licence.required && licence.modules && !licence.modules.includes(mod.key))
+        throw new HttpError(403, `The licence of this server does not include this app: ${mod.name}`, 'licence_limit');
       await ON_ENABLE[mod.key]?.(c);
     } else {
       const dependents = MODULES.filter((m) => enabled.includes(m.key) && m.dependsOn.includes(mod.key));

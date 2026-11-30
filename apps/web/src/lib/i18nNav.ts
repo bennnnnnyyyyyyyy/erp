@@ -41,6 +41,7 @@ export const NAV_AR: Record<string, string> = {
   'Stock on hand': 'المخزون الحالي',
   'Items to restock': 'أصناف تحتاج إعادة طلب',
   'Reorder levels': 'حدود إعادة الطلب',
+  'Licence': 'الترخيص',
   'Item groups': 'مجموعات الأصناف',
   'Inventory settings': 'إعدادات المخزون',
   Prices: 'الأسعار',

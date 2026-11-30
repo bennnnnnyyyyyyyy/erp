@@ -114,6 +114,18 @@ export const ERRORS_AR: Record<string, string> = {
   'Enter a valid email address': 'أدخل بريدًا إلكترونيًا صحيحًا',
   // an item without a group under the group code rule (Ben's live test, 30 Nov 2026)
   'Choose an item group: this company gives item codes by group': 'اختر مجموعة الصنف: هذه الشركة تعطي أكواد الأصناف حسب المجموعة',
+  // the licence of an on-premises server (sql/119, apps/api/src/lib/licence.ts)
+  'This server is read-only: its licence has expired or is not valid. You can still look, print and export. An owner can upload a new licence under Settings, Licence':
+    'هذا الخادم للقراءة فقط: انتهى ترخيصه أو هو غير صالح. ما زال بإمكانك العرض والطباعة والتصدير. يمكن للمالك رفع ترخيص جديد من الإعدادات، الترخيص',
+  'This server is read-only until a valid licence is uploaded': 'هذا الخادم للقراءة فقط حتى يُرفع ترخيص صالح',
+  'The licence limit is reached': 'تم بلوغ حد الترخيص',
+  'The licence of this server does not include this app': 'ترخيص هذا الخادم لا يشمل هذا التطبيق',
+  'This server can not check licences yet: it needs the update that holds our licence key': 'لا يستطيع هذا الخادم فحص التراخيص بعد: يحتاج التحديث الذي يحمل مفتاح الترخيص الخاص بنا',
+  'This licence file is not signed by us, or it was changed after signing': 'ملف الترخيص هذا ليس موقّعًا منا، أو تم تغييره بعد التوقيع',
+  'Choose the licence file you received': 'اختر ملف الترخيص الذي استلمته',
+  'This is not a licence file': 'هذا ليس ملف ترخيص',
+  'the licence file is missing a field': 'ينقص ملف الترخيص حقل',
+  'the licence file can not be read': 'لا يمكن قراءة ملف الترخيص',
   // a typed item code that is taken (Ben's live test, 25 Nov 2026)
   'This item code is already used; choose another code': 'كود الصنف هذا مستخدم بالفعل؛ اختر كودًا آخر',
   'This item code was used by a removed item; choose another code': 'كود الصنف هذا استُخدم لصنف محذوف؛ اختر كودًا آخر',

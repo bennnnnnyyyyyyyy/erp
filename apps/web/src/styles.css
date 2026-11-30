@@ -744,6 +744,10 @@ tr.scan-row-warn > td { background: color-mix(in srgb, var(--signal-soft) 60%, t
   .rb-sentence select { flex: 1 1 100%; }
   .rb-bar { flex-direction: column; align-items: stretch; }
 }
+/* The licence banner (components/LicenceBanner.tsx; on-premises servers only). */
+.licence-banner { margin: 0 0 1rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; border: 1px solid var(--border-strong, var(--border)); background: var(--surface, var(--card)); font-size: 0.9rem; }
+.licence-banner.strong { border-color: var(--danger, #b42318); background: color-mix(in srgb, var(--danger, #b42318) 10%, var(--surface, var(--card))); }
+.licence-banner a { text-decoration: underline; color: inherit; font-weight: 600; }
 /* The phone scanner's QR (components/PhoneScanner.tsx, DocQr.tsx; Ben, 30 Nov 2026): a picture on its own white square, the same in
    dark mode, large enough for a phone camera; the caption follows the page's colours. */
 .phone-scan-panel .print-app-qr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.5rem; }
