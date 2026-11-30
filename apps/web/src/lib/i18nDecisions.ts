@@ -178,6 +178,8 @@ export const DECISIONS_AR: Record<string, string> = {
   Matched: 'مطابَق',
   Ignored: 'مُتجاهَل',
   Imported: 'تم الاستيراد',
+  // column heading that shows a date (Statements.tsx); "Imported" alone is a row status (ImportFromFile.tsx)
+  'Imported on': 'تاريخ الاستيراد',
   'No statements imported for this account yet.': 'لم يُستورد أي كشف لهذا الحساب بعد.',
   'Not in the file': 'غير موجود في الملف',
   'Column {n}': 'العمود {n}',
@@ -586,6 +588,7 @@ export const DECISIONS_AR: Record<string, string> = {
   'No batches yet. Use "Receive a batch" above to add the first one.': 'لا توجد تشغيلات بعد. استخدم "استلام تشغيلة" أعلاه لإضافة أول تشغيلة.',
   'Count stock': 'جرد المخزون',
   // guided accounting setup and tour
+  'Loading this screen…': 'جارٍ تحميل الشاشة…',
   'done': 'تم',
   'Three short steps, then one button. Nothing is posted until you switch accounting on at the end.': 'ثلاث خطوات قصيرة ثم زر واحد. لا يُسجَّل شيء حتى تشغّل المحاسبة في النهاية.',
   'When do your books start?': 'متى تبدأ دفاترك؟',

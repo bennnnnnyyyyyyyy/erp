@@ -35,6 +35,12 @@ semantically reviewed; the changes address verified high-priority problems and g
 cross-assignments were not present in `printLabels.ts`: it already used stable key/value entries. The labels now have full key coverage tests,
 and the Arabic print layouts were verified in Chromium. No deployment or production data was touched.
 
+**Follow-up (Claude review, same day).** Three regressions fixed: (1) `tr('Loading this screen…')` in `TourHost.tsx` had no dictionary
+entry, so Arabic users saw English (the extractor skips `TourHost.tsx` as bilingual, so the 0-missing count could not catch it); entry added.
+(2) `Imported` is a row status in `ImportFromFile.tsx` but a date column heading in `treasury/Statements.tsx`; the heading now uses its own
+key `Imported on` (`تاريخ الاستيراد`). (3) "2/3/{n} approvals" still said موافقة while "1 approval" said اعتماد; now all say اعتماد.
+Open for Ben: audit-log verbs `submitted` and `dispatched` both read `تم الإرسال`.
+
 ## 2026-11-30 — Company basics in one place (where the company works); calmer report chart (no migration)
 
 **Objective.** Ben's checklist (via erp-master): the separate "Phone numbers" box was "stupid in the essence that this rule should be
