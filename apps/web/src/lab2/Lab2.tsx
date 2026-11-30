@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, pickOf, resolveComment, saveSpec } from './api';
-import { type EditTab, EditPanel, useVersionHistory } from './Edit';
+import { ASSEMBLE_CSS, type Draft, applyDraft, clearDraft, emptyDraft, shownPart } from './assemble';
+import { type EditTab, EditPanel, useDraft } from './Edit';
 import { Lab2Index, useQuestions } from './Index';
 import { Views, WALKED, WalkCard, WalkIntro, WalkNav, screenOfQuestion, stepUrl, walkSteps } from './Walk';
 import { LAB2_CSS } from './lab2Css';
@@ -26,7 +27,7 @@ type Armed = Picked & { x: number; y: number };
 
 const here = () => location.pathname + location.search;
 const rtl = () => document.documentElement.dir === 'rtl';
-const partEl = (part: string) => document.querySelector<HTMLElement>(`[data-part="${CSS.escape(part)}"]`);
+const partEl = (part: string) => shownPart(part); // the copy from another version when the part is mixed (assemble.ts)
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const readVer = (s: Lab2Screen) => document.documentElement.getAttribute(`data-d-${s.key}`) ?? s.versions[0]?.value ?? 'A';
 function setVer(s: Lab2Screen, v: string) {
@@ -101,7 +102,6 @@ function Lab2() {
   const setSide = (v: 'end' | 'start') => { setSideState(v); try { localStorage.setItem('lab2.side', v); } catch { /* private mode */ } };
   const [selected, setSelected] = useState<string | null>(null);
   const [listHover, setListHover] = useState<string | null>(null);
-  const hist = useVersionHistory(screen?.key ?? null);
   const undoRef = useRef<() => void>(() => {});
   const redoRef = useRef<() => void>(() => {});
   // Q1a: the page gets narrower while the panel is open, so nothing is hidden under it (not at phone widths, not over the phone frame).
@@ -161,15 +161,23 @@ function Lab2() {
     return () => clearInterval(t);
   }, [refresh]);
 
-  // The version shown: what you chose last on this computer, else Ben's saved pick, else A.
+  // The screen being assembled (Edit.tsx useDraft): the version to build on, parts from other versions, tweaks. It starts from what
+  // you did last on this computer, else Ben's saved pick, else the version shown.
   const spec = screen ? pickOf(feed, screen.key, screen.question) : undefined;
+  const dr = useDraft(screen, spec, () => (screen ? localStorage.getItem(verKey(screen.key)) ?? readVer(screen) : 'A'));
+  undoRef.current = dr.undo;
+  redoRef.current = dr.redo;
+  const base = dr.draft.base;
   useEffect(() => {
     if (!screen) return;
-    const stored = localStorage.getItem(verKey(screen.key));
-    const v = stored ?? spec?.base ?? screen.versions[0]?.value ?? 'A';
-    if (readVer(screen) !== v) setVer(screen, v);
-    setVerState(v);
-  }, [screen, spec?.base]);
+    if (readVer(screen) !== base) setVer(screen, base);
+    setVerState(base);
+  }, [screen, base]);
+  // Show the draft on the page (copies of mixed parts, tweaks); re-applied on every tick, as the page re-renders.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tick re-applies after the page changes
+  useEffect(() => { if (screen && !framed) applyDraft(screen, dr.draft, panel); }, [screen, dr.draft, panel, tick]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: clear when another screen is chosen
+  useEffect(() => () => clearDraft(), [screen?.key]);
 
   // Pins follow the page: re-measure on scroll, resize and a slow tick (lists load, panels open).
   useEffect(() => {
@@ -260,10 +268,12 @@ function Lab2() {
 
   const isDecider = !!feed && me === feed.decider;
   // Every version change is a draft step with Undo (Q4a); it becomes the pick only with "Save as my pick".
-  const choose = (v: string) => { if (v !== ver) hist.record(ver, v); setVer(screen, v); setVerState(v); setPicked(null); };
-  const jump = (v: string | null) => { if (v) { setVer(screen, v); setVerState(v); setPicked(null); } };
-  undoRef.current = () => jump(hist.undo());
-  redoRef.current = () => jump(hist.redo());
+  const choose = (v: string) => {
+    if (v === dr.draft.base) return;
+    const parts = Object.fromEntries(Object.entries(dr.draft.parts).filter(([, x]) => x !== v));
+    dr.change({ ...dr.draft, base: v, parts }, `Built on version ${v}`);
+    setPicked(null);
+  };
   const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
   const switchLang = () => {
     try { localStorage.setItem('erp.lang', lang === 'ar' ? 'en' : 'ar'); localStorage.setItem('erp.lang.asked', '1'); } catch { /* ignore */ }
@@ -272,9 +282,12 @@ function Lab2() {
   const savePick = async () => {
     if (!me) { setMsg('Choose your name first.'); return; }
     try {
-      const r = await saveSpec(me, screen.key, screen.question, ver);
+      const d = dr.draft;
+      const r = await saveSpec(me, screen.key, screen.question, d.base, d.parts, d.tweaks);
       setFeed(r.feed);
-      setMsg(isDecider ? `Saved: ${ver} is your pick for the ${screen.label.toLowerCase()}.` : `Saved as your advice: ${ver}.`);
+      const n = Object.keys(d.parts).length + Object.keys(d.tweaks).length;
+      const what = `${d.base}${n ? ` with ${n} part${n === 1 ? '' : 's'} edited` : ''}`;
+      setMsg(isDecider ? `Saved: ${what} is your pick for the ${screen.label.toLowerCase()}.` : `Saved as your advice: ${what}.`);
     } catch { setMsg('Not saved: no connection. Try again.'); }
   };
   const myAdvice = feed?.advice[me]?.[screen.key];
@@ -374,7 +387,7 @@ function Lab2() {
         ) : null}
         {feed && me && !(panel && (tab === 'versions' || tab === 'history')) ? (
           <button type="button" className="btn main" onClick={() => void savePick()}>
-            {isDecider ? (spec?.base === ver ? `✓ ${ver} is your pick` : `Save ${ver} as my pick`) : myAdvice?.base === ver ? `✓ You advised ${ver}` : `Advise ${ver}`}
+            {(() => { const n = Object.keys(dr.draft.parts).length + Object.keys(dr.draft.tweaks).length; const what = `${ver}${n ? ` + ${n} edit${n === 1 ? '' : 's'}` : ''}`; return isDecider ? `Save ${what} as my pick` : myAdvice?.base === ver && !n ? `✓ You advised ${ver}` : `Advise ${what}`; })()}
           </button>
         ) : null}
         {spec ? <span className="muted">{feed?.decider} picked {spec.base} · {fmt(spec.saved)}</span> : <span className="muted">{feed ? `Needs ${feed.decider}’s pick` : ''}</span>}
@@ -386,9 +399,9 @@ function Lab2() {
       {walkView}
       {indexView}
       {panel && !frame ? (
-        <EditPanel screen={screen} ver={ver} pickBase={spec?.base ?? null} decider={feed?.decider ?? 'Ben'} isDecider={isDecider} me={me}
+        <EditPanel screen={screen} pickBase={spec?.base ?? null} decider={feed?.decider ?? 'Ben'} isDecider={isDecider} me={me}
           tab={tab} setTab={setTab} side={side} setSide={setSide} onClose={() => { setPanel(false); setPicked(null); setListHover(null); }}
-          choose={choose} savePick={() => void savePick()} hist={hist} undo={() => undoRef.current()} redo={() => redoRef.current()}
+          choose={choose} savePick={() => void savePick()} dr={dr} saved={spec ? { base: spec.base, parts: spec.parts ?? {}, tweaks: spec.tweaks ?? {} } : null}
           comments={comments} selected={selected} select={(p) => { setSelected(p); const el = p ? partEl(p) : null; el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }}
           hoverPart={setListHover} partOnPage={(p) => !!partEl(p)}
           openNotes={(p) => { setPicked(p ? { part: p, pin: null, hint: '' } : null); setTab('notes'); }}
@@ -498,6 +511,18 @@ function Panel(props: {
 }
 
 export function mountLab2() {
+  // A hidden copy opened by the mixing step (assemble.ts probe): only the screen in the asked version, no Lab bar.
+  const q = new URLSearchParams(location.search);
+  if (q.has('lab2probe')) {
+    for (const s of LAB2_SCREENS) { const v = localStorage.getItem(verKey(s.key)); if (v) document.documentElement.setAttribute(`data-d-${s.key}`, v); }
+    const k = q.get('lab2screen'); const v = q.get('lab2v');
+    if (k && v && /^[A-Za-z0-9-]{1,30}$/.test(k) && /^[A-Za-z0-9-]{1,12}$/.test(v)) document.documentElement.setAttribute(`data-d-${k}`, v);
+    return;
+  }
+  const css = document.createElement('style');
+  css.id = 'lab2-assemble';
+  css.textContent = ASSEMBLE_CSS;
+  document.head.appendChild(css);
   // For the release script that takes the Versions tab's pictures (.temp/lab-site/shots.mjs): which screens and versions exist.
   (window as unknown as { __LAB2_SCREENS: unknown }).__LAB2_SCREENS = LAB2_SCREENS.map((s) => ({ key: s.key, open: s.open, phoneOnly: !!s.phoneOnly, versions: s.versions.map((v) => v.value) }));
   // Apply the versions chosen earlier on this computer before the first screen renders.

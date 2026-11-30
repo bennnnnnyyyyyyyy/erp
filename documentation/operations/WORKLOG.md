@@ -11,6 +11,43 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Design Lab 2 steps 2 and 3: mixing parts and the five tweaks, in the side panel (track-c, feat/bellvox-look)
+
+**Objective.** Ben (via erp-master): "you still didn't give me edits in the tab". His go for Lab steps 2 and 3 inside the panel: select
+a part and edit it right there, live: take it from another version, and the tweaks; all in the draft with undo; "Save as my pick"
+saves the assembled screen.
+
+**Actions Completed.**
+- `lab2/assemble.ts` (new):
+  - mixing: the other version is opened once in a hidden frame of the same width and language (`?lab2probe=1&lab2v=X`, which
+    mounts no Lab bar); the part's finished HTML is copied next to this version's part, and the original is hidden, so React keeps
+    working; the copy shows the look, its buttons work only once the screen is built (step 4);
+  - tweaks: show/hide, spacing (tight, normal, roomy), look (as built, card, plain, highlight), order of the part's items (CSS
+    `order`), label in English and Arabic (drawn by CSS from an attribute; no React text is changed);
+  - a part's heading, items and label clean-up skip parts nested inside it (Home A: "Start something" sits inside "Things that
+    need you"; found in the check).
+- `lab2/Edit.tsx`: `useDraft` (version, mixes, tweaks; Undo/Redo with a History line per change; kept on this computer; seeded from
+  the saved pick); the Parts tab edits the selected part (mix letters greyed with the reason "Version X has no …"; menu screens say
+  their parts belong to each version's layout); "Save as my pick" in the panel.
+- `lab2/Lab2.tsx`: the draft drives the version shown and is put on the page every half second; the bar's save button says
+  "Save B + 1 edit as my pick". `lab2/api.ts`: `saveSpec` sends parts and tweaks. `lab2/parts.ts`: `noMix` on Menu and Phone menu.
+- Outside the repo: `.temp/lab-site/functions/lab2api/spec.js` stores parts and tweaks (checked: known shapes, short texts, at most
+  80 parts), for Ben's pick and for others' advice.
+
+**Database / System Result.** None. Released to the Lab (new Lab API code for saving picks).
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 318 pass.
+- Headless check on the local Lab and its local store:
+  - Home A, English and Arabic at 1360 px: Figures taken from B, spacing roomy, first two items swapped, "Start something" renamed
+    "Start here" / "ابدأ من هنا"; Undo and Redo; nothing too wide; no page errors;
+  - Menu B: the mix reason shows; spacing tight and look highlight on Sections; saved as the pick; a fresh browser shows the saved
+    edits from the store;
+  - every Lab screen: a part mixed from another version and a tweak applied, no errors, nothing too wide; the phone menu works in
+    the phone frame (the panel opens from the bottom and covers much of the small screen).
+- The first mix check of a part takes about 10 seconds (one hidden page per version); after that it is instant.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Design Lab 2 side panel (track-c, feat/bellvox-look)
 
 **Objective.** Ben's go (30 Nov, in the track-c chat): "go with all the advised options on the panel" (plan

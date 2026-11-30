@@ -148,6 +148,23 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .edit-hist{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px;font-size:13px}
 .edit .panel{position:static;inset:auto;width:auto;box-shadow:none;border:0;padding:0;background:transparent;max-height:none;overflow:visible}
 .edit .panel-head .btn{display:none}
+.edit .seg{display:inline-flex;flex-wrap:wrap;border:1px solid #ccc;border-radius:999px;overflow:hidden;background:#fff}
+.edit .seg button{all:unset;cursor:pointer;padding:5px 11px;font-size:13px;color:#141414;border-inline-start:1px solid #e2e2df}
+.edit .seg button:first-child{border-inline-start:0}
+.edit .seg button:hover:not(:disabled){background:#f0f0ed}
+.edit .seg button[aria-pressed=true]{background:#141414;color:#fff}
+.edit .seg button:disabled{color:#b5b0a8;cursor:not-allowed;text-decoration:line-through}
+.edit .seg button:focus-visible{outline:2px solid #141414;outline-offset:-2px}
+.edit-knob{border:1px solid #e2e2df;border-radius:10px;padding:8px 10px 10px;margin:0;display:flex;flex-direction:column;gap:6px}
+.edit-knob legend{font-size:12px;font-weight:700;padding:0 4px}
+.edit-row{display:flex;align-items:center;gap:8px;cursor:pointer}
+.edit-order{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.edit-order li{display:flex;align-items:center;gap:4px}.edit-order li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edit-label{display:flex;flex-direction:column;gap:6px}
+.edit-label label{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600}
+.edit-label input{font:inherit;font-weight:400;font-size:14px;padding:6px 8px;border:1px solid #ccc;border-radius:8px}
+.edit-draft{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.edit-dot{color:#8a6fd1}
 .edit-btn[aria-pressed=true]{background:#f4f4f2;color:#141414;border-color:#f4f4f2}
 @media (max-width:760px){.edit{inset-block:auto var(--barh,56px);block-size:62vh;width:100vw;inset-inline:0;border-inline:0;border-block-start:1px solid #ddd}}
 `;

@@ -20,6 +20,8 @@ export type Lab2Screen = {
   everywhere?: boolean;
   /** Only visible at phone width: the Lab opens it in the phone frame. */
   phoneOnly?: boolean;
+  /** Why its parts cannot be taken from another version (step 2, mixing), when they cannot: the tweaks still work. */
+  noMix?: string;
   versions: { value: string; label: string }[];
   /** The screen's source files (for the check in parts.test.ts). */
   files: string[];
@@ -84,6 +86,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   },
   {
     key: 'frame',
+    noMix: 'The menu’s parts belong to each version’s layout. Use the version letters (A–G) for the menu, then tweak its parts.',
     label: 'Menu',
     question: 'menu',
     open: '/',
@@ -128,6 +131,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   },
   {
     key: 'phone',
+    noMix: 'The menu’s parts belong to each version’s layout. Use the version letters (A–G) for the menu, then tweak its parts.',
     label: 'Phone menu',
     question: 'phonemenu',
     open: '/',

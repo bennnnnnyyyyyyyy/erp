@@ -16,14 +16,16 @@ export type Lab2Comment = {
   del?: boolean;
   resolved?: boolean;
 };
-export type Lab2Spec = { screen: string; base: string; parts: Record<string, string>; tweaks: Record<string, unknown>; saved: string; rev: number; by: string };
+/** One part's tweaks (the five knobs, Lab 2 step 3). Keys of parts and tweaks are the part ids without the screen ('figures'). */
+export type Lab2Tweak = { hidden?: boolean; space?: 'tight' | 'roomy'; order?: number[]; label?: { en?: string; ar?: string }; variant?: 'plain' | 'card' | 'highlight' };
+export type Lab2Spec = { screen: string; base: string; parts: Record<string, string>; tweaks: Record<string, Lab2Tweak>; saved: string; rev: number; by: string };
 export type Lab2Feed = {
   people: string[];
   /** The one person whose pick decides (Ben, 30 Nov 2026). */
   decider: string;
   comments: Lab2Comment[];
   specs: Record<string, Lab2Spec>;
-  advice: Record<string, Record<string, { base: string; saved: string }>>;
+  advice: Record<string, Record<string, { base: string; parts?: Record<string, string>; tweaks?: Record<string, Lab2Tweak>; saved: string }>>;
   /** person -> screen -> version -> what they like and dislike in it (Ben, 30 Nov 2026). */
   notes: Record<string, Record<string, Record<string, Lab2Note>>>;
 };
@@ -40,7 +42,8 @@ export const addComment = (c: { person: string; screen: string; part: string; ve
   call<{ feed: Lab2Feed }>('comment', { action: 'add', ...c });
 export const deleteComment = (person: string, id: string) => call<{ feed: Lab2Feed }>('comment', { action: 'delete', person, id });
 export const resolveComment = (person: string, id: string, value: boolean) => call<{ feed: Lab2Feed }>('comment', { action: 'resolve', person, id, value });
-export const saveSpec = (person: string, screen: string, question: string, base: string) => call<{ feed: Lab2Feed }>('spec', { person, screen, question, base });
+export const saveSpec = (person: string, screen: string, question: string, base: string, parts: Record<string, string> = {}, tweaks: Record<string, Lab2Tweak> = {}) =>
+  call<{ feed: Lab2Feed }>('spec', { person, screen, question, base, parts, tweaks });
 export const saveNote = (person: string, screen: string, ver: string, like: string, dislike: string) => call<{ feed: Lab2Feed }>('notes', { person, screen, ver, like, dislike });
 
 /** The pick for a screen. A pick saved while the question was still a card (under the question's id) still counts after the screen
