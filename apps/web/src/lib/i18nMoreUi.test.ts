@@ -9,7 +9,7 @@ import { MORE_UI_AR } from './i18nMoreUi';
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
 const stringsIn = (file: string) =>
   [...readFileSync(join(__dirname, file), 'utf8').matchAll(/\btrf?\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)].map((m) => (m[1] ?? m[2] ?? '').replace(/\\(.)/g, '$1'));
-const MORE_UI_FILES = ['../components/SignInMore.tsx', '../components/CreateCompanyMore.tsx'];
+const MORE_UI_FILES = ['../components/SignInMore.tsx', '../components/CreateCompanyMore.tsx', '../components/EmptyStart.tsx'];
 
 describe('new-UI versions D, E, F translations', () => {
   it('is Arabic and keeps every placeholder', () => {
@@ -28,6 +28,7 @@ describe('new-UI versions D, E, F translations', () => {
     for (const en of Object.keys(MORE_UI_AR)) expect(others.some((t) => en in t), en).toBe(false);
   });
   it('covers every text on the D, E, F versions', () => {
-    for (const f of MORE_UI_FILES) for (const en of stringsIn(f)) expect(en in AR, `${f}: ${en}`).toBe(true);
+    const missing = MORE_UI_FILES.flatMap((f) => stringsIn(f).filter((en) => !(en in AR)).map((en) => `${f}: ${en}`));
+    expect(missing).toEqual([]);
   });
 });

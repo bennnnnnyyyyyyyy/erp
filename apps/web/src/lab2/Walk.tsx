@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { type Lab2Feed, saveNote, saveSpec } from './api';
+import { type Lab2Feed, pickOf, saveNote, saveSpec } from './api';
 import { Card, type Lab2Question } from './Index';
 import { LAB2_SCREENS, type Lab2Screen } from './parts';
 
@@ -118,7 +118,7 @@ export function Views({ screen, question, ver, choose, me, feed, setFeed, onClos
     }, 800);
   };
   const isDecider = !!feed && me === feed.decider;
-  const spec = feed?.specs[screen.key];
+  const spec = pickOf(feed, screen.key, screen.question);
   const advice = feed?.advice[me]?.[screen.key];
   const pick = async () => {
     if (!me) { setStatus('Choose your name in the bar first.'); return; }

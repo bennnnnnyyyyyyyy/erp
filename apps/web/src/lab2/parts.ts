@@ -31,6 +31,30 @@ export type Lab2Screen = {
 export const LAB2_SCREENS: Lab2Screen[] = [
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
+    key: 'empty',
+    label: 'Empty start (setup intro)',
+    question: 'emptypage',
+    open: '/sales/empty-preview',
+    match: /^\/sales\/empty-preview\/?$/,
+    versions: [
+      { value: 'A', label: 'A: Numbered steps' },
+      { value: 'B', label: 'B: One sentence, one button' },
+      { value: 'C', label: 'C: Show the shape' },
+      { value: 'D', label: 'D: A picture of the result' },
+      { value: 'E', label: 'E: Choose how to start (tiles)' },
+      { value: 'F', label: 'F: Say it' },
+    ],
+    files: ['components/EmptyStart.tsx'],
+    parts: [
+      { id: 'title', label: 'Title' },
+      { id: 'sentence', label: 'Sentence' },
+      { id: 'steps', label: 'Ways to start' },
+      { id: 'main', label: 'Main button' },
+      { id: 'example', label: 'Example of the result' },
+      { id: 'ask', label: '"What do you want to do?" box' },
+    ],
+  },
+  {
     key: 'home',
     label: 'Home page',
     question: 'homepage',

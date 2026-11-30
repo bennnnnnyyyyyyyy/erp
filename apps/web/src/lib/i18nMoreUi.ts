@@ -14,4 +14,18 @@ export const MORE_UI_AR: Record<string, string> = {
   'Home shows the first steps: add items, customers and your opening stock.': 'تعرض الصفحة الرئيسية الخطوات الأولى: أضف الأصناف والعملاء ورصيد المخزون الافتتاحي.',
   'Not filled in yet': 'لم يُملأ بعد',
   '{n} of {total} ready': '{n} من {total} جاهز',
+  // empty start D (a picture), E (tiles), F (say it)
+  'What do you want to do first?': 'ماذا تريد أن تفعل أولًا؟',
+  Go: 'اذهب',
+  'Nothing matches: pick one of these.': 'لا شيء يطابق: اختر واحدًا من هذه.',
+  // the empty start's sample (Sales orders, shown in Lab 2 to compare the versions)
+  'No sales orders yet': 'لا توجد أوامر بيع بعد',
+  'A sales order says what a customer buys. The warehouse sends the goods after a manager approves.': 'أمر البيع يحدد ما يشتريه العميل. يرسل المخزن البضاعة بعد موافقة المدير.',
+  'Add your first customer': 'أضف أول عميل',
+  'Add a customer': 'أضف عميلًا',
+  'Name and phone are enough.': 'الاسم والهاتف يكفيان.',
+  'Create the order': 'أنشئ الأمر',
+  'Pick the customer and the items; prices fill in.': 'اختر العميل والأصناف؛ تُملأ الأسعار تلقائيًا.',
+  'Or bring in your customers': 'أو استورد عملاءك',
+  'From a CSV or Excel file.': 'من ملف CSV أو Excel.',
 };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Lab2Feed, addComment, saveSpec } from './api';
+import { type Lab2Feed, addComment, pickOf, saveSpec } from './api';
 import { LAB2_SCREENS } from './parts';
 
 // Design Lab 2 index (Ben, 30 Nov 2026: "the one place for every decision"). Every question with its state: not decided, or Ben's
@@ -39,7 +39,7 @@ export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | nul
   const [open, setOpen] = useState<string | null>(null);
 
   const decider = feed?.decider ?? '';
-  const spec = (q: Lab2Question) => feed?.specs[keyOf(q)];
+  const spec = (q: Lab2Question) => pickOf(feed, keyOf(q), q.id);
   const shown = (qs ?? []).filter((q) => filter === 'all' || (filter === 'open' ? !spec(q) : !!spec(q)));
   const nOpen = (qs ?? []).filter((q) => !spec(q)).length;
 
@@ -68,7 +68,7 @@ export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | nul
             const sc = screenOf(q);
             const sp = spec(q);
             const key = keyOf(q);
-            const advice = Object.entries(feed?.advice ?? {}).flatMap(([p, a]) => (a[key] ? [`${p}: ${a[key].base}`] : []));
+            const advice = Object.entries(feed?.advice ?? {}).flatMap(([p, a]) => { const x = a[key] ?? a[q.id]; return x ? [`${p}: ${x.base}`] : []; });
             const nComments = (feed?.comments ?? []).filter((c) => c.screen === key && !c.del && !c.replyTo).length;
             const label = sp ? q.opts.find((o) => o.k === sp.base)?.label ?? sp.base : '';
             return [
@@ -108,7 +108,7 @@ function Notes({ notes, who }: { notes?: Record<string, { like: string; dislike:
 export function Card({ q, qkey, feed, me, setFeed, inLab }: { q: Lab2Question; qkey: string; feed: Lab2Feed | null; me: string; setFeed: (f: Lab2Feed) => void; inLab: boolean }) {
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
-  const sp = feed?.specs[qkey];
+  const sp = pickOf(feed, qkey, q.id);
   const mine = feed?.advice[me]?.[qkey];
   const isDecider = !!feed && me === feed.decider;
   const comments = (feed?.comments ?? []).filter((c) => c.screen === qkey && !c.del);

@@ -61,7 +61,7 @@ const StockReportNew = lazyNamed(() => import('./inventory/StockReportNew'), 'St
 const SettingsNew = lazyNamed(() => import('./core/SettingsNew'), 'SettingsNew');
 const EmptyStartPreview = lazyNamed(() => import('../components/EmptyStart'), 'EmptyStartPreview');
 // Dev server and Design Lab previews only: the empty start of a list, to compare its versions (the demo always has data).
-const EMPTY_PREVIEW: AppPage[] = import.meta.env.DEV || import.meta.env.VITE_DESIGN_LAB === '1'
+const EMPTY_PREVIEW: AppPage[] = import.meta.env.DEV || import.meta.env.VITE_DESIGN_LAB === '1' || import.meta.env.VITE_LAB2 === '1'
   ? [{ path: '/empty-preview', label: 'Sales orders', component: EmptyStartPreview, nav: false, parent: '', newOnly: true }] : [];
 const OnlineOrders = lazyNamed(() => import('./sales/OnlineOrders'), 'OnlineOrders');
 const CustomerInvoicePage = lazyNamed(() => import('./sales/CustomerInvoices'), 'CustomerInvoicePage');

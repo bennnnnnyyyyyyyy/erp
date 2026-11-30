@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, resolveComment, saveSpec } from './api';
+import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, pickOf, resolveComment, saveSpec } from './api';
 import { Lab2Index, useQuestions } from './Index';
-import { Views, WALKED, WalkCard, WalkIntro, WalkNav, screenOfQuestion, walkSteps } from './Walk';
+import { Views, WALKED, WalkCard, WalkIntro, WalkNav, screenOfQuestion, stepUrl, walkSteps } from './Walk';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, partLabel, screensFor } from './parts';
 
@@ -77,7 +77,15 @@ function Lab2() {
   const qs = useQuestions();
   const steps = walkSteps(qs ?? []);
   const stepQ = walkN && walkN > 0 ? steps[walkN - 1] ?? null : null;
-  const stepIsScreen = !!stepQ && !!screenOfQuestion(stepQ.id);
+  const stepScreen = stepQ ? screenOfQuestion(stepQ.id) : null;
+  const stepIsScreen = !!stepScreen;
+  // A walk address that is not on its step's own page (an old link, or a step that became a Lab screen later) moves to that page,
+  // so the step always shows the real screen and its votes (Ben, 30 Nov: "/?lab2walk=5 is broken").
+  useEffect(() => {
+    if (!walkN || !qs || !stepScreen) return;
+    const onPage = screensFor(location.pathname, location.search);
+    if (!onPage.some((s) => s.key === stepScreen.key) || new URLSearchParams(location.search).get('lab2screen') !== stepScreen.key) location.replace(stepUrl(steps, walkN));
+  }, [walkN, qs, stepScreen, steps]);
   // The side panel shows "Your view" (likes, dislikes, pick) or the comments on a part.
   const [tab, setTab] = useState<'view' | 'comments'>('view');
   // The bar can wrap to two lines: the side panel and the page's bottom space follow its real height.
@@ -115,7 +123,7 @@ function Lab2() {
   }, [refresh]);
 
   // The version shown: what you chose last on this computer, else Ben's saved pick, else A.
-  const spec = screen ? feed?.specs[screen.key] : undefined;
+  const spec = screen ? pickOf(feed, screen.key, screen.question) : undefined;
   useEffect(() => {
     if (!screen) return;
     const stored = localStorage.getItem(verKey(screen.key));

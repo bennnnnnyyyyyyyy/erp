@@ -11,6 +11,35 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Design Lab 2 walk fix (step 5); empty start in Lab 2 with versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** Ben: "https://bellvox-lab.pages.dev/?lab2walk=5 is broken: I can't vote nor access the live webpage".
+
+**Actions Completed.**
+- Cause:
+  - step 5 (the empty start, the setup intro) was not a Lab screen yet, so the walk showed only its card over the home page, with no real
+    screen to use;
+  - a walk address on the wrong page (an old link) was not moved to the step's page.
+- Fix:
+  - the empty start is now a Lab screen (`/sales/empty-preview`, also in the LAB2=1 build) with named parts;
+  - any walk address moves to its step's own page (`Lab2.tsx`);
+  - a pick saved while a question was still a card (under its question id) still counts once the screen is in Lab 2 (`pickOf`), so
+    Ben's "emptypage B" is kept without changing the store.
+- Empty start D (a picture of the result), E (choose how to start: tiles), F (say it: a box with suggestions), in `EmptyStart.tsx`.
+  - Arabic for them and for the preview's sample texts in `i18nMoreUi.ts`.
+  - The translation test now lists every missing text at once.
+
+**Database / System Result.** None (no store change; Ben's picks and notes kept).
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 279 pass. Biome: `src/lab2` clean.
+- Headless sweep of all 25 walk steps as Ben at 1440 px on a local copy:
+  - every screen step loads the page with "Your view" and the pick;
+  - every card step shows its options;
+  - a comment posts and pins on step 5;
+  - no page errors; no failed API calls.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Create company versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything", second screen of the walk.

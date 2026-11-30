@@ -42,3 +42,8 @@ export const deleteComment = (person: string, id: string) => call<{ feed: Lab2Fe
 export const resolveComment = (person: string, id: string, value: boolean) => call<{ feed: Lab2Feed }>('comment', { action: 'resolve', person, id, value });
 export const saveSpec = (person: string, screen: string, question: string, base: string) => call<{ feed: Lab2Feed }>('spec', { person, screen, question, base });
 export const saveNote = (person: string, screen: string, ver: string, like: string, dislike: string) => call<{ feed: Lab2Feed }>('notes', { person, screen, ver, like, dislike });
+
+/** The pick for a screen. A pick saved while the question was still a card (under the question's id) still counts after the screen
+ *  moved into Lab 2 (empty start, 30 Nov 2026), so nothing in the store has to be moved. */
+export const pickOf = (feed: Lab2Feed | null, key: string, question?: string): Lab2Spec | undefined =>
+  feed?.specs[key] ?? (question && question !== key ? feed?.specs[question] : undefined);
