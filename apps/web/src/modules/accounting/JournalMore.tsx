@@ -52,6 +52,8 @@ function TAccounts({ f, accounts, general, grid, totals, part }: Props) {
             const mine = f.lines.filter((l) => l.accountId === aid);
             const d = mine.reduce((s, l) => s + minor(l.debit), 0);
             const c = mine.reduce((s, l) => s + minor(l.credit), 0);
+            // Assets and expenses go up with a debit; liabilities, equity and revenue go up with a credit.
+            const up = a && (a.kind === 'asset' || a.kind === 'expense') ? d - c : c - d;
             return (
               <div key={aid} className="ac-t">
                 <p className="ac-t-name">{a ? accountLabel(a) : '—'}</p>
@@ -59,11 +61,11 @@ function TAccounts({ f, accounts, general, grid, totals, part }: Props) {
                   <div><span className="pk-muted">{tr('Debit')}</span>{mine.filter((l) => l.debit).map((l, i) => <b key={`d${i}`}>{money(minor(l.debit), f.currency)}</b>)}</div>
                   <div><span className="pk-muted">{tr('Credit')}</span>{mine.filter((l) => l.credit).map((l, i) => <b key={`c${i}`}>{money(minor(l.credit), f.currency)}</b>)}</div>
                 </div>
-                <p className="ac-t-net">{d >= c ? trf('Goes up by {amount}', { amount: money(d - c, f.currency) }) : trf('Goes down by {amount}', { amount: money(c - d, f.currency) })}</p>
+                <p className="ac-t-net">{up >= 0 ? trf('Goes up by {amount}', { amount: money(up, f.currency) }) : trf('Goes down by {amount}', { amount: money(-up, f.currency) })}</p>
               </div>
             );
           })}
-          {used.length === 0 ? <p className="pk-muted">{tr('Choose accounts on the lines: each one appears here as a T.')}</p> : null}
+          {used.length === 0 ? <p className="pk-muted">{tr('Choose accounts on the lines: each one appears below as a T.')}</p> : null}
         </div>
       </div>
     </>
@@ -142,7 +144,7 @@ function Paste({ f, set, accounts, general, grid, totals, part }: Props) {
               </li>
             ))}
           </ul>
-          <button type="button" className="pk-act" disabled={!good.length} onClick={use}>{trf('Add {n} lines', { n: good.length })}</button>
+          <button type="button" className="pk-act pk-act-main" disabled={!good.length} onClick={use}>{trf('Add {n} lines', { n: good.length })}</button>
         </div>
       ) : null}
       <div {...part('lines')}><div className="pk-table-wrap">{grid}</div>{totals}</div>

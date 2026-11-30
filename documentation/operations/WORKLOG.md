@@ -11,6 +11,32 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Journal entry versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the journal entry (Grant's accounting screen), now a real Lab 2 screen.
+
+**Actions Completed.**
+- `modules/accounting/JournalMore.tsx`, three new layouts:
+  - D: T-accounts (the lines, with each account drawn as a "T" under them that fills in as you type);
+  - E: start from a common entry (rent, owner's money, depreciation, a correction, opening balances), then the lines;
+  - F: paste lines ("account code, debit, credit, note") with a live check of what was understood.
+  They use the same checks and the same "Save for approval" / "Post now" as A–C (`useJournalEditor`).
+- Part names on A–C in `JournalFormNew.tsx`; the Lab screen `journal` in `lab2/parts.ts`; Arabic in `lib/i18nMoreUi.ts`; styles in
+  `accounting/acc.css`.
+- Fixed during the check:
+  - In D the T-accounts sat beside the lines, so the Note column was cut off at 1360 px. The Ts are now under the lines.
+  - In D a credit to Capital said "goes down". Each T now follows the account kind: assets and expenses go up with a debit;
+    liabilities, equity and revenue go up with a credit.
+  - In F the "Add lines" button looked like plain text and then stretched across the page. It is now a red button sized to its text.
+
+**Database / System Result.** None. Released to the Lab (bellvox-lab.pages.dev).
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 306 pass.
+- Headless check of the sample build: A–F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors. Lines filled
+  through F's paste box and shown in D: two Ts drawn, Capital "goes up".
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Sales forecast versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the sales forecast.

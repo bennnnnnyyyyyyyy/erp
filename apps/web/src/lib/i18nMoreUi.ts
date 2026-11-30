@@ -270,7 +270,7 @@ export const MORE_UI_AR: Record<string, string> = {
   // journal D (T-accounts), E (common entries), F (paste lines)
   'Goes up by {amount}': 'يزيد بمقدار {amount}',
   'Goes down by {amount}': 'ينقص بمقدار {amount}',
-  'Choose accounts on the lines: each one appears here as a T.': 'اختر الحسابات في السطور: يظهر كل منها هنا على شكل حرف T.',
+  'Choose accounts on the lines: each one appears below as a T.': 'اختر الحسابات في السطور: يظهر كل منها أدناه على شكل حرف T.',
   'Pay rent or a bill': 'دفع إيجار أو فاتورة',
   'An expense goes up (debit); the bank or cash goes down (credit).': 'يزيد مصروف (مدين)؛ وينقص البنك أو النقدية (دائن).',
   Rent: 'إيجار',
