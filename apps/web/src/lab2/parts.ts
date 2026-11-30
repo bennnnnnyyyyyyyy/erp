@@ -468,6 +468,9 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'A', label: 'A: Sentence and command bar' },
       { value: 'B', label: 'B: Sentence and a Refine pane' },
       { value: 'C', label: 'C: Answer first' },
+      { value: 'D', label: 'D: The printed page' },
+      { value: 'E', label: 'E: Chart first' },
+      { value: 'F', label: 'F: Step by step' },
     ],
     files: ['modules/reports/BuilderNew.tsx'],
     parts: [
@@ -498,6 +501,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'refine.also', label: 'Refine: Also show' },
       { id: 'refine.split2', label: 'Refine: Split again' },
       { id: 'refine.order', label: 'Refine: Order and rows' },
+      { id: 'steps', label: 'Steps' },
     ],
   },
   {

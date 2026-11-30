@@ -27,7 +27,8 @@ import './reports-new.css';
 // Dead ends (Ben, 25 Nov): Back returns where you came from; an empty result says why and offers the change; "Alert me when" says what
 // it needs instead of hiding; an error that a page fixes offers it (the Shell's next-step bar, lib/nextStep.ts), and a name already
 // used opens the name box.
-const VERSIONS = ['A', 'B', 'C'] as const;
+// D, E, F (30 Nov 2026, "3 more options"): the printed page, chart first, step by step.
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 type Panel = { kind: 'filter'; index: number } | { kind: 'also' } | { kind: 'split2' } | { kind: 'more' } | null;
 
 export function ReportBuilderNew() {
@@ -37,6 +38,7 @@ export function ReportBuilderNew() {
   const [datesOpen, setDatesOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
+  const [wstep, setWstep] = useState(0);
   const sheet = useRef<HTMLDivElement>(null);
   const nameBox = useRef<HTMLInputElement>(null);
   const back = <BackLink to="/reports" label={`← ${tr('Report library')}`} backLabel={tr('← Back')} />;
@@ -392,6 +394,79 @@ export function ReportBuilderNew() {
       {inner}
     </div>
   );
+
+  // ---- D: the printed page: the report laid out as paper, the sentence still editable at the top ----
+  if (version === 'D') {
+    return (
+      <section className="page pk rbn rbn-d">
+        <p className="no-print" {...part('back')}>{back}</p>
+        <div className="rbn-d-tools no-print" {...part('actions')}>{actions}</div>
+        {notes}{alertWhy}{alertPanel}
+        {b.canCreate && saveOpen && saveForm}
+        <article className="rbn-paper">
+          <header className="rbn-paper-head" {...part('title')}>
+            <p className="pk-kind">{b.meta.name || tr('Report')}</p>
+            <div className="no-print">{dataPick}</div>
+            {sentence('rbn-sentence-d')}
+            {dates}
+            <div className="no-print">{chips}{openEditor}</div>
+          </header>
+          {r ? sheetOf(<>{periodLine}{chartChoice ? <div className="no-print">{chartChoice}</div> : null}{chart}</>, <>{table}{totalsTable}</>) : <Loading />}
+        </article>
+      </section>
+    );
+  }
+
+  // ---- E: chart first: the chart large, the sentence as its caption, the table folded ----
+  if (version === 'E') {
+    return (
+      <section className="page pk pk-wide rbn rbn-e">
+        <p className="no-print rbn-c-top" {...part('back')}>{back}<span className="pk-bar-gap" />{dataPick}</p>
+        {r ? (
+          <div className="rbn-e-stage">
+            {chart ?? <div className="rbn-e-nochart">{why ?? <p className="pk-muted">{tr('Choose what to split by in the sentence to see a chart.')}</p>}</div>}
+            <div className="rbn-e-caption no-print" {...part('title')}>{sentence('rbn-sentence-e')}</div>
+            {dates}
+            {chartChoice ? <div className="no-print">{chartChoice}</div> : null}
+          </div>
+        ) : <Loading />}
+        <div className="no-print">{chips}{openEditor}</div>
+        {notes}{alertWhy}{alertPanel}
+        <div className="pk-bar rbn-bar no-print" role="toolbar" aria-label={tr('Actions')} {...part('actions')}>{actions}</div>
+        {b.canCreate && saveOpen && saveForm}
+        {r ? <details className="pk-fold"><summary>{tr('Show the table')}</summary>{sheetOf(periodLine, <>{totalsTable}{table}</>)}</details> : null}
+      </section>
+    );
+  }
+
+  // ---- F: step by step: the data, what to show, refine, then the result ----
+  if (version === 'F') {
+    const STEPS_F = [tr('Which data?'), tr('What do you want to see?'), tr('Anything to narrow down?'), tr('Your report')];
+    return (
+      <section className="page pk rbn rbn-f">
+        <p className="no-print" {...part('back')}>{back}</p>
+        <ol className="pk-steps no-print" {...part('steps')}>
+          {STEPS_F.map((sname, i) => <li key={sname} className={i < wstep ? 'done' : i === wstep ? 'current' : ''}><button type="button" className="pk-link" onClick={() => setWstep(i)}>{i + 1}. {sname}</button></li>)}
+        </ol>
+        <h1 className="rbn-f-q" {...part('title')}>{STEPS_F[wstep]}</h1>
+        {wstep === 0 ? dataPick : null}
+        {wstep === 1 ? <>{sentence('rbn-sentence-f')}{dates}</> : null}
+        {wstep === 2 ? <>{chips}{openEditor}</> : null}
+        {wstep === 3 ? (
+          <>
+            <div className="pk-bar rbn-bar no-print" role="toolbar" aria-label={tr('Actions')} {...part('actions')}>{actions}</div>
+            {notes}{alertWhy}{alertPanel}
+            {b.canCreate && saveOpen && saveForm}
+            {r ? sheetOf(<>{periodLine}{chartChoice ? <div className="no-print">{chartChoice}</div> : null}{chart}</>, <>{table}{totalsTable}</>) : <Loading />}
+          </>
+        ) : null}
+        <div className="rbn-f-nav no-print">
+          {wstep > 0 ? <button type="button" className="pk-act" onClick={() => setWstep(wstep - 1)}>← {tr('Back')}</button> : <span />}
+          {wstep < 3 ? <button type="button" className="pk-act pk-act-main" onClick={() => setWstep(wstep + 1)}>{wstep === 2 ? tr('See the report') : tr('Next')}</button> : null}
+        </div>
+      </section>
+    );
+  }
 
   // ---- B: Refine pane ----
   if (version === 'B') {

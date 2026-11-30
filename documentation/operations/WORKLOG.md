@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Report builder versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the report builder.
+
+**Actions Completed.**
+- `BuilderNew.tsx`, three new layouts:
+  - D: the printed page (the report laid out as paper, with the sentence still editable at the top);
+  - E: chart first (the chart large, the sentence as its caption, the table folded);
+  - F: step by step (which data, what to see, narrow down, your report).
+  They use the same `useReportBuilder` and the same pieces as A–C.
+- Arabic for the new texts.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 303 pass.
+- Headless check: D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- The chart is still the shared blue ReportChart.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Report library versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the report library.

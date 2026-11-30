@@ -257,4 +257,11 @@ export const MORE_UI_AR: Record<string, string> = {
   'Pinned and recent': 'المثبتة والأخيرة',
   'Pin a report with ☆, or open one: it shows here.': 'ثبّت تقريرًا بالعلامة ☆ أو افتح واحدًا: سيظهر هنا.',
   Letters: 'الحروف',
+  // report builder D (printed page), E (chart first), F (step by step)
+  'Choose what to split by in the sentence to see a chart.': 'اختر ما تقسّم حسبه في الجملة لترى رسمًا بيانيًا.',
+  'Which data?': 'أي بيانات؟',
+  'What do you want to see?': 'ماذا تريد أن ترى؟',
+  'Anything to narrow down?': 'هل تريد التضييق؟',
+  'Your report': 'تقريرك',
+  'See the report': 'اعرض التقرير',
 };
