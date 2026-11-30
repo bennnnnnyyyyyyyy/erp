@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Every page in 5+ versions, part 3: Inventory lists and documents (track-c, feat/bellvox-look)
+
+**Objective.** Continue Ben's order (every page in A–E): Inventory.
+
+**Actions Completed.**
+- `modules/kit/pagesInventory.ts` (new): stock on hand, items to restock, reorder levels, requests, transfers, counts, adjustments,
+  item groups, batches and expiry, stock ledger (list kit); a stock request, a transfer, a stock count and an item (document kit).
+- `registry.tsx`: their `newComponent`; counts, item groups and batches shown in the Lab build through `demoLab` (new UI only).
+- `lab2/kitScreens.ts`: 14 more Lab screens (walk now 45). Arabic for every new text and name.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 398 pass.
+- Headless check on the local Lab, each screen A–E in English and Arabic at 1360 and 390 px: the kit with rows, nothing too wide,
+  no page errors.
+- Still to do in Inventory: overview, receive goods, move between warehouses, count stock (forms), inventory settings, approval
+  policies, stock forecast.
+- Not pushed; Ben pushes.
+
 ## 2026-12-01 — Every page in 5+ versions, part 2: the document kit, the sales invoice and Purchasing (track-c, feat/bellvox-look)
 
 **Objective.** Continue Ben's overnight order (every page in A–E).

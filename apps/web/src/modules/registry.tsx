@@ -82,6 +82,20 @@ const SuppliersNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'Suppliers
 const PurchaseInvoicesNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseInvoicesNew');
 const PurchaseOrderDocNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseOrderDocNew');
 const PurchaseInvoiceDocNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseInvoiceDocNew');
+const StockOnHandNew = lazyNamed(() => import('./kit/pagesInventory'), 'StockOnHandNew');
+const RestockNew = lazyNamed(() => import('./kit/pagesInventory'), 'RestockNew');
+const ReorderLevelsNew = lazyNamed(() => import('./kit/pagesInventory'), 'ReorderLevelsNew');
+const RequestsNew = lazyNamed(() => import('./kit/pagesInventory'), 'RequestsNew');
+const RequestDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'RequestDocNew');
+const TransfersNew = lazyNamed(() => import('./kit/pagesInventory'), 'TransfersNew');
+const TransferDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'TransferDocNew');
+const CountsNew = lazyNamed(() => import('./kit/pagesInventory'), 'CountsNew');
+const CountDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'CountDocNew');
+const AdjustmentsNew = lazyNamed(() => import('./kit/pagesInventory'), 'AdjustmentsNew');
+const ItemGroupsNew = lazyNamed(() => import('./kit/pagesInventory'), 'ItemGroupsNew');
+const BatchesNew = lazyNamed(() => import('./kit/pagesInventory'), 'BatchesNew');
+const LedgerNew = lazyNamed(() => import('./kit/pagesInventory'), 'LedgerNew');
+const ItemDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'ItemDocNew');
 /** Pages the old sample build hides (no sample data). In the new UI's sample build (Design Lab 2) a page that has a page-kit screen is
  *  shown, new UI only, with the kit's own sample rows; the old UI's sample build is unchanged. */
 const demoLab = <P extends { newComponent?: ComponentType; newOnly?: boolean }>(pages: P[]): P[] =>
@@ -190,35 +204,33 @@ const INVENTORY_APP: AppDef = {
   pages: [
     { path: '', label: 'Overview', permission: READ, component: InventoryOverview },
     { path: '/receive', label: 'Receive goods', permission: READ, component: ReceiveGoods },
-    { path: '/stock', label: 'Stock on hand', permission: READ, component: StockPage },
+    { path: '/stock', label: 'Stock on hand', permission: READ, component: StockPage, newComponent: StockOnHandNew },
     { path: '/report', label: 'Stock report', permission: READ, component: StockReportNew, newOnly: true },
     // What to buy now (Ben, 30 Nov 2026): every low stock link opens this, not the reorder settings.
-    { path: '/restock', label: 'Items to restock', permission: READ, component: RestockPage },
-    { path: '/items/:id', label: 'Item', permission: READ, component: ItemPage, nav: false, parent: '/stock' },
+    { path: '/restock', label: 'Items to restock', permission: READ, component: RestockPage, newComponent: RestockNew },
+    { path: '/items/:id', label: 'Item', permission: READ, component: ItemPage, newComponent: ItemDocNew, nav: false, parent: '/stock' },
     { path: '/approvals', label: 'Approvals', permission: READ, component: ApprovalsNew, newOnly: true },
-    { path: '/requests', label: 'Requests', permission: READ, component: RequestsList },
+    { path: '/requests', label: 'Requests', permission: READ, component: RequestsList, newComponent: RequestsNew },
     // newComponent is the same component on the form pages below: the form shows its new-UI layouts itself (shared logic, lib/uiMode.ts).
     { path: '/requests/new', label: 'Send goods out', permission: 'inventory.request.create', component: NewRequest, newComponent: NewRequest },
-    { path: '/requests/:id', label: 'Request', permission: READ, component: RequestPage, nav: false, parent: '/requests' },
-    { path: '/transfers', label: 'Transfers', permission: 'inventory.transfers.read', component: TransfersList },
+    { path: '/requests/:id', label: 'Request', permission: READ, component: RequestPage, newComponent: RequestDocNew, nav: false, parent: '/requests' },
+    { path: '/transfers', label: 'Transfers', permission: 'inventory.transfers.read', component: TransfersList, newComponent: TransfersNew },
     { path: '/transfers/new', label: 'Move between warehouses', permission: 'inventory.transfers.create', component: NewTransfer },
-    { path: '/transfers/:id', label: 'Transfer', permission: 'inventory.transfers.read', component: TransferPage, nav: false, parent: '/transfers' },
+    { path: '/transfers/:id', label: 'Transfer', permission: 'inventory.transfers.read', component: TransferPage, newComponent: TransferDocNew, nav: false, parent: '/transfers' },
     { path: '/count', label: 'Count stock', permission: 'inventory.adjustments.create', component: CountStock },
     // Stock counts (sql/042): the sample-data demo has no counts, so only in the real app.
-    ...(demoMode
-      ? []
-      : [
-          { path: '/counts', label: 'Counts', permission: 'inventory.adjustments.read', component: CountsList },
-          { path: '/counts/:id', label: 'Stock count', permission: 'inventory.adjustments.read', component: CountPage, nav: false, parent: '/counts' },
-        ]),
-    { path: '/adjustments', label: 'Adjustments', permission: 'inventory.adjustments.read', component: AdjustmentsPage },
-    { path: '/reorder-levels', label: 'Reorder levels', permission: READ, component: ReorderLevelsPage },
+    ...demoLab<AppPage>([
+      { path: '/counts', label: 'Counts', permission: 'inventory.adjustments.read', component: CountsList, newComponent: CountsNew },
+      { path: '/counts/:id', label: 'Stock count', permission: 'inventory.adjustments.read', component: CountPage, newComponent: CountDocNew, nav: false, parent: '/counts' },
+    ]),
+    { path: '/adjustments', label: 'Adjustments', permission: 'inventory.adjustments.read', component: AdjustmentsPage, newComponent: AdjustmentsNew },
+    { path: '/reorder-levels', label: 'Reorder levels', permission: READ, component: ReorderLevelsPage, newComponent: ReorderLevelsNew },
     // Item groups and codes (sql/095): real API only; the sample-data build has no groups.
-    ...(demoMode ? [] : [{ path: '/item-groups', label: 'Item groups', permission: READ, component: ItemGroupsPage }]),
+    ...demoLab<AppPage>([{ path: '/item-groups', label: 'Item groups', permission: READ, component: ItemGroupsPage, newComponent: ItemGroupsNew }]),
     ...(demoMode ? [] : [{ path: '/settings', label: 'Inventory settings', permission: READ, component: InventorySettingsPage }]),
     ...(demoMode ? [] : [{ path: '/forecast', label: 'Stock forecast', permission: 'inventory.forecast.read', component: ForecastPage }]),
-    ...(demoMode ? [] : [{ path: '/batches', label: 'Batches and expiry', permission: 'inventory.batches.read', component: BatchesPage }]),
-    { path: '/ledger', label: 'Stock ledger', permission: READ, component: LedgerPage },
+    ...demoLab<AppPage>([{ path: '/batches', label: 'Batches and expiry', permission: 'inventory.batches.read', component: BatchesPage, newComponent: BatchesNew }]),
+    { path: '/ledger', label: 'Stock ledger', permission: READ, component: LedgerPage, newComponent: LedgerNew },
     { path: '/approval-policies', label: 'Approval policies', permission: READ, component: ApprovalPoliciesPage },
   ],
 };
