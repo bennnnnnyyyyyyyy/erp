@@ -64,8 +64,11 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'A', label: 'A: Attention list (things that need you)' },
       { value: 'B', label: 'B: Role center (actions, figures, counts)' },
       { value: 'C', label: 'C: My work + figures, split' },
+      { value: 'D', label: 'D: Briefing in sentences' },
+      { value: 'E', label: 'E: Board by urgency' },
+      { value: 'F', label: 'F: My blocks (arrange your own)' },
     ],
-    files: ['modules/core/HomeNew.tsx'],
+    files: ['modules/core/HomeNew.tsx', 'modules/core/HomeMore.tsx'],
     parts: [
       { id: 'greeting', label: 'Greeting and date' },
       { id: 'quick', label: 'Quick actions' },
@@ -75,6 +78,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'counts.money', label: 'Money counts' },
       { id: 'recent', label: 'Continue where you left off' },
       { id: 'sample', label: 'Sample figures note' },
+      { id: 'customise', label: 'Arrange my home page' },
     ],
   },
   {

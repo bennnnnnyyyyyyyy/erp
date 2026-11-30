@@ -11,6 +11,27 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Home page versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the home page, in walk order after the setup intro.
+
+**Actions Completed.**
+- `modules/core/HomeMore.tsx`, three new layouts:
+  - D: briefing in plain sentences, every number a link;
+  - E: board by urgency (needs you now / keep an eye on / start something);
+  - F: my blocks. The person turns blocks on and off and orders them, kept per person on this computer (Ben's note: "each role should
+    have different things to see, all customizable per company"). Saving it for the company needs the server: later.
+- They use the same data as A–C (`useHomeData`).
+- Home A–C had 26 texts with no Arabic (figures, to-dos, labels); they are translated now in `i18nMoreUi.ts`, and its test covers
+  `HomeNew.tsx`.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 279 pass.
+- Headless check: D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Ben's notes from Lab 2: sign-in B with A's brand half; create company A picks up the time zone (track-c, feat/bellvox-look)
 
 **Objective.** Ben's likes and dislikes in Lab 2 are change requests:

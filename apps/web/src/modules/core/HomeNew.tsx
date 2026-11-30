@@ -13,6 +13,7 @@ import { readProgress, shouldAutoStart } from '../help/onboardingContent';
 import { TourButton } from '../help/TourHost';
 import { PageIcon } from '../../components/icons';
 import type { AppDef } from '../registry';
+import { HomeMore } from './HomeMore';
 import './home.css';
 
 // The home page (new UI plan, 23 Nov 2026; Dynamics 365 way of working): what needs the person, not a launcher of apps (the UX audit
@@ -21,6 +22,7 @@ import './home.css';
 //   A  Attention list (Dynamics Finance, 2024): a greeting, "N things need you", one line and one action each; key figures beside.
 //   B  Role center (Business Central): quick "+ New" actions, 4 key figures, count tiles grouped by section.
 //   C  My work, split: the to-do list and recent pages on one side, the figures on the other.
+//   D, E, F (30 Nov 2026, "3 more options"): a written briefing, a board by urgency, blocks you arrange yourself (HomeMore.tsx).
 // Every figure and count opens the list behind it.
 type Month = { month: string; revenue: number; cogs: number; expenses: number; net: number };
 type Insights = {
@@ -37,7 +39,7 @@ const SAMPLE: Insights = {
   expiry: { expired: { batches: 1, valueMinor: 120000 }, in30: { batches: 2, valueMinor: 0 }, in60: { batches: 0, valueMinor: 0 }, in90: { batches: 0, valueMinor: 0 } },
   decisions: { submitted: 2, approvedNotIssued: 1, oldestSubmittedHours: 26 },
 };
-const VERSIONS = ['A', 'B', 'C'] as const;
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 
 function greeting(timeZone: string): string {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
@@ -69,8 +71,8 @@ function useFirstRunSetup(orgId: string | null, showTutorial: boolean, canManage
 /** One or many: '{n} batch has expired' / '{n} batches have expired'. */
 const count = (n: number, one: string, many: string) => trf(n === 1 ? one : many, { n });
 
-type Todo = { key: string; tone: 'bad' | 'watch'; text: string; to: string; action: string };
-type Figure = { key: string; label: string; value: string; to: string; note?: string };
+export type Todo = { key: string; tone: 'bad' | 'watch'; text: string; to: string; action: string };
+export type Figure = { key: string; label: string; value: string; to: string; note?: string };
 
 function useHomeData(apps: AppDef[]) {
   const session = useSession();
@@ -105,7 +107,7 @@ function useHomeData(apps: AppDef[]) {
   return { s, todos, figures, quick, loading: loaded.loading, error: loaded.error, sample: demoMode };
 }
 
-function Figures({ figures, compact }: { figures: Figure[]; compact?: boolean }) {
+export function Figures({ figures, compact }: { figures: Figure[]; compact?: boolean }) {
   return (
     <div className={compact ? 'hm-figs hm-figs-compact' : 'hm-figs'}>
       {figures.map((f) => (
@@ -119,7 +121,7 @@ function Figures({ figures, compact }: { figures: Figure[]; compact?: boolean })
   );
 }
 
-function TodoList({ todos }: { todos: Todo[] }) {
+export function TodoList({ todos }: { todos: Todo[] }) {
   if (!todos.length) return <p className="hm-empty">{tr('Nothing needs you right now.')}</p>;
   return (
     <ul className="hm-todos">
@@ -176,7 +178,9 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
   );
 
   let body: ReactNode;
-  if (version === 'B') {
+  if (version === 'D' || version === 'E' || version === 'F') {
+    body = <HomeMore version={version} d={d} quick={quick || null} recent={recent.map((l) => ({ to: l.to, label: t(l.page.label), app: t(l.app.name), appKey: l.app.key, path: l.page.path }))} noMoney={noMoney || null} part={part} />;
+  } else if (version === 'B') {
     // Count tiles grouped by section; each opens the list behind it.
     const tiles: { group: string; items: { label: string; n: string; to: string }[] }[] = d.s
       ? [
