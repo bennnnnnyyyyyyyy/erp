@@ -217,7 +217,17 @@ function Lab2() {
   }
 
   const comments = useMemo(
-    () => (screen && feed ? feed.comments.filter((c) => c.screen === screen.key && !c.del).map((c) => ({ ...c, part: currentPart(screen, c.part) })) : []),
+    (): Lab2Comment[] => {
+      if (!screen || !feed) return [];
+      const live = feed.comments.filter((c) => c.screen === screen.key && !c.del);
+      const ids = new Set(live.map((c) => c.id));
+      // A reply whose comment was deleted would show nowhere (Ben's Home notes, 30 Nov: two replies under a deleted empty comment):
+      // it becomes a comment of its own, so every note Ben wrote stays visible.
+      return live.map((c) => {
+        const own: Lab2Comment = c.replyTo && !ids.has(c.replyTo) ? (({ replyTo: _r, ...rest }) => rest)(c) : c;
+        return { ...own, part: currentPart(screen, c.part) };
+      });
+    },
     [feed, screen],
   );
   const roots = comments.filter((c) => !c.replyTo);
