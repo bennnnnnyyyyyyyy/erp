@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, resolveComment, saveSpec } from './api';
+import { Lab2Index } from './Index';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, partLabel, screensFor } from './parts';
 
@@ -60,6 +61,7 @@ function Lab2() {
   const [frame, setFrame] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState('');
+  const [index, setIndex] = useState(() => new URLSearchParams(location.search).get('lab2') === 'index');
   // In the phone frame the bar would cover the page's own bottom bar (phone menu B): it folds into a small tab at the side.
   const [folded, setFolded] = useState(framed);
 
@@ -143,13 +145,17 @@ function Lab2() {
   const roots = comments.filter((c) => !c.replyTo);
   const pins = roots.filter((c) => c.pin && c.ver === ver && !c.resolved);
 
+  const indexView = index ? <Lab2Index feed={feed} me={me} setFeed={setFeed} onClose={() => setIndex(false)} /> : null;
   if (!screen) {
     return (
-      <section className={`bar${framed ? ' framed' : ''}`} aria-label="Design Lab 2">
-        <b className="brand">Design Lab 2</b>
-        <span className="muted">This page is not in Lab 2 yet. Open:</span>
-        {LAB2_SCREENS.map((s) => <a key={s.key} className="link" href={s.open}>{s.label}</a>)}
-      </section>
+      <>
+        {indexView}
+        <section className={`bar${framed ? ' framed' : ''}`} aria-label="Design Lab 2">
+          <b className="brand">Design Lab 2</b>
+          <span className="muted">This page is not in Lab 2 yet.</span>
+          <button type="button" className="btn main" onClick={() => setIndex(true)}>All questions</button>
+        </section>
+      </>
     );
   }
 
@@ -195,6 +201,7 @@ function Lab2() {
       ) : null}
       <section className={`bar${framed ? ' framed' : ''}`} hidden={framed && folded} aria-label="Design Lab 2">
         <b className="brand">Lab 2</b>
+        {!framed ? <button type="button" className="btn" onClick={() => setIndex(true)}>All questions</button> : null}
         {framed ? <button type="button" className="btn" onClick={() => setFolded(true)}>Fold</button> : null}
         {screens.length > 1 ? (
           <select className="screen" aria-label="Screen" value={screen.key} onChange={(e) => { setSelKey(e.target.value); setPicked(null); }}>
@@ -238,6 +245,7 @@ function Lab2() {
         {msg ? <span className="msg" role="status">{msg}</span> : null}
       </section>
 
+      {indexView}
       {panel ? (
         <Panel screen={screen} ver={ver} me={me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
           setFeed={setFeed} onClose={() => { setPanel(false); setPicked(null); }} />

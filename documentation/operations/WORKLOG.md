@@ -11,6 +11,33 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Design Lab 2 index: every question in one place (track-c, feat/bellvox-look)
+
+**Objective.** Ben (through erp-master): Lab 2 is the one place for every decision. The team page becomes only a link.
+
+**Actions Completed.**
+- `src/lab2/Index.tsx`: "All questions", opened from the bar or with `?lab2=index`.
+  - Every question, by screen group, shows "Needs Ben's pick" or "Ben picked X", plus others' advice and the comment count.
+  - Filters: all, waiting, picked.
+  - A question that is a Lab screen has "Open in Lab 2".
+  - Any other question opens a card: its pictures, its options with "Save as my pick" (Ben) or "Advise this" (others), and its comments.
+  - This covers the direction questions (restyle, sample, where Insights lives, first tab) and the screens that are not in Lab 2 yet.
+- The question list comes from the hosted Lab (`/lab2/questions.json`, made from the team page's list), never from the repo.
+
+**Database / System Result.** No database change. Outside the repo:
+- The team page (`bellvox-decisions`) is now one link, "Decisions moved to Design Lab 2". The old page is kept as `archive.html`, not linked,
+  and its data stays in the store as the archive.
+- `.temp/lab-site/gen-questions.mjs` exports the list and the screenshots into the Lab build.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 273 pass. Biome: `src/lab2` clean.
+- Headless check on a local copy:
+  - 25 questions in 9 groups; 9 open in Lab 2;
+  - Ben's pick and Grant's advice on a card; a comment;
+  - the filters; opening a screen from the index;
+  - phone width; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Design Lab 2: Ben's votes reset; the six screens he had voted on move into Lab 2 (track-c, feat/bellvox-look)
 
 **Objective.** Ben (through erp-master): "act as if I haven't voted on anything and make the pages I already voted in, with their options,
