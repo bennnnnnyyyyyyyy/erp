@@ -6,6 +6,7 @@ import { callRpc } from '../../lib/rpc';
 import { ok } from '../../lib/response';
 import { invalid, jsonBody } from '../../lib/body';
 import { requirePermission } from '../../middleware/tenant';
+import { pageRange } from '../../lib/paging';
 import { branchRoutes } from './branchRoutes';
 import { aiRoutes } from './aiRoutes';
 import { attachmentRoutes } from './attachmentRoutes';
@@ -145,7 +146,8 @@ coreRoutes.get('/audit', requirePermission('core.audit.read'), async (c) => {
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entity)) q = q.eq('entity_id', entity);
   // `id` is the insertion order. Several entries from one database function share the same timestamp,
   // so ordering by time alone would shuffle them.
-  const { data, error } = await q.order('id', { ascending: false }).limit(limit);
+  // Older entries page by page (?offset=; input and speed audit: the log stopped at 200).
+  const { data, error } = await q.order('id', { ascending: false }).range(...pageRange(c, limit));
   if (error) throw error;
   return ok(c, data);
 });

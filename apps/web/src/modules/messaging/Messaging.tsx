@@ -82,7 +82,8 @@ const STATUS_LABEL: Record<string, string> = {
 export function OutboxPage() {
   const session = useSession();
   const who = usePeople();
-  const outbox = useLoad(() => api<OutboxRow[]>('/v1/messaging/outbox'));
+  // Older messages page by page (input and speed audit: the outbox stopped at 100).
+  const outbox = usePaged<OutboxRow>('/v1/messaging/outbox', 100);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -119,6 +120,7 @@ export function OutboxPage() {
         <ListView
           title={tr('Message outbox')}
           rows={outbox.data}
+          more={{ hasMore: outbox.hasMore, loading: outbox.loading, onMore: outbox.more, error: outbox.error }}
           columns={columns}
           rowKey={(m) => m.id}
           empty={tr('No messages yet.')}

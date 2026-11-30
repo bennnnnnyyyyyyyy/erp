@@ -492,7 +492,9 @@ salesRoutes.get('/shipments', requirePermission('sales.orders.read'), async (c) 
     .select(SHIP_COLS)
     .eq('org_id', c.var.tenant.orgId)
     .order('created_at', { ascending: false })
-    .limit(100);
+    .order('id', { ascending: false })
+    // Older shipments page by page (?offset=; input and speed audit: the list stopped at 100).
+    .range(...pageRange(c, 100));
   if (order) q = q.eq('order_id', order);
   const { data, error } = await q;
   if (error) throw error;

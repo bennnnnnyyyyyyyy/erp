@@ -694,7 +694,14 @@ const LINK_COLS =
 financeRoutes.get('/payment-links', requirePermission('finance.reports.view'), async (c) => {
   const invoice = c.req.query('invoiceId') ?? '';
   if (invoice && !UUID_RE.test(invoice)) invalid('Invalid invoice');
-  let q = userDb(c).from('fin_payment_links').select(LINK_COLS).eq('org_id', orgOf(c)).order('created_at', { ascending: false }).limit(100);
+  // Older links page by page (?offset=; input and speed audit: the list stopped).
+  let q = userDb(c)
+    .from('fin_payment_links')
+    .select(LINK_COLS)
+    .eq('org_id', orgOf(c))
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(...pageRange(c, 100));
   if (invoice) q = q.eq('invoice_id', invoice);
   const { data, error } = await q;
   if (error) throw error;

@@ -4,7 +4,7 @@ import type { AppEnv } from '../../env';
 import { ISO_DAY, invalid, jsonBody } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
 import { HttpError } from '../../lib/errors';
-import { fetchAllByIds } from '../../lib/paging';
+import { fetchAllByIds, pageRange } from '../../lib/paging';
 import { ok } from '../../lib/response';
 import { callRpc } from '../../lib/rpc';
 import { requirePermission } from '../../middleware/tenant';
@@ -274,7 +274,9 @@ statementRoutes.get('/imports', requirePermission('treasury.statements.view'), a
     )
     .eq('org_id', orgOf(c))
     .order('imported_at', { ascending: false })
-    .limit(200);
+    .order('id', { ascending: false })
+    // Older statements page by page (?offset=; input and speed audit).
+    .range(...pageRange(c, 200));
   const accountId = c.req.query('accountId');
   if (accountId) {
     if (!UUID_RE.test(accountId)) invalid('accountId must be an id');

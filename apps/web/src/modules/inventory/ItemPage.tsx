@@ -46,7 +46,7 @@ export function ItemPage() {
   const stock = useLoad(() => api<StockRow[]>('/v1/inventory/stock'));
   const moves = useLoad(() => api<LedgerMove[]>(`/v1/inventory/ledger?itemId=${id}`));
   const units = useLoad(() => (demoMode ? Promise.resolve([] as Unit[]) : optional(api<Unit[]>(`/v1/inventory/items/${id}/units`))));
-  const batches = useLoad(() => (demoMode || !can('inventory.batches.read') ? Promise.resolve([] as Batch[]) : optional(api<Batch[]>('/v1/inventory/batches'))));
+  const batches = useLoad(() => (demoMode || !can('inventory.batches.read') ? Promise.resolve([] as Batch[]) : optional(api<Batch[]>(`/v1/inventory/batches?itemId=${id}`))));
   const costs = useLoad(() => (demoMode || !isManager ? Promise.resolve([] as Cost[]) : optional(api<Cost[]>('/v1/inventory/item-costs'))));
   const forecast = useLoad(() =>
     demoMode || !can('inventory.forecast.read') ? Promise.resolve([] as Forecast[]) : optional(api<Forecast[]>('/v1/inventory/forecast')),

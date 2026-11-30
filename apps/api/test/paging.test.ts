@@ -43,6 +43,27 @@ describe('reading every row', () => {
   });
 });
 
+describe('the lists that stopped at a fixed number of rows', () => {
+  const src = (p: string) => readFileSync(join(__dirname, '../src/modules', p), 'utf8');
+  it.each([
+    ['messaging/routes.ts', "'msg_outbox'", 100],
+    ['sales/routes.ts', "'sal_shipments'", 100],
+    ['finance/routes.ts', "'fin_payment_links'", 100],
+    ['inventory/batches.ts', "'inv_batches'", 500],
+    ['treasury/statements.ts', "'trs_statement_imports'", 200],
+  ])('%s pages %s with ?offset= (%i a page)', (file, table, size) => {
+    const s = src(file);
+    const at = s.indexOf(`.from(${table})`);
+    expect(at).toBeGreaterThan(-1);
+    const near = s.slice(at, at + 900);
+    expect(near).toContain(`pageRange(c, ${size})`);
+    expect(near.slice(0, near.indexOf('pageRange'))).not.toMatch(/\.limit\(/);
+  });
+  it('pages the audit log too', () => {
+    expect(src('../modules/core/routes.ts')).toContain(".order('id', { ascending: false }).range(...pageRange(c, limit))");
+  });
+});
+
 describe('the lists that used one read for many lines', () => {
   const src = (p: string) => readFileSync(join(__dirname, '../src/modules', p), 'utf8');
   it.each([
