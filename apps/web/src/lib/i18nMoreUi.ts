@@ -302,7 +302,6 @@ export const MORE_UI_AR: Record<string, string> = {
   // Account kinds and list words (through tr() with a variable, so the file check cannot see them)
   Assets: 'الأصول',
   Liabilities: 'الالتزامات',
-  Kind: 'النوع',
   '{amount} Dr': '{amount} مدين',
   '{amount} Cr': '{amount} دائن',
   'No entries.': 'لا توجد قيود.',
