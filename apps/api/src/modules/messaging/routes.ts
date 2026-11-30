@@ -85,7 +85,9 @@ messagingRoutes.get('/outbox', requirePermission('messaging.outbox.manage'), asy
     )
     .eq('org_id', c.var.tenant.orgId)
     .order('created_at', { ascending: false })
-    .limit(100);
+    .order('id', { ascending: false })
+    // Older messages page by page (?offset=; input and speed audit: the list stopped at 100).
+    .range(...pageRange(c, 100));
   if (error) throw error;
   type Row = {
     id: string;

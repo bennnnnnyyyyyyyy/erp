@@ -1,7 +1,7 @@
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { type BillScanResult, type BillWarning, formatMoney, minorUnitsFor } from '@erp/shared';
 import { DateInput } from '../../components/DateInput';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Button, buttonVariants } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { tr, trf } from '../../lib/i18n';
@@ -230,10 +230,7 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
                 ) : null}
               </div>
               <div className="form-row">
-                <label>
-                  {tr("Supplier's invoice number")}
-                  <input value={number} onChange={(e) => setNumber(e.target.value)} required />
-                </label>
+                <TextField label={tr("Supplier's invoice number")} max={60} value={number} onChange={setNumber} required />
                 <label>
                   {tr('Invoice date')}
                   <DateInput value={date} onChange={(e) => setDate(e.target.value)} required onBad={dates.watch('billDate')} />

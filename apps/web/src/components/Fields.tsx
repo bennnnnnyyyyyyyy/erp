@@ -79,7 +79,7 @@ export function TextField({
   rows,
   dir,
   ...rest
-}: Base & { max: number; multiline?: boolean; rows?: number; dir?: 'ltr' | 'rtl' | 'auto' }) {
+}: Base & { max: number; multiline?: boolean; rows?: number; dir?: 'ltr' | 'rtl' | 'auto'; minLength?: number; autoComplete?: string }) {
   const common = { value, maxLength: max, dir, onChange: (e: { target: { value: string } }) => onChange(e.target.value.slice(0, max)), ...rest };
   return (
     <label>

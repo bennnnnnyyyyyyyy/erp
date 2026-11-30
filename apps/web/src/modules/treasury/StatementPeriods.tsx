@@ -11,7 +11,7 @@ import {
   type StatementRowError,
   type TreasuryAccount,
 } from '@erp/shared';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
@@ -93,7 +93,7 @@ export function Periods({ account, lastClosing }: { account: TreasuryAccount; la
       </table></div>
       {canReconcile && latest && (
         <div className="form-row">
-          <label>{tr('Reason to reopen the latest period')}<input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+          <TextField label={tr('Reason to reopen the latest period')} max={300} value={reason} onChange={setReason} />
           <ConfirmButton label={tr('Reopen')} confirmLabel={tr('Yes, reopen')} disabled={!reason.trim()} question={tr('Reopen the latest reconciled period? Its lines can be changed again.')} onConfirm={() => reopen(latest.id)} />
         </div>
       )}

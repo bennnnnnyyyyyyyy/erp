@@ -10,6 +10,7 @@ import {
   type StatementRowError,
   type TreasuryAccount,
 } from '@erp/shared';
+import { TextField } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { tr, trf } from '../../lib/i18n';
@@ -99,7 +100,7 @@ export function ExplainForm({ line, accountId, currency, busy, onCancel, onSubmi
           </select>
         </label>
       )}
-      <label>{tr('Note (optional)')}<input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={line.description} /></label>
+      <TextField label={tr('Note (optional)')} max={200} value={note} onChange={setNote} placeholder={line.description} />
       <p className="muted small">{trf('Recorded on {date} for {amount}, through this bank account, then matched to this line.', { date: line.bookingDate, amount: money(amount, currency) })}</p>
       <div className="form-actions">
         <Button size="sm" disabled={busy || !ready} onClick={() => onSubmit(body())}>{tr('Record and match')}</Button>

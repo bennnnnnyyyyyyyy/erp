@@ -17,7 +17,7 @@ import { HttpError, isMissingSchema } from './lib/errors';
 import { plainDbError } from './lib/rpc';
 import { fail, ok } from './lib/response';
 import { requireAuth } from './middleware/auth';
-import { KB, MB, limitBody } from './middleware/bodyLimit';
+import { KB, MB, limitBody, requestBodyLimit } from './middleware/bodyLimit';
 import { reportLinkCsv } from './lib/reportLinks';
 import { invoiceLinkData } from './lib/invoiceLinks';
 import { rateLimit } from './middleware/rateLimit';
@@ -38,7 +38,8 @@ app.get('/health', (c) => ok(c, { status: 'ok', env: c.env.APP_ENV }));
 const v1 = new Hono<AppEnv>();
 // The IP limiter runs before sign-in so unauthenticated floods and token guessing are counted; the per-user one runs after.
 // The licence (on-premises servers, sql/119): changes are refused early while the server is read-only; the cloud is never limited.
-v1.use('*', rateLimit('ip'), requireAuth, rateLimit('api'), requireTenant, licenceGuard);
+// A size limit on every request body (Ben, 30 Nov 2026): small by default, bigger only for the routes in BIGGER_BODIES.
+v1.use('*', rateLimit('ip'), requestBodyLimit, requireAuth, rateLimit('api'), requireTenant, licenceGuard);
 for (const [key, routes] of Object.entries(MODULE_ROUTES)) {
   v1.use(`/${key}/*`, requireModule(key, findModule(key)?.openBeforeEnabled));
   v1.route(`/${key}`, routes);

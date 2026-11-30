@@ -1,8 +1,8 @@
 import { localName } from '../../lib/names';
 import { useEffect, useState, type FormEvent } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
-import { hasPermission } from '@erp/shared';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { FIELD_MAX, hasPermission } from '@erp/shared';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
 import { Notes } from '../../components/Notes';
@@ -109,7 +109,7 @@ export function CountsList() {
                 {warehouses.map((w) => <option key={w.id} value={w.id}>{localName(w)}</option>)}
               </select>
             </label>
-            <label>{tr('Note (optional)')}<input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={tr('Month-end count')} /></label>
+            <TextField label={tr('Note (optional)')} max={500} value={note} onChange={setNote} placeholder={tr('Month-end count')} />
           </div>
           <p className="muted small">{tr('Every item in the warehouse is listed with the quantity the books show right now. Count each one and enter what you find.')}</p>
           {error && <p className="error">{error}</p>}
@@ -280,7 +280,7 @@ export function CountPage() {
           <strong>{tr('Manager decision')}</strong>
           <p className="muted small">{tr('Approving changes stock by each difference. If you started or submitted this count, another owner or manager must approve it, unless you are the only one.')}</p>
           {!mayDecide(session, count.requesterId) ? <p className="muted small">{tr(OWN_REQUEST_TEXT)}</p> : <>
-          <label>{tr('Comment (optional)')}<input value={comment} onChange={(e) => setComment(e.target.value)} /></label>
+          <TextField label={tr('Comment (optional)')} max={FIELD_MAX.notes} value={comment} onChange={setComment} />
           <div className="form-actions">
             <ConfirmButton label={tr('Approve')} confirmLabel={tr('Yes, change the stock')} disabled={busy}
               question={trf('Change stock by the {n} difference(s) of this count?', { n: differences.length })}

@@ -2,13 +2,13 @@ import { localName } from '../../lib/names';
 import { readOrderLink } from '../../lib/orderLink';
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Notes } from '../../components/Notes';
 import { RecordHistory } from '../../components/RecordHistory';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
 import { ErrorToast } from '../../components/Toast';
-import { hasPermission } from '@erp/shared';
+import { FIELD_MAX, hasPermission } from '@erp/shared';
 import { ListView, type Column } from '../../components/views/ListView';
 import { api } from '../../lib/api';
 import { demoMode } from '../../lib/demo';
@@ -165,7 +165,7 @@ function OldNewRequest() {
               {cat.warehouses.data?.map((w) => <option key={w.id} value={w.id}>{localName(w)}</option>)}
             </select>
           </label>
-          <label>{tr('Reason')}<input required value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr('Customer order, internal use…')} /></label>
+          <TextField label={tr('Reason')} required max={500} value={reason} onChange={setReason} placeholder={tr('Customer order, internal use…')} />
         </div>
         <strong>{tr('Items')}</strong>
         {lines.map((l, i) => (
@@ -273,7 +273,7 @@ export function RequestPage() {
           )}
           {!demoMode && !mayDecide(session, r.requesterId) ? <p className="muted small">{tr(OWN_REQUEST_TEXT)}</p> : (
             <>
-              <label>{tr('Comment (optional)')}<input value={comment} onChange={(e) => setComment(e.target.value)} /></label>
+              <TextField label={tr('Comment (optional)')} max={FIELD_MAX.notes} value={comment} onChange={setComment} />
               <div className="form-actions">
                 <Button type="submit" disabled={busy} onClick={() => act('approve', 'Approved. The stock can now be issued.')}>{tr('Approve')}</Button>
                 <Button variant="outline" type="submit" disabled={busy} onClick={() => act('reject', 'Rejected. The reserved stock was released.')}>{tr('Reject')}</Button>

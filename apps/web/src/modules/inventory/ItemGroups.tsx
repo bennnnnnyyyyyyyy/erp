@@ -1,5 +1,6 @@
 import { Fragment, useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/button';
+import { TextField } from '../../components/Fields';
 import { Loading } from '../../components/Loading';
 import { api } from '../../lib/api';
 import { demoMode } from '../../lib/demo';
@@ -184,8 +185,8 @@ export function ItemGroupsPage() {
           </label>
         </div>
         <div className="form-row">
-          <label>{tr('Name')}<input required maxLength={120} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-          <label>{tr('Name in Arabic (optional)')}<input dir="rtl" maxLength={120} value={draft.nameAr} onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })} /></label>
+          <TextField label={tr('Name')} required max={120} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
+          <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={120} value={draft.nameAr} onChange={(nameAr) => setDraft({ ...draft, nameAr })} />
         </div>
         {draft.id ? (
           <label className="option-switch">

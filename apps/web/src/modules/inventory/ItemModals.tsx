@@ -3,10 +3,10 @@ import { localName, unitLabel } from '../../lib/names';
 import { Button } from '../../components/ui/button';
 import { Modal } from '../../components/Modal';
 import { BarcodeField } from '../../components/BarcodeScanner';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { SkuFormatForm, useCanSetSkuFormat, useSkuFormat } from '../../components/SkuFormat';
 import { UnitSelect } from '../../components/UnitSelect';
-import { hasPermission, type VatSettings } from '@erp/shared';
+import { FIELD_MAX, hasPermission, type VatSettings } from '@erp/shared';
 import { api } from '../../lib/api';
 import { parseAmount } from '../../lib/numbers';
 import { demoMode } from '../../lib/demo';
@@ -115,8 +115,8 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
           <label>SKU<input required={!byGroup} value={form.sku} onChange={(e) => { setTouchedSku(true); set('sku')(e); }} /></label>
           <label>{tr('Unit')}<UnitSelect label={tr('Unit')} value={form.uom} onChange={(uom) => setForm((f) => ({ ...f, uom }))} /></label>
         </div>
-        <label>{tr('Name')}<input required value={form.name} onChange={set('name')} /></label>
-        <label>{tr('Name in Arabic (optional)')}<input dir="rtl" value={form.nameAr} onChange={set('nameAr')} /></label>
+        <TextField label={tr('Name')} required max={FIELD_MAX.name} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
+        <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
         {demoMode ? null : <BarcodeField value={form.barcode} onChange={(barcode) => setForm((f) => ({ ...f, barcode }))} />}
         <div className="form-row">
           <AmountField label={tr('Opening stock (optional)')} decimals={3} value={form.openingQty} onChange={(openingQty) => setForm((f) => ({ ...f, openingQty }))} />
@@ -157,7 +157,6 @@ export function EditItemModal({ item, onClose, onDone }: { item: DemoItem; onClo
   // The item's barcode (sql/108), sent only when it changed, so editing an item works before that database update.
   const [barcode, setBarcode] = useState(item.barcode ?? '');
   const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -180,8 +179,8 @@ export function EditItemModal({ item, onClose, onDone }: { item: DemoItem; onClo
           {tr('The SKU and unit stay the same, because documents and quantities depend on them. Every change is kept in the history.')}{' '}
           <code>{item.sku}</code> · {unitLabel(item.uom)}
         </p>
-        <label>{tr('Name')}<input required value={form.name} onChange={set('name')} /></label>
-        <label>{tr('Name in Arabic (optional)')}<input dir="rtl" value={form.nameAr} onChange={set('nameAr')} /></label>
+        <TextField label={tr('Name')} required max={FIELD_MAX.name} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
+        <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
         {demoMode ? null : <BarcodeField value={barcode} onChange={setBarcode} />}
         {groups.data?.length ? (
           <label>
@@ -230,9 +229,9 @@ export function AddWarehouseModal({ onClose, onDone }: { onClose: () => void; on
         <p className="muted small">{tr('A warehouse is any place you keep stock: a store room, a cold room, a shelf area. Items are received into one.')}</p>
         <div className="form-row">
           <label>{tr('Short code')}<input required maxLength={32} placeholder="MAIN" value={form.code} onChange={set('code')} /></label>
-          <label>{tr('Name')}<input required placeholder={tr('Main warehouse')} value={form.name} onChange={set('name')} /></label>
+          <TextField label={tr('Name')} required max={FIELD_MAX.name} placeholder={tr('Main warehouse')} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
         </div>
-        <label>{tr('Name in Arabic (optional)')}<input dir="rtl" maxLength={200} value={form.nameAr} onChange={set('nameAr')} /></label>
+        <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
         {error && <p className="error">{error}</p>}
         <div className="form-actions"><Button type="submit">{tr('Add warehouse')}</Button></div>
       </form>
@@ -265,9 +264,9 @@ export function EditWarehouseModal({ warehouse, onClose, onDone }: { warehouse: 
       <form className="stack" onSubmit={submit}>
         <div className="form-row">
           <label>{tr('Short code')}<input maxLength={32} value={form.code} onChange={set('code')} /></label>
-          <label>{tr('Name')}<input required value={form.name} onChange={set('name')} /></label>
+          <TextField label={tr('Name')} required max={FIELD_MAX.name} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
         </div>
-        <label>{tr('Name in Arabic (optional)')}<input dir="rtl" maxLength={200} value={form.nameAr} onChange={set('nameAr')} /></label>
+        <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
         <p className="muted small">{tr('Changing the name or code does not change any stock or history.')}</p>
         {error && <p className="error">{error}</p>}
         <div className="form-actions"><Button type="submit">{tr('Save changes')}</Button></div>

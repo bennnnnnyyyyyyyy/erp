@@ -3,7 +3,7 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../../env';
 import { MAX_MINOR, invalid, isGoodQty, isIsoDay, jsonBody, partyBasics } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
-import { pageRange, readAllPages } from '../../lib/paging';
+import { fetchAllByIds, pageRange, readAllByIds, readAllPages } from '../../lib/paging';
 import { idsMatching, orFilter, searchText } from '../../lib/search';
 import { HttpError, isMissingSchema } from '../../lib/errors';
 import { setLineUnits } from '../../lib/lineUnits';
@@ -160,7 +160,11 @@ async function loadOrders(c: Context<AppEnv>, id?: string) {
   >();
   if (ids.length) {
     // The typed unit (sql/101); before it is applied the lines are read without it.
-    const lineQuery = (cols: string) => userDb(c).from('pur_order_lines').select(cols).eq('org_id', orgOf(c)).in('order_id', ids);
+    // Every line of the page's orders, page by page (one read is cut at 1000 rows; input and speed audit).
+    const lineQuery = (cols: string) =>
+      readAllByIds(ids, (chunk, from, to) =>
+        userDb(c).from('pur_order_lines').select(cols).eq('org_id', orgOf(c)).in('order_id', chunk).order('id').range(from, to),
+      );
     let { data: lineRows, error: lineError } = await lineQuery(
       'id, order_id, item_id, qty, received_qty, unit_cost_minor, unit, unit_factor',
     );
@@ -538,24 +542,32 @@ purchasingRoutes.get('/billing-summary', requirePermission('purchasing.orders.re
   const received = orders.filter((o) => o.status === 'received' || o.partlyReceived);
   const orderIds = received.map((o) => o.id);
   if (!orderIds.length) return ok(c, []);
-  const { data: orderLines, error } = await userDb(c)
-    .from('pur_order_lines')
-    .select('id,order_id,item_id,received_qty,unit_cost_minor')
-    .eq('org_id', orgOf(c))
-    .in('order_id', orderIds);
-  if (error) throw error;
-  const ls = (orderLines ?? []) as { id: string; order_id: string; item_id: string; received_qty: number; unit_cost_minor: number }[];
+  // Every line of every received order and every bill line against them, in chunks and page by page (a long id list makes the request
+  // address too long, and one read is cut at 1000 rows; input and speed audit).
+  const ls = await fetchAllByIds<{ id: string; order_id: string; item_id: string; received_qty: number; unit_cost_minor: number }>(
+    orderIds,
+    (chunk, from, to) =>
+      userDb(c)
+        .from('pur_order_lines')
+        .select('id,order_id,item_id,received_qty,unit_cost_minor')
+        .eq('org_id', orgOf(c))
+        .in('order_id', chunk)
+        .order('id')
+        .range(from, to),
+  );
   const lineIds = ls.map((l) => l.id);
   const billed = new Map<string, number>();
   if (lineIds.length) {
-    const { data: billLines, error: billError } = await userDb(c)
-      .from('pur_supplier_invoice_lines')
-      .select('order_line_id,qty')
-      .eq('org_id', orgOf(c))
-      .in('order_line_id', lineIds);
-    if (billError) throw billError;
-    for (const l of (billLines ?? []) as { order_line_id: string; qty: number }[])
-      billed.set(l.order_line_id, (billed.get(l.order_line_id) ?? 0) + Number(l.qty));
+    const billLines = await fetchAllByIds<{ order_line_id: string; qty: number }>(lineIds, (chunk, from, to) =>
+      userDb(c)
+        .from('pur_supplier_invoice_lines')
+        .select('order_line_id,qty')
+        .eq('org_id', orgOf(c))
+        .in('order_line_id', chunk)
+        .order('id')
+        .range(from, to),
+    );
+    for (const l of billLines) billed.set(l.order_line_id, (billed.get(l.order_line_id) ?? 0) + Number(l.qty));
   }
   return ok(
     c,

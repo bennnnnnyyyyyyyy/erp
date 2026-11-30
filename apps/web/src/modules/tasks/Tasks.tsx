@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Notes } from '../../components/Notes';
 import { RecordHistory } from '../../components/RecordHistory';
 import { Button } from '../../components/ui/button';
+import { TextField } from '../../components/Fields';
 import { Loading } from '../../components/Loading';
 import { hasPermission, type AuditEntry, type Member } from '@erp/shared';
 import { Modal } from '../../components/Modal';
@@ -62,7 +63,7 @@ function NewTaskModal({ members, onClose, onDone }: { members: Member[]; onClose
   return (
     <Modal title={tr('New task')} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <label>{tr('Task')}<input required value={form.title} onChange={set('title')} placeholder={tr('Count aisle 4')} /></label>
+        <TextField label={tr('Task')} required max={200} value={form.title} onChange={(title) => setForm((f) => ({ ...f, title }))} placeholder={tr('Count aisle 4')} />
         <div className="form-row">
           <label>
             {tr('For')}
@@ -72,7 +73,7 @@ function NewTaskModal({ members, onClose, onDone }: { members: Member[]; onClose
           </label>
           <label>{tr('Due')}<input type="datetime-local" value={form.dueAt} min={localNow()} max="2100-12-31T23:59" onChange={set('dueAt')} /></label>
         </div>
-        <label>{tr('Details (optional)')}<input value={form.description} onChange={set('description')} /></label>
+        <TextField label={tr('Details (optional)')} max={4000} value={form.description} onChange={(description) => setForm((f) => ({ ...f, description }))} />
         {error && <p className="error">{error}</p>}
         <div className="form-actions"><Button type="submit" disabled={busy}>{busy ? tr('Assigning…') : tr('Assign task')}</Button></div>
       </form>

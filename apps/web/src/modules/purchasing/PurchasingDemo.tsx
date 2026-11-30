@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Attachments } from '../../components/Attachments';
-import { AmountField } from '../../components/Fields';
+import { AmountField, TextField } from '../../components/Fields';
 import { Notes } from '../../components/Notes';
 import { parseAmount } from '../../lib/numbers';
 import { RecordHistory } from '../../components/RecordHistory';
@@ -198,10 +198,7 @@ function ReceiveForm({ order, itemName, onDone, onCancel }: {
         </fieldset>
       )}
       {total > 0 && (
-        <label className="narrow">
-          {tr("Supplier's delivery note number (optional)")}
-          <input value={deliveryNote} maxLength={60} onChange={(e) => setDeliveryNote(e.target.value)} />
-        </label>
+        <TextField label={tr("Supplier's delivery note number (optional)")} max={60} value={deliveryNote} onChange={setDeliveryNote} />
       )}
       {error && <p className="error">{error}</p>}
       <div className="form-actions">

@@ -114,6 +114,8 @@ export const ERRORS_AR: Record<string, string> = {
   'Enter a valid email address': 'أدخل بريدًا إلكترونيًا صحيحًا',
   // an item without a group under the group code rule (Ben's live test, 30 Nov 2026)
   'Choose an item group: this company gives item codes by group': 'اختر مجموعة الصنف: هذه الشركة تعطي أكواد الأصناف حسب المجموعة',
+  // a request body over its route's size limit (apps/api/src/middleware/bodyLimit.ts; Ben, 30 Nov 2026)
+  'This is too large to send. Make it smaller, or send it in parts': 'هذا أكبر من أن يُرسل. صغّره أو أرسله على أجزاء',
   // the licence of an on-premises server (sql/119, apps/api/src/lib/licence.ts)
   'This server is read-only: its licence has expired or is not valid. You can still look, print and export. An owner can upload a new licence under Settings, Licence':
     'هذا الخادم للقراءة فقط: انتهى ترخيصه أو هو غير صالح. ما زال بإمكانك العرض والطباعة والتصدير. يمكن للمالك رفع ترخيص جديد من الإعدادات، الترخيص',

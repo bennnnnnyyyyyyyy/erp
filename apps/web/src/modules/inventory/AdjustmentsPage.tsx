@@ -4,7 +4,7 @@ import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
 import { hasPermission } from '@erp/shared';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { api } from '../../lib/api';
 import { parseAmount } from '../../lib/numbers';
 import type { StockAdjustment, StockRow } from '../../lib/demoInventory';
@@ -75,7 +75,7 @@ export function AdjustmentsPage() {
           <label>{tr('Warehouse')}<select required value={form.warehouseId} onChange={(e) => setForm((f) => ({ ...f, warehouseId: e.target.value }))}><option value="">{tr('Choose a warehouse…')}</option>{cat.warehouses.data.map((w) => <option key={w.id} value={w.id}>{localName(w)}</option>)}</select></label>
           <label>{tr('Counted quantity')}<AmountField required ariaLabel={tr('Counted quantity')} decimals={3} value={form.countedQty} onChange={(countedQty) => setForm((f) => ({ ...f, countedQty }))} />{expected !== null && <span className="muted small">{tr('System quantity:')} {expected}</span>}</label>
         </div>
-        <label>{tr('Reason')}<input required value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} placeholder={tr('Physical count, damaged stock…')} /></label>
+        <TextField label={tr('Reason')} required max={500} value={form.reason} onChange={(reason) => setForm((f) => ({ ...f, reason }))} placeholder={tr('Physical count, damaged stock…')} />
         <div className="form-actions"><Button type="submit" disabled={busy || !fieldOk.amount(form.countedQty, { decimals: 3 })}>{busy ? tr('Submitting…') : tr('Submit count')}</Button></div>
       </form></FormToggle>}
       <div className="table-wrap">

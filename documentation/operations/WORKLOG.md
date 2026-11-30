@@ -768,6 +768,71 @@ the Lab 2 comments on the three report questions.
 - Tests: web 243, api 840 (7 skipped), shared 128 (1 skipped); all pass.
 - Not pushed; Ben pushes. Never to be merged into main.
 
+## 2026-11-30 — A size limit on every request to the API (no migration)
+
+**Objective.** Ben's answer 3a (30 Nov, via erp-master): yes to a size limit per request ("no size limit on the app's API" in the
+input and speed audit). Per-column list filters: not now (later, new UI only); not built.
+
+**Actions Completed.** `apps/api/src/middleware/bodyLimit.ts`: `requestBodyLimit` runs on every `/v1` request right after the per-IP
+rate limit and before sign-in, so nothing large is read or held first. Default 256 KB for every change request (POST, PUT, PATCH,
+DELETE); reads have no body. Bigger, each with its reason in `BIGGER_BODIES`: attachments and bill scans 10 MB, voice notes 5 MB,
+document settings (logo and letterhead pictures) 3 MB, bank statement import (up to 5,000 lines of up to about 1 KB) 5 MB, manual
+and opening journals (up to 500 lines with 500-character memos, about 400 KB at most) 1 MB. The routes' own limits stay as a second
+line. Checked to fit the default, largest real body each (erp-master's check): orders, invoices, bills, notes, transfers and requests
+(about 2,000 lines fit), a count's item list (about 6,500 items), report definitions (20,000 characters), recipients (50), price list
+item ids (200), the licence file; file import, price list entries, party codes, counted quantities and batches send one row a request. Too large: 413 `too_large`, "This is too large to send. Make it smaller, or send it in parts" (Arabic added). Webhooks
+keep their own limits. Test `apps/api/test/body_limit_routes.test.ts` (over the default, streamed without a length, normal bodies,
+the bigger routes and their ceilings).
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; API tests 873 (47 files), web 242; biome ci 0 errors.
+
+## 2026-11-30 — Every remaining free-text box counts while typing (no migration)
+
+**Objective.** The last open input item (Ben, 25 Nov: "checking only when Save is pressed is not enough"): the free-text boxes not yet
+on the shared `TextField` showed no limit while typing.
+
+**Actions Completed.** About 50 boxes in 33 files (journals, fiscal year, alert rules and teams, expense categories, payment notes,
+adjustments, batches, counts, requests, transfers, item groups, items and warehouses, purchase orders, bills, scanned bills, supplier
+notes, report builder and alerts, credit/debit notes, customer groups and price lists, tasks, bank statements, AI try-out, my name,
+report links, VAT rates, company name, notes on records) now use `TextField` with the limit the API or the database enforces (the
+default from `FIELD_MAX` where the server has none). One box allowed more than the database: "The text contains" in bank statement
+rules (100 on screen, 80 in sql/068); now 80. `TextField` takes `minLength` and `autoComplete`. Codes, amounts, dates, searches and
+read-only boxes are left as they were.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; web tests 242; biome ci 0 errors.
+
+## 2026-11-30 — Input and speed audit, the items left over (no migration)
+
+**Objective.** Ben: "start working" on what was still open from the input and speed audit (`.temp/2026-11-25-input-speed-audit.md`).
+The two decision items (a size limit per request, filters per column) wait for Ben.
+
+**Actions Completed.**
+- No list loses lines past 1,000 rows: `apps/api/src/lib/paging.ts` `fetchAllByIds` reads the lines of a page of records in chunks of
+  ids, each chunk page by page. Used for transfers (lines, batches, approvals), stock requests, sales notes (lines, approvals), sales
+  and purchase order lines, the purchase billing summary, manual journal lines (150 journals could hold more than 1,000 lines), bank
+  statement line counts (a statement over 1,000 lines gave wrong open / matched counts) and their payment, invoice and transfer
+  numbers. Test `apps/api/test/paging.test.ts`.
+- Paging on the lists that stopped at a fixed number: message outbox (100), batches (500; the item page now asks for its own item's
+  batches with `?itemId=`), bank statements (200) and the audit log (200) get "Load more" (`components/LoadMore.tsx` for plain tables);
+  shipments and payment links page by `?offset=` too (their screens show one order or invoice).
+- Lock date on stock moves: **not needed.** Stock adjustments, counts, transfers, receipts and credit / debit notes have no date a
+  person types: they are dated when posted, and the lock date can not be in the future (sql/040), so they can not fall into a closed
+  period. Every record with a typed date (invoices, bills, expenses, payments, entries, manual journals, treasury transfers,
+  revaluation, reconciliations) is already checked.
+- A promised delivery date before today shows "This date is already past: the order will show as late at once." (allowed: it records
+  a late supplier).
+- Report results: a search box over the rows on screen (more than 10 rows); the totals and the PDF keep every row.
+- Arabic for the new lines.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; API tests 867 (paging 16), web 242; biome ci 0 errors. The free-text box sweep is in a separate
+commit with its own entry.
+
 ## 2026-11-30 — sql/119 applied to live (licence for on-premises servers)
 
 **Objective.** Ben's "yes 119", after the rolled-back dry run in the entry below.

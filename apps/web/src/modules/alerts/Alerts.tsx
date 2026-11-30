@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Loading } from '../../components/Loading';
 import { FormToggle } from '../../components/FormToggle';
 import { Button } from '../../components/ui/button';
@@ -86,7 +86,7 @@ export function AlertsPage() {
       {canManage && (
         <FormToggle label={tr('Add a rule')}>
           <div className="form-row">
-            <label>{tr('Name')}<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={tr('e.g. Main item running low')} /></label>
+            <TextField label={tr('Name')} max={120} value={f.name} onChange={(name) => setF({ ...f, name })} placeholder={tr('e.g. Main item running low')} />
             <label>{tr('Trigger')}
               <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Kind, threshold: '' })}>
                 {FORM_KINDS.map((k) => <option key={k} value={k}>{tr(KIND[k].label)}</option>)}
@@ -170,7 +170,7 @@ export function AlertsPage() {
       ))}
       {canManage && (
         <div className="form-row">
-          <label>{tr('New team')}<input value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder={tr('e.g. Quality')} /></label>
+          <TextField label={tr('New team')} max={80} value={teamName} onChange={setTeamName} placeholder={tr('e.g. Quality')} />
           <Button variant="outline" disabled={busy || !teamName.trim()} onClick={() => run(async () => { await api('/v1/alerts/teams', { method: 'POST', body: JSON.stringify({ name: teamName }) }); return trf('Team "{name}" added.', { name: teamName.trim() }); }, () => { setTeamName(''); reloadAll(); })}>{tr('Add team')}</Button>
         </div>
       )}

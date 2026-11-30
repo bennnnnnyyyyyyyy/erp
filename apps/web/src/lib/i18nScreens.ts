@@ -1579,6 +1579,10 @@ export const SCREENS_AR: Record<string, string> = {
   "In {country}: 0 and the number, 9 to 15 digits. Abroad: + or 00 and the country code, 10 to 15 digits.": "داخل {country}: 0 ثم الرقم، من 9 إلى 15 رقمًا. خارجها: + أو 00 ثم كود الدولة، من 10 إلى 15 رقمًا.",
   "Start with + or 00 and the country code: 10 to 15 digits.": "ابدأ بـ + أو 00 ثم كود الدولة: من 10 إلى 15 رقمًا.",
   "Where does your company work?": "أين تعمل شركتك؟",
+  "This date is already past: the order will show as late at once.": "هذا التاريخ مضى بالفعل: سيظهر الطلب متأخرًا فورًا.",
+  "Search in these results": "ابحث في هذه النتائج",
+  "{shown} of {total} rows": "{shown} من {total} صفًا",
+  "No row contains \"{q}\".": "لا يوجد صف يحتوي على «{q}».",
   // The licence of an on-premises server (LICENCE_PLAN.md)
   "Open Settings, Licence": "افتح الإعدادات، الترخيص",
   "The licence of this server ends on {date}. Ask us for the new licence file and upload it before then.": "ينتهي ترخيص هذا الخادم في {date}. اطلب منا ملف الترخيص الجديد وارفعه قبل ذلك.",

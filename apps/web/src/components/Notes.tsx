@@ -7,6 +7,7 @@ import { tr } from '../lib/i18n';
 import { usePeople } from '../lib/people';
 import { useLoad } from '../lib/useLoad';
 import { useSession } from '../session';
+import { TextField } from './Fields';
 import { ConfirmButton } from './FormToggle';
 import { Button } from './ui/button';
 
@@ -68,10 +69,7 @@ export function Notes({ entityType, entityId }: { entityType: NoteEntityType; en
       ) : null}
       {canAdd ? (
         <div className="form-row">
-          <label className="grow">
-            <span className="sr-only">{tr('Write a note')}</span>
-            <textarea value={text} rows={2} maxLength={NOTE_MAX_CHARS} placeholder={tr('Write a note for your team…')} onChange={(e) => setText(e.target.value)} />
-          </label>
+          <TextField label={<span className="sr-only">{tr('Write a note')}</span>} multiline rows={2} max={NOTE_MAX_CHARS} value={text} placeholder={tr('Write a note for your team…')} onChange={setText} />
           <Button variant="outline" size="sm" disabled={busy || !text.trim()} onClick={() => void add()}>
             {tr('Add note')}
           </Button>

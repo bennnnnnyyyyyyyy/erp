@@ -5,6 +5,7 @@ import { api } from '../../../lib/api';
 import { readableSummary } from '../../../lib/auditText';
 import { formatDateTime } from '../../../lib/format';
 import { useLoad } from '../../../lib/useLoad';
+import { usePaged } from '../../../lib/usePaged';
 import { useSession } from '../../../session';
 
 import { tr, trf } from '../../../lib/i18n';
@@ -24,7 +25,8 @@ export function readableAction(key: string): string {
 export function AuditLog() {
   const session = useSession();
   const canSeeUsers = hasPermission(session.permissions, 'core.users.read');
-  const entries = useLoad(() => api<AuditEntry[]>('/v1/core/audit?limit=200'));
+  // Older entries page by page (input and speed audit: the log stopped at 200).
+  const entries = usePaged<AuditEntry>('/v1/core/audit?limit=200', 200);
   // Turns actor ids of former members into names when the viewer may see the member list.
   const members = useLoad(() => (canSeeUsers ? api<Member[]>('/v1/core/members') : Promise.resolve([] as Member[])));
   const emails = new Map((members.data ?? []).map((m) => [m.userId, m.name || m.email]));
@@ -58,7 +60,7 @@ export function AuditLog() {
       <p className="muted">{trf('Append-only record of every change in {org}, newest first. Entries cannot be edited or deleted.', { org: session.org?.name ?? '' })}</p>
       {entries.error && <p className="error">{entries.error}</p>}
       {entries.data ? (
-        <ListView title={tr('Audit log')} rows={entries.data} columns={columns} rowKey={(e) => String(e.id)} empty={tr('No activity yet.')} />
+        <ListView title={tr('Audit log')} rows={entries.data} more={{ hasMore: entries.hasMore, loading: entries.loading, onMore: entries.more, error: entries.error }} columns={columns} rowKey={(e) => String(e.id)} empty={tr('No activity yet.')} />
       ) : (
         !entries.error && <Loading />
       )}

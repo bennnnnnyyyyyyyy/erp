@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReportSource, ReportTotal } from '@erp/shared';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { tr } from '../../lib/i18n';
@@ -122,10 +122,7 @@ export function ReportAlert({ reportId, reportName, totals, source, onClose }: {
             {REPEATS.map(([h, l]) => <option key={h} value={h}>{tr(l)}</option>)}
           </select>
         </label>
-        <label>
-          {tr('Name')}
-          <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-        </label>
+        <TextField label={tr('Name')} max={120} value={name} onChange={setName} />
       </div>
       <p className="muted small">{tr('Checked every few minutes. Only people who may see this report’s data can be told.')}</p>
       {error && <p className="error" role="alert">{error}</p>}

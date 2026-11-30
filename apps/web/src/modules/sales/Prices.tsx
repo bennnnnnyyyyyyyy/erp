@@ -1,7 +1,7 @@
 import { DateInput } from '../../components/DateInput';
 import { useState, type FormEvent } from 'react';
 import { formatMoney, hasPermission } from '@erp/shared';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
 import { api } from '../../lib/api';
@@ -147,8 +147,8 @@ function AddGroupForm({ onSave }: { onSave: (body: { name: string; nameAr: strin
   }
   return (
     <form className="form-row" onSubmit={submit} aria-label={tr('Add customer group')}>
-      <label>{tr('Name')}<input required maxLength={120} placeholder={tr('Wholesale')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-      <label>{tr('Name in Arabic (optional)')}<input dir="rtl" maxLength={120} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} /></label>
+      <TextField label={tr('Name')} required max={120} placeholder={tr('Wholesale')} value={form.name} onChange={(name) => setForm({ ...form, name })} />
+      <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={120} value={form.nameAr} onChange={(nameAr) => setForm({ ...form, nameAr })} />
       <div className="form-actions"><Button type="submit">{tr('Add customer group')}</Button></div>
     </form>
   );
@@ -192,7 +192,7 @@ function AddListForm({ groups, onSave }: { groups: CustomerGroup[]; onSave: (bod
   return (
     <form className="form-card stack" onSubmit={submit} aria-label={tr('Add price list')}>
       <div className="form-row">
-        <label>{tr('Name')}<input required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+        <TextField label={tr('Name')} required max={120} value={form.name} onChange={(name) => setForm({ ...form, name })} />
         <label>
           {tr('Customer group')}
           <select value={form.customerGroupId} onChange={(e) => setForm({ ...form, customerGroupId: e.target.value })}>
