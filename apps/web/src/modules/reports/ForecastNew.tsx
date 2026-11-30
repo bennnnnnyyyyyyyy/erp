@@ -15,7 +15,8 @@ import './reports-new.css';
 //   A  Dynamics report: the two choices as chips, a figures strip (forecast and last 30 days per currency, going up, going down), the table.
 //   B  Read first: what to expect in plain sentences, what is going up and down, then the table.
 //   C  Chart first: for each product or customer, last 30 days against the forecast as two bars; the table folds below.
-const VERSIONS = ['A', 'B', 'C'] as const;
+//   D, E, F (30 Nov 2026, "3 more options"): up and down, small lines per row, ranked with shares.
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 
 export function SalesForecastNew() {
   const version = useLabChoice('rfc', VERSIONS, 'A');
@@ -106,6 +107,113 @@ export function SalesForecastNew() {
     </div>
   );
 
+  const pct = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
+  const changeOf = (r: SalesForecastRow) => {
+    const v = r.values[0];
+    return r.qtyLast30 !== null && r.qtyOldest30 !== null ? pct(r.qtyLast30, r.qtyOldest30) : v ? pct(v.forecastMinor * (30 / f.horizon), v.last30Minor) : null;
+  };
+  if (version === 'D') {
+    const side = (title: string, rs: SalesForecastRow[], cls: string) => (
+      <section className={`rf-side ${cls}`}>
+        <h2 className="pk-h2">{title} <span className="pk-group-n">{rs.length}</span></h2>
+        <ul className="rf-moves">
+          {rs.map((r) => {
+            const c = changeOf(r);
+            return (
+              <li key={r.id}>
+                <span className="rf-move-n">{c === null ? '—' : `${c > 0 ? '+' : ''}${c}%`}</span>
+                <span><b>{nameOf(r)}</b>{r.confidence === 'thin' ? <span className="pk-muted"> · {tr('a guess')}</span> : null}</span>
+                <span className="pk-num">{r.values[0] ? money(r.values[0].forecastMinor, r.values[0].currency) : ''}</span>
+              </li>
+            );
+          })}
+          {rs.length === 0 ? <li className="pk-muted">{tr('None')}</li> : null}
+        </ul>
+      </section>
+    );
+    return (
+      <section className="page pk pk-wide rf">
+        {head}{choices}
+        <div className="rf-updown" {...part('updown')}>
+          {side(tr('Going up'), up, 'up')}
+          {side(tr('Going down'), down, 'down')}
+        </div>
+        {!f.rows.length ? <p className="pk-empty">{noSales}</p> : null}
+        <details className="pk-fold"><summary>{tr('Show the table')}</summary>{table}</details>
+        {how}
+      </section>
+    );
+  }
+  if (version === 'E') {
+    const spark = (r: SalesForecastRow) => {
+      const pts = r.qtyOldest30 !== null && r.qtyPrev30 !== null && r.qtyLast30 !== null && r.forecastQty !== null
+        ? [r.qtyOldest30, r.qtyPrev30, r.qtyLast30, r.forecastQty * (30 / f.horizon)]
+        : [r.values[0]?.last30Minor ?? 0, (r.values[0]?.forecastMinor ?? 0) * (30 / f.horizon)];
+      const max = Math.max(1, ...pts);
+      const w = 120;
+      const step = w / Math.max(1, pts.length - 1);
+      const y = (v: number) => 30 - (v / max) * 26;
+      const d = pts.map((v, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      const last = pts.length - 1;
+      return (
+        <svg className="rf-spark" viewBox={`-4 0 ${w + 8} 34`} aria-hidden="true">
+          <path d={d} fill="none" stroke="currentColor" strokeWidth="2" />
+          <line x1={(last - 1) * step} x2={last * step} y1={y(pts[last - 1] ?? 0)} y2={y(pts[last] ?? 0)} stroke="var(--primary)" strokeWidth="2.5" strokeDasharray="4 3" />
+          <circle cx={last * step} cy={y(pts[last] ?? 0)} r="3.5" fill="var(--primary)" />
+        </svg>
+      );
+    };
+    return (
+      <section className="page pk pk-wide rf">
+        {head}{choices}
+        <p className="pk-muted">{tr('Each line: the last three months, then the forecast (dashed), per 30 days.')}</p>
+        <div className="pk-table-wrap" {...part('spark')}>
+          <table className="pk-table">
+            <thead><tr><th scope="col">{tr(items ? 'Product' : 'Customer')}</th><th scope="col">{tr('Trend')}</th><th scope="col" className="pk-num">{trf('Forecast value: next {n} days', { n: f.horizon })}</th></tr></thead>
+            <tbody>
+              {f.rows.map((r) => (
+                <tr key={r.id}>
+                  <td>{nameOf(r)}{r.confidence === 'thin' ? <span className="pk-muted"> · {tr('a guess')}</span> : null}</td>
+                  <td className={`rf-trend ${r.trend}`}>{spark(r)}</td>
+                  <td className="pk-num">{r.values.map((v) => <div key={v.currency}><strong>{money(v.forecastMinor, v.currency)}</strong></div>)}</td>
+                </tr>
+              ))}
+              {f.rows.length === 0 ? <tr><td colSpan={3} className="pk-empty">{noSales}</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
+        {how}
+      </section>
+    );
+  }
+  if (version === 'F') {
+    const ranked = [...f.rows].sort((a, b) => (b.values[0]?.forecastMinor ?? 0) - (a.values[0]?.forecastMinor ?? 0));
+    const totalNext = ranked.reduce((s2, r) => s2 + (r.values[0]?.forecastMinor ?? 0), 0) || 1;
+    let run = 0;
+    return (
+      <section className="page pk pk-wide rf">
+        {head}{choices}
+        <ol className="rf-rank" {...part('ranked')}>
+          {ranked.map((r, i) => {
+            const v = r.values[0];
+            const share = ((v?.forecastMinor ?? 0) / totalNext) * 100;
+            run += share;
+            return (
+              <li key={r.id}>
+                <span className="rf-rank-n">{i + 1}</span>
+                <span className="rf-rank-name"><b>{nameOf(r)}</b> {trendCell(r)}</span>
+                <span className="rf-rank-bar" aria-hidden="true"><i style={{ inlineSize: `${share}%` }} /></span>
+                <span className="pk-num">{v ? money(v.forecastMinor, v.currency) : ''}</span>
+                <span className="pk-num rf-rank-share">{trf('{share}% · {run}% so far', { share: Math.round(share), run: Math.round(run) })}</span>
+              </li>
+            );
+          })}
+        </ol>
+        {!f.rows.length ? <p className="pk-empty">{noSales}</p> : null}
+        {how}
+      </section>
+    );
+  }
   if (version === 'B') {
     const names = (rs: SalesForecastRow[]) => rs.slice(0, 5).map(nameOf).join(', ') + (rs.length > 5 ? trf(' and {n} more', { n: rs.length - 5 }) : '');
     return (

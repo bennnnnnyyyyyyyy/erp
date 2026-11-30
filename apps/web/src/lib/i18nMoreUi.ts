@@ -264,4 +264,7 @@ export const MORE_UI_AR: Record<string, string> = {
   'Anything to narrow down?': 'هل تريد التضييق؟',
   'Your report': 'تقريرك',
   'See the report': 'اعرض التقرير',
+  // forecast D (up and down), E (small lines), F (ranked)
+  'Each line: the last three months, then the forecast (dashed), per 30 days.': 'كل خط: آخر ثلاثة أشهر، ثم التوقع (متقطع)، لكل 30 يومًا.',
+  '{share}% · {run}% so far': '{share}% · {run}% حتى الآن',
 };

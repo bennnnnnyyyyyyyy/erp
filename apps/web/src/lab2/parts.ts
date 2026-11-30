@@ -545,6 +545,9 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'A', label: 'A: Dynamics report' },
       { value: 'B', label: 'B: Read first' },
       { value: 'C', label: 'C: Chart first' },
+      { value: 'D', label: 'D: Up and down' },
+      { value: 'E', label: 'E: Small lines per row' },
+      { value: 'F', label: 'F: Ranked, with shares' },
     ],
     files: ['modules/reports/ForecastNew.tsx'],
     parts: [
@@ -561,6 +564,9 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'bars', label: 'Bars' },
       { id: 'table', label: 'Table' },
       { id: 'how', label: '"How this is worked out"' },
+      { id: 'updown', label: 'Going up and down' },
+      { id: 'spark', label: 'Table with small lines' },
+      { id: 'ranked', label: 'Ranked list' },
     ],
   },
 ];

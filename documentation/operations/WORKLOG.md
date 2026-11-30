@@ -11,6 +11,25 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Sales forecast versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the sales forecast.
+
+**Actions Completed.**
+- `ForecastNew.tsx`, three new layouts:
+  - D: up and down (two columns with each line's change in percent);
+  - E: small lines per row (the last three months, then the forecast dashed, per 30 days);
+  - F: ranked by forecast value, with each line's share and the running share (the few that make most of the sales).
+  They use the same numbers from `useSalesForecast`.
+- Arabic for the new texts.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 303 pass.
+- Headless check: D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Report builder versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the report builder.
