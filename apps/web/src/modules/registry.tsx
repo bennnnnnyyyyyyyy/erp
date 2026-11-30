@@ -13,6 +13,7 @@ function lazyNamed<M, K extends keyof M>(load: () => Promise<M>, name: K): Compo
 const AppsSettings = lazyNamed(() => import('./core/settings/AppsSettings'), 'AppsSettings');
 const AuditLog = lazyNamed(() => import('./core/settings/AuditLog'), 'AuditLog');
 const GeneralSettings = lazyNamed(() => import('./core/settings/GeneralSettings'), 'GeneralSettings');
+const LicenceSettings = lazyNamed(() => import('./core/settings/LicenceSettings'), 'LicenceSettings');
 const UsersSettings = lazyNamed(() => import('./core/settings/UsersSettings'), 'UsersSettings');
 const MySettings = lazyNamed(() => import('./core/settings/MySettings'), 'MySettings');
 const BatchesPage = lazyNamed(() => import('./inventory/Batches'), 'BatchesPage');
@@ -37,6 +38,7 @@ const ReorderLevelsPage = lazyNamed(() => import('./inventory/Inventory'), 'Reor
 const RequestPage = lazyNamed(() => import('./inventory/Inventory'), 'RequestPage');
 const RequestsList = lazyNamed(() => import('./inventory/Inventory'), 'RequestsList');
 const StockPage = lazyNamed(() => import('./inventory/Inventory'), 'StockPage');
+const RestockPage = lazyNamed(() => import('./inventory/RestockPage'), 'RestockPage');
 const NewPurchaseOrder = lazyNamed(() => import('./purchasing/PurchasingDemo'), 'NewPurchaseOrder');
 const PurchaseOrderPage = lazyNamed(() => import('./purchasing/PurchasingDemo'), 'PurchaseOrderPage');
 const PurchaseOrders = lazyNamed(() => import('./purchasing/PurchasingDemo'), 'PurchaseOrders');
@@ -141,6 +143,8 @@ export type AppPage = {
   newComponent?: ComponentType;
   /** New UI only: a page that exists only in the new UI (it is left out of the page list when the new UI is off). */
   newOnly?: boolean;
+  /** Extra rule for showing the page (for example only on a server that uses a licence). */
+  visible?: (session: SessionInfo) => boolean;
 };
 
 export type AppDef = {
@@ -173,6 +177,8 @@ const INVENTORY_APP: AppDef = {
     { path: '/receive', label: 'Receive goods', permission: READ, component: ReceiveGoods },
     { path: '/stock', label: 'Stock on hand', permission: READ, component: StockPage },
     { path: '/report', label: 'Stock report', permission: READ, component: StockReportNew, newOnly: true },
+    // What to buy now (Ben, 30 Nov 2026): every low stock link opens this, not the reorder settings.
+    { path: '/restock', label: 'Items to restock', permission: READ, component: RestockPage },
     { path: '/items/:id', label: 'Item', permission: READ, component: ItemPage, nav: false, parent: '/stock' },
     { path: '/approvals', label: 'Approvals', permission: READ, component: ApprovalsNew, newOnly: true },
     { path: '/requests', label: 'Requests', permission: READ, component: RequestsList },
@@ -420,6 +426,8 @@ export const APPS: AppDef[] = [
       { path: '/all', label: 'All settings', component: SettingsNew, newOnly: true },
       { path: '', label: 'General', permission: 'core.org.manage', component: GeneralSettings },
       { path: '/me', label: 'My settings', component: MySettings },
+      // The licence (on-premises servers only, LICENCE_PLAN.md): owners and admins; never shown in the cloud.
+      { path: '/licence', label: 'Licence', permission: 'core.org.manage', component: LicenceSettings, visible: (s: SessionInfo) => Boolean(s.licence && s.licence.state !== 'not_required') },
       { path: '/users', label: 'Users', permission: 'core.users.manage', component: UsersSettings },
       // Real API only: the sample-data demo has no branches (it stayed on the loading skeleton; found by the smoke test).
       ...(demoMode ? [] : [{ path: '/branches', label: 'Branches', permission: 'core.org.manage', component: BranchesSettings }]),
@@ -454,7 +462,7 @@ export const MENU_GROUPS: Record<string, Record<string, string>> = {
   },
   // Ben, 10 Nov 2026 walkthrough: "the settings menu is stupidly arranged". Four clear groups; staff see only "Your account".
   settings: {
-    '': 'Company', '/branches': 'Company', '/users': 'Company', '/documents': 'Company', '/einvoicing': 'Company', '/apps': 'Company',
+    '': 'Company', '/branches': 'Company', '/users': 'Company', '/documents': 'Company', '/einvoicing': 'Company', '/apps': 'Company', '/licence': 'Company',
     '/me': 'Your account',
     '/integrations': 'Connections', '/import': 'Connections',
     '/audit': 'Records',
@@ -474,7 +482,7 @@ export function visibleApps(session: SessionInfo): AppDef[] {
   return APPS.filter((a) => (session.modules.includes(a.module) || a.pages.some((p) => p.beforeEnabled)) && (a.visible?.(session) ?? true))
     .map((a) => {
       const on = session.modules.includes(a.module);
-      return { ...a, pages: a.pages.filter((p) => (newUi || !p.newOnly) && (on || p.beforeEnabled) && (!p.permission || hasPermission(session.permissions, p.permission)) && (!p.anyPermission || p.anyPermission.some((k) => hasPermission(session.permissions, k)))) };
+      return { ...a, pages: a.pages.filter((p) => (newUi || !p.newOnly) && (on || p.beforeEnabled) && (!p.permission || hasPermission(session.permissions, p.permission)) && (!p.anyPermission || p.anyPermission.some((k) => hasPermission(session.permissions, k))) && (p.visible?.(session) ?? true)) };
     })
     .filter((a) => a.pages.length > 0);
 }

@@ -20,9 +20,16 @@ serves real HTTP). The Docker Compose package below is written but **has not bee
 2. Make `ANON_KEY` and `SERVICE_ROLE_KEY` (JWTs with `role` anon / service_role, signed with `JWT_SECRET`).
 3. `docker compose --env-file .env up -d --build`.
 4. Apply the migrations in order: every `sql/NNN_*.sql` with `psql` against the `db` container (the installer will do this).
-5. Open `PUBLIC_URL`, create the first company, and run the walkthrough.
+5. Load the licence (step 2, [licence plan](../../documentation/plans/LICENCE_PLAN.md)): set `LICENCE_PUBLIC_KEY` in `.env`, then
+   `node scripts/licence/install-sql.mjs <customer.licence> | docker compose exec -T db psql -U postgres -d postgres`. This switches
+   the licence on for this server; without a licence it is read-only. Renewals: an owner uploads the new file in Settings, Licence.
+6. Open `PUBLIC_URL`, create the first company, and run the walkthrough.
+
+Making licences (us, never on a customer server; the private key is never in the repository): `node scripts/licence/keygen.mjs
+<path outside the repo>` once, then `node scripts/licence/sign.mjs --key … --out … --id … --customer … --expires … --users …
+--companies … --modules …` per customer.
 
 ## Still to do (later steps)
 
-Licence (step 2), short-outage handling (step 3), installer / update / restore scripts (step 4), release images built by CI (step 5).
+Short-outage handling (step 3), installer / update / restore scripts (step 4), release images built by CI (step 5).
 The API's settings are the same names as the Worker's (`apps/api/src/env.ts`); integrations stay off until their keys are set.

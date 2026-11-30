@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { WorkWeekCard } from './WorkWeekCard';
-import { PhoneRegionCard } from '../../../components/PhoneRegion';
+import { CountrySelect } from '../../../components/PhoneRegion';
 import { Button } from '../../../components/ui/button';
 import { Loading } from '../../../components/Loading';
 import { TextField } from '../../../components/Fields';
-import { DATE_FORMATS, FIELD_MAX, hasPermission, type OrgSettings, type OrgSettingsUpdate } from '@erp/shared';
+import { DATE_FORMATS, FIELD_MAX, hasPermission, readPhoneRegion, type OrgSettings, type OrgSettingsUpdate } from '@erp/shared';
 import { api } from '../../../lib/api';
 import { demoMode } from '../../../lib/demo';
 import { useI18n, type Lang, tr } from '../../../lib/i18n';
@@ -40,6 +40,10 @@ export function GeneralSettings() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // Where the company works (its phone region, sql/117): part of the company profile, saved with it (Ben, 30 Nov 2026).
+  const currentRegion = readPhoneRegion(session.org?.phoneRegion);
+  const [regionDraft, setRegionDraft] = useState<string | null>(null);
+  const region = regionDraft ?? currentRegion;
 
   useEffect(() => {
     if (org.data) setForm(org.data);
@@ -55,7 +59,8 @@ export function GeneralSettings() {
   if (form.timezone !== original.timezone) changes.timezone = form.timezone;
   if (form.dateFormat !== original.dateFormat) changes.dateFormat = form.dateFormat;
   const languageChanged = form.language !== original.language;
-  const dirty = Object.keys(changes).length > 0 || languageChanged;
+  const regionChanged = region !== currentRegion;
+  const dirty = Object.keys(changes).length > 0 || languageChanged || regionChanged;
 
   function set<K extends keyof OrgSettings>(key: K, value: OrgSettings[K]) {
     setForm((f) => (f ? { ...f, [key]: value } : f));
@@ -72,6 +77,10 @@ export function GeneralSettings() {
       if (languageChanged) {
         await api('/v1/core/org/language', { method: 'POST', body: JSON.stringify({ language: form!.language }) });
         updated = { ...updated, language: form!.language };
+      }
+      if (regionChanged) {
+        await api('/v1/core/org/phone-region', { method: 'PUT', body: JSON.stringify({ region }) });
+        setRegionDraft(null);
       }
       org.setData(updated);
       setSaved(true);
@@ -117,9 +126,17 @@ export function GeneralSettings() {
         </label>
       </div>
       <form className="form-card stack" onSubmit={save}>
-        <h2>{tr('Company')}</h2>
+        <h2>{tr('Company profile, region and formats')}</h2>
         <fieldset disabled={!canEdit || saving} className="stack">
           <TextField label={tr('Organization name')} required max={FIELD_MAX.name} value={form.name} onChange={(v) => set('name', v)} />
+          <CountrySelect
+            value={region}
+            onChange={(r) => {
+              setRegionDraft(r);
+              setSaved(false);
+            }}
+            onPicked={(d) => setForm((f) => (f ? { ...f, defaultCurrency: d.currency, timezone: d.timezone } : f))}
+          />
           <div className="form-row">
             <label>
               {tr('Default currency')}
@@ -157,7 +174,10 @@ export function GeneralSettings() {
               {saving ? tr('Saving…') : tr('Save changes')}
             </Button>
             {dirty && (
-              <Button variant="outline" type="button" onClick={() => setForm(original)} disabled={saving}>
+              <Button variant="outline" type="button" onClick={() => {
+                  setForm(original);
+                  setRegionDraft(null);
+                }} disabled={saving}>
                 {tr('Discard')}
               </Button>
             )}
@@ -203,8 +223,6 @@ export function GeneralSettings() {
           </ul>
         </div>
       )}
-      {/* Phone numbers by country (sql/117): also in the sample build. */}
-      {canEdit ? <PhoneRegionCard /> : null}
       {canEdit && !demoMode ? <WorkWeekCard /> : null}
       {canEdit && !demoMode && session.modules.includes('sales') ? <VatSettingsCard /> : null}
       {canEdit && !demoMode && org.data ? <PeriodSettings org={org.data} onSaved={org.reload} /> : null}

@@ -14,6 +14,7 @@ import { TableLabels } from './TableLabels';
 import { useSession } from '../session';
 import { FirstRunLanguage } from './LanguageChooser';
 import { LowStockPopup } from './LowStockPopup';
+import { LicenceBanner } from './LicenceBanner';
 import { NotificationBell } from './NotificationBell';
 import { NextStepBar } from './NextStepBar';
 
@@ -156,6 +157,7 @@ export function Shell({ onSwitchOrg, onSignOut }: { onSwitchOrg: () => void; onS
       {route && <AppSideMenu app={route.app} current={route.page ?? undefined} open={drawerOpen} />}
 
       <main className="content" id="main" tabIndex={-1}>
+        <LicenceBanner />
         {atHome ? (
           <Home apps={apps} />
         ) : Page ? (

@@ -646,6 +646,137 @@ the Lab 2 comments on the three report questions.
 - Tests: web 243, api 840 (7 skipped), shared 128 (1 skipped); all pass.
 - Not pushed; Ben pushes. Never to be merged into main.
 
+## 2026-11-30 — sql/119 applied to live (licence for on-premises servers)
+
+**Objective.** Ben's "yes 119", after the rolled-back dry run in the entry below.
+
+**Actions Completed.** Applied `sql/119_core_licence.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran tests 116
+and 092 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification as expected: the licence is not required (live is the cloud), state not_required, the
+write, people, company and module guards are in place, users can not read `core_licence` or call the installer. Both tests pass on
+live. Checked afterwards: live still has no licence and is not marked as on-prem, so nothing changed for any company.
+
+**Safety Status.** The code (feat/licence, 5229b0f and 3abcdc6) reaches live when Ben ships; until then the old API simply never asks
+for the licence. Open: who holds the private signing key. Next free numbers: migration 120, test 117.
+
+## 2026-11-30 — Licence for on-premises servers (on-prem step 2; sql/119 + test 116 NOT applied)
+
+**Objective.** Ben: "go license" (the next coding job after the input fixes). Decisions from the on-prem plan (19 Nov): a signed file
+checked without calling home; expiry, users, companies, modules; warnings 30 days before, 14 days' grace, then read-only.
+
+**Actions Completed.**
+- Plan: [`documentation/plans/LICENCE_PLAN.md`](../plans/LICENCE_PLAN.md), checklist line.
+- Database `sql/119_core_licence.sql`: `core_licence` (one row for the server), `core_licence_status()`, `core_import_licence` (owners,
+  audited), `core__install_licence` (installer only), limits on people, companies and modules, and read-only through a guard on
+  `audit_log` (every change writes its audit row in the same transaction). In force only on a server the installer marked; the cloud
+  is never limited. Test `sql/tests/116_core_licence.sql`.
+- Shared `packages/shared/src/licence.ts`: file format `erp-licence-1`, reading and checking, Ed25519 check (WebCrypto), states; test.
+- API: `lib/licence.ts` (signature checked whenever the stored licence changes; a changed or unsigned licence is "invalid", so
+  read-only), guard after the tenant check (changes refused while read-only; reads, the licence upload and report runs pass; when the
+  state can not be read the request goes on and the database still guards), `GET/PUT /v1/core/licence`, licence state in the session,
+  plain message when switching on a module the licence does not list, reasons `LICENCE_LIMIT` and `LICENCE_READ_ONLY`,
+  `LICENCE_PUBLIC_KEY` setting; test `apps/api/test/licence.test.ts`.
+- Web: Settings > Licence (only on a server that uses a licence; page-level `visible` in the registry), banners (warning for owners
+  and admins, grace and read-only for everyone), Arabic.
+- Scripts: `scripts/licence/keygen.mjs`, `sign.mjs`, `install-sql.mjs` (the private key is read from a path outside the repository and
+  is refused inside it); on-prem `settings.example` and README.
+
+**Database / System Result.** sql/119 NOT applied. Rolled-back dry run on live: the licence is not required (cloud), so nothing changes;
+8 companies, 11 active people; live unchanged afterwards.
+
+**Safety Status.** typecheck clean; tests: shared licence 3, API 851 (licence 9), web 242, PGlite SQL 114 (116 fails when an
+expectation is flipped); biome ci 0 errors; a Node-signed licence verifies with the WebCrypto check and a changed one does not.
+Open for Ben: who holds the private signing key (on-prem plan question 5); the public key then goes into the build. The Docker
+package has still not been run on a real server (step 1). Next free numbers after 119: migration 120, test 117.
+## 2026-11-30 — Item group on Add item and import; Items to restock; QR codes as pictures (no migration)
+
+**Objective.** Ben's checklist notes (via erp-master): (3) Add item with a new code and cost 10 failed with "That value is not valid:
+an item group is required under the group code rule"; (4) the low stock card opened the reorder SETTINGS page, not what to restock;
+(6) the phone scanner's QR: "invert qr code in dark mode please" and "qr code should be an image I can copy or open in a new tab".
+
+**Actions Completed.**
+- Item group: under the group code rule, Add item (`inventory/ItemModals.tsx`) marks the group box required, keeps Add item off until a
+  group without sub-groups is chosen, says "Choose an item group: this company gives item codes by group." under the box, and, when
+  the company has no such group, says so with a link to Item groups. The API turns the database's detail into that plain sentence
+  (`lib/rpc.ts` PLAIN_DETAILS). File import (`lib/importRows.ts`, `core/settings/ImportFromFile.tsx`) reads an optional "Item group"
+  column (the group's code, e.g. 10-03, or its name) and names the problem per row before sending. The onboarding item step is left
+  as it is: a new company starts with typed codes; if the group rule is switched on first, it now gets the plain message. Tests:
+  `importRows.test.ts`, `rpc_messages.test.ts`. Arabic.
+- Items to restock: new page `/inventory/restock` (`inventory/RestockPage.tsx`): every item at or below its reorder level, shortest
+  first, with on hand, reorder level, suggested quantity and supplier (from the low stock pop-up's list, sql/106; else reorder level
+  x 2 - on hand), and Create purchase order (or Ask for it). The Inventory overview "Low on stock" tile, the Stock page tile, the pop-up's
+  "Show all" and the bell's low stock notice open it (all went to Reorder levels). The owner home's stock card stays a link to the stock
+  value report (its line about low items cannot be a second link inside it).
+- QR: `sales/print/DocQr.tsx` draws the QR as a PNG (ZXing's SVG with a white background, through a canvas) shown as an `<img>` with a
+  blob: URL: black modules on white with the 4-module quiet zone whatever the page colours; Copy image and Open image in new tab work.
+  The phone scanner adds "Open QR in a new tab" and gets its own sizes (`styles.css`); printed documents use the same picture. The
+  print e2e waits for the `img`.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; web unit tests 242, API 840 (+1 new message test) pass; biome ci 0 errors; e2e input-boxes 8 of 8,
+smoke 4 of 4, print 8 of 8 (snapshots unchanged). Screenshots in `.temp/input-boxes/`: `item-group-needed-*`, `item-group-chosen-*`,
+`item-group-none-yet-*` (sample build with temporary, uncommitted groups and group rule), `restock-list-*`, `qr-light-*`, `qr-dark-*`
+(the scanner panel's QR on a temporary page, since the sample build has no scanner session).
+
+## 2026-11-30 — sql/118 applied to live (9-digit local numbers abroad)
+
+**Objective.** Ben's "yes 118" (via erp-master), after the rolled-back dry run in the entry below.
+
+**Actions Completed.** Applied `sql/118_core_phone_region_nine.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`,
+before the code ships (the rule only gets wider, so the live screens, which still say 10 to 15, stay inside it). Ran tests 115 and
+114 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification as expected: a UAE 9-digit landline accepted, 8 digits refused, Alexandria accepted, a
+9-digit Cairo number refused, + numbers unchanged, a local number without a region refused. Both tests pass on live.
+
+**Safety Status.** The screen and API part (49d9157) reaches live when Ben ships. Next free numbers: migration 119, test 116.
+
+## 2026-11-30 — 9-digit local numbers in a company of another country (sql/118 + test 115, NOT applied)
+
+**Objective.** Ben's answer (via erp-master) to the open phone question: 9-digit local landlines are allowed "if the company is
+there". "This is an Egypt-first ERP but allow regionals."
+
+**Actions Completed.** `packages/shared/src/phone.ts`: in a company of another country, a number starting with 0 may be 9 to 15
+digits (was 10 to 15); Egypt and + / 00 unchanged. The phone box's help for another country says "In {country}: 0 and the number, 9
+to 15 digits. Abroad: + or 00 and the country code, 10 to 15 digits." (Arabic added). `sql/118_core_phone_region_nine.sql` (only
+`core__phone_ok(text, text)`), `sql/tests/115_phone_region_nine.sql`; test 114 changed with it (its refused local numbers abroad now
+have 8 digits). e2e `input-boxes`: a UAE company saves "04 555 0102" and gets a red line for "04 555 010".
+
+**Database / System Result.** sql/118 NOT applied. Rolled-back dry run on live: 0 customers and 0 suppliers break (the rule only gets
+wider); no company has a phone region yet; inside the transaction a UAE 9-digit landline is accepted, 8 digits refused, Alexandria
+accepted, a 9-digit Cairo number refused.
+
+**Safety Status.** Shared tests 128, API phone tests 9, PGlite SQL tests 113 (all) pass; e2e `input-boxes` 8 of 8. Screenshot
+`.temp/input-boxes/phone-uae-nine-digits-*.png`. Waiting for "yes 118"; then run tests 115 and 114 on live. Until 118 is applied,
+the screen and API accept a 9-digit number abroad that the database still refuses (only for a company with a non-Egypt region; none
+has one yet). Next free numbers after 118: migration 119, test 116.
+
+## 2026-11-30 — Company basics in one place (where the company works); calmer report chart (no migration)
+
+**Objective.** Ben's checklist (via erp-master): the separate "Phone numbers" box was "stupid in the essence that this rule should be
+under a more general customization for the company in the intro of the signup"; and the scheduled report's chart "looks like shit".
+
+**Actions Completed.**
+- `components/PhoneRegion.tsx` is now `CountrySelect`: "Where does your company work?" (only in one country, or several). Choosing a
+  country fills in its usual currency and time zone (still editable). It is asked on the sign-up page ("Set up your company",
+  `components/CreateCompany.tsx`; saved right after the company is made), in the setup intro's company step (now one editable form "How
+  your company works": where, language, currency, time zone, date format, one Save; `help/OnboardingStepsEarly.tsx`), and in Settings
+  > General inside the company form, now "Company profile, region and formats" (saved with it). The separate box is gone. Arabic added;
+  the e2e `input-boxes` test uses the new form.
+- `modules/reports/ReportChart.tsx` rewritten (old UI, shared by the report builder and the report a schedule opens): a ranked list is
+  horizontal bars in plain HTML (full names, value at the bar end, mirrors in Arabic, stacks on a phone); a date axis gets a line or
+  columns drawn at the real width with four round gridlines, K/M numbers, thinned dates without a repeated year; a pie is a ring with
+  its total and a legend. Calm palette. Helpers `shortNumber`, `niceTicks`, `shortDates` with a unit test. CSS in `styles.css`.
+
+**Database / System Result.** None (the phone region data and sql/117 are unchanged).
+
+**Safety Status.** typecheck clean; web unit tests 239 pass; biome ci 0 errors; e2e `input-boxes` 6 of 6, smoke 4 of 4. Screenshots:
+`.temp/input-boxes/company-*.png` (Settings, intro step, sign-up; the sign-up and intro were opened in the sample build through a
+temporary, uncommitted route) and `.temp/report-chart/before-*.png` / `after-*.png` (bar, line, pie; English and right to left;
+desktop and phone). The sample data has only 4 items, so a 20-row ranked chart was not seen with real names.
+
 ## 2026-11-30 — sql/117 applied to live (phone numbers by company region)
 
 **Objective.** Ben's "yes 117" (via erp-master), after the rolled-back dry run in the entry below. The screens (PR #131) were already

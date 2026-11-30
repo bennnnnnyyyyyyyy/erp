@@ -44,6 +44,9 @@ export type Bindings = {
   AI_COMPANY_CAP_USD?: string;
   // Fawry address override (staging: https://atfawry.fawrystaging.com). Default: the live Fawry address.
   FAWRY_BASE_URL?: string;
+  /** On-premises servers (documentation/plans/LICENCE_PLAN.md): our licence public key, base64 of the 32 raw Ed25519 bytes. Not a
+   * secret. Without it an on-prem server can not accept a licence (it stays read-only); the cloud does not use a licence. */
+  LICENCE_PUBLIC_KEY?: string;
 };
 
 export type AuthUser = { id: string; email: string };

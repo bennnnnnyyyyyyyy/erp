@@ -70,9 +70,10 @@ test('phone numbers: a 0-number, a +-number, and the company phone region', asyn
       window.dispatchEvent(new PopStateEvent('popstate'));
     }, path);
   await go('/settings');
-  const card = page.locator('.form-card', { has: page.getByRole('heading', { name: 'Phone numbers' }) });
-  await card.getByLabel('In several countries (every number starts with + or 00)').check();
-  await card.getByRole('button', { name: 'Save' }).click();
+  // Where the company works is part of the company profile (Ben, 30 Nov 2026), saved with it.
+  const card = page.locator('form.form-card', { has: page.getByRole('heading', { name: 'Company profile, region and formats' }) });
+  await card.getByLabel('Where does your company work?').selectOption('none');
+  await card.getByRole('button', { name: 'Save changes' }).click();
   await expect(card.getByText('Saved.')).toBeVisible();
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ ...shot(`phone-region-settings-${info.project.name}`) });
@@ -129,4 +130,30 @@ test('item cost: 10 and 1,500 both save; letters can not be typed; a taken code 
   await dialog.getByRole('button', { name: 'Add item' }).click();
   await expect(dialog.getByText(/This item code is already used; choose another code: COST-10/)).toBeVisible();
   await page.screenshot({ ...shot(`item-code-taken-${info.project.name}`) });
+});
+
+// Ben, 30 Nov 2026: "This is an Egypt-first ERP but allow regionals": in a company of another country a 9-digit local landline is fine.
+test('a company in the UAE: a 9-digit local landline is accepted, 8 digits are not', async ({ page }, info) => {
+  await page.goto('/settings');
+  const form = page.locator('form.form-card', { has: page.getByRole('heading', { name: 'Company profile, region and formats' }) });
+  await form.getByLabel('Where does your company work?').selectOption('AE');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await expect(form.getByText('Saved.')).toBeVisible();
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/sales/customers');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await page.getByRole('button', { name: /^Edit / }).first().click();
+  const dialog = page.getByRole('dialog');
+  const phone = dialog.getByLabel(/Phone/);
+  await phone.fill('04 555 010');
+  await phone.blur();
+  await expect(phone).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText(/In United Arab Emirates: 0 and the number, 9 to 15 digits/)).toBeVisible();
+  await phone.fill('04 555 0102');
+  await expect(phone).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  await page.screenshot({ ...shot(`phone-uae-nine-digits-${info.project.name}`) });
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog).toHaveCount(0);
 });

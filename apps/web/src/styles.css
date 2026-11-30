@@ -744,8 +744,43 @@ tr.scan-row-warn > td { background: color-mix(in srgb, var(--signal-soft) 60%, t
   .rb-sentence select { flex: 1 1 100%; }
   .rb-bar { flex-direction: column; align-items: stretch; }
 }
-.report-chart { margin: 0.5rem 0 1rem; }
-.report-chart svg { inline-size: 100%; max-block-size: 320px; color: var(--foreground); }
+/* The licence banner (components/LicenceBanner.tsx; on-premises servers only). */
+.licence-banner { margin: 0 0 1rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; border: 1px solid var(--border-strong, var(--border)); background: var(--surface, var(--card)); font-size: 0.9rem; }
+.licence-banner.strong { border-color: var(--danger, #b42318); background: color-mix(in srgb, var(--danger, #b42318) 10%, var(--surface, var(--card))); }
+.licence-banner a { text-decoration: underline; color: inherit; font-weight: 600; }
+/* The phone scanner's QR (components/PhoneScanner.tsx, DocQr.tsx; Ben, 30 Nov 2026): a picture on its own white square, the same in
+   dark mode, large enough for a phone camera; the caption follows the page's colours. */
+.phone-scan-panel .print-app-qr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.5rem; }
+.phone-scan-panel .print-app-qr-code { inline-size: 200px; block-size: 200px; flex: none; }
+.phone-scan-panel .print-app-qr-code img { display: block; inline-size: 100%; block-size: 100%; background: #fff; border-radius: 4px; image-rendering: pixelated; }
+.phone-scan-panel .print-app-qr figcaption { color: var(--text, var(--foreground)); font-size: 0.9rem; }
+.phone-scan-panel .print-app-qr figcaption a { display: block; margin-block-start: 0.25rem; text-decoration: underline; color: inherit; }
+/* The report chart (modules/reports/ReportChart.tsx; Ben, 30 Nov 2026: calm, readable, phone and Arabic). */
+.report-chart { margin: 0.5rem 0 1rem; color: var(--text, var(--foreground)); }
+.report-chart figcaption { margin-block-start: 0.5rem; }
+.report-chart .chart-box { inline-size: 100%; overflow: hidden; }
+.report-chart .chart-box svg { display: block; color: var(--text, var(--foreground)); }
+/* A ranked list: name | bar and value. Names wrap instead of being cut; the bar track takes what is left. */
+.chart-ranked { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; font-size: 0.85rem; }
+.chart-ranked li { display: grid; grid-template-columns: minmax(6rem, 14rem) 1fr; align-items: center; gap: 0.75rem; }
+.chart-ranked-label { overflow-wrap: anywhere; line-height: 1.25; text-align: end; }
+.chart-ranked-track { display: flex; align-items: center; gap: 0.4rem; min-inline-size: 0; }
+.chart-ranked-bar { display: block; block-size: 1.1rem; border-radius: 0 4px 4px 0; flex: none; max-inline-size: calc(100% - 4.5rem); }
+[dir='rtl'] .chart-ranked-bar { border-radius: 4px 0 0 4px; }
+.chart-ranked-value { font-variant-numeric: tabular-nums; color: var(--text-muted, var(--muted-foreground)); white-space: nowrap; font-size: 0.8rem; }
+@media (max-width: 560px) {
+  .chart-ranked li { grid-template-columns: 1fr; gap: 0.15rem; }
+  .chart-ranked-label { text-align: start; font-size: 0.8rem; }
+}
+/* A ring and its legend side by side; the legend goes under it on a phone. */
+.chart-ring { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; }
+.chart-ring svg { flex: none; color: var(--text, var(--foreground)); }
+/* Three columns (colour, name, value) that hug their content, so a value stays next to its name. */
+.chart-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: center; gap: 0.45rem 0.6rem; font-size: 0.85rem; }
+.chart-legend li { display: contents; }
+.chart-legend-value { padding-inline-start: 1rem; }
+.chart-swatch { inline-size: 0.75rem; block-size: 0.75rem; border-radius: 3px; }
+.chart-legend-value { font-variant-numeric: tabular-nums; color: var(--text-muted, var(--muted-foreground)); white-space: nowrap; }
 /* The page that unblocks a blocked action (components/NextStepBar.tsx, lib/nextStep.ts; Ben, 25 Nov 2026). */
 .next-step-bar { position: fixed; inset-block-end: 1rem; inset-inline: 1rem; margin-inline: auto; max-inline-size: 36rem; z-index: 900; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.7rem 1rem; border-radius: 0.6rem; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); font-size: 0.9rem; }
 .next-step-bar span { flex: 1 1 14rem; }

@@ -14,7 +14,7 @@ export type AppNotification = { id: string; title: string; body: string; entityT
 
 /** The page each kind of alert rule opens. */
 const ALERT_TARGET: Record<string, string> = {
-  stock_below: '/inventory/reorder-levels',
+  stock_below: '/inventory/restock',
   forecast_stockout: '/inventory/forecast',
   expiry_within: '/inventory/batches',
   receivable_overdue: '/finance/owed',

@@ -1,5 +1,6 @@
-// Phone numbers as people type them. One rule for the API, the screens and the sample build; the database repeats it (sql/117,
-// core__phone_ok(text, text)).
+// Phone numbers as people type them. One rule for the API, the screens and the sample build; the database repeats it (sql/117 and
+// sql/118, core__phone_ok(text, text)).
+// Ben, 30 Nov 2026: in a company of another country, a number starting with 0 may be 9 to 15 digits ("allow regionals").
 // Ben, 25 Nov 2026: "10-15 with either + or 00 or 0 if the company set a region (if company is local only ask them in the intro as
 // well)". So a phone is 10 to 15 digits and starts with:
 // - + or 00: international, the country code and the number, 10 to 15 digits. An Egyptian one (+20) keeps the Egyptian rule below.
@@ -112,7 +113,9 @@ export function checkPhone(input: unknown, region: PhoneRegion = DEFAULT_PHONE_R
   // A local number: it starts with 0 and is read with the company's region. Without a region it needs + or 00.
   if (!compact.startsWith('0') || region === 'none') return { ok: false };
   if (region === 'EG') return isEgyptianNational(compact.slice(1)) ? { ok: true, value: raw } : { ok: false };
-  return /^0[1-9]\d{8,13}$/.test(compact) ? { ok: true, value: raw } : { ok: false };
+  // Another country: 9 to 15 digits with the 0, so 9-digit landlines (for example the UAE's 04 555 0102) work when the company is
+  // there (Ben, 30 Nov 2026: "This is an Egypt-first ERP but allow regionals"; sql/118).
+  return /^0[1-9]\d{7,13}$/.test(compact) ? { ok: true, value: raw } : { ok: false };
 }
 
 /** Cuts a typed number after its 15th digit (the box stops there; spaces and dashes do not count). */

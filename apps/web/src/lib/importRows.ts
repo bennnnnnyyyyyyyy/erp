@@ -8,7 +8,7 @@ import { parseAmount } from './numbers';
 export type ImportKind = 'items' | 'customers' | 'suppliers';
 export const MAX_IMPORT_ROWS = 2000;
 
-export type ImportField = 'sku' | 'code' | 'name' | 'nameAr' | 'uom' | 'openingQty' | 'unitCost' | 'contact' | 'city' | 'phone';
+export type ImportField = 'sku' | 'code' | 'name' | 'nameAr' | 'group' | 'uom' | 'openingQty' | 'unitCost' | 'contact' | 'city' | 'phone';
 
 type FieldDef = { field: ImportField; label: string; header: string; required?: boolean; match: RegExp; example: string };
 
@@ -22,6 +22,8 @@ export const IMPORT_FIELDS: Record<ImportKind, FieldDef[]> = {
   items: [
     { field: 'sku', label: 'SKU', header: 'SKU', required: true, match: /^(sku|item\s*code|item\s*no\.?|code|product\s*code|barcode)$|^(كود|الكود|رقم\s*الصنف|رمز)/i, example: 'ITM-001' },
     { field: 'nameAr', label: 'Name in Arabic', header: 'Name Arabic', match: /arabic|name\s*ar\b|الاسم\s*(بال)?عربي|اسم\s*(الصنف\s*)?(بال)?عربي/i, example: 'قلم أزرق' },
+    // Optional; needed when the company gives item codes by group (sql/098; Ben's live test, 30 Nov 2026). Its code (10-03) or name.
+    { field: 'group', label: 'Item group', header: 'Item group', match: /group|category|المجموعة|مجموعة|الفئة|فئة/i, example: '10-03' },
     { field: 'name', label: 'Name', header: 'Name', required: true, match: /name|description|item|product|الاسم|اسم|الصنف|البيان|الوصف/i, example: 'Blue pen' },
     { field: 'unitCost', label: 'Unit cost', header: 'Unit cost', match: /cost|price|التكلفة|تكلفة|السعر|سعر/i, example: '12.50' },
     { field: 'uom', label: 'Unit', header: 'Unit', match: /unit|uom|measure|الوحدة|وحدة/i, example: 'piece' },
@@ -91,9 +93,13 @@ export type ImportRow = {
 
 const CODE_RE = /^[A-Za-z0-9-]{1,30}$/;
 
+/** The company's item groups for an item import: each group's full code and names, whether items can go in it (no sub-groups), and
+ *  whether every item needs one (the group code rule). */
+export type ImportGroups = { required: boolean; list: { id: string; fullCode: string; name: string; nameAr: string; leaf: boolean }[] };
+
 /** Turns the file's rows into import rows: values read, problems found, request bodies built. `warehouseId` is the one warehouse
  *  that receives the opening stock of every item in the file. */
-export function buildImportRows(kind: ImportKind, rows: string[][], mapping: ImportMapping, warehouseId: string): ImportRow[] {
+export function buildImportRows(kind: ImportKind, rows: string[][], mapping: ImportMapping, warehouseId: string, groups?: ImportGroups): ImportRow[] {
   const defs = IMPORT_FIELDS[kind];
   const seen = new Map<string, number>();
   const out: ImportRow[] = [];
@@ -118,6 +124,7 @@ export function buildImportRows(kind: ImportKind, rows: string[][], mapping: Imp
     }
     let qty = 0;
     let costMinor: number | null = null;
+    let groupId: string | null = null;
     if (kind === 'items') {
       if (values.openingQty) {
         qty = parseAmount(values.openingQty);
@@ -133,12 +140,22 @@ export function buildImportRows(kind: ImportKind, rows: string[][], mapping: Imp
         else costMinor = Math.round(c * 100);
       }
       if (qty > 0 && !warehouseId) problems.push({ text: 'Choose a warehouse for the opening stock' });
+      // Without the company's groups (not loaded) the column is not checked; the database still is.
+      const g = groups ? values.group?.trim().toLowerCase() : '';
+      if (g) {
+        const found = groups?.list.find(
+          (x) => x.fullCode.toLowerCase() === g || x.name.trim().toLowerCase() === g || (x.nameAr !== '' && x.nameAr.trim().toLowerCase() === g),
+        );
+        if (!found) problems.push({ text: 'No item group has this code or name' });
+        else if (!found.leaf) problems.push({ text: 'This item group has sub-groups: choose one of them' });
+        else groupId = found.id;
+      } else if (groups?.required) problems.push({ text: 'Choose an item group: this company gives item codes by group.' });
     }
     let body: Record<string, unknown> | null = null;
     if (problems.length === 0) {
       body =
         kind === 'items'
-          ? { sku: code, name: values.name, nameAr: values.nameAr ?? '', uom: values.uom || 'piece', openingQty: qty, warehouseId: qty > 0 ? warehouseId : '', unitCostMinor: costMinor }
+          ? { sku: code, name: values.name, nameAr: values.nameAr ?? '', uom: values.uom || 'piece', openingQty: qty, warehouseId: qty > 0 ? warehouseId : '', unitCostMinor: costMinor, ...(groupId ? { groupId } : {}) }
           : { code, name: values.name, contact: values.contact ?? '', city: values.city ?? '', phone: values.phone ?? '' };
     }
     out.push({ line, values, body, problems });

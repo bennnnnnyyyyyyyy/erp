@@ -2,6 +2,7 @@
 -- The phone rule by company region (sql/117). Always rolls back (it ends by raising its pass message). Needs sql/001-117.
 -- Covers: R1 the rule (10-15 digits with + / 00 / 0; Egypt's shapes and Alexandria's 9 digits; another region; no region);
 -- R2 an Egyptian company by default (no setting); R3 a member cannot set the region, an owner can, audited, a bad value refused;
+-- (sql/118 lets a company of another country use 9-digit local numbers, so the refused local numbers here have 8 digits.)
 -- R4 a company of another country reads 0-numbers as its own; R5 an unchanged phone does not block other changes; R6 "none": + or
 -- 00 only; R7 isolation: one company's region does not change another's rule; R8 the region helper is closed to users.
 
@@ -16,7 +17,7 @@ begin
     '["0403123456", "EG", true]', '["+971 4 555 0102", "EG", true]', '["00966501234567", "EG", true]', '["+123456789012345", "EG", true]',
     '["+2015556487744", "EG", false]', '["1001234567", "EG", false]', '["+971 12", "EG", false]', '["+1234567890123456", "EG", false]',
     '["0591234567", "EG", false]', '["phone", "EG", false]',
-    '["050 123 4567", "AE", true]', '["0591234567", "SA", true]', '["04 555 010", "AE", false]', '["034871234", "AE", false]',
+    '["050 123 4567", "AE", true]', '["0591234567", "SA", true]', '["04 555 010", "AE", false]', '["03487123", "AE", false]',
     '["0123456789012345", "AE", false]',
     '["01001234567", "none", false]', '["+20 100 123 4567", "none", true]',
     '[null, "EG", true]', '["", "none", true]']::jsonb[] loop
@@ -63,13 +64,13 @@ begin
   -- R4: a UAE company reads 0-numbers as UAE numbers
   set local role authenticated;
   c2 := public.sal_create_customer('Dubai Mall Shop', null, 'Dubai', '050 123 4567');
-  ok := false; begin perform public.sal_create_customer('Alex again', null, null, '034871234'); exception when check_violation then ok := true; end;
-  if not ok then raise exception 'FAIL R4: an Alexandria local number was saved in a UAE company'; end if;
+  ok := false; begin perform public.sal_create_customer('Alex again', null, null, '03487123'); exception when check_violation then ok := true; end;
+  if not ok then raise exception 'FAIL R4: an 8-digit local number was saved in a UAE company (sql/118: 9 digits are fine)'; end if;
 
   -- R5: the Alexandria customer saved under Egypt keeps working when its phone is not changed; a new bad phone is refused
   perform public.sal_update_customer(c1, 'Alex Shop (renamed)', null, 'Alexandria', '03 487 1234', null, null, null, null, null, null, 'EGP', null);
   ok := false;
-  begin perform public.sal_update_customer(c1, 'Alex Shop (renamed)', null, 'Alexandria', '03 487 1235', null, null, null, null, null, null, 'EGP', null);
+  begin perform public.sal_update_customer(c1, 'Alex Shop (renamed)', null, 'Alexandria', '03 487 123', null, null, null, null, null, null, 'EGP', null);
   exception when check_violation then ok := true; end;
   if not ok then raise exception 'FAIL R5: a changed phone was not checked'; end if;
 

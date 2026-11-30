@@ -84,7 +84,7 @@ export function PhoneScanButton({ form, onCode }: { form: ScanForm; onCode: (cod
       )}
       {s ? (
         <div className="phone-scan-panel" role="status">
-          <DocQr text={link} label={tr('Scan this with your phone')} />
+          <DocQr text={link} label={tr('Scan this with your phone')} openLink />
           <p className="small">
             {tr('Scan this with your phone’s camera. Sign in on the phone as yourself, in this company. Each barcode you scan there is added here.')}
           </p>

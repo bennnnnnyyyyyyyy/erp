@@ -448,7 +448,7 @@ export const DECISIONS_AR: Record<string, string> = {
   'People new to the company get a short tour of the screens the first time they sign in.': 'يحصل الأشخاص الجدد في الشركة على جولة قصيرة في الشاشات عند أول تسجيل دخول.',
   'Edit warehouse': 'تعديل المستودع',
   'Changing the name or code does not change any stock or history.': 'تغيير الاسم أو الرمز لا يغيّر أي مخزون أو سجل.',
-  'You entered these when you set up your company.': 'أدخلت هذه البيانات عند إعداد شركتك.',
+  'You entered these when you set up your company. Check them here.': 'أدخلت هذه البيانات عند إعداد شركتك. راجعها هنا.',
   'Change them in Settings': 'غيّرها من الإعدادات',
   // walkthrough fixes: items, suppliers, payments
   'Not enough stock: you asked for {asked}, but only {available} available in this warehouse.': 'لا يوجد مخزون كافٍ: طلبت {asked}، والمتاح في هذا المستودع {available} فقط.',
