@@ -8,6 +8,7 @@ import { useLabChoice } from '../../lib/labChoice';
 import { navigate } from '../../lib/router';
 import { Notice, accountName, money } from './common';
 import { useTrialBalance } from './Ledger';
+import { TrialBalanceMore } from './TrialBalanceMore';
 import '../sales/pagekit.css';
 import './acc.css';
 
@@ -17,7 +18,8 @@ import './acc.css';
 //   A  Dynamics report: period presets, a figures strip (debits, credits, difference), one folding group per main account class.
 //   B  Read first: whether the books balance and what moved most, in plain sentences, then the table.
 //   C  Accountant's sheet: the classic debit-balance and credit-balance columns, as a tree you open and close.
-const VERSIONS = ['A', 'B', 'C'] as const;
+//   D, E, F (30 Nov 2026, "3 more options"): two statements, find an account, bars (TrialBalanceMore.tsx).
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 type Preset = 'month' | 'last' | 'quarter' | 'year' | 'custom';
 
 function presetRange(p: Exclude<Preset, 'custom'>): { from: string; to: string } {
@@ -48,6 +50,8 @@ export function TrialBalanceNew() {
   const cell = (v: number) => (v ? fmt(v) : '');
   const openAccount = (r: TrialBalanceRow) => navigate(`/accounting/accounts/${r.accountId}?from=${tb.shown.from}&to=${tb.shown.to}&currency=${cur}`);
   const active = (r: TrialBalanceRow) => r.openingMinor !== 0 || r.debitMinor !== 0 || r.creditMinor !== 0;
+  // Design Lab 2: fixed part names (lab2/parts.ts), so comments stick to a part across rebuilds.
+  const part = (id: string) => ({ 'data-part': `tb.${id}` });
 
   const pickPreset = (p: Preset) => {
     setPreset(p);
@@ -82,8 +86,11 @@ export function TrialBalanceNew() {
   if (!tb.rows.data) return <section className="page pk pk-wide ac"><div className="pk-head"><div><p className="pk-kind">{tr('Report')}</p><h1>{tr('Trial balance')}</h1></div></div>{filters}<Loading error={tb.rows.error} /></section>;
 
   const head = (
-    <div className="pk-head"><div><p className="pk-kind">{tr('Report')}</p><h1>{tr('Trial balance')}</h1></div></div>
+    <div className="pk-head" {...part('title')}><div><p className="pk-kind">{tr('Report')}</p><h1>{tr('Trial balance')}</h1></div></div>
   );
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return <TrialBalanceMore version={version} rows={rows} head={head} filters={filters} notice={<Notice message={tb.message} />} balanced={tb.balanced} fmt={fmt} openAccount={openAccount} part={part} />;
+  }
   const fullRow = (r: TrialBalanceRow, depth: number) => (
     <tr key={r.accountId} className={r.isLeaf ? undefined : 'ac-grouprow'} onClick={() => openAccount(r)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && openAccount(r)}>
       <td><code>{r.code}</code></td>
@@ -122,9 +129,9 @@ export function TrialBalanceNew() {
     const profit = -(kindTotal('revenue') + kindTotal('expense'));
     return (
       <section className="page pk pk-wide ac">
-        {head}{filters}
+        {head}<div {...part('filters')}>{filters}</div>
         <Notice message={tb.message} />
-        <div className="rp-read">
+        <div className="rp-read" {...part('read')}>
           <p className={tb.balanced ? 'ac-ok' : 'ac-bad'}>{tb.balanced ? `✓ ${tr('Your books balance.')}` : tr('Your books do not balance. Contact support before you post anything else.')}</p>
           <p>{trf('From {from} to {to}, {debits} was posted on the debit side and the same on the credit side, across {n} accounts.', { from: tb.shown.from, to: tb.shown.to, debits: fmt(tb.total('debitMinor')), n: leaves.filter(active).length })}</p>
           <p>{profit >= 0 ? trf('Revenue less expenses for the period: a profit of {amount}.', { amount: fmt(profit) }) : trf('Revenue less expenses for the period: a loss of {amount}.', { amount: fmt(-profit) })}</p>
@@ -132,7 +139,7 @@ export function TrialBalanceNew() {
         {moved.length ? (
           <>
             <h2 className="pk-h2">{tr('What moved most')}</h2>
-            <ol className="ac-moved">
+            <ol className="ac-moved" {...part('moved')}>
               {moved.map((r) => (
                 <li key={r.accountId}><button type="button" onClick={() => openAccount(r)}><span><code>{r.code}</code> {accountName(r)}</span><span className="pk-num">{trf('{debit} in, {credit} out', { debit: fmt(r.debitMinor), credit: fmt(r.creditMinor) })}</span></button></li>
               ))}
@@ -140,7 +147,7 @@ export function TrialBalanceNew() {
           </>
         ) : null}
         <h2 className="pk-h2">{tr('Every account')}</h2>
-        <div className="pk-table-wrap"><table className="pk-table">{thead}<tbody>{walk(null, 0).filter(({ r }) => active(r) || !r.isLeaf).map(({ r, depth }) => fullRow(r, depth))}{totalRow}</tbody></table></div>
+        <div className="pk-table-wrap" {...part('table')}><table className="pk-table">{thead}<tbody>{walk(null, 0).filter(({ r }) => active(r) || !r.isLeaf).map(({ r, depth }) => fullRow(r, depth))}{totalRow}</tbody></table></div>
       </section>
     );
   }
@@ -163,15 +170,15 @@ export function TrialBalanceNew() {
     const crBal = leaves.reduce((s, r) => s + Math.max(-r.closingMinor, 0), 0);
     return (
       <section className="page pk pk-wide ac">
-        {head}{filters}
+        {head}<div {...part('filters')}>{filters}</div>
         <Notice message={tb.message} />
-        <div className="ac-treebar">
+        <div className="ac-treebar" {...part('treebar')}>
           <button type="button" className="pk-act" onClick={() => setOpen(new Set(rows.filter((r) => !r.isLeaf).map((r) => r.accountId)))}>{tr('Open all')}</button>
           <button type="button" className="pk-act" onClick={() => setOpen(new Set())}>{tr('Close all')}</button>
           <label className="ac-check"><input type="checkbox" checked={movement} onChange={(e) => setMovement(e.target.checked)} />{tr('Show opening and movements')}</label>
           <span className="pk-bar-gap" />{balancedLine}
         </div>
-        <div className="pk-table-wrap"><table className="pk-table ac-tree">
+        <div className="pk-table-wrap" {...part('table')}><table className="pk-table ac-tree">
           <thead><tr>
             <th scope="col">{tr('Account')}</th>
             {movement ? <><th scope="col" className="pk-num">{tr('Opening')}</th><th scope="col" className="pk-num">{tr('Debit')}</th><th scope="col" className="pk-num">{tr('Credit')}</th></> : null}
@@ -205,15 +212,16 @@ export function TrialBalanceNew() {
   const classes = byParent.get(null) ?? [];
   return (
     <section className="page pk pk-wide ac">
-      {head}{filters}
+      {head}<div {...part('filters')}>{filters}</div>
       <Notice message={tb.message} />
-      <div className="pk-strip">
+      <div className="pk-strip" {...part('figures')}>
         <div><span>{tr('Total debits')}</span><strong>{fmt(tb.total('debitMinor'))}</strong></div>
         <div><span>{tr('Total credits')}</span><strong>{fmt(tb.total('creditMinor'))}</strong></div>
         <div><span>{tr('Difference')}</span><strong className={tb.balanced ? 'ac-ok' : 'ac-bad'}>{tb.balanced ? `✓ ${tr('Balanced')}` : fmt(tb.total('debitMinor') - tb.total('creditMinor'))}</strong></div>
         <div><span>{tr('Accounts with entries')}</span><strong>{rows.filter((r) => r.isLeaf && active(r)).length}</strong></div>
       </div>
       <label className="ac-check"><input type="checkbox" checked={tb.leafOnly} onChange={(e) => tb.setLeafOnly(e.target.checked)} />{tr('Detail accounts only')}</label>
+      <div {...part('table')}>
       {classes.map((c) => {
         const inside = walk(c.accountId, 1).filter(({ r }) => !tb.leafOnly || r.isLeaf);
         return (
@@ -223,6 +231,7 @@ export function TrialBalanceNew() {
           </details>
         );
       })}
+      </div>
     </section>
   );
 }

@@ -11,6 +11,29 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Trial balance versions D, E, F; the trial balance is now a Lab 2 screen (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the trial balance (Grant's accounting screen; Ben decides, Grant advises).
+
+**Actions Completed.**
+- `modules/accounting/TrialBalanceMore.tsx`, three new layouts:
+  - D: two statements (balance sheet accounts and profit and loss side by side) with the check "assets = liabilities + equity +
+    profit so far";
+  - E: find an account (search by code or name, kind chips, "only accounts with entries", sortable columns, balances marked Dr or Cr);
+  - F: where the balances are (horizontal bars per kind, full account names, ink bars; the chart rules from main).
+  They use the same data as A–C (`useTrialBalance`); a click opens the account's lines.
+- Part names on A–C in `TrialBalanceNew.tsx`; the Lab screen `tb` in `lab2/parts.ts` (question `tbpage`; it was a card before).
+- Fixed in B: on a phone the "in, out" amounts in "What moved most" went past the screen edge; they now wrap (`acc.css`).
+- Arabic in `lib/i18nMoreUi.ts` (also "Assets", "Liabilities", "Kind", which had none); the file is in `MORE_UI_FILES`.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 315 pass.
+- Headless check of the sample build: A–F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors. D's check adds up
+  on the sample data (1,122,550 = 118,700 + 750,000 + 253,850).
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Main merged into feat/bellvox-look (PRs #133-#137) and two follow-ups in the new UI (track-c)
 
 **Objective.** erp-master: the new UI gets the inputs-fix work from main (company basics, phones abroad, item groups, Items to restock,

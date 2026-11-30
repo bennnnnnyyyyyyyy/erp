@@ -71,6 +71,9 @@
 .ac-moved li button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.6rem 0.25rem; border-block-end: 1px solid var(--border); }
 .ac-moved li button:hover { background: var(--accent); }
 .ac-moved li button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* On a phone the "in, out" amounts go under the account name instead of past the screen edge. */
+.ac-moved li button { flex-wrap: wrap; }
+.ac-moved li button .pk-num { white-space: normal; }
 .ac-treebar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .ac-tree tbody tr { cursor: default; }
 .ac-twisty, .ac-leaf { all: unset; cursor: pointer; }
@@ -142,3 +145,33 @@
 .ac .fm-check li.bad { color: var(--destructive-foreground); }
 .ac .fm-check li.ok > span:first-child { color: var(--success-foreground, #1f6b2c); }
 .ac .fm-check .pk-act { align-self: flex-start; }
+
+/* Trial balance D, E, F (TrialBalanceMore.tsx). Ink, never red, except the "bad" states (colour rule, 30 Nov). */
+.tb-st { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem; align-items: start; }
+.tb-st-side { min-width: 0; }
+.tb-st-block { margin-block-end: 1.25rem; }
+.tb-st-h { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.35rem; font-size: 1rem; font-weight: 600; padding-block-end: 0.35rem; border-block-end: 2px solid var(--foreground); }
+.tb-st-list { list-style: none; margin: 0; padding: 0; }
+.tb-st-list button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; inline-size: 100%; padding: 0.45rem 0; border-block-end: 1px solid var(--border); }
+.tb-st-list button:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.tb-st-list button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.tb-st-result { margin: 0.5rem 0 0; font-weight: 600; }
+.tb-find { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-block: 1rem 0.5rem; }
+.tb-find-q { flex: 1 1 16rem; min-width: 0; box-sizing: border-box; padding: 0.55rem 0.9rem; border: 1px solid var(--input); border-radius: var(--radius-pill); background: var(--card); color: var(--foreground); font: inherit; }
+.tb-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.tb-chip { font: inherit; font-size: 0.85rem; cursor: pointer; padding: 0.3rem 0.8rem; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+.tb-chip[aria-pressed='true'] { background: var(--foreground); border-color: var(--foreground); color: var(--background); }
+.tb-sort { all: unset; cursor: pointer; font-weight: inherit; }
+.tb-sort:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.tb-bars { display: flex; flex-direction: column; gap: 1.5rem; }
+.tb-bars-kind ul { list-style: none; margin: 0; padding: 0; }
+.tb-bar-row { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 16rem) minmax(4rem, 1fr) auto; align-items: center; gap: 0.75rem; inline-size: 100%; padding: 0.4rem 0; border-block-end: 1px solid var(--border); }
+.tb-bar-row:hover .tb-bar-name { text-decoration: underline; text-underline-offset: 3px; }
+.tb-bar-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.tb-bar-track { display: block; block-size: 0.7rem; background: var(--muted); border-radius: 999px; overflow: hidden; }
+.tb-bar { display: block; block-size: 100%; background: var(--foreground); border-radius: 999px; }
+.tb-bar-v { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .tb-bar-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .tb-bar-track { grid-column: 1 / -1; grid-row: 2; }
+}

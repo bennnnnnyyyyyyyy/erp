@@ -298,4 +298,23 @@ export const MORE_UI_AR: Record<string, string> = {
   'Back to the usual ones': 'العودة إلى المعتاد',
   'Nothing chosen. Press Choose to add some.': 'لم تختر شيئًا. اضغط «اختر» لإضافة بعضها.',
   'Reports and insights': 'التقارير والتحليلات',
+  // Trial balance D, E, F (30 Nov 2026)
+  // Account kinds and list words (through tr() with a variable, so the file check cannot see them)
+  Assets: 'الأصول',
+  Liabilities: 'الالتزامات',
+  Kind: 'النوع',
+  '{amount} Dr': '{amount} مدين',
+  '{amount} Cr': '{amount} دائن',
+  'No entries.': 'لا توجد قيود.',
+  'Assets {a} = liabilities {l} + equity {e} + profit so far {p}.': 'الأصول {a} = الالتزامات {l} + حقوق الملكية {e} + الربح حتى الآن {p}.',
+  'Balance sheet accounts': 'حسابات الميزانية',
+  'Profit and loss accounts': 'حسابات الأرباح والخسائر',
+  'Profit for the period: {amount}': 'ربح الفترة: {amount}',
+  'Loss for the period: {amount}': 'خسارة الفترة: {amount}',
+  'Find an account: code or name': 'ابحث عن حساب: الكود أو الاسم',
+  'Kind of account': 'نوع الحساب',
+  'Only accounts with entries': 'الحسابات التي عليها قيود فقط',
+  '{n} accounts': '{n} حساب',
+  'No account matches.': 'لا يوجد حساب مطابق.',
+  'Each bar is an account’s closing balance; the longest bar is the biggest balance. Dr is a debit balance, Cr a credit balance.': 'كل شريط هو الرصيد الختامي لحساب؛ أطول شريط هو أكبر رصيد. «مدين» رصيد مدين و«دائن» رصيد دائن.',
 };
