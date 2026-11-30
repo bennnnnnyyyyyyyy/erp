@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Loading } from '../../components/Loading';
 import { FormToggle } from '../../components/FormToggle';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
+import { parseAmount } from '../../lib/numbers';
 import { Link } from '../../lib/router';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -95,7 +97,7 @@ export function AlertsPage() {
                 <select value={f.itemId} onChange={(e) => setF({ ...f, itemId: e.target.value })}><option value="">{tr('Every item')}</option>{items.data.map((i) => <option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select>
               </label>
             )}
-            {KIND[f.kind].unit && <label>{needsNumber ? tr('Number') : tr('Number (optional)')} ({tr(KIND[f.kind].unit ?? '')})<input inputMode="decimal" value={f.threshold} onChange={(e) => setF({ ...f, threshold: e.target.value })} /></label>}
+            {KIND[f.kind].unit && <AmountField label={<>{needsNumber ? tr('Number') : tr('Number (optional)')} ({tr(KIND[f.kind].unit ?? '')})</>} decimals={3} value={f.threshold} onChange={(threshold) => setF({ ...f, threshold })} />}
           </div>
           <p className="muted small">{tr(KIND[f.kind].hint)}</p>
           <div className="form-row">
@@ -104,8 +106,8 @@ export function AlertsPage() {
             </label>
             <label>{tr('Send again after (hours)')}<input inputMode="numeric" value={f.repeatHours} onChange={(e) => setF({ ...f, repeatHours: e.target.value })} /></label>
           </div>
-          <div><Button disabled={busy || !f.name.trim() || !f.to || (needsNumber && f.threshold === '')} onClick={() => run(async () => {
-            await api('/v1/alerts/rules', { method: 'POST', body: JSON.stringify({ name: f.name, kind: f.kind, itemId: f.itemId, threshold: f.threshold === '' ? null : Number(f.threshold), repeatHours: Number(f.repeatHours) || 24, recipients: [parse(f.to)] }) });
+          <div><Button disabled={busy || !f.name.trim() || !f.to || (needsNumber && f.threshold === '') || !fieldOk.amount(f.threshold, { decimals: 3 })} onClick={() => run(async () => {
+            await api('/v1/alerts/rules', { method: 'POST', body: JSON.stringify({ name: f.name, kind: f.kind, itemId: f.itemId, threshold: f.threshold.trim() === '' ? null : parseAmount(f.threshold), repeatHours: Number(f.repeatHours) || 24, recipients: [parse(f.to)] }) });
             return trf('Rule "{name}" added.', { name: f.name.trim() });
           }, () => { setF({ ...f, name: '', threshold: '', to: '' }); reloadAll(); })}>{busy ? tr('Saving…') : tr('Add rule')}</Button></div>
         </FormToggle>

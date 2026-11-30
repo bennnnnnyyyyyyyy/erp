@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { FIELD_MAX, formatMoney, hasPermission, type ProviderSettings } from '@erp/shared';
-import { PhoneField, TextField, fieldOk } from '../../components/Fields';
+import { AmountField, PhoneField, TextField, fieldOk } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { demoMode } from '../../lib/demo';
 import { formatDateTime } from '../../lib/format';
+import { toMinor } from '../../lib/numbers';
 import { tr } from '../../lib/i18n';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -118,7 +119,7 @@ export function Shipments({ orderId, customerName, customerPhone, customerCity }
               void run(async () => {
                 await api('/v1/sales/shipments', {
                   method: 'POST',
-                  body: JSON.stringify({ orderId, recipientName: f.name, recipientPhone: f.phone, city: f.city, address: f.address, codMinor: f.cod ? Math.round(Number(f.cod) * 100) : 0 }),
+                  body: JSON.stringify({ orderId, recipientName: f.name, recipientPhone: f.phone, city: f.city, address: f.address, codMinor: f.cod.trim() ? toMinor(f.cod) : 0 }),
                 });
                 setOpen(false);
                 return tr('Shipment created.');
@@ -131,9 +132,9 @@ export function Shipments({ orderId, customerName, customerPhone, customerCity }
               <TextField label={tr('City')} required max={100} value={f.city} onChange={(v) => setF({ ...f, city: v })} />
             </div>
             <TextField label={tr('Address')} required max={FIELD_MAX.address} value={f.address} onChange={(v) => setF({ ...f, address: v })} />
-            <label>{tr('Cash on delivery (leave empty if already paid)')}<input type="number" min="0" step="0.01" value={f.cod} onChange={(e) => setF({ ...f, cod: e.target.value })} /></label>
+            <AmountField label={tr('Cash on delivery (leave empty if already paid)')} value={f.cod} onChange={(cod) => setF({ ...f, cod })} />
             <div className="form-row">
-              <Button type="submit" disabled={busy || !f.phone.trim() || !fieldOk.mobile(f.phone)}>{tr('Create shipment')}</Button>
+              <Button type="submit" disabled={busy || !f.phone.trim() || !fieldOk.mobile(f.phone) || !fieldOk.amount(f.cod)}>{tr('Create shipment')}</Button>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{tr('Close')}</Button>
             </div>
           </form>

@@ -14,7 +14,14 @@ describe('a phone number while it is typed (Ben, 25 Nov 2026)', () => {
       expect(phoneState(s), s).toBe('incomplete');
   });
   it('refuses a wrong start at once', () => {
-    for (const s of ['013', '00 0', '+0', '1+2', '0012345678901234567']) expect(phoneState(s), s).toBe('invalid');
+    for (const s of ['013', '00 0', '+0', '1+2', '0012345678901234567', '1', '2010']) expect(phoneState(s), s).toBe('invalid');
+  });
+  it('reads a local number with the company region', () => {
+    expect(phoneState('050 123', 'AE')).toBe('incomplete');
+    expect(phoneState('050 123 4567', 'AE')).toBe('ok');
+    expect(phoneState('0501234567890123', 'AE')).toBe('invalid');
+    expect(phoneState('0', 'none')).toBe('invalid');
+    expect(phoneState('+971 50 123 4567', 'none')).toBe('ok');
   });
   it('accepts finished numbers', () => {
     for (const s of ['010 0123 4567', '+20 2 2791 2345', '+971 4 555 0102', '٠١٠٠١٢٣٤٥٦٧']) expect(phoneState(s), s).toBe('ok');

@@ -19,6 +19,7 @@ import {
   type SavedReport,
 } from '@erp/shared';
 import { DateInput } from '../../components/DateInput';
+import { AmountField } from '../../components/Fields';
 import { MoreMenu, type MoreItem } from '../../components/MoreMenu';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
@@ -708,15 +709,27 @@ function ValueInput({ type, value, onChange }: { type: ReportColumnType; value: 
   const shown = value === null || value === '' ? '' : type === 'money' ? String(Number(value) / 100) : String(value);
   const [text, setText] = useState(shown);
   if (type === 'date') return <DateInput aria-label={tr('Value')} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value || null)} />;
+  if (type === 'text')
+    return (
+      <input
+        aria-label={tr('Value')}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          onChange(e.target.value.trim() || null);
+        }}
+      />
+    );
+  // A filter may compare with a value below zero (a loss, a negative balance).
   return (
-    <input
-      aria-label={tr('Value')}
-      inputMode={type === 'text' ? undefined : 'decimal'}
+    <AmountField
+      ariaLabel={tr('Value')}
+      min={-1e15}
+      decimals={type === 'money' ? 2 : 6}
       value={text}
-      onChange={(e) => {
-        setText(e.target.value);
-        if (type === 'text') return onChange(e.target.value.trim() || null);
-        const n = parseAmount(e.target.value);
+      onChange={(v) => {
+        setText(v);
+        const n = parseAmount(v);
         onChange(Number.isFinite(n) ? (type === 'money' ? Math.round(n * 100) : n) : null);
       }}
     />

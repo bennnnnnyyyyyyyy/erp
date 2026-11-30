@@ -2,7 +2,9 @@ import { DateInput } from '../../components/DateInput';
 import { useState } from 'react';
 import { formatMoney, hasPermission, type Account, type VatMonth } from '@erp/shared';
 import { Button } from '../../components/ui/button';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { api } from '../../lib/api';
+import { toMinor } from '../../lib/numbers';
 import { todayIn } from '../../lib/dates';
 import { formatDay } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
@@ -86,19 +88,16 @@ export function VatReturnPanel({ month }: { month: string }) {
           {canCreate && live.journalStatus === 'posted' && live.leftMinor > 0 ? (
             <div className="form-row">
               <AccountSelect accounts={leafAccounts} value={payFrom} onChange={setPayFrom} label={tr('Paid from (bank or cash account)')} />
-              <label>
-                {tr('Amount')}
-                <input inputMode="decimal" value={payAmount} placeholder={String(live.leftMinor / 100)} onChange={(e) => setPayAmount(e.target.value)} />
-              </label>
+              <AmountField label={tr('Amount')} above value={payAmount} placeholder={String(live.leftMinor / 100)} onChange={setPayAmount} />
               <label>
                 {tr('Paid on')}
                 <DateInput value={payOn} onChange={(e) => setPayOn(e.target.value)} onBad={dates.watch('payOn')} />
               </label>
               <Button
-                disabled={busy || !payFrom || dates.blocked}
+                disabled={busy || !payFrom || dates.blocked || !fieldOk.amount(payAmount, { above: true })}
                 onClick={() =>
                   run(async () => {
-                    const amountMinor = payAmount.trim() ? Math.round(Number(payAmount) * 100) : live.leftMinor;
+                    const amountMinor = payAmount.trim() ? toMinor(payAmount) : live.leftMinor;
                     await api(`/v1/accounting/vat-periods/${live.id}/payments`, {
                       method: 'POST',
                       body: JSON.stringify({ accountId: payFrom, amountMinor, paidOn: payOn, post: canPostDirect && postNow }),

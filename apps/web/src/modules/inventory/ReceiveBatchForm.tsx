@@ -1,11 +1,13 @@
 import { localName } from '../../lib/names';
 import { DateInput } from '../../components/DateInput';
 import { useState } from 'react';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { FormToggle } from '../../components/FormToggle';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { tr, trf } from '../../lib/i18n';
 import { useDateGuard } from '../../lib/dateGuard';
+import { parseAmount, toMinor } from '../../lib/numbers';
 import { Link } from '../../lib/router';
 
 // The "Receive a batch" form (sql/026): stock of a batch-tracked item comes in with a batch number and an expiry date. Used on the
@@ -26,7 +28,7 @@ export function ReceiveBatchForm({ items, warehouses, open, onOpenChange, onRece
   async function receive() {
     setBusy(true); setMsg(null);
     try {
-      await api('/v1/inventory/batches', { method: 'POST', body: JSON.stringify({ itemId: f.itemId, warehouseId: f.warehouseId, batchNo: f.batchNo, qty: Number(f.qty), mfgDate: f.mfg, expiryDate: f.exp, unitCostMinor: f.cost.trim() ? Math.round(Number(f.cost) * 100) : null }) });
+      await api('/v1/inventory/batches', { method: 'POST', body: JSON.stringify({ itemId: f.itemId, warehouseId: f.warehouseId, batchNo: f.batchNo, qty: parseAmount(f.qty), mfgDate: f.mfg, expiryDate: f.exp, unitCostMinor: f.cost.trim() ? toMinor(f.cost) : null }) });
       setMsg({ ok: true, text: trf('Batch {no} received.', { no: f.batchNo.trim() }) });
       setF({ ...f, batchNo: '', qty: '', mfg: '', exp: '', cost: '' });
       onReceived?.();
@@ -49,13 +51,13 @@ export function ReceiveBatchForm({ items, warehouses, open, onOpenChange, onRece
           <label>{tr('Item')}<select value={f.itemId} onChange={(e) => setF({ ...f, itemId: e.target.value })}><option value="">{tr('Choose…')}</option>{tracked.map((i) => <option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label>
           <label>{tr('Warehouse')}<select value={f.warehouseId} onChange={(e) => setF({ ...f, warehouseId: e.target.value })}><option value="">{tr('Choose…')}</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{localName(w)}</option>)}</select></label>
           <label>{tr('Batch number')}<input value={f.batchNo} onChange={(e) => setF({ ...f, batchNo: e.target.value })} /></label>
-          <label>{tr('Quantity')}<input inputMode="decimal" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} /></label>
+          <AmountField label={tr('Quantity')} above decimals={3} value={f.qty} onChange={(qty) => setF({ ...f, qty })} />
           <label>{tr('Made on (optional)')}<DateInput value={f.mfg} onChange={(e) => setF({ ...f, mfg: e.target.value })} onBad={dates.watch('mfg')} /></label>
           <label>{tr('Expires on')}<DateInput value={f.exp} onChange={(e) => setF({ ...f, exp: e.target.value })} onBad={dates.watch('exp')} /></label>
           {/* sql/046: the cost of what was received. Required once accounting is on; otherwise optional (it also updates the average cost). */}
-          <label>{tr('Unit cost (needed with accounting)')}<input inputMode="decimal" placeholder="0.00" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></label>
+          <AmountField label={tr('Unit cost (needed with accounting)')} placeholder="0.00" value={f.cost} onChange={(cost) => setF({ ...f, cost })} />
         </div>
-        <div><Button disabled={busy || !f.itemId || !f.warehouseId || !f.batchNo.trim() || !(Number(f.qty) > 0) || dates.blocked} onClick={receive}>{busy ? tr('Saving…') : tr('Receive batch')}</Button></div>
+        <div><Button disabled={busy || !f.itemId || !f.warehouseId || !f.batchNo.trim() || !(parseAmount(f.qty) > 0) || !fieldOk.amount(f.qty, { above: true, decimals: 3 }) || !fieldOk.amount(f.cost) || dates.blocked} onClick={receive}>{busy ? tr('Saving…') : tr('Receive batch')}</Button></div>
       </FormToggle>
     </>
   );

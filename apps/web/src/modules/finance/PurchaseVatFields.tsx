@@ -1,5 +1,5 @@
 import type { VatSettings } from '@erp/shared';
-import { RegistryField, TextField, fieldOk } from '../../components/Fields';
+import { AmountField, RegistryField, TextField, fieldOk } from '../../components/Fields';
 import { tr } from '../../lib/i18n';
 import { toMinor } from '../trade/common';
 
@@ -23,8 +23,8 @@ export function purchaseVatPayload(v: PurchaseVat): Record<string, unknown> | un
   return Object.keys(out).length ? out : undefined;
 }
 
-/** False while a box here cannot be saved (the supplier's tax number is digits only): the form keeps Save off. */
-export const purchaseVatOk = (v: PurchaseVat): boolean => fieldOk.registry(v.taxNumber);
+/** False while a box here cannot be saved (the VAT amount; the supplier's tax number is digits only): the form keeps Save off. */
+export const purchaseVatOk = (v: PurchaseVat): boolean => fieldOk.amount(v.tax) && fieldOk.registry(v.taxNumber);
 
 export function PurchaseVatFields({
   value,
@@ -44,10 +44,7 @@ export function PurchaseVatFields({
     <fieldset className="stack">
       <legend>{tr('VAT on this purchase')}</legend>
       <div className="form-row">
-        <label>
-          {tr('VAT on the supplier\'s invoice')}
-          <input inputMode="decimal" value={value.tax} placeholder={kind === 'bill' ? tr('Worked out from the lines') : '0'} onChange={(e) => set({ tax: e.target.value })} />
-        </label>
+        <AmountField label={tr('VAT on the supplier\'s invoice')} value={value.tax} placeholder={kind === 'bill' ? tr('Worked out from the lines') : '0'} onChange={(tax) => set({ tax })} />
         {kind === 'expense' && vat?.rates.length ? (
           <label>
             {tr('VAT rate (to check the amount)')}

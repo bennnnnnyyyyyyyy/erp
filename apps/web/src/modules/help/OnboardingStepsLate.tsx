@@ -108,7 +108,7 @@ export function ItemsStep({ c, business, onDone }: { c: OnboardingContent; busin
           { key: 'uom', label: c.items.unit, unit: true, width: '9rem' },
           // Was labelled "Code" like the SKU, so the table showed two code columns (walkthrough, 10 Nov 2026).
           { key: 'warehouse', label: c.items.warehouse, list: 'onb-warehouses', width: '8rem' },
-          { key: 'openingQty', label: c.items.opening, type: 'number', width: '8rem', optional: true },
+          { key: 'openingQty', label: c.items.opening, type: 'number', decimals: 3, width: '8rem', optional: true },
           { key: 'cost', label: c.items.cost, type: 'number', width: '8rem', optional: true },
           { key: 'condition', label: c.warehouse.condition, list: 'onb-item-conditions', width: '10rem', optional: true },
         ]}

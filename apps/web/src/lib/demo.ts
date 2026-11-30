@@ -1,5 +1,5 @@
 import { handleInventory, ACTOR_NAMES } from './demoInventory';
-import { handleTrade } from './demoTrade';
+import { demoPhone, handleTrade } from './demoTrade';
 import { demoDocSettings } from './demoPrint';
 import { handleReports } from './demoReports';
 import { MODULES, type AuditEntry, type InviteResult, type Member, type ModuleStatus, type OrgSettings, type Role } from '@erp/shared';
@@ -97,6 +97,13 @@ export async function demoApi<T>(path: string, init: RequestInit = {}): Promise<
 }
 
 function handle(method: string, area: string | undefined, id: string | undefined, action: string | undefined, init: RequestInit): unknown {
+  if (area === 'org' && id === 'phone-region' && method === 'PUT') {
+    const region = body<{ region?: string }>(init).region;
+    if (region !== 'none' && !/^[A-Z]{2}$/.test(String(region))) throw new DemoError(400, 'region must be a two-letter country code or none', 'invalid_input');
+    demoPhone.region = String(region);
+    log(0, demoActor.id, 'organization.phone_region_changed', 'organization', org.id, `Phone region: ${demoPhone.region}`);
+    return { phoneRegion: demoPhone.region };
+  }
   if (area === 'org') {
     if (method === 'PATCH') {
       const changes = body<Partial<OrgSettings>>(init);

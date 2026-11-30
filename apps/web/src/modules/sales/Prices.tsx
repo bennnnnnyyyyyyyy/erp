@@ -1,6 +1,7 @@
 import { DateInput } from '../../components/DateInput';
 import { useState, type FormEvent } from 'react';
 import { formatMoney, hasPermission } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
 import { api } from '../../lib/api';
@@ -256,9 +257,9 @@ function PriceListItems({ list, canManage }: { list: PriceList | undefined; canM
               {(cat.items.data ?? []).map((it) => <option key={it.id} value={it.id}>{`${it.sku} · ${it.name}`}</option>)}
             </select>
           </label>
-          <label>{trf('Price ({currency})', { currency: list.currency })}<input inputMode="decimal" placeholder="0.00" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+          <AmountField label={trf('Price ({currency})', { currency: list.currency })} placeholder="0.00" value={price} onChange={setPrice} />
           <div className="form-actions">
-            <Button type="button" disabled={!itemId || !Number.isFinite(parseAmount(price))} onClick={() => void save(itemId, toMinor(price))}>{tr('Save price')}</Button>
+            <Button type="button" disabled={!itemId || !Number.isFinite(parseAmount(price)) || !fieldOk.amount(price)} onClick={() => void save(itemId, toMinor(price))}>{tr('Save price')}</Button>
           </div>
         </div>
       ) : null}
@@ -274,9 +275,9 @@ function MarkupForm({ onSave }: { onSave: (markup: number | null) => Promise<voi
       <strong>{tr('Markup for suggested prices')}</strong>
       <p className="muted small">{tr('The item page suggests a sales price: the latest purchase cost plus this markup. Nothing changes until you save a price yourself.')}</p>
       <div className="form-row">
-        <label>{tr('Markup (%)')}<input inputMode="decimal" placeholder="20" value={value} onChange={(e) => setValue(e.target.value)} /></label>
+        <AmountField label={tr('Markup (%)')} placeholder="20" value={value} onChange={setValue} />
         <div className="form-actions">
-          <Button type="button" onClick={() => void onSave(value.trim() === '' ? null : parseAmount(value))}>{tr('Save markup')}</Button>
+          <Button type="button" disabled={!fieldOk.amount(value)} onClick={() => void onSave(value.trim() === '' ? null : parseAmount(value))}>{tr('Save markup')}</Button>
         </div>
       </div>
     </div>

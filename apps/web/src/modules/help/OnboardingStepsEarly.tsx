@@ -1,6 +1,7 @@
 import { DateInput } from '../../components/DateInput';
 import { demoMode } from '../../lib/demo';
 import { WorkWeekCard } from '../core/settings/WorkWeekCard';
+import { PhoneRegionCard } from '../../components/PhoneRegion';
 import { useEffect, useState, type FormEvent } from 'react';
 import { DATE_FORMATS, hasPermission } from '@erp/shared';
 import { Button } from '../../components/ui/button';
@@ -203,6 +204,11 @@ export function CompanyStep({ c, onDone }: { c: OnboardingContent; onDone: () =>
         </div>
       </form>
       {/* Ben, 23 Nov: the company sets its workdays and hours at the start (sql/106; "Remind me: next workday"). Saved on its own button. */}
+      {/* Ben, 25 Nov: "if company is local only ask them in the intro as well" (sql/117). Saved on its own button. */}
+      <div className="mt-4 rounded-lg border border-border p-3">
+        <p className="m-0 mb-2 font-medium">{tr('Phone numbers')}</p>
+        <PhoneRegionCard compact />
+      </div>
       {!demoMode && <div className="mt-4"><WorkWeekCard /></div>}
     </>
   );
@@ -289,8 +295,8 @@ export function StorageStep({ c, onDone }: { c: OnboardingContent; onDone: () =>
       <RowsTable<SampleCondition>
         cols={[
           { key: 'name', label: c.storage.name },
-          { key: 'minTempC', label: c.storage.min, type: 'number', width: '9rem', optional: true },
-          { key: 'maxTempC', label: c.storage.max, type: 'number', width: '9rem', optional: true },
+          { key: 'minTempC', label: c.storage.min, type: 'number', min: -100, width: '9rem', optional: true },
+          { key: 'maxTempC', label: c.storage.max, type: 'number', min: -100, width: '9rem', optional: true },
         ]}
         rows={rows}
         setRows={setRows}

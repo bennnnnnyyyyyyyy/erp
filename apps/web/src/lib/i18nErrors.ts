@@ -103,13 +103,17 @@ export const ERRORS_AR: Record<string, string> = {
   'the date must be between 1900 and 2100': 'يجب أن يكون التاريخ بين 1900 و2100',
   'the due time is in the past': 'موعد الاستحقاق في الماضي',
   // the country-aware phone rule (packages/shared/src/phone.ts; Ben, 25 Nov 2026)
-  'an Egyptian number is 01x xxxx xxxx for a mobile, or the area code and number for a landline; a number in another country starts with + and its country code':
-    'الرقم المصري للمحمول 01x xxxx xxxx، وللأرضي كود المنطقة ثم الرقم؛ ورقم أي دولة أخرى يبدأ بـ + ثم كود الدولة',
+  // the phone rule by company region (packages/shared/src/phone.ts, sql/117; Ben, 25 Nov 2026)
+  "a phone number is 10 to 15 digits and starts with + or 00 and the country code, or with 0 for a number in your company's country":
+    'رقم الهاتف من 10 إلى 15 رقمًا ويبدأ بـ + أو 00 ثم كود الدولة، أو بـ 0 لرقم داخل دولة شركتك',
   'Customer name': 'اسم العميل',
   'Supplier name': 'اسم المورد',
   'Tax ID': 'الرقم الضريبي',
   'Task title': 'عنوان المهمة',
   'Line memo': 'بيان السطر',
   'Enter a valid email address': 'أدخل بريدًا إلكترونيًا صحيحًا',
+  // a typed item code that is taken (Ben's live test, 25 Nov 2026)
+  'This item code is already used; choose another code': 'كود الصنف هذا مستخدم بالفعل؛ اختر كودًا آخر',
+  'This item code was used by a removed item; choose another code': 'كود الصنف هذا استُخدم لصنف محذوف؛ اختر كودًا آخر',
   "The supplier's invoice number": 'رقم فاتورة المورد',
 };

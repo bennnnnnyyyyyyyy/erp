@@ -216,6 +216,20 @@ export function registerItemRoutes(inventoryRoutes: Hono<AppEnv>) {
     const cost = body.unitCostMinor === undefined || body.unitCostMinor === null ? null : Number(body.unitCostMinor);
     if (cost !== null && (!Number.isInteger(cost) || cost < 0))
       invalid('unitCostMinor must be a whole number of minor units, zero or more');
+    // A typed code that is already used (by a live or a removed item: codes stay unique) is named here. The database refuses it too,
+    // but only as "SKU already exists or a value is not valid", which people read as a problem with the cost they typed (Ben's live
+    // test, 25 Nov 2026: every cost, "1,500" or "10", gave "the same error message").
+    if (sku) {
+      const used = await userDb(c).from('inv_items').select('name, deleted_at').eq('org_id', orgOf(c)).eq('sku', sku).maybeSingle();
+      if (used.error) throw used.error;
+      if (used.data) {
+        const u = used.data as { name: string; deleted_at: string | null };
+        const why = u.deleted_at
+          ? 'This item code was used by a removed item; choose another code'
+          : 'This item code is already used; choose another code';
+        throw new HttpError(409, `${why}: ${sku} (${u.name})`, 'duplicate');
+      }
+    }
     // Optional barcode (sql/108). Checked before the item is made, so a taken barcode does not leave an item behind.
     const barcode = typeof body.barcode === 'string' && body.barcode.trim() ? body.barcode.trim() : null;
     if (barcode !== null) {

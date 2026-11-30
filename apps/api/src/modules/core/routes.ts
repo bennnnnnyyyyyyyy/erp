@@ -95,6 +95,7 @@ coreRoutes.get('/session', async (c) => {
       blindCounts: tenant.blindCounts,
       ownerSelfApproval: tenant.ownerSelfApproval,
       workWeek: tenant.workWeek,
+      phoneRegion: tenant.phoneRegion,
     },
     role: tenant.role,
     permissions: tenant.permissions,

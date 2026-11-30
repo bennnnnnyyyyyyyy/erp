@@ -13,12 +13,12 @@ test('the edit customer dialog guides while typing: phone, name limit, Save off'
   await expect(dialog).toBeVisible();
   const save = dialog.getByRole('button', { name: 'Save changes' });
 
-  // Phone: Ben's 50+ digit number. Letters are dropped, the box stops at 20, a red line shows at once, Save is off.
+  // Phone: Ben's 50+ digit number. Letters are dropped, the box stops at 15 digits, a red line shows at once, Save is off.
   const phone = dialog.getByLabel(/Phone/);
   await phone.fill('');
   await phone.pressSequentially('0155564874444abc4444444444444444444444444444444444');
   const typed = await phone.inputValue();
-  expect(typed.length).toBeLessThanOrEqual(20);
+  expect(typed.replace(/\D/g, '').length).toBe(15);
   expect(typed).not.toMatch(/[a-z]/i);
   await expect(dialog.getByText('An Egyptian mobile is 11 digits: 01x xxxx xxxx.', { exact: false })).toBeVisible();
   await expect(phone).toHaveAttribute('aria-invalid', 'true');
@@ -40,4 +40,93 @@ test('the edit customer dialog guides while typing: phone, name limit, Save off'
   // Save with a good phone and the 200-character name works (the sample build keeps it in memory).
   await save.click();
   await expect(dialog).toHaveCount(0);
+});
+
+// Ben, 25 Nov 2026: "10-15 with either + or 00 or 0 if the company set a region". A 0-number is read as Egyptian by default; a +
+// number is international; in a company that works in several countries a 0-number is refused.
+test('phone numbers: a 0-number, a +-number, and the company phone region', async ({ page }, info) => {
+  await page.goto('/sales/customers');
+  await page.getByRole('button', { name: /^Edit / }).first().click();
+  let dialog = page.getByRole('dialog');
+  const phone = () => dialog.getByLabel(/Phone/);
+  const save = () => dialog.getByRole('button', { name: 'Save changes' });
+  await phone().fill('010 0123 4567');
+  await expect(phone()).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(save()).toBeEnabled();
+  await page.screenshot({ ...shot(`phone-zero-number-${info.project.name}`) });
+  await phone().fill('+971 50 123 4567');
+  await expect(phone()).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(save()).toBeEnabled();
+  await page.screenshot({ ...shot(`phone-plus-number-${info.project.name}`) });
+  await phone().fill('2010');
+  await expect(phone()).toHaveAttribute('aria-invalid', 'true');
+  await expect(save()).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  // Settings: the company works in several countries. In-app navigation only: a reload resets the sample build.
+  const go = (path: string) =>
+    page.evaluate((p) => {
+      window.history.pushState({}, '', p);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, path);
+  await go('/settings');
+  const card = page.locator('.form-card', { has: page.getByRole('heading', { name: 'Phone numbers' }) });
+  await card.getByLabel('In several countries (every number starts with + or 00)').check();
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByText('Saved.')).toBeVisible();
+  await card.scrollIntoViewIfNeeded();
+  await page.screenshot({ ...shot(`phone-region-settings-${info.project.name}`) });
+
+  // Then a 0-number is red and Save is off; a + number still saves.
+  await go('/sales/customers');
+  await page.getByRole('button', { name: /^Edit / }).first().click();
+  dialog = page.getByRole('dialog');
+  await phone().fill('010 0123 4567');
+  await expect(phone()).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('Start with + or 00 and the country code: 10 to 15 digits.')).toBeVisible();
+  await expect(save()).toBeDisabled();
+  await page.screenshot({ ...shot(`phone-zero-number-no-region-${info.project.name}`) });
+  await phone().fill('+20 100 123 4567');
+  await expect(save()).toBeEnabled();
+});
+
+// Ben, 25 Nov 2026: item cost "1,500 saves as 1500 (but gives me the same error message for 10)". Every money box reads text the same
+// way (AmountField, parseAmount); a taken item code is named instead of "a value is not valid".
+test('item cost: 10 and 1,500 both save; letters can not be typed; a taken code is named', async ({ page }, info) => {
+  const open = async () => {
+    await page.getByText('Opening stock for a new item').first().click();
+    return page.getByRole('dialog');
+  };
+  await page.goto('/inventory/receive');
+  for (const [code, cost] of [
+    ['COST-10', '10'],
+    ['COST-1500', '1,500'],
+  ] as const) {
+    const dialog = await open();
+    await dialog.getByLabel('SKU').fill(code);
+    await dialog.getByLabel('Name', { exact: true }).fill(`Cost test ${cost}`);
+    await dialog.getByLabel(/Opening stock/).fill('5');
+    const box = dialog.getByLabel(/Unit cost/);
+    await box.pressSequentially(cost);
+    await expect(box).toHaveValue(cost);
+    await expect(box).toHaveAttribute('aria-invalid', 'false');
+    await page.screenshot({ ...shot(`item-cost-${code.toLowerCase()}-typed-${info.project.name}`) });
+    await dialog.getByRole('button', { name: 'Add item' }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  const dialog = await open();
+  const box = dialog.getByLabel(/Unit cost/);
+  await box.pressSequentially('1o.5x');
+  await expect(box).toHaveValue('1.5');
+  await box.fill('');
+  await box.pressSequentially('12.345');
+  await expect(dialog.getByText('At most 2 digits after the point.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Add item' })).toBeDisabled();
+  await page.screenshot({ ...shot(`item-cost-three-decimals-${info.project.name}`) });
+  await box.fill('10');
+  await dialog.getByLabel('SKU').fill('COST-10');
+  await dialog.getByLabel('Name', { exact: true }).fill('Same code again');
+  await dialog.getByRole('button', { name: 'Add item' }).click();
+  await expect(dialog.getByText(/This item code is already used; choose another code: COST-10/)).toBeVisible();
+  await page.screenshot({ ...shot(`item-code-taken-${info.project.name}`) });
 });

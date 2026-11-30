@@ -4,7 +4,7 @@ import { formatDay } from '../../lib/format';
 import { Loading } from '../../components/Loading';
 import { FIELD_MAX, formatMoney, hasPermission, type TreasuryAccount, type VatSettings } from '@erp/shared';
 import { PurchaseVatFields, emptyPurchaseVat, purchaseVatOk, purchaseVatPayload, type PurchaseVat } from './PurchaseVatFields';
-import { TextField } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { ClickRow } from '../../components/ClickRow';
 import { FormToggle } from '../../components/FormToggle';
 import { Button } from '../../components/ui/button';
@@ -110,7 +110,7 @@ export function ExpensesPage() {
               {categories.data.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
-          <label>{tr('Total paid (with VAT)')}<input inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+          <AmountField label={tr('Total paid (with VAT)')} above placeholder="0.00" value={amount} onChange={setAmount} />
           <label>{tr('Supplier (optional)')}
             <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
               <option value="">{tr('None')}</option>
@@ -138,7 +138,7 @@ export function ExpensesPage() {
           </div>
         ) : null}
         <div className="form-row">
-          <Button disabled={busy || dates.blocked || !categoryId || toMinor(amount) <= 0 || (paidNow && noBox) || !purchaseVatOk(vatIn)} onClick={() => run(async () => {
+          <Button disabled={busy || dates.blocked || !categoryId || toMinor(amount) <= 0 || !fieldOk.amount(amount, { above: true }) || (paidNow && noBox) || !purchaseVatOk(vatIn)} onClick={() => run(async () => {
             const made = await api<{ id: string; number: string }>('/v1/finance/expenses', { method: 'POST', body: JSON.stringify({ date, categoryId, amountMinor: toMinor(amount), supplierId, note, vat: purchaseVatPayload(vatIn) }) });
             if (!paidNow) return trf('Expense {number} recorded.', { number: made.number });
             // The payment is a second step: if it is refused, the expense stays recorded and unpaid, and the message says so.
@@ -292,7 +292,7 @@ export function PaymentsPage() {
               </span>
             )}
           </label>
-          <label>{tr('Amount')}<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+          <AmountField label={tr('Amount')} above value={amount} onChange={setAmount} />
         </div>
         <div className="form-row">
           <label>{tr('Date')}<DateInput value={paidOn} onChange={(e) => setPaidOn(e.target.value)} max={todayIn()} onBad={dates.watch('paidOn')} /></label>
@@ -308,7 +308,7 @@ export function PaymentsPage() {
           ) : null}
           <label>{tr('Note (optional)')}<input value={note} onChange={(e) => setNote(e.target.value)} /></label>
         </div>
-        <div><Button disabled={busy || dates.blocked || !chosen || toMinor(amount) <= 0 || toMinor(amount) > (chosen?.left ?? 0) || (needsBox && !boxes.some((b) => b.id === boxId))} onClick={() => run(async () => {
+        <div><Button disabled={busy || dates.blocked || !chosen || toMinor(amount) <= 0 || !fieldOk.amount(amount, { above: true }) || toMinor(amount) > (chosen?.left ?? 0) || (needsBox && !boxes.some((b) => b.id === boxId))} onClick={() => run(async () => {
           const [kind, id] = target.split(':');
           const made = await api<{ number: string }>('/v1/finance/payments', { method: 'POST', body: JSON.stringify({
             direction, amountMinor: toMinor(amount), paidOn, method, note,
