@@ -5,6 +5,9 @@ export const LAB2_CSS = `
 .bar{position:fixed;inset-inline:0;inset-block-end:0;z-index:2147483000;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
   padding:8px 12px;background:#141414;color:#f4f4f2;font-size:13px;box-shadow:0 -6px 24px rgb(0 0 0/.25)}
 .bar.framed{padding:6px 8px;gap:6px}
+.bar[hidden]{display:none}
+.unfold{all:unset;cursor:pointer;position:fixed;z-index:2147483000;inset-inline-end:0;inset-block-start:42%;
+  background:#141414;color:#ff5a64;font-weight:700;font-size:12px;padding:8px 10px;border-start-start-radius:10px;border-end-start-radius:10px;box-shadow:0 4px 16px rgb(0 0 0/.3)}
 .brand{color:#ff5a64;font-weight:700}
 .screen{font-weight:600}
 .muted{color:#9a9a96}

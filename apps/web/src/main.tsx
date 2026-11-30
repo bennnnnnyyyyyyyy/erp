@@ -30,6 +30,7 @@ if (newUi) {
   icon.href = BRAND.mark;
   document.head.appendChild(icon);
 }
+const SignInNew = lazy(() => import('./components/SignInNew').then((m) => ({ default: m.SignInNew })));
 const CreateCompanyNew = lazy(() => import('./components/CreateCompanyNew').then((m) => ({ default: m.CreateCompanyNew })));
 
 // Design Lab: live design options for choosing the look. In the dev server, and in a preview build made with DESIGN_LAB=1 (the manual
@@ -43,8 +44,8 @@ const lab2Params = new URLSearchParams(location.search);
 if ((import.meta.env.VITE_LAB2 === '1' || (import.meta.env.DEV && lab2Params.has('lab2'))) && !lab2Params.has('nolab2')) void import('./lab2/Lab2').then((m) => m.mountLab2());
 
 // New UI review (dev server and Design Lab previews only): open a screen that normally needs a sign-in, to compare its versions.
-// ?preview=create-company. In a normal or production build the condition is constant-false.
-const preview = import.meta.env.DEV || import.meta.env.VITE_DESIGN_LAB === '1' ? new URLSearchParams(location.search).get('preview') : null;
+// ?preview=create-company or ?preview=sign-in (Design Lab 2 opens both). In a normal or production build the condition is constant-false.
+const preview = import.meta.env.DEV || import.meta.env.VITE_DESIGN_LAB === '1' || import.meta.env.VITE_LAB2 === '1' ? new URLSearchParams(location.search).get('preview') : null;
 
 // A customer's invoice link (/i/<token>, sql/103): no sign-in, no app shell. Everything else is the app.
 const publicInvoice = !demoMode ? /^\/i\/([^/]+)\/?$/.exec(window.location.pathname) : null;
@@ -56,6 +57,8 @@ createRoot(document.getElementById('root')!).render(
       <I18nProvider>
         {preview === 'create-company' ? (
           <Suspense fallback={null}><CreateCompanyNew first onCreated={() => {}} /></Suspense>
+        ) : preview === 'sign-in' ? (
+          <Suspense fallback={null}><SignInNew /></Suspense>
         ) : publicInvoice ? (
           <PublicInvoicePage token={publicInvoice[1] ?? ''} />
         ) : demoMode ? (

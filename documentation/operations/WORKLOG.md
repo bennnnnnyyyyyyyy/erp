@@ -11,6 +11,41 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Design Lab 2: Ben's votes reset; the six screens he had voted on move into Lab 2 (track-c, feat/bellvox-look)
+
+**Objective.** Ben (through erp-master): "act as if I haven't voted on anything and make the pages I already voted in, with their options,
+openable in Lab."
+
+**Actions Completed.**
+- Lab 2 screens (`src/lab2/parts.ts`), in the order: home, menu, phone menu, sign-in, create company, approvals.
+  - Named parts on every version: `HomeNew.tsx`, `frame/Frame.tsx`, `SignInNew.tsx`, `CreateCompanyNew.tsx`, `ApprovalsNew.tsx`. The frame
+    holds two Lab screens, so it names its parts with the screen: `fpart('frame' | 'phone', id)`.
+  - `parts.test.ts` covers this, and which screens each address offers.
+- Sign-in versions A (split) and C (red stage): deleted when B was picked on 23 Nov, now rebuilt as layouts around the same sign-in logic
+  (`SignInNew.tsx`, Design Lab key `signin`, default B as before). Arabic for 5 new texts in `i18nSignIn.ts`.
+  - The sample build no longer shows the "Supabase isn't configured" message.
+- `main.tsx`: `?preview=sign-in` beside `?preview=create-company`, also in the Lab 2 build. Both screens need a sign-in in the app, so this
+  is how the Lab opens them.
+- Lab 2 bar:
+  - a page offers each of its Lab screens (the page, the menu, the phone menu);
+  - clicking a menu part in Comment mode switches the bar to the menu;
+  - `?lab2screen=` chooses a screen; the phone menu opens in the 390 px frame;
+  - in the frame the bar folds into a side tab, so it does not cover a bottom tab bar.
+
+**Database / System Result.** No database change. Team page store (Cloudflare KV, outside the repo):
+- Ben's answers archived to `archive:p:Ben:2026-11-30` (checked byte for byte), then `p:Ben` reset to no answers.
+- Lab 2 had no picks to reset.
+- The team page links the six screens to Lab 2.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 273 pass.
+- Headless check on a local copy:
+  - the 5 desktop screens × 3 versions, English and Arabic; the phone menu × 3 at 390 px;
+  - nothing wider than the screen; no page errors;
+  - comment on a menu part from the home page;
+  - typing in sign-in A.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Design Lab 2, first slice: comments pinned on parts of the real report screens (track-c, feat/bellvox-look)
 
 **Objective.** Ben's go on the Design Lab 2 plan (`.temp/2026-11-30-design-lab-2-plan.md`, outside the repo). Ben decides every UI question

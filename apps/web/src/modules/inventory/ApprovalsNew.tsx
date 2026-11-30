@@ -67,6 +67,8 @@ export function ApprovalsNew() {
   if (requests.error) return <section className="page"><p className="error">{requests.error}</p></section>;
   if (!requests.data || !cat.ready) return <section className="page"><Loading /></section>;
 
+  // Design Lab 2: fixed part names (lab2/parts.ts), so comments and choices stick to a part across rebuilds.
+  const part = (id: string) => ({ 'data-part': `approvals.${id}` });
   const lines = (r: DemoRequest) => r.lines.map((l) => `${cat.itemName(l.itemId)} × ${l.qty}`).join(', ');
   const age = (iso: string) => {
     const h = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 3600000));
@@ -78,7 +80,7 @@ export function ApprovalsNew() {
   const message = (r: DemoRequest) => (result && result.id === r.id ? <p className={result.ok ? 'notice' : 'error notice'} role="status">{result.text}</p> : null);
   const decisionBox = (r: DemoRequest, big = false) =>
     canDecide(r) ? (
-      <div className={big ? 'ap-decide ap-decide-big' : 'ap-decide'}>
+      <div className={big ? 'ap-decide ap-decide-big' : 'ap-decide'} {...part('decide')}>
         <label className="ap-comment"><span>{tr('Comment (optional)')}</span><input value={comment} onChange={(e) => setComment(e.target.value)} /></label>
         <div className="ap-buttons">
           <button type="button" className="pk-act pk-act-main" disabled={busy === r.id} onClick={() => decide(r, 'approve')}>{tr('Approve')}</button>
@@ -110,16 +112,16 @@ export function ApprovalsNew() {
     const done = counts.waiting - queue.length;
     return (
       <section className="page pk ap-one">
-        <div className="pk-head"><h1>{tr('Approvals')}</h1><span className="pk-muted">{counts.waiting ? trf('{n} waiting', { n: counts.waiting }) : ''}</span></div>
+        <div className="pk-head" {...part('title')}><h1>{tr('Approvals')}</h1><span className="pk-muted">{counts.waiting ? trf('{n} waiting', { n: counts.waiting }) : ''}</span></div>
         {notManager}
         {r ? (
-          <article className="ap-card">
+          <article className="ap-card" {...part('card')}>
             <p className="pk-label">{trf('{n} of {total} waiting', { n: done + 1, total: counts.waiting })} · {age(r.createdAt)}</p>
             <h2 className="ap-title">{trf('{who} wants to take out {what}', { who: who(r.requesterId), what: lines(r) })}</h2>
             <p className="pk-muted">{cat.warehouseName(r.warehouseId)}{r.reason ? ` · “${r.reason}”` : ''} · <Link to={`/inventory/requests/${r.id}`}><code>{r.number}</code></Link></p>
             {ownNote(r)}
             {decisionBox(r, true)}
-            <button type="button" className="pk-link ap-skip" onClick={() => { setSkipped((s) => [...s, r.id]); setComment(''); }}>{tr('Skip for now')}</button>
+            <button type="button" {...part('skip')} className="pk-link ap-skip" onClick={() => { setSkipped((s) => [...s, r.id]); setComment(''); }}>{tr('Skip for now')}</button>
           </article>
         ) : (
           <div className="ap-done"><p className="ap-title">{tr('Nothing waits for your decision.')}</p>{skipped.length > 0 && <button type="button" className="pk-link" onClick={() => setSkipped([])}>{trf('Show the {n} you skipped', { n: skipped.length })}</button>}</div>
@@ -129,7 +131,7 @@ export function ApprovalsNew() {
     );
   }
   const filterTabs = (
-    <div className="pk-tabs" role="tablist" aria-label={tr('Filters')}>
+    <div className="pk-tabs" role="tablist" aria-label={tr('Filters')} {...part('filters')}>
       {([['waiting', 'Waiting for a decision'], ['approved', 'Approved, not sent out'], ['decided', 'Decided'], ['all', 'All']] as [Filter, string][]).map(([k, label]) => (
         <button key={k} type="button" role="tab" aria-selected={filter === k} className={filter === k ? 'pk-tab active' : 'pk-tab'} onClick={() => { setFilter(k); setSel(null); }}>
           {tr(label)} <span className="pk-group-n">{counts[k]}</span>
@@ -140,10 +142,10 @@ export function ApprovalsNew() {
   if (version === 'C') {
     return (
       <section className="page pk pk-wide">
-        <div className="pk-head"><h1>{tr('Approvals')}</h1></div>
+        <div className="pk-head" {...part('title')}><h1>{tr('Approvals')}</h1></div>
         {notManager}
         {filterTabs}
-        <table className="pk-table">
+        <table className="pk-table" {...part('list')}>
           <thead><tr><th scope="col">{tr('Request')}</th><th scope="col">{tr('Who and what')}</th><th scope="col">{tr('Waiting')}</th><th scope="col" className="pk-num">{tr('Decision')}</th></tr></thead>
           <tbody>
             {rows.map((r) => (
@@ -153,7 +155,7 @@ export function ApprovalsNew() {
                 <td className="nowrap">{age(r.createdAt)}</td>
                 <td className="pk-num">
                   {canDecide(r) ? (
-                    <span className="ap-inline">
+                    <span className="ap-inline" {...part('decide')}>
                       <button type="button" className="pk-act pk-act-main" disabled={busy === r.id} onClick={() => decide(r, 'approve')}>{tr('Approve')}</button>
                       <button type="button" className="pk-act ap-reject" disabled={busy === r.id} onClick={() => decide(r, 'reject')}>{tr('Reject')}</button>
                     </span>
@@ -170,16 +172,16 @@ export function ApprovalsNew() {
   const picked = rows.find((r) => r.id === sel) ?? rows[0] ?? null;
   return (
     <section className="page pk pk-wide">
-      <div className="pk-head"><h1>{tr('Approvals')}</h1></div>
+      <div className="pk-head" {...part('title')}><h1>{tr('Approvals')}</h1></div>
       {notManager}
-      <div className="pk-strip">
+      <div className="pk-strip" {...part('figures')}>
         <div><span>{tr('Waiting for a decision')}</span><strong>{counts.waiting}</strong></div>
         <div><span>{tr('Approved, not sent out')}</span><strong>{counts.approved}</strong></div>
         <div><span>{tr('Oldest waiting')}</span><strong>{(() => { const w = all.filter((r) => r.status === 'submitted').sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0]; return w ? age(w.createdAt) : '—'; })()}</strong></div>
       </div>
       {filterTabs}
       <div className="pk-with-side">
-        <table className="pk-table">
+        <table className="pk-table" {...part('list')}>
           <thead><tr><th scope="col">{tr('Request')}</th><th scope="col">{tr('Requested by')}</th><th scope="col">{tr('Items')}</th><th scope="col">{tr('Waiting')}</th></tr></thead>
           <tbody>
             {rows.map((r) => (
@@ -193,9 +195,9 @@ export function ApprovalsNew() {
             {rows.length === 0 && <tr><td colSpan={4} className="pk-empty">{tr('Nothing here.')}</td></tr>}
           </tbody>
         </table>
-        <aside className="pk-side" aria-label={tr('Selected request')}>{picked ? detail(picked) : <p className="pk-empty">{tr('Pick a request.')}</p>}</aside>
+        <aside className="pk-side" aria-label={tr('Selected request')} {...part('side')}>{picked ? detail(picked) : <p className="pk-empty">{tr('Pick a request.')}</p>}</aside>
       </div>
-      <p className="pk-muted"><button type="button" className="pk-link" onClick={() => navigate('/inventory/requests')}>{tr('All stock requests')} →</button></p>
+      <p className="pk-muted" {...part('all-requests')}><button type="button" className="pk-link" onClick={() => navigate('/inventory/requests')}>{tr('All stock requests')} →</button></p>
     </section>
   );
 }

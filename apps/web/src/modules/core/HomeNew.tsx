@@ -148,9 +148,11 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
   const first = (session.name ?? '').split(' ')[0];
   const hello = first ? `${t(greeting(timeZone))}, ${first}` : t(greeting(timeZone));
   const noApps = !apps.some((a) => a.module !== 'core');
+  // Design Lab 2: fixed part names (lab2/parts.ts), so comments and choices stick to a part across rebuilds.
+  const part = (id: string) => ({ 'data-part': `home.${id}` });
 
   const head = (
-    <header className="hm-head">
+    <header className="hm-head" {...part('greeting')}>
       <div>
         <p className="hm-date">{today(timeZone, lang)} · <bdi>{session.org?.name}</bdi></p>
         <h1>{hello}</h1>
@@ -162,13 +164,13 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
     </header>
   );
   const quick = d.quick.length > 0 && (
-    <div className="hm-quick">
+    <div className="hm-quick" {...part('quick')}>
       {d.quick.map((q) => (
         <Link key={q.to} to={q.to} className="hm-qbtn"><span className="hm-plus" aria-hidden="true">+</span>{t(q.p.label)}</Link>
       ))}
     </div>
   );
-  const sampleNote = d.sample && <p className="hm-sample">{tr('Sample figures (demo).')}</p>;
+  const sampleNote = d.sample && <p className="hm-sample" {...part('sample')}>{tr('Sample figures (demo).')}</p>;
   const noMoney = !d.s && !d.loading && (
     <p className="hm-empty">{tr('Your figures and to-dos show here for people allowed to see money.')}</p>
   );
@@ -185,9 +187,9 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
     body = (
       <>
         {quick && <section className="hm-box"><h2 className="hm-h2">{tr('Actions')}</h2>{quick}</section>}
-        {d.s && <section className="hm-box"><h2 className="hm-h2">{tr('Activities')}</h2><Figures figures={d.figures} /></section>}
-        {tiles.map((g) => (
-          <section key={g.group} className="hm-counts-group">
+        {d.s && <section className="hm-box" {...part('figures')}><h2 className="hm-h2">{tr('Activities')}</h2><Figures figures={d.figures} /></section>}
+        {tiles.map((g, gi) => (
+          <section key={g.group} className="hm-counts-group" {...part(gi === 0 ? 'counts.stock' : 'counts.money')}>
             <h2 className="hm-h2">{g.group}</h2>
             <ul className="hm-counts">
               {g.items.map((i) => (
@@ -202,20 +204,20 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
   } else if (version === 'C') {
     body = (
       <div className="hm-split">
-        <section className="hm-col">
+        <section className="hm-col" {...part('todos')}>
           <h2 className="hm-h2">{tr('My work')}</h2>
           {d.s ? <TodoList todos={d.todos} /> : noMoney}
           {quick && <><h2 className="hm-h2">{tr('Start something')}</h2>{quick}</>}
           <h2 className="hm-h2">{tr('Continue where you left off')}</h2>
           {recent.length ? (
-            <ul className="hm-recent">
+            <ul className="hm-recent" {...part('recent')}>
               {recent.map((l) => (
                 <li key={l.to}><Link to={l.to}><span className="hm-recent-icon"><PageIcon appKey={l.app.key} path={l.page.path} /></span>{t(l.page.label)}<span className="hm-recent-app">{t(l.app.name)}</span></Link></li>
               ))}
             </ul>
           ) : <p className="hm-empty">{tr('Pages you open will show here.')}</p>}
         </section>
-        <aside className="hm-col hm-col-side">
+        <aside className="hm-col hm-col-side" {...part('figures')}>
           <h2 className="hm-h2">{tr('Your business')}</h2>
           {d.s && <Figures figures={d.figures} compact />}
         </aside>
@@ -224,11 +226,11 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
   } else {
     body = (
       <div className="hm-attn">
-        <section className="hm-attn-main">
+        <section className="hm-attn-main" {...part('todos')}>
           {d.s ? <TodoList todos={d.todos} /> : noMoney}
           {quick && <><h2 className="hm-h2">{tr('Start something')}</h2>{quick}</>}
         </section>
-        {d.s && <aside className="hm-attn-side"><Figures figures={d.figures} compact /></aside>}
+        {d.s && <aside className="hm-attn-side" {...part('figures')}><Figures figures={d.figures} compact /></aside>}
       </div>
     );
   }

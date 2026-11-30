@@ -74,3 +74,50 @@ html:lang(ar) .si-stage h1 { letter-spacing: 0; line-height: 1.25; }
   .si-actions { gap: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .si-stage { animation: none; } }
+
+/* Versions A (split) and C (red stage), rebuilt 30 Nov 2026 for Design Lab 2. Shared: the classic form with every box at once. */
+.si1 { min-height: 100vh; font-family: var(--font); color: var(--foreground); background: var(--background); }
+.si1-form { display: flex; flex-direction: column; gap: 0.9rem; }
+.si1-field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; }
+.si1-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.si1-field input { font: inherit; font-size: 1rem; font-weight: 400; padding: 0.7rem 0.85rem; border-radius: 0.6rem; border: 1px solid var(--border); background: var(--card); color: var(--foreground); width: 100%; box-sizing: border-box; }
+.si1-field input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent); }
+.si1-pass { position: relative; display: block; }
+.si1-pass input { padding-inline-end: 4.5rem; }
+.si1-eye { all: unset; cursor: pointer; position: absolute; inset-inline-end: 0.8rem; inset-block-start: 50%; transform: translateY(-50%); font-size: 0.8rem; font-weight: 600; color: var(--muted-foreground); }
+.si1-go { all: unset; cursor: pointer; text-align: center; padding: 0.8rem 1rem; border-radius: var(--radius-pill); background: var(--primary); color: var(--primary-foreground, #fff); font-weight: 600; }
+.si1-go:disabled { opacity: 0.6; cursor: default; }
+.si1-go:focus-visible, .si1-eye:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.si1-switch { margin: 0; text-align: center; font-size: 0.9rem; color: var(--muted-foreground); }
+/* A: dark brand panel on the start side, the form on the end side. */
+.si1-a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+.si1-brand { background: #0f0f0f; color: #f4f4f2; padding: 2rem 2.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+  background-image: radial-gradient(circle at 85% 95%, rgb(201 34 46 / 0.55), transparent 28%); }
+.si1-brand .si-logo img { filter: brightness(0) invert(1); }
+.si1-brand h2 { font-size: clamp(1.6rem, 2.6vw, 2.4rem); line-height: 1.15; margin: 0 0 1.2rem; max-inline-size: 16ch; }
+.si1-brand ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.95rem; color: #d6d6d2; }
+.si1-brand li::before { content: ''; display: inline-block; inline-size: 7px; block-size: 7px; background: #c9222e; margin-inline-end: 0.7rem; vertical-align: middle; }
+.si1-small { font-size: 0.8rem; color: #8a8a86; }
+.si1-side { display: flex; flex-direction: column; padding: 1.25rem 1.5rem; }
+.si1-lang { align-self: flex-end; }
+.si1-box { margin: auto; inline-size: min(22rem, 100%); display: flex; flex-direction: column; gap: 1.1rem; }
+.si1-box h1 { margin: 0; font-size: 1.6rem; }
+/* C: the brand red, a bilingual welcome, a white card with tabs. */
+.si1-c { background: #c9222e; background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px); background-size: 14px 14px;
+  display: flex; flex-direction: column; align-items: center; padding: 1.25rem 1rem 2rem; gap: 1.25rem; }
+.si1-ctop { inline-size: min(40rem, 100%); display: flex; justify-content: space-between; align-items: center; }
+.si1-c .si-logo img { filter: brightness(0) invert(1); }
+.si1-c .si-logo span { color: #fff; }
+.si1-welcome { margin: 1rem 0 0; color: #fff; font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1; }
+.si1-card { inline-size: min(22rem, 100%); background: var(--card); color: var(--foreground); border-radius: 1rem; padding: 1.1rem; box-shadow: 0 20px 50px rgb(0 0 0 / 0.25); display: flex; flex-direction: column; gap: 1rem; }
+.si1-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+.si1-tabs button { all: unset; cursor: pointer; text-align: center; padding: 0.45rem; border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 600; color: var(--muted-foreground); }
+.si1-tabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.si1-h2 { margin: 0; font-size: 1.2rem; }
+.si1-tag { margin: 0; color: #fff; font-size: 0.85rem; text-align: center; }
+@media (max-width: 760px) {
+  .si1-a { grid-template-columns: minmax(0, 1fr); }
+  .si1-brand { padding: 1.25rem 1.25rem 1.5rem; gap: 1rem; }
+  .si1-brand ul, .si1-small { display: none; }
+  .si1-brand h2 { font-size: 1.35rem; margin: 0; }
+}

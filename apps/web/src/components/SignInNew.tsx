@@ -3,10 +3,15 @@ import { authLinkError, googleSignInEnabled, supabase, supabaseConfigured } from
 import { BRAND } from '../lib/brand';
 import { tr, trf, useI18n } from '../lib/i18n';
 import { authErrorMessage } from '../lib/authErrors';
+import { demoMode } from '../lib/demo';
+import { useLabChoice } from '../lib/labChoice';
 import './signin.css';
 
-// Sign in, create an account, reset the password. New UI (Ben's pick, 23 Nov 2026: "B, one step at a time"): a full page with one big
-// question per step. Sign in and create an account: email, then password. Reset: email only. No card, no box.
+// Sign in, create an account, reset the password. New UI, three versions (Design Lab "Sign in"; Ben reset his votes on 30 Nov 2026 and
+// decides again in Design Lab 2). Same logic in all three (Supabase sign-in, sign-up, reset; no email probing):
+//   A  Split: a dark brand panel on the start side, the form on the end side (email and password together).
+//   B  One step at a time: a full page with one big question per step (email, then password). No card, no box.
+//   C  Red stage: a bilingual welcome on the brand red, a card with Sign in / Create account tabs.
 
 type Mode = 'sign-in' | 'sign-up' | 'forgot';
 
@@ -22,6 +27,8 @@ function LanguageSwitch() {
 }
 
 export function SignInNew() {
+  const version = useLabChoice('signin', ['A', 'B', 'C'] as const, 'B');
+  const part = (id: string) => ({ 'data-part': `signin.${id}` });
   const [mode, setMode] = useState<Mode>('sign-in');
   const [step, setStep] = useState<1 | 2>(1);
   const [email, setEmail] = useState('');
@@ -97,6 +104,12 @@ export function SignInNew() {
     } else void finish();
   }
 
+  /** A and C: email and password in one form, so Enter or the button finishes at once. */
+  function submitOne(e: FormEvent) {
+    e.preventDefault();
+    void finish();
+  }
+
   const question =
     step === 1
       ? mode === 'forgot' ? tr('Which email should get the reset link?') : mode === 'sign-up' ? tr('What is your work email?') : tr('Welcome back. What is your email?')
@@ -107,19 +120,118 @@ export function SignInNew() {
       : mode === 'sign-up' ? (busy ? tr('Creating…') : tr('Create account'))
       : busy ? tr('Sending…') : tr('Send reset link');
 
+  const messages = (
+    <>
+      {!supabaseConfigured && !demoMode && <p className="si-msg si-msg-error">{tr('Supabase isn\'t configured. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the .env at the repo root, then restart the web app.')}</p>}
+      {error && <p className="si-msg si-msg-error" role="alert">{error}</p>}
+      {notice && <p className="si-msg si-msg-ok" role="status">{notice}</p>}
+    </>
+  );
+  const logo = (
+    <span className="si-logo" {...part('logo')}>
+      <img src={BRAND.logo} alt={BRAND.name} />
+      <span aria-hidden="true">{BRAND.suffix}</span>
+    </span>
+  );
+  const oneTitle = mode === 'sign-in' ? tr('Sign in') : mode === 'sign-up' ? tr('Create account') : tr('Reset your password');
+  const oneAction = mode === 'sign-in' ? (busy ? tr('Signing in…') : tr('Sign in')) : mode === 'sign-up' ? (busy ? tr('Creating…') : tr('Create account')) : busy ? tr('Sending…') : tr('Send reset link');
+  // A and C: the classic form, every box at once.
+  const oneForm = (
+    <form className="si1-form" onSubmit={submitOne} {...part('form')}>
+      <label className="si1-field" {...part('email')}>
+        <span>{tr('Email')}</span>
+        <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+      {mode !== 'forgot' && (
+        <label className="si1-field" {...part('password')}>
+          <span className="si1-row">{tr('Password')}{mode === 'sign-in' && <button type="button" className="si-link" onClick={() => switchMode('forgot')}>{tr('Forgot password?')}</button>}</span>
+          <span className="si1-pass">
+            <input type={shown ? 'text' : 'password'} autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'} required minLength={mode === 'sign-up' ? 8 : undefined}
+              value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="button" className="si1-eye" onClick={() => setShown((v) => !v)} aria-pressed={shown}>{shown ? tr('Hide') : tr('Show')}</button>
+          </span>
+          {mode === 'sign-up' && <span className="si-hint">{tr('At least 8 characters.')}</span>}
+        </label>
+      )}
+      {mode === 'sign-up' && (
+        <label className="si1-field">
+          <span>{tr('Repeat the password')}</span>
+          <input type={shown ? 'text' : 'password'} autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} />
+        </label>
+      )}
+      {messages}
+      <button type="submit" className="si1-go" disabled={busy} {...part('submit')}>{oneAction}</button>
+      {googleSignInEnabled && mode !== 'forgot' && <button type="button" className="si-link" onClick={signInWithGoogle}>{tr('Continue with Google')}</button>}
+    </form>
+  );
+  const switchLine = (
+    <p className="si1-switch" {...part('switch')}>
+      {mode === 'sign-in'
+        ? <>{tr('New here?')} <button type="button" className="si-link" onClick={() => switchMode('sign-up')}>{tr('Create an account')}</button></>
+        : <button type="button" className="si-link" onClick={() => switchMode('sign-in')}>{tr('Back to sign in')}</button>}
+    </p>
+  );
+
+  if (version === 'A') {
+    return (
+      <main className="si1 si1-a">
+        <section className="si1-brand" {...part('brand')}>
+          {logo}
+          <div>
+            <h2>{tr('One place for stock, sales, money and approvals.')}</h2>
+            <ul>
+              <li>{tr('Approve from WhatsApp or by voice.')}</li>
+              <li>{tr('Arabic and English, side by side.')}</li>
+              <li>{tr('Built for Egyptian companies: VAT and e-invoices.')}</li>
+            </ul>
+          </div>
+          <span className="si1-small">{BRAND.name} {BRAND.suffix}</span>
+        </section>
+        <section className="si1-side">
+          <div className="si1-lang" {...part('language')}><LanguageSwitch /></div>
+          <div className="si1-box">
+            <h1 {...part('title')}>{oneTitle}</h1>
+            {oneForm}
+            {switchLine}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (version === 'C') {
+    return (
+      <main className="si1 si1-c">
+        <header className="si1-ctop">{logo}<span {...part('language')}><LanguageSwitch /></span></header>
+        <h1 className="si1-welcome" {...part('title')}><span lang="ar">أهلاً</span> <span lang="en">Welcome</span></h1>
+        <div className="si1-card">
+          {mode !== 'forgot' ? (
+            <div className="si1-tabs" role="tablist" aria-label={tr('Sign in')} {...part('tabs')}>
+              <button type="button" role="tab" aria-selected={mode === 'sign-in'} onClick={() => switchMode('sign-in')}>{tr('Sign in')}</button>
+              <button type="button" role="tab" aria-selected={mode === 'sign-up'} onClick={() => switchMode('sign-up')}>{tr('Create account')}</button>
+            </div>
+          ) : <h2 className="si1-h2">{oneTitle}</h2>}
+          {oneForm}
+          {mode === 'forgot' && switchLine}
+        </div>
+        <p className="si1-tag" {...part('tagline')}>{tr('Stock, sales, money and approvals, in Arabic and English.')}</p>
+      </main>
+    );
+  }
+
   return (
     <main className="si">
       <header className="si-top">
-        <span className="si-logo">
+        <span className="si-logo" {...part('logo')}>
           <img src={BRAND.logo} alt={BRAND.name} />
           <span aria-hidden="true">{BRAND.suffix}</span>
         </span>
-        <LanguageSwitch />
+        <span {...part('language')}><LanguageSwitch /></span>
       </header>
 
-      <form className="si-stage" onSubmit={next}>
+      <form className="si-stage" onSubmit={next} {...part('form')}>
         <p className="si-step">{twoSteps ? trf('Step {n} of 2', { n: step }) : tr('Reset your password')}</p>
-        <h1>{question}</h1>
+        <h1 {...part('title')}>{question}</h1>
 
         {step === 1 ? (
           <input
@@ -172,12 +284,12 @@ export function SignInNew() {
           </>
         )}
 
-        {!supabaseConfigured && <p className="si-msg si-msg-error">{tr('Supabase isn\'t configured. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the .env at the repo root, then restart the web app.')}</p>}
+        {!supabaseConfigured && !demoMode && <p className="si-msg si-msg-error">{tr('Supabase isn\'t configured. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the .env at the repo root, then restart the web app.')}</p>}
         {error && <p className="si-msg si-msg-error" role="alert">{error}</p>}
         {notice && <p className="si-msg si-msg-ok" role="status">{notice}</p>}
 
         <div className="si-actions">
-          <button type="submit" className="si-go" disabled={busy}>
+          <button type="submit" className="si-go" disabled={busy} {...part('submit')}>
             <span>{action}</span>
             <span className="si-arrow" aria-hidden="true">→</span>
           </button>
@@ -185,7 +297,7 @@ export function SignInNew() {
         </div>
       </form>
 
-      <footer className="si-foot">
+      <footer className="si-foot" {...part('switch')}>
         {mode === 'sign-in' ? (
           <span>{tr('New here?')} <button type="button" className="si-link" onClick={() => switchMode('sign-up')}>{tr('Create an account')}</button></span>
         ) : (

@@ -15,6 +15,9 @@ import './createco.css';
 //   B  One question at a time (like the chosen sign in): one big question per page.
 //   C  One page with a live preview: the fields beside a preview of how documents, money and dates will look.
 
+/** Design Lab 2: fixed part names (lab2/parts.ts), so comments and choices stick to a part across rebuilds. */
+const part = (id: string) => ({ 'data-part': `createco.${id}` });
+
 function browserTimeZone(): string {
   try {
     const z = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -60,7 +63,7 @@ const LANGS: { value: 'en' | 'ar'; label: string; note: string }[] = [
 
 function Top({ onCancel }: { onCancel?: () => void }) {
   return (
-    <header className="cc-top">
+    <header className="cc-top" {...part('top')}>
       <span className="cc-logo">
         <img src={BRAND.logo} alt={BRAND.name} />
         <span aria-hidden="true">{BRAND.suffix}</span>
@@ -75,7 +78,7 @@ function Top({ onCancel }: { onCancel?: () => void }) {
 
 function LanguageCards({ f }: { f: Form }) {
   return (
-    <div className="cc-cards" role="radiogroup" aria-label={tr('Language for the whole company')}>
+    <div className="cc-cards" {...part('language')} role="radiogroup" aria-label={tr('Language for the whole company')}>
       {LANGS.map((l) => (
         <button key={l.value} type="button" role="radio" aria-checked={f.language === l.value} className="cc-card" onClick={() => f.setLanguage(l.value)}>
           <span className="cc-card-big" lang={l.value}>{l.label}</span>
@@ -104,7 +107,7 @@ function Review({ f }: { f: Form }) {
     [tr('Time zone'), f.timezone],
   ];
   return (
-    <dl className="cc-review">
+    <dl className="cc-review" {...part('review')}>
       {rows.map(([k, v]) => (
         <div key={k}><dt>{k}</dt><dd><bdi>{v}</bdi></dd></div>
       ))}
@@ -128,12 +131,12 @@ function VersionA({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>
   return (
     <main className="cc cc-a">
       <Top onCancel={onCancel} />
-      <form className="cc-a-box" onSubmit={next}>
-        <div className="cc-a-head">
+      <form className="cc-a-box" onSubmit={next} {...part('form')}>
+        <div className="cc-a-head" {...part('title')}>
           <h1>{first ? tr('Set up your company') : tr('Create another company')}</h1>
           <p className="cc-sub">{tr('You become the owner and every module is enabled. All of this can be changed later in Settings.')}</p>
         </div>
-        <ol className="cc-a-steps">
+        <ol className="cc-a-steps" {...part('steps')}>
           {STEPS.map((s, i) => (
             <li key={s} className={i < step ? 'done' : i === step ? 'current' : ''} aria-current={i === step ? 'step' : undefined}>
               <span className="cc-a-dot" aria-hidden="true">{i < step ? '✓' : i + 1}</span>
@@ -141,7 +144,7 @@ function VersionA({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>
             </li>
           ))}
         </ol>
-        <section className="cc-a-body">
+        <section className="cc-a-body" {...part('questions')}>
           {step === 0 && (
             <Field label={tr('Company name')} hint={tr('As it should appear on invoices.')}>
               <input autoFocus required minLength={2} maxLength={120} autoComplete="organization" aria-invalid={!f.nameOk && f.name !== ''} value={f.name} onChange={(e) => f.setName(e.target.value)} placeholder={tr('e.g. Nile Cosmetics')} />
@@ -170,7 +173,7 @@ function VersionA({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>
           )}
           <Err f={f} />
         </section>
-        <footer className="cc-a-foot">
+        <footer className="cc-a-foot" {...part('actions')}>
           <button type="button" className="cc-btn cc-btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>{tr('Back')}</button>
           <button type="submit" className="cc-btn cc-btn-primary" disabled={!canNext || f.busy}>
             {step < STEPS.length - 1 ? tr('Next') : f.busy ? tr('Setting up…') : tr('Create my company')}
@@ -198,8 +201,8 @@ function VersionB({ f, onCancel }: { f: Form } & Omit<Props, 'onCreated'>) {
   return (
     <main className="cc cc-b">
       <Top onCancel={onCancel} />
-      <form className="cc-b-stage" onSubmit={next} key={step}>
-        <p className="cc-b-step">{trf('Step {n} of {total}', { n: step + 1, total })}</p>
+      <form className="cc-b-stage" onSubmit={next} key={step} {...part('form')}>
+        <p className="cc-b-step" {...part('steps')}>{trf('Step {n} of {total}', { n: step + 1, total })}</p>
         {step === 0 && (
           <>
             <h1>{tr('What is your company called?')}</h1>
@@ -223,7 +226,7 @@ function VersionB({ f, onCancel }: { f: Form } & Omit<Props, 'onCreated'>) {
           </>
         )}
         <Err f={f} />
-        <div className="cc-b-actions">
+        <div className="cc-b-actions" {...part('actions')}>
           <button type="submit" className="cc-go" disabled={f.busy || (step === 0 && !f.nameOk)}>
             <span>{step < total - 1 ? tr('Continue') : f.busy ? tr('Setting up…') : tr('Create my company')}</span>
             <span className="cc-arrow" aria-hidden="true">→</span>
@@ -257,7 +260,7 @@ function VersionC({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>
     <main className="cc cc-c">
       <Top onCancel={onCancel} />
       <div className="cc-c-grid">
-        <form className="cc-c-form" onSubmit={submit}>
+        <form className="cc-c-form" onSubmit={submit} {...part('form')}>
           <h1>{first ? tr('Set up your company') : tr('Create another company')}</h1>
           <p className="cc-sub">{tr('Four things, all filled in except the name. You can change them later in Settings.')}</p>
           <Field label={tr('Company name')}>
@@ -273,7 +276,7 @@ function VersionC({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>
           <Err f={f} />
           <button type="submit" className="cc-btn cc-btn-primary cc-c-submit" disabled={!f.nameOk || f.busy}>{f.busy ? tr('Setting up…') : tr('Create my company')}</button>
         </form>
-        <aside className="cc-c-preview" aria-label={tr('Preview')} dir={f.language === 'ar' ? 'rtl' : 'ltr'} lang={f.language}>
+        <aside className="cc-c-preview" {...part('preview')} aria-label={tr('Preview')} dir={f.language === 'ar' ? 'rtl' : 'ltr'} lang={f.language}>
           <p className="cc-c-plabel">{tr('How it will look')}</p>
           <div className="cc-c-doc">
             <div className="cc-c-dochead">

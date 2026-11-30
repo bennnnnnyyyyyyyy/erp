@@ -13,4 +13,10 @@ export const SIGNIN_AR: Record<string, string> = {
   Continue: 'متابعة',
   Show: 'إظهار',
   Hide: 'إخفاء',
+  // sign-in versions A (split) and C (red stage), rebuilt 30 Nov 2026 for Design Lab 2
+  'One place for stock, sales, money and approvals.': 'مكان واحد للمخزون والمبيعات والأموال والموافقات.',
+  'Approve from WhatsApp or by voice.': 'وافق من واتساب أو بالصوت.',
+  'Arabic and English, side by side.': 'العربية والإنجليزية جنبًا إلى جنب.',
+  'Built for Egyptian companies: VAT and e-invoices.': 'مصمم للشركات المصرية: ضريبة القيمة المضافة والفاتورة الإلكترونية.',
+  'Stock, sales, money and approvals, in Arabic and English.': 'المخزون والمبيعات والأموال والموافقات، بالعربية والإنجليزية.',
 };

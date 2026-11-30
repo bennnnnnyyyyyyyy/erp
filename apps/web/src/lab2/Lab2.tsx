@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, resolveComment, saveSpec } from './api';
 import { LAB2_CSS } from './lab2Css';
-import { LAB2_SCREENS, type Lab2Screen, currentPart, partLabel, screenForPath } from './parts';
+import { LAB2_SCREENS, type Lab2Screen, currentPart, partLabel, screensFor } from './parts';
 
 // Design Lab 2 (plan: .temp/2026-11-30-design-lab-2-plan.md; Ben's go 30 Nov 2026). A bar on the real screens of the sample build:
 //   Use      the screen works as normal.
@@ -18,6 +18,7 @@ const framed = new URLSearchParams(location.search).has('lab2frame');
 type Mode = 'use' | 'comment';
 type Picked = { part: string; pin: Lab2Pin | null; hint: string };
 
+const here = () => location.pathname + location.search;
 const rtl = () => document.documentElement.dir === 'rtl';
 const partEl = (part: string) => document.querySelector<HTMLElement>(`[data-part="${CSS.escape(part)}"]`);
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -42,8 +43,12 @@ function pinPoint(el: HTMLElement, pin: Lab2Pin): { left: number; top: number } 
 }
 
 function Lab2() {
-  const [path, setPath] = useState(location.pathname);
-  const screen = screenForPath(path);
+  const [loc, setLoc] = useState(here);
+  // A page can hold more than one Lab screen (the page itself, the menu, the phone menu): the bar offers them, the page's own first.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loc is the address the screens are read from
+  const screens = useMemo(() => screensFor(location.pathname, location.search), [loc]);
+  const [selKey, setSelKey] = useState<string | null>(() => new URLSearchParams(location.search).get('lab2screen'));
+  const screen = screens.find((s) => s.key === selKey) ?? screens[0] ?? null;
   const [feed, setFeed] = useState<Lab2Feed | null>(null);
   const [offline, setOffline] = useState(false);
   const [me, setMe] = useState(() => localStorage.getItem(ME) ?? '');
@@ -55,12 +60,18 @@ function Lab2() {
   const [frame, setFrame] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState('');
+  // In the phone frame the bar would cover the page's own bottom bar (phone menu B): it folds into a small tab at the side.
+  const [folded, setFolded] = useState(framed);
 
   // The app's router changes the address without reloading: follow it.
   useEffect(() => {
-    const t = setInterval(() => { if (location.pathname !== path) { setPath(location.pathname); setPicked(null); } }, 250);
+    const t = setInterval(() => { if (here() !== loc) { setLoc(here()); setPicked(null); } }, 250);
     return () => clearInterval(t);
-  }, [path]);
+  }, [loc]);
+  // Opened for the phone menu (team page link): show it at phone width straight away.
+  useEffect(() => {
+    if (!framed && new URLSearchParams(location.search).get('lab2screen') === 'phone') setFrame(390);
+  }, []);
 
   const refresh = useCallback(() => loadFeed().then((f) => { setFeed(f); setOffline(false); }, () => setOffline(true)), []);
   useEffect(() => {
@@ -106,7 +117,9 @@ function Lab2() {
       const el = partOf(e);
       if (!el) { setMsg('That spot is not a named part yet. Click inside an outlined part.'); return; }
       const hint = (e.target instanceof HTMLElement ? (e.target.getAttribute('aria-label') ?? e.target.textContent ?? '') : '').trim().replace(/\s+/g, ' ').slice(0, 60);
-      setPicked({ part: el.dataset.part as string, pin: pinOf(el, e.clientX, e.clientY), hint });
+      const name = el.dataset.part as string;
+      setSelKey(name.split('.')[0] ?? null); // a click on the menu while on the home page comments on the menu
+      setPicked({ part: name, pin: pinOf(el, e.clientX, e.clientY), hint });
       setPanel(true);
       setMsg('');
     };
@@ -177,9 +190,17 @@ function Lab2() {
         );
       })}
 
-      <section className={`bar${framed ? ' framed' : ''}`} aria-label="Design Lab 2">
+      {framed && folded ? (
+        <button type="button" className="unfold" onClick={() => setFolded(false)} aria-label="Open the Lab 2 bar">Lab 2</button>
+      ) : null}
+      <section className={`bar${framed ? ' framed' : ''}`} hidden={framed && folded} aria-label="Design Lab 2">
         <b className="brand">Lab 2</b>
-        <span className="screen">{screen.label}</span>
+        {framed ? <button type="button" className="btn" onClick={() => setFolded(true)}>Fold</button> : null}
+        {screens.length > 1 ? (
+          <select className="screen" aria-label="Screen" value={screen.key} onChange={(e) => { setSelKey(e.target.value); setPicked(null); }}>
+            {screens.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+        ) : <span className="screen">{screen.label}</span>}
         <fieldset className="seg" aria-label="Version">
           {screen.versions.map((v) => (
             <button key={v.value} type="button" aria-pressed={ver === v.value} title={v.label} onClick={() => choose(v.value)}>
@@ -212,6 +233,7 @@ function Lab2() {
           </button>
         ) : null}
         {spec ? <span className="muted">{feed?.decider} picked {spec.base} · {fmt(spec.saved)}</span> : <span className="muted">{feed ? `Needs ${feed.decider}’s pick` : ''}</span>}
+        {screen.phoneOnly && !framed ? <span className="warn">The phone menu shows at phone width: press Phone 390.</span> : null}
         {offline ? <span className="warn">Comments are not connected on this address.</span> : null}
         {msg ? <span className="msg" role="status">{msg}</span> : null}
       </section>
@@ -228,7 +250,7 @@ function Lab2() {
             <span className="muted">The same page; comments and pins work here too.</span>
             <button type="button" className="btn" onClick={() => setFrame(null)}>Close</button>
           </div>
-          <iframe title={`Phone ${frame}`} src={`${location.pathname}${location.search ? `${location.search}&` : '?'}lab2frame=1`} style={{ width: frame }} />
+          <iframe title={`Phone ${frame}`} src={`${location.pathname}${location.search ? `${location.search}&` : '?'}lab2frame=1&lab2screen=${screen.key}`} style={{ width: frame }} />
         </div>
       ) : null}
     </>
@@ -324,7 +346,7 @@ export function mountLab2() {
   const host = document.createElement('div');
   host.id = 'lab2-root';
   document.body.appendChild(host);
-  document.body.style.paddingBlockEnd = framed ? '96px' : '64px';
+  if (!framed) document.body.style.paddingBlockEnd = '64px';
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = LAB2_CSS;

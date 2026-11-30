@@ -14,6 +14,12 @@ export type Lab2Screen = {
   /** The page to open, and the pages that show this screen. */
   open: string;
   match: RegExp;
+  /** Shown through ?preview=<name> (screens that normally need a sign-in, such as sign in and create company). */
+  preview?: string;
+  /** Part of every page (the menu): offered on any page, after the page's own screen. */
+  everywhere?: boolean;
+  /** Only visible at phone width: the Lab opens it in the phone frame. */
+  phoneOnly?: boolean;
   versions: { value: string; label: string }[];
   /** The screen's source files (for the check in parts.test.ts). */
   files: string[];
@@ -23,6 +29,159 @@ export type Lab2Screen = {
 };
 
 export const LAB2_SCREENS: Lab2Screen[] = [
+  // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
+  {
+    key: 'home',
+    label: 'Home page',
+    question: 'homepage',
+    open: '/',
+    match: /^\/$/,
+    versions: [
+      { value: 'A', label: 'A: Attention list (things that need you)' },
+      { value: 'B', label: 'B: Role center (actions, figures, counts)' },
+      { value: 'C', label: 'C: My work + figures, split' },
+    ],
+    files: ['modules/core/HomeNew.tsx'],
+    parts: [
+      { id: 'greeting', label: 'Greeting and date' },
+      { id: 'quick', label: 'Quick actions' },
+      { id: 'todos', label: 'Things that need you' },
+      { id: 'figures', label: 'Figures' },
+      { id: 'counts.stock', label: 'Stock counts' },
+      { id: 'counts.money', label: 'Money counts' },
+      { id: 'recent', label: 'Continue where you left off' },
+      { id: 'sample', label: 'Sample figures note' },
+    ],
+  },
+  {
+    key: 'frame',
+    label: 'Menu',
+    question: 'menu',
+    open: '/',
+    match: /^\//,
+    everywhere: true,
+    versions: [
+      { value: 'A', label: 'A: Areas on top (Business Central)' },
+      { value: 'B', label: 'B: Left menu, Home / Recent / Pinned' },
+      { value: 'C', label: 'C: Search first + icon rail' },
+    ],
+    files: ['components/frame/Frame.tsx'],
+    parts: [
+      { id: 'bar', label: 'Top bar' },
+      { id: 'brand', label: 'Logo' },
+      { id: 'search', label: 'Page search' },
+      { id: 'account', label: 'Bell and account' },
+      { id: 'areas', label: 'Areas on top' },
+      { id: 'quick', label: 'Quick links of the area' },
+      { id: 'dropdown', label: 'Area drop-down' },
+      { id: 'left', label: 'Left menu' },
+      { id: 'left.fold', label: 'Fold button' },
+      { id: 'left.pinned', label: 'Pinned' },
+      { id: 'left.recent', label: 'Recent' },
+      { id: 'left.sections', label: 'Sections' },
+      { id: 'rail', label: 'Icon rail' },
+      { id: 'flyout', label: 'Rail fly-out' },
+    ],
+  },
+  {
+    key: 'phone',
+    label: 'Phone menu',
+    question: 'phonemenu',
+    open: '/',
+    match: /^\//,
+    everywhere: true,
+    phoneOnly: true,
+    versions: [
+      { value: 'A', label: 'A: Drawer from the menu button' },
+      { value: 'B', label: 'B: Bottom tab bar' },
+      { value: 'C', label: 'C: Swipe rows of sections and pages' },
+    ],
+    files: ['components/frame/Frame.tsx'],
+    parts: [
+      { id: 'menu-button', label: 'Menu button (☰)' },
+      { id: 'tabs', label: 'Bottom tabs' },
+      { id: 'sheet', label: 'Sheet of pages' },
+      { id: 'swipe', label: 'Swipe rows' },
+      { id: 'swipe.sections', label: 'Row of sections' },
+      { id: 'swipe.pages', label: 'Row of pages' },
+    ],
+  },
+  {
+    key: 'signin',
+    label: 'Sign in',
+    question: 'signin',
+    open: '/?preview=sign-in',
+    match: /^\/$/,
+    preview: 'sign-in',
+    versions: [
+      { value: 'A', label: 'A: Split' },
+      { value: 'B', label: 'B: One step at a time' },
+      { value: 'C', label: 'C: Red stage' },
+    ],
+    files: ['components/SignInNew.tsx'],
+    parts: [
+      { id: 'logo', label: 'Logo' },
+      { id: 'language', label: 'Language switch' },
+      { id: 'title', label: 'Title or question' },
+      { id: 'form', label: 'Form' },
+      { id: 'email', label: 'Email box' },
+      { id: 'password', label: 'Password box' },
+      { id: 'submit', label: 'Main button' },
+      { id: 'switch', label: 'Create an account / Back to sign in' },
+      { id: 'brand', label: 'Brand panel' },
+      { id: 'tabs', label: 'Sign in / Create account tabs' },
+      { id: 'tagline', label: 'Tagline' },
+    ],
+  },
+  {
+    key: 'createco',
+    label: 'Create company',
+    question: 'createco',
+    open: '/?preview=create-company',
+    match: /^\/$/,
+    preview: 'create-company',
+    versions: [
+      { value: 'A', label: 'A: Wizard, steps at the side (Dynamics)' },
+      { value: 'B', label: 'B: One question at a time' },
+      { value: 'C', label: 'C: One page with a live preview' },
+    ],
+    files: ['components/CreateCompanyNew.tsx'],
+    parts: [
+      { id: 'top', label: 'Top bar' },
+      { id: 'title', label: 'Title' },
+      { id: 'steps', label: 'Steps' },
+      { id: 'form', label: 'Form' },
+      { id: 'questions', label: 'Questions' },
+      { id: 'language', label: 'Language cards' },
+      { id: 'review', label: 'Review' },
+      { id: 'actions', label: 'Buttons' },
+      { id: 'preview', label: 'Live preview' },
+    ],
+  },
+  {
+    key: 'approvals',
+    label: 'Approvals',
+    question: 'approvalspage',
+    open: '/inventory/approvals',
+    match: /^\/inventory\/approvals\/?$/,
+    versions: [
+      { value: 'A', label: 'A: Workspace, request beside the list' },
+      { value: 'B', label: 'B: One at a time' },
+      { value: 'C', label: 'C: Decide in the list' },
+    ],
+    files: ['modules/inventory/ApprovalsNew.tsx'],
+    parts: [
+      { id: 'title', label: 'Title' },
+      { id: 'figures', label: 'Figures' },
+      { id: 'filters', label: 'Filter tabs' },
+      { id: 'list', label: 'List' },
+      { id: 'side', label: 'Selected request' },
+      { id: 'card', label: 'Request card' },
+      { id: 'decide', label: 'Approve and reject' },
+      { id: 'skip', label: 'Skip for now' },
+      { id: 'all-requests', label: '"All stock requests" link' },
+    ],
+  },
   {
     key: 'rbuild',
     label: 'Report builder',
@@ -121,7 +280,14 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   },
 ];
 
-export const screenForPath = (path: string): Lab2Screen | null => LAB2_SCREENS.find((s) => s.match.test(path)) ?? null;
+/** The Lab screens on this address: the page's own screen first, then the menu screens that are part of every page. */
+export function screensFor(path: string, search = ''): Lab2Screen[] {
+  const preview = new URLSearchParams(search).get('preview');
+  if (preview) return LAB2_SCREENS.filter((s) => s.preview === preview);
+  const own = LAB2_SCREENS.filter((s) => !s.preview && !s.everywhere && s.match.test(path));
+  return [...own, ...LAB2_SCREENS.filter((s) => s.everywhere)];
+}
+export const screenForPath = (path: string, search = ''): Lab2Screen | null => screensFor(path, search)[0] ?? null;
 export const screenByKey = (key: string): Lab2Screen | null => LAB2_SCREENS.find((s) => s.key === key) ?? null;
 
 /** "rbuild.table.col.customer" -> the part's label ("Table column: customer"), or the raw name when it is not listed. */

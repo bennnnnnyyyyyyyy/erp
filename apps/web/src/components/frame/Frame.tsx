@@ -27,6 +27,9 @@ export function SectionIcon({ k }: { k: SectionKey }) {
 }
 
 /** One search for every page the person can open (Ctrl+K or / from anywhere). Records come later with the search endpoint. */
+/** Design Lab 2: fixed part names (lab2/parts.ts). The frame holds two Lab screens: the menu ("frame") and the phone menu ("phone"). */
+const fpart = (screen: 'frame' | 'phone', id: string) => ({ 'data-part': `${screen}.${id}` });
+
 function PageSearch({ sections, big = false }: { sections: Section[]; big?: boolean }) {
   const { t } = { t: tr };
   const [q, setQ] = useState('');
@@ -148,14 +151,14 @@ type FrameProps = {
 
 function AppBar({ sections, end, big, onMenu, menuOpen }: { sections: Section[]; end: ReactNode; big?: boolean; onMenu: () => void; menuOpen: boolean }) {
   return (
-    <header className="fr-bar">
-      <button type="button" className="fr-menu-btn" onClick={onMenu} aria-expanded={menuOpen} aria-label={tr('Menu')}>☰</button>
-      <Link to="/" className="fr-brand" title={BRAND.name}>
+    <header className="fr-bar" {...fpart('frame', 'bar')}>
+      <button type="button" {...fpart('phone', 'menu-button')} className="fr-menu-btn" onClick={onMenu} aria-expanded={menuOpen} aria-label={tr('Menu')}>☰</button>
+      <Link to="/" className="fr-brand" title={BRAND.name} {...fpart('frame', 'brand')}>
         <img src={BRAND.logo} alt={BRAND.name} />
         <span aria-hidden="true">{BRAND.suffix}</span>
       </Link>
-      <div className={big ? 'fr-bar-mid fr-bar-mid-big' : 'fr-bar-mid'}><PageSearch sections={sections} big={big} /></div>
-      <div className="fr-bar-end">{end}</div>
+      <div className={big ? 'fr-bar-mid fr-bar-mid-big' : 'fr-bar-mid'} {...fpart('frame', 'search')}><PageSearch sections={sections} big={big} /></div>
+      <div className="fr-bar-end" {...fpart('frame', 'account')}>{end}</div>
     </header>
   );
 }
@@ -168,7 +171,7 @@ function AreasTop({ sections, current, path, onPick }: { sections: Section[]; cu
   const cur = sections.find((s) => s.key === current);
   const quick = cur && cur.key !== 'home' ? cur.groups[0]?.links.slice(0, 7) ?? [] : [];
   return (
-    <nav className="fr-areas" ref={ref} aria-label={tr('Menu')}>
+    <nav className="fr-areas" ref={ref} aria-label={tr('Menu')} {...fpart('frame', 'areas')}>
       <div className="fr-areas-row">
         {sections.map((s) =>
           s.key === 'home' ? (
@@ -181,14 +184,14 @@ function AreasTop({ sections, current, path, onPick }: { sections: Section[]; cu
         )}
       </div>
       {quick.length > 0 && (
-        <div className="fr-quick">
+        <div className="fr-quick" {...fpart('frame', 'quick')}>
           {quick.map((l) => (
             <Link key={l.to} to={l.to} className={l.to === path ? 'fr-qlink active' : 'fr-qlink'}>{tr(l.page.label)}</Link>
           ))}
         </div>
       )}
       {open && (
-        <div className="fr-drop">
+        <div className="fr-drop" {...fpart('frame', 'dropdown')}>
           <SectionPanel section={sections.find((s) => s.key === open)!} current={path} onPick={() => { setOpen(null); onPick(); }} />
         </div>
       )}
@@ -220,18 +223,18 @@ function LeftMenu({ sections, current, path, folded, onFold }: { sections: Secti
   const recent = recentPaths().map(byPath).filter((l): l is SectionLink => !!l).slice(0, 5);
   const pinned = pins.map(byPath).filter((l): l is SectionLink => !!l);
   return (
-    <nav className={folded ? 'fr-left folded' : 'fr-left'} aria-label={tr('Menu')}>
-      <button type="button" className="fr-fold" onClick={onFold} aria-label={folded ? tr('Open the menu') : tr('Fold the menu')}>{folded ? '»' : '«'}</button>
+    <nav className={folded ? 'fr-left folded' : 'fr-left'} aria-label={tr('Menu')} {...fpart('frame', 'left')}>
+      <button type="button" {...fpart('frame', 'left.fold')} className="fr-fold" onClick={onFold} aria-label={folded ? tr('Open the menu') : tr('Fold the menu')}>{folded ? '»' : '«'}</button>
       <Link to="/" className={path === '/' || path === '' ? 'fr-li active' : 'fr-li'}>
         <span className="fr-li-icon">{HOME_ICON}</span><span className="fr-li-text">{tr('Home')}</span>
       </Link>
       {!folded && pinned.length > 0 && (
-        <div className="fr-lgroup"><p className="fr-lhead">{tr('Pinned')}</p>{pinned.map((l) => <MenuItem path={path} folded={folded} pins={pins} onPins={setPins} key={`p${l.to}`} l={l} />)}</div>
+        <div className="fr-lgroup" {...fpart('frame', 'left.pinned')}><p className="fr-lhead">{tr('Pinned')}</p>{pinned.map((l) => <MenuItem path={path} folded={folded} pins={pins} onPins={setPins} key={`p${l.to}`} l={l} />)}</div>
       )}
       {!folded && recent.length > 0 && (
-        <div className="fr-lgroup"><p className="fr-lhead">{tr('Recent')}</p>{recent.map((l) => <MenuItem path={path} folded={folded} pins={pins} onPins={setPins} key={`r${l.to}`} l={l} />)}</div>
+        <div className="fr-lgroup" {...fpart('frame', 'left.recent')}><p className="fr-lhead">{tr('Recent')}</p>{recent.map((l) => <MenuItem path={path} folded={folded} pins={pins} onPins={setPins} key={`r${l.to}`} l={l} />)}</div>
       )}
-      <div className="fr-lgroup">
+      <div className="fr-lgroup" {...fpart('frame', 'left.sections')}>
         {!folded && <p className="fr-lhead">{tr('Sections')}</p>}
         {sections.filter((s) => s.key !== 'home').map((s) => (
           <div key={s.key} className="fr-lsec">
@@ -265,7 +268,7 @@ function Rail({ sections, current, path }: { sections: Section[]; current: Secti
   useDismiss(open !== null, () => setOpen(null), ref);
   const sec = sections.find((s) => s.key === open);
   return (
-    <nav className="fr-rail" ref={ref} aria-label={tr('Menu')}>
+    <nav className="fr-rail" ref={ref} aria-label={tr('Menu')} {...fpart('frame', 'rail')}>
       {sections.map((s) => (
         <button key={s.key} type="button" className={current === s.key ? 'fr-rail-btn active' : 'fr-rail-btn'} aria-expanded={s.key === 'home' ? undefined : open === s.key}
           onClick={() => (s.key === 'home' ? (setOpen(null), navigate('/')) : setOpen(open === s.key ? null : s.key))}>
@@ -274,7 +277,7 @@ function Rail({ sections, current, path }: { sections: Section[]; current: Secti
         </button>
       ))}
       {sec && (
-        <div className="fr-flyout">
+        <div className="fr-flyout" {...fpart('frame', 'flyout')}>
           <p className="fr-flyout-title">{tr(sec.label)}</p>
           <SectionPanel section={sec} current={path} onPick={() => setOpen(null)} />
         </div>
@@ -294,9 +297,9 @@ function BottomBar({ sections, current, path }: { sections: Section[]; current: 
   const more = sections.filter((s) => !main.includes(s));
   const sheet = open === ('more' as SectionKey) ? null : sections.find((s) => s.key === open);
   return (
-    <nav className="fr-bottom" ref={ref} aria-label={tr('Menu')}>
+    <nav className="fr-bottom" ref={ref} aria-label={tr('Menu')} {...fpart('phone', 'tabs')}>
       {(sheet || open === ('more' as SectionKey)) && (
-        <div className="fr-sheet">
+        <div className="fr-sheet" {...fpart('phone', 'sheet')}>
           {sheet ? <><p className="fr-flyout-title">{tr(sheet.label)}</p><SectionPanel section={sheet} current={path} onPick={() => setOpen(null)} /></> : (
             more.map((s) => <div key={s.key}><p className="fr-flyout-title">{tr(s.label)}</p><SectionPanel section={s} current={path} onPick={() => setOpen(null)} /></div>)
           )}
@@ -321,12 +324,12 @@ function SwipeRows({ sections, current, path }: { sections: Section[]; current: 
   const cur = sections.find((s) => s.key === current);
   const pages = cur && cur.key !== 'home' ? cur.groups.flatMap((g) => g.links) : [];
   return (
-    <nav className="fr-swipe" aria-label={tr('Menu')}>
-      <div className="fr-swipe-row">
+    <nav className="fr-swipe" aria-label={tr('Menu')} {...fpart('phone', 'swipe')}>
+      <div className="fr-swipe-row" {...fpart('phone', 'swipe.sections')}>
         {sections.map((s) => <Link key={s.key} to={s.first} className={current === s.key ? 'fr-schip active' : 'fr-schip'}>{tr(s.label)}</Link>)}
       </div>
       {pages.length > 0 && (
-        <div className="fr-swipe-row fr-swipe-pages">
+        <div className="fr-swipe-row fr-swipe-pages" {...fpart('phone', 'swipe.pages')}>
           {pages.map((l) => <Link key={l.to} to={l.to} className={l.to === path ? 'fr-pchip active' : 'fr-pchip'}>{tr(l.page.label)}</Link>)}
         </div>
       )}
