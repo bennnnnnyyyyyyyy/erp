@@ -135,15 +135,15 @@ export const ERRORS_AR: Record<string, string> = {
 
   // Which state is needed and who acts next (sql/120, packages/shared/src/stateReasons.ts). Machine draft for Ben's review.
   'This request is already approved. It now waits for the warehouse to issue the goods.':
-    'تمت الموافقة على هذا الطلب بالفعل. وهو الآن بانتظار أن يصرف المستودع البضاعة.',
+    'تم اعتماد هذا الطلب بالفعل. وهو الآن بانتظار أن يصرف المستودع البضاعة.',
   'This request is already approved and issued. Nothing is left to decide.':
-    'تمت الموافقة على هذا الطلب وصُرف بالفعل. لم يعد هناك ما يُقرَّر.',
+    'تم اعتماد هذا الطلب وصُرف بالفعل. لم يعد هناك ما يُقرَّر.',
   'This request was already rejected. If the goods are still needed, make a new request.':
     'رُفض هذا الطلب بالفعل. إذا كانت البضاعة ما زالت مطلوبة، أنشئ طلبًا جديدًا.',
   'This request was cancelled. If the goods are still needed, make a new request.':
     'أُلغي هذا الطلب. إذا كانت البضاعة ما زالت مطلوبة، أنشئ طلبًا جديدًا.',
   'This request must be approved first. It is waiting for a manager to approve it.':
-    'يجب الموافقة على هذا الطلب أولًا. وهو بانتظار موافقة مدير.',
+    'يجب اعتماد هذا الطلب أولًا. وهو بانتظار اعتماد مدير.',
   'This request is already issued. The goods have left the warehouse.': 'صُرف هذا الطلب بالفعل. خرجت البضاعة من المستودع.',
   'This request was rejected, so nothing can be issued. If the goods are still needed, make a new request.':
     'رُفض هذا الطلب، لذا لا يمكن صرف شيء. إذا كانت البضاعة ما زالت مطلوبة، أنشئ طلبًا جديدًا.',
@@ -156,49 +156,49 @@ export const ERRORS_AR: Record<string, string> = {
   'This request was rejected, so its reason can no longer change.': 'رُفض هذا الطلب، لذا لم يعد من الممكن تغيير سببه.',
   'This request was cancelled, so its reason can no longer change.': 'أُلغي هذا الطلب، لذا لم يعد من الممكن تغيير سببه.',
   'This transfer is already approved. It now waits to be dispatched from the sending warehouse.':
-    'تمت الموافقة على هذا التحويل بالفعل. وهو الآن بانتظار إرساله من المستودع المُرسِل.',
+    'تم اعتماد هذا التحويل بالفعل. وهو الآن بانتظار إرساله من المستودع المصدر.',
   'This transfer is already approved and on its way. It now waits to be received at the receiving warehouse.':
-    'تمت الموافقة على هذا التحويل وهو في الطريق. وهو الآن بانتظار استلامه في المستودع المستلِم.',
+    'تم اعتماد هذا التحويل وهو في الطريق. وهو الآن بانتظار استلامه في المستودع الوجهة.',
   'This transfer is already complete: the goods were received.': 'اكتمل هذا التحويل بالفعل: استُلمت البضاعة.',
   'This transfer was already rejected. If the goods still need to move, make a new transfer.':
     'رُفض هذا التحويل بالفعل. إذا كانت البضاعة ما زالت تحتاج إلى النقل، أنشئ تحويلًا جديدًا.',
   'This transfer was cancelled. If the goods still need to move, make a new transfer.':
     'أُلغي هذا التحويل. إذا كانت البضاعة ما زالت تحتاج إلى النقل، أنشئ تحويلًا جديدًا.',
   'This transfer must be approved first. It is waiting for a manager to approve it.':
-    'يجب الموافقة على هذا التحويل أولًا. وهو بانتظار موافقة مدير.',
+    'يجب اعتماد هذا التحويل أولًا. وهو بانتظار اعتماد مدير.',
   'This transfer is already dispatched. It now waits to be received at the receiving warehouse.':
-    'أُرسل هذا التحويل بالفعل. وهو الآن بانتظار استلامه في المستودع المستلِم.',
+    'أُرسل هذا التحويل بالفعل. وهو الآن بانتظار استلامه في المستودع الوجهة.',
   'This transfer was rejected, so it cannot be dispatched. If the goods still need to move, make a new transfer.':
     'رُفض هذا التحويل، لذا لا يمكن إرساله. إذا كانت البضاعة ما زالت تحتاج إلى النقل، أنشئ تحويلًا جديدًا.',
   'This transfer was cancelled, so it cannot be dispatched. If the goods still need to move, make a new transfer.':
     'أُلغي هذا التحويل، لذا لا يمكن إرساله. إذا كانت البضاعة ما زالت تحتاج إلى النقل، أنشئ تحويلًا جديدًا.',
   'This transfer has not been sent yet. It must be approved and dispatched first: it is waiting for a manager to approve it.':
-    'لم يُرسَل هذا التحويل بعد. يجب الموافقة عليه وإرساله أولًا: وهو بانتظار موافقة مدير.',
+    'لم يُرسَل هذا التحويل بعد. يجب اعتماده وإرساله أولًا: وهو بانتظار اعتماد مدير.',
   'This transfer has not been sent yet. It is approved and waits to be dispatched from the sending warehouse.':
-    'لم يُرسَل هذا التحويل بعد. تمت الموافقة عليه وهو بانتظار إرساله من المستودع المُرسِل.',
+    'لم يُرسَل هذا التحويل بعد. اعتُمد وهو بانتظار إرساله من المستودع المصدر.',
   'These goods were already received.': 'استُلمت هذه البضاعة بالفعل.',
   'This transfer was rejected, so there is nothing to receive.': 'رُفض هذا التحويل، لذا لا يوجد ما يُستلم.',
   'This transfer was cancelled, so there is nothing to receive.': 'أُلغي هذا التحويل، لذا لا يوجد ما يُستلم.',
   'This transfer is already on its way, so it can no longer be cancelled. Receive it at the receiving warehouse.':
-    'هذا التحويل في الطريق بالفعل، لذا لم يعد من الممكن إلغاؤه. استلمه في المستودع المستلِم.',
+    'هذا التحويل في الطريق بالفعل، لذا لم يعد من الممكن إلغاؤه. استلمه في المستودع الوجهة.',
   'This transfer is already complete, so it can no longer be cancelled.': 'اكتمل هذا التحويل بالفعل، لذا لم يعد من الممكن إلغاؤه.',
   'This transfer was rejected, so there is nothing to cancel.': 'رُفض هذا التحويل، لذا لا يوجد ما يُلغى.',
   'This transfer is already cancelled.': 'أُلغي هذا التحويل بالفعل.',
   'This count is already submitted and waits for a manager to approve it. Its quantities can no longer change.':
-    'أُرسل هذا الجرد بالفعل وهو بانتظار موافقة مدير. لم يعد من الممكن تغيير كمياته.',
+    'أُرسل هذا الجرد بالفعل وهو بانتظار اعتماد مدير. لم يعد من الممكن تغيير كمياته.',
   'This count is already approved and applied to stock. To count again, start a new count.':
-    'تمت الموافقة على هذا الجرد وطُبّق على المخزون بالفعل. للعد مرة أخرى، ابدأ جردًا جديدًا.',
+    'تم اعتماد هذا الجرد وطُبّق على المخزون بالفعل. للعد مرة أخرى، ابدأ جردًا جديدًا.',
   'This count was rejected. To count again, start a new count.': 'رُفض هذا الجرد. للعد مرة أخرى، ابدأ جردًا جديدًا.',
   'This count was cancelled. To count again, start a new count.': 'أُلغي هذا الجرد. للعد مرة أخرى، ابدأ جردًا جديدًا.',
   'This count is not submitted yet. Every quantity must be entered and the count submitted first.':
     'لم يُرسَل هذا الجرد بعد. يجب إدخال كل الكميات وإرسال الجرد أولًا.',
-  'This count is already approved and applied to stock.': 'تمت الموافقة على هذا الجرد وطُبّق على المخزون بالفعل.',
+  'This count is already approved and applied to stock.': 'تم اعتماد هذا الجرد وطُبّق على المخزون بالفعل.',
   'This count was already rejected.': 'رُفض هذا الجرد بالفعل.',
   'This count was cancelled.': 'أُلغي هذا الجرد.',
   'This count is already applied to stock, so it can no longer be cancelled.': 'طُبّق هذا الجرد على المخزون بالفعل، لذا لم يعد من الممكن إلغاؤه.',
   'This count was rejected, so there is nothing to cancel.': 'رُفض هذا الجرد، لذا لا يوجد ما يُلغى.',
   'This count is already cancelled.': 'أُلغي هذا الجرد بالفعل.',
-  'This adjustment is already approved and applied to stock.': 'تمت الموافقة على هذه التسوية وطُبّقت على المخزون بالفعل.',
+  'This adjustment is already approved and applied to stock.': 'تم اعتماد هذه التسوية وطُبّقت على المخزون بالفعل.',
   'This adjustment was already rejected.': 'رُفضت هذه التسوية بالفعل.',
   'This adjustment was cancelled.': 'أُلغيت هذه التسوية.',
   'This adjustment is already applied to stock, so it can no longer be cancelled.':
@@ -206,7 +206,7 @@ export const ERRORS_AR: Record<string, string> = {
   'This adjustment was rejected, so there is nothing to cancel.': 'رُفضت هذه التسوية، لذا لا يوجد ما يُلغى.',
   'This adjustment is already cancelled.': 'أُلغيت هذه التسوية بالفعل.',
   'You have already approved this request. It now waits for another approver.':
-    'لقد وافقت على هذا الطلب بالفعل. وهو الآن بانتظار موافقة شخص آخر.',
+    'لقد اعتمدت هذا الطلب بالفعل. وهو الآن بانتظار اعتماد معتمِد آخر.',
   'You have already approved this transfer. It now waits for another approver.':
-    'لقد وافقت على هذا التحويل بالفعل. وهو الآن بانتظار موافقة شخص آخر.',
+    'لقد اعتمدت هذا التحويل بالفعل. وهو الآن بانتظار اعتماد معتمِد آخر.',
 };
