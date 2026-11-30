@@ -46,7 +46,7 @@ export const NAV_AR: Record<string, string> = {
   'Inventory settings': 'إعدادات المخزون',
   Prices: 'الأسعار',
   'Stock forecast': 'توقعات المخزون',
-  'Batches and expiry': 'الدفعات وتواريخ الانتهاء',
+  'Batches and expiry': 'التشغيلات وتواريخ الانتهاء',
   'Approval policies': 'سياسات الموافقة',
   'Stock adjustments': 'تسويات المخزون',
   // machine draft (10 Nov), in the Arabic review sheet

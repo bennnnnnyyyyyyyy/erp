@@ -11,6 +11,36 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Arabic localization corrections and print label checks
+
+**Objective.** Apply the Arabic review brief's high-priority corrections to printed sales documents and finance/inventory terminology, and
+measure translation coverage without treating already-localized domain dictionaries as missing.
+
+**Actions Completed.** Corrected the Arabic print labels to the brief's terminology baseline and added stable-key assertions for every print
+label, including the two separate `Total` contexts and row heading `No.`. Replaced conflicting markup/margin, batch, warehouse, approval,
+company/organization, status, expense-category and cash-box wording in the affected dictionaries and onboarding/tour copy. Added Arabic for
+the lowercase `date` and `amount` validation keys and the VAT fallback label; routed the tour loading message through `tr()`. Updated
+`scripts/i18n-extract.mjs` to count every merged dictionary and fixed its bilingual-file path matching. The print screenshot baselines for the
+Arabic detailed, ETA, bilingual ETA and draft ETA documents were refreshed after visual inspection.
+
+**Database / System Result.** None. No API or SQL changes.
+
+**Safety Status.** Root typecheck passes; root tests pass (shared 128 passed / 1 skipped, API 840 / 7 skipped, web 242 passed); web
+production build passes. `npm run lint` exits successfully with 238 warnings and 3 infos. Print e2e: 8/8 passed after updating the four changed
+screenshots.
+The extraction check finds 0 missing keys among 2,242 distinct `tr()`/`trf()` keys. It reports 56 raw English strings: 51 are in the
+development-only Design Lab, 3 are phone-number format examples, one is a URL placeholder, and one is a generated stock reference. A
+broader visual pass of dashboard, form validation and approval screens was not completed. The supplied audit's 3,417 pairs were not all
+semantically reviewed; the changes address verified high-priority problems and glossary conflicts. In this checkout, the reported print
+cross-assignments were not present in `printLabels.ts`: it already used stable key/value entries. The labels now have full key coverage tests,
+and the Arabic print layouts were verified in Chromium. No deployment or production data was touched.
+
+**Follow-up (Claude review, same day).** Three regressions fixed: (1) `tr('Loading this screen…')` in `TourHost.tsx` had no dictionary
+entry, so Arabic users saw English (the extractor skips `TourHost.tsx` as bilingual, so the 0-missing count could not catch it); entry added.
+(2) `Imported` is a row status in `ImportFromFile.tsx` but a date column heading in `treasury/Statements.tsx`; the heading now uses its own
+key `Imported on` (`تاريخ الاستيراد`). (3) "2/3/{n} approvals" still said موافقة while "1 approval" said اعتماد; now all say اعتماد.
+Open for Ben: audit-log verbs `submitted` and `dispatched` both read `تم الإرسال`.
+
 ## 2026-11-30 — A size limit on every request to the API (no migration)
 
 **Objective.** Ben's answer 3a (30 Nov, via erp-master): yes to a size limit per request ("no size limit on the app's API" in the
