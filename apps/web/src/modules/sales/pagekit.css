@@ -93,7 +93,7 @@
 .pk-paper .pk-table tbody tr:hover { background: #f6f6f4; }
 .pk-paper .pk-totals { border-color: #0b0b0b; }
 .pk-paper-head { display: flex; justify-content: space-between; align-items: flex-start; padding-block-end: 1rem; border-block-end: 3px solid var(--bv-red); }
-.pk-paper-kind { margin: 0; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bv-red); }
+.pk-paper-kind { margin: 0; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
 .pk-paper .pk-label, .pk-paper .pk-muted { color: #5f5f5f; }
 .pk-paper-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 .pk-paper-side { position: sticky; inset-block-start: 1rem; display: flex; flex-direction: column; gap: 0.85rem; padding: 1.1rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }

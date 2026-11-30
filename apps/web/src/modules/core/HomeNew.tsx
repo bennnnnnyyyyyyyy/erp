@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { hasPermission } from '@erp/shared';
 import { api } from '../../lib/api';
 import { demoMode } from '../../lib/demo';
@@ -34,7 +34,7 @@ type Insights = {
 
 // The sample-data build has no money API: it shows these sample figures (that build is marked "sample data" everywhere).
 const SAMPLE: Insights = {
-  currency: 'EGP', asOf: '', months: [{ month: '2026-11', revenue: 41250000, cogs: 0, expenses: 0, net: 6120000 }],
+  currency: 'EGP', asOf: '', months: [{ month: '2026-10', revenue: 36800000, cogs: 0, expenses: 0, net: 5400000 }, { month: '2026-11', revenue: 41250000, cogs: 0, expenses: 0, net: 6120000 }],
   owedToMeMinor: 18640000, overdueMinor: 5320000, iOweMinor: 9710000, stockValueMinor: 126500000, itemsLow: 3,
   expiry: { expired: { batches: 1, valueMinor: 120000 }, in30: { batches: 2, valueMinor: 0 }, in60: { batches: 0, valueMinor: 0 }, in90: { batches: 0, valueMinor: 0 } },
   decisions: { submitted: 2, approvedNotIssued: 1, oldestSubmittedHours: 26 },
@@ -72,7 +72,8 @@ function useFirstRunSetup(orgId: string | null, showTutorial: boolean, canManage
 const count = (n: number, one: string, many: string) => trf(n === 1 ? one : many, { n });
 
 export type Todo = { key: string; tone: 'bad' | 'watch'; text: string; to: string; action: string };
-export type Figure = { key: string; label: string; value: string; to: string; note?: string };
+/** tone: how the figure reads (Ben, 30 Nov: "so I know if I'm doing good or not"): green when good, red only when bad, ink otherwise. */
+export type Figure = { key: string; label: string; value: string; to: string; note?: string; noteTone?: 'good' | 'bad'; trend?: { text: string; tone: 'good' | 'bad' } };
 
 function useHomeData(apps: AppDef[]) {
   const session = useSession();
@@ -92,10 +93,21 @@ function useHomeData(apps: AppDef[]) {
     if (has('inventory') && s.decisions.approvedNotIssued > 0) todos.push({ key: 'issue', tone: 'watch', text: count(s.decisions.approvedNotIssued, '{n} approved request is not sent out yet', '{n} approved requests are not sent out yet'), to: '/inventory/requests', action: tr('Send out') });
   }
   const last = s?.months[s.months.length - 1];
+  const prev = s && s.months.length > 1 ? s.months[s.months.length - 2] : undefined;
+  // Sales against last month: up is good (green), down is bad (red); no arrow without a last month.
+  const salesTrend = last && prev && prev.revenue > 0 && last.revenue !== prev.revenue
+    ? (() => {
+        const pct = Math.round((Math.abs(last.revenue - prev.revenue) / prev.revenue) * 100);
+        return last.revenue > prev.revenue
+          ? { text: trf('▲ {pct}% on last month', { pct }), tone: 'good' as const }
+          : { text: trf('▼ {pct}% on last month', { pct }), tone: 'bad' as const };
+      })()
+    : undefined;
   const figures: Figure[] = s
     ? [
-        { key: 'sales', label: tr('Sales this month'), value: m(last?.revenue ?? 0), to: '/finance/overview' },
-        { key: 'owed', label: tr('Customers owe you'), value: m(s.owedToMeMinor), to: '/finance/owed', note: s.overdueMinor > 0 ? trf('{amount} late', { amount: m(s.overdueMinor) }) : undefined },
+        { key: 'sales', label: tr('Sales this month'), value: m(last?.revenue ?? 0), to: '/finance/overview', ...(salesTrend ? { trend: salesTrend } : {}) },
+        { key: 'owed', label: tr('Customers owe you'), value: m(s.owedToMeMinor), to: '/finance/owed',
+          ...(s.overdueMinor > 0 ? { note: trf('{amount} late', { amount: m(s.overdueMinor) }), noteTone: 'bad' as const } : { note: tr('Nothing late'), noteTone: 'good' as const }) },
         { key: 'iowe', label: tr('You owe suppliers'), value: m(s.iOweMinor), to: '/finance/owed' },
         { key: 'stock', label: tr('Stock value'), value: m(s.stockValueMinor), to: '/inventory/stock' },
       ]
@@ -103,8 +115,20 @@ function useHomeData(apps: AppDef[]) {
   // Quick actions: the create pages this person can open, in a fixed order.
   const order = ['/sales/orders/new', '/purchasing/orders/new', '/inventory/receive', '/inventory/requests/new', '/inventory/transfers/new'];
   const pages = apps.flatMap((a) => a.pages.map((p) => ({ a, p, to: a.basePath + p.path })));
-  const quick = order.map((to) => pages.find((x) => x.to === to)).filter((x): x is (typeof pages)[number] => !!x);
-  return { s, todos, figures, quick, loading: loaded.loading, error: loaded.error, sample: demoMode };
+  // "Start something" can be chosen per person (Ben, 30 Nov): every create page they can open is a candidate; the choice is kept on
+  // this computer (erp.home.quick.<user>). Nothing chosen yet: the fixed order above.
+  const candidates = [...order.map((to) => pages.find((x) => x.to === to)), ...pages.filter((x) => /\/new$/.test(x.p.path) && !order.includes(x.to))]
+    .filter((x): x is (typeof pages)[number] => !!x && !x.p.path.includes(':')); // create pages are often hidden from the menu (nav: false)
+  const quickKey = `erp.home.quick.${session.userId ?? 'me'}`;
+  const [chosen, setChosen] = useState<string[] | null>(() => { try { const v = localStorage.getItem(quickKey); return v ? (JSON.parse(v) as string[]) : null; } catch { return null; } });
+  const chooseQuick = (list: string[] | null) => {
+    setChosen(list);
+    try { if (list) localStorage.setItem(quickKey, JSON.stringify(list)); else localStorage.removeItem(quickKey); } catch { /* private mode */ }
+  };
+  const quick = chosen ? chosen.map((to) => candidates.find((x) => x.to === to)).filter((x): x is (typeof pages)[number] => !!x) : candidates.filter((x) => order.includes(x.to));
+  // Reports & insights shortcuts (Ben, 30 Nov): the report pages this person can open.
+  const reports = pages.filter((x) => x.a.key === 'reports' && x.p.nav !== false && !x.p.path.includes(':')).slice(0, 4);
+  return { s, todos, figures, quick, candidates, chooseQuick, chosen, reports, loading: loaded.loading, error: loaded.error, sample: demoMode };
 }
 
 export function Figures({ figures, compact }: { figures: Figure[]; compact?: boolean }) {
@@ -114,7 +138,8 @@ export function Figures({ figures, compact }: { figures: Figure[]; compact?: boo
         <Link key={f.key} to={f.to} className="hm-fig">
           <span className="hm-fig-label">{f.label}</span>
           <span className="hm-fig-value">{f.value}</span>
-          {f.note && <span className="hm-fig-note">{f.note}</span>}
+          {f.trend && <span className={`hm-fig-note hm-tone-${f.trend.tone}`}>{f.trend.text}</span>}
+          {f.note && <span className={`hm-fig-note${f.noteTone ? ` hm-tone-${f.noteTone}` : ''}`}>{f.note}</span>}
         </Link>
       ))}
     </div>
@@ -133,6 +158,44 @@ export function TodoList({ todos }: { todos: Todo[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** "Start something": equal-size buttons (Ben, 30 Nov: "unify pill size"), and "Choose" to pick which ones show. */
+function QuickActions({ d, bare }: { d: ReturnType<typeof useHomeData>; bare?: boolean }) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const shown = new Set(d.quick.map((q) => q.to));
+  const toggle = (to: string) => {
+    const now = d.candidates.filter((c) => (c.to === to ? !shown.has(to) : shown.has(c.to))).map((c) => c.to);
+    d.chooseQuick(now);
+  };
+  return (
+    <section className="hm-quick-wrap">
+      <div className="hm-quick-head">
+        {bare ? null : <h2 className="hm-h2">{tr('Start something')}</h2>}
+        <button type="button" className="hm-choose" aria-expanded={editing} onClick={() => setEditing((e) => !e)}>{editing ? tr('Done') : tr('Choose')}</button>
+      </div>
+      {editing ? (
+        <fieldset className="hm-pick">
+          <legend className="hm-pick-legend">{tr('Show these on your home page:')}</legend>
+          {d.candidates.map((c) => (
+            <label key={c.to} className="hm-pick-row">
+              <input type="checkbox" checked={shown.has(c.to)} onChange={() => toggle(c.to)} />
+              <span>{t(c.p.label)}</span>
+              <span className="hm-recent-app">{t(c.a.name)}</span>
+            </label>
+          ))}
+          {d.chosen ? <button type="button" className="hm-choose" onClick={() => d.chooseQuick(null)}>{tr('Back to the usual ones')}</button> : null}
+        </fieldset>
+      ) : d.quick.length ? (
+        <div className="hm-quick">
+          {d.quick.map((q) => (
+            <Link key={q.to} to={q.to} className="hm-qbtn"><span className="hm-plus" aria-hidden="true">+</span><span className="hm-qbtn-t">{t(q.p.label)}</span></Link>
+          ))}
+        </div>
+      ) : <p className="hm-empty">{tr('Nothing chosen. Press Choose to add some.')}</p>}
+    </section>
   );
 }
 
@@ -165,12 +228,20 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
       <TourButton />
     </header>
   );
-  const quick = d.quick.length > 0 && (
-    <div className="hm-quick" {...part('quick')}>
-      {d.quick.map((q) => (
-        <Link key={q.to} to={q.to} className="hm-qbtn"><span className="hm-plus" aria-hidden="true">+</span>{t(q.p.label)}</Link>
-      ))}
+  const quick = d.candidates.length > 0 && (
+    <div {...part('quick')}>
+      <QuickActions d={d} />
     </div>
+  );
+  const reportsBlock = d.reports.length > 0 && (
+    <nav className="hm-reports" aria-label={t('Reports & Insights')} {...part('reports')}>
+      <h2 className="hm-h2">{tr('Reports and insights')}</h2>
+      <ul>
+        {d.reports.map((r) => (
+          <li key={r.to}><Link to={r.to} className="hm-rlink"><span className="hm-recent-icon"><PageIcon appKey={r.a.key} path={r.p.path} /></span>{t(r.p.label)}</Link></li>
+        ))}
+      </ul>
+    </nav>
   );
   const sampleNote = d.sample && <p className="hm-sample" {...part('sample')}>{tr('Sample figures (demo).')}</p>;
   const noMoney = !d.s && !d.loading && (
@@ -179,7 +250,7 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
 
   let body: ReactNode;
   if (version === 'D' || version === 'E' || version === 'F') {
-    body = <HomeMore version={version} d={d} quick={quick || null} recent={recent.map((l) => ({ to: l.to, label: t(l.page.label), app: t(l.app.name), appKey: l.app.key, path: l.page.path }))} noMoney={noMoney || null} part={part} />;
+    body = <HomeMore version={version} d={d} quick={quick || null} quickBare={d.candidates.length ? <QuickActions d={d} bare /> : null} recent={recent.map((l) => ({ to: l.to, label: t(l.page.label), app: t(l.app.name), appKey: l.app.key, path: l.page.path }))} noMoney={noMoney || null} part={part} />;
   } else if (version === 'B') {
     // Count tiles grouped by section; each opens the list behind it.
     const tiles: { group: string; items: { label: string; n: string; to: string }[] }[] = d.s
@@ -190,7 +261,8 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
       : [];
     body = (
       <>
-        {quick && <section className="hm-box"><h2 className="hm-h2">{tr('Actions')}</h2>{quick}</section>}
+        {quick && <section className="hm-box">{quick}</section>}
+        {reportsBlock && <section className="hm-box">{reportsBlock}</section>}
         {d.s && <section className="hm-box" {...part('figures')}><h2 className="hm-h2">{tr('Activities')}</h2><Figures figures={d.figures} /></section>}
         {tiles.map((g, gi) => (
           <section key={g.group} className="hm-counts-group" {...part(gi === 0 ? 'counts.stock' : 'counts.money')}>
@@ -211,7 +283,7 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
         <section className="hm-col" {...part('todos')}>
           <h2 className="hm-h2">{tr('My work')}</h2>
           {d.s ? <TodoList todos={d.todos} /> : noMoney}
-          {quick && <><h2 className="hm-h2">{tr('Start something')}</h2>{quick}</>}
+          {quick}
           <h2 className="hm-h2">{tr('Continue where you left off')}</h2>
           {recent.length ? (
             <ul className="hm-recent" {...part('recent')}>
@@ -224,6 +296,7 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
         <aside className="hm-col hm-col-side" {...part('figures')}>
           <h2 className="hm-h2">{tr('Your business')}</h2>
           {d.s && <Figures figures={d.figures} compact />}
+          {reportsBlock}
         </aside>
       </div>
     );
@@ -232,9 +305,14 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
       <div className="hm-attn">
         <section className="hm-attn-main" {...part('todos')}>
           {d.s ? <TodoList todos={d.todos} /> : noMoney}
-          {quick && <><h2 className="hm-h2">{tr('Start something')}</h2>{quick}</>}
+          {quick}
         </section>
-        {d.s && <aside className="hm-attn-side" {...part('figures')}><Figures figures={d.figures} compact /></aside>}
+        {(d.s || reportsBlock) && (
+          <aside className="hm-attn-side">
+            {d.s && <div {...part('figures')}><Figures figures={d.figures} compact /></div>}
+            {reportsBlock}
+          </aside>
+        )}
       </div>
     );
   }

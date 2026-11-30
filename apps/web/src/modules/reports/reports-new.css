@@ -36,7 +36,7 @@
 /* sales forecast */
 .rf-trend { font-weight: 600; white-space: nowrap; }
 .rf-trend.up { color: var(--success-foreground); }
-.rf-trend.down { color: var(--primary-text); }
+.rf-trend.down { color: var(--destructive-foreground); }
 .rf-trend.flat { color: var(--muted-foreground); }
 .rf-how { margin: 0; padding: 0 0 1rem; padding-inline-start: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; color: var(--muted-foreground); font-size: 0.9rem; }
 .rf-pair { display: flex; flex-direction: column; gap: 3px; }

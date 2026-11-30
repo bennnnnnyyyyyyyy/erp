@@ -15,7 +15,10 @@
 @font-face { font-family: 'Marhey'; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/fonts/marhey-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-/* Light: paper page, white cards, ink text, Bellvox red for the main button and for links.
+/* Light: paper page, white cards, ink text, Bellvox red for the main button.
+   Colour rule (Ben, 30 Nov 2026): red TEXT only for bad things (errors, refusals, negatives, overdue, warnings). Normal emphasis (links,
+   the active menu item, steps, chips, headings) is ink: --primary-text. Bad things use --destructive-foreground. The red stays as a
+   fill for the main button and on the brand panels (sign-in, create company), with white text on it.
    Official Bellvox colours (Ben, 30 Nov 2026; documentation/plans/BELLVOX_BRAND_KIT.md on docs/brand-kit): background #F2EFE9, red #C9222E,
    hover #C51827, pressed #C01727. White text on the three reds passes AA (5.6-6.2:1); black on them fails, so text on red is white. */
 html.nu {
@@ -43,10 +46,10 @@ html.nu {
   --primary-hover: var(--bv-red-dark);
   --primary-active: var(--bv-red-pressed);
   --bg: var(--background);
-  /* Red used as text (links, the active menu item). Same red in light mode; a lighter red in dark mode, so it stays readable. */
-  --primary-text: var(--bv-red);
-  /* A soft red wash behind the active menu item and the app icons. */
-  --primary-soft: #fbeced;
+  /* Normal emphasis as text (links, the active menu item): ink, never red (the colour rule above). */
+  --primary-text: var(--bv-ink);
+  /* A soft warm-grey wash behind the active menu item and the app icons (was a red wash). */
+  --primary-soft: #e8e4dc;
   --secondary: #efefec;
   --secondary-foreground: var(--bv-ink-2);
   --muted: #efefec;
@@ -58,7 +61,8 @@ html.nu {
   --destructive-foreground: #8f1d14;
   --border: var(--bv-line);
   --input: #cfcfcb;
-  --ring: var(--bv-red);
+  /* Focus ring: ink, so a focused field never looks like an error. */
+  --ring: var(--bv-ink);
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-700);
   --success: var(--color-emerald-500);
@@ -79,7 +83,7 @@ html.nu {
   --font-accent-ar: 'Marhey', 'Rubik', sans-serif;
 }
 /* Dark: the same tokens turned over (ink page, paper text, the same red for buttons; a lighter red for text). */
-/* Dark (not in the brand kit yet; derived): a warm near-black from the paper's hue. Text 15.4:1, red links 5.7:1, white on red 5.6:1. */
+/* Dark (not in the brand kit yet; derived): a warm near-black from the paper's hue. Text 15.4:1, white on red 5.6:1; links in paper. */
 html.nu.dark {
   --background: #1a1816;
   --foreground: var(--bv-paper);
@@ -92,8 +96,8 @@ html.nu.dark {
   --primary-hover: var(--bv-red-dark);
   --primary-active: var(--bv-red-pressed);
   --bg: var(--background);
-  --primary-text: #f0646d;
-  --primary-soft: rgb(201 34 46 / 0.2);
+  --primary-text: var(--bv-paper);
+  --primary-soft: #33302b;
   --secondary: #222222;
   --secondary-foreground: var(--bv-paper);
   --muted: #1e1e1e;
@@ -105,7 +109,7 @@ html.nu.dark {
   --destructive-foreground: #ffb4a8;
   --border: var(--bv-ink-2);
   --input: #3d3d3d;
-  --ring: #f0646d;
+  --ring: var(--bv-paper);
   --info-foreground: var(--color-blue-400);
   --success-foreground: var(--color-emerald-400);
   --warning-foreground: var(--color-amber-400);
@@ -130,6 +134,10 @@ html.nu.dark {
 }
 html.nu h1 { font-weight: 600; }
 html.nu a, html.nu .link-btn { color: var(--primary-text); }
+/* Links are ink now (colour rule), so text links and link buttons carry an underline to stay recognisable. Menu items, tiles and
+   buttons that are anchors keep their own text-decoration: none. */
+html.nu main a:not([class]), html.nu .link-btn, html.nu .pk-link, html.nu .pk-more, html.nu .cc-link, html.nu .si-link, html.nu .ac-add, html.nu .fm-add {
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 html.nu .skip-link { border-radius: var(--radius-pill); }
 html.nu .center { background: var(--bg); }
 /* Amounts: the body font with tabular figures, not the monospace font (Arabic words in total rows looked broken; UX audit, 20 Nov). */

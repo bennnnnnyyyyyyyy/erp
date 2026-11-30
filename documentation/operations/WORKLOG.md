@@ -11,6 +11,40 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Ben's Lab 2 comments: red only for bad things, Home figures and actions, general notes (track-c, feat/bellvox-look)
+
+**Objective.** Ben's comments in Design Lab 2 (Home A, part "Figures") and his checklist #14 via erp-master: red text only for bad things;
+figures that show good or bad; general notes; fewer misclicks when commenting.
+
+**Actions Completed.**
+- Colour rule (new UI only, `new-ui.css`): `--primary-text` (links, active menu item, steps, chips) is now ink (paper in dark mode), not
+  red. `--primary-soft` is a warm grey wash. The focus ring `--ring` is ink, so a focused field no longer looks like an error. Text links
+  carry an underline. Red stays for the main button fill and the brand panels. Rules that mean "bad" now use `--destructive-foreground`:
+  unbalanced totals, `.ac-bad`, late VAT month, sales trend down, the bad marker on Home. The document kind label is grey.
+- Home (`HomeNew.tsx`, `HomeMore.tsx`, `home.css`):
+  - figures: sales against last month with a green ▲ or red ▼; "late" money in red, "Nothing late" in green; values in ink;
+  - in A and C, the figures are stacked cards;
+  - "Start something": equal-size buttons in a grid; "Choose" picks which ones show (kept on this computer per user);
+  - a "Reports and insights" block of shortcuts in A, B and C (new Lab part `home.reports`).
+- "/" shortcut (`Frame.tsx`): typing "/" in the Lab comment box no longer jumps to the search (the box is in a shadow root; the check now
+  reads `composedPath()[0]`).
+- Lab 2 (`Lab2.tsx`, `parts.ts`, `lab2Css.ts`):
+  - "Note on this screen": a note on the whole screen (part `<screen>.whole`), kept with the screen's comments; the comments panel
+    always offers one;
+  - "Comment on a part": the first click only selects the part (solid outline and "Comment on …? Comment here / Cancel"); a second
+    click or "Comment here" opens the comments; Esc cancels. The hover outline is now thin and dashed.
+- Arabic for the new texts in `lib/i18nMoreUi.ts`.
+
+**Database / System Result.** None. Released to the Lab (bellvox-lab.pages.dev). The Lab API needed no change (`home.whole` is a valid part).
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 306 pass.
+- Headless check of the sample build: Home A–F and journal A, D–F in English and Arabic at 1360 and 390 px; nothing too wide; no page
+  errors. List, trial balance, report library and VAT checked by eye for red text.
+- Lab behaviour checked on the local Lab (local store only): select then confirm, Esc, the whole-screen note, "/" typed in the box.
+- The old UI is unchanged: every edited stylesheet loads only on new-UI screens.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Journal entry versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the journal entry (Grant's accounting screen), now a real Lab 2 screen.

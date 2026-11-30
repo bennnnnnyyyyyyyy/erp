@@ -23,7 +23,7 @@
 .ac-totals div { display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; }
 .ac-totals span { font-size: 0.8rem; color: var(--muted-foreground); }
 .ac-totals strong { font-size: 1.1rem; }
-.ac-totals.off div:last-child strong { color: var(--primary-text); }
+.ac-totals.off div:last-child strong { color: var(--destructive-foreground); }
 .ac-msgbar { margin: 0; padding: 0.6rem 0.9rem; border-inline-start: 3px solid var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); font-size: 0.92rem; }
 .ac-msgbar.bad { border-inline-start-color: var(--primary); background: var(--primary-soft); }
 .ac-msgbar ul { margin: 0.25rem 0 0; padding-inline-start: 1.1rem; }
@@ -64,7 +64,7 @@
 .ac-check input { margin: 0; width: auto; }
 .ac-balance { margin: 0; font-size: 0.9rem; }
 .ac-balance.ok, .ac-ok { color: var(--success-foreground); }
-.ac-balance.bad, .ac-bad { color: var(--primary-text); font-weight: 600; }
+.ac-balance.bad, .ac-bad { color: var(--destructive-foreground); font-weight: 600; }
 .ac-grouprow td { font-weight: 600; }
 .ac-totalrow th, .ac-totalrow td { font-weight: 700; border-block-start: 2px solid var(--foreground); }
 .ac-moved { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--border); }
@@ -97,7 +97,7 @@
 .ac-yeardl { flex-direction: row; gap: 2rem; flex-wrap: wrap; }
 .ac-status { font-size: 0.85rem; }
 .ac-status.s2 { color: var(--success-foreground); }
-.ac-status.late { color: var(--primary-text); font-weight: 600; }
+.ac-status.late { color: var(--destructive-foreground); font-weight: 600; }
 
 @media (max-width: 900px) {
   .ac-general, .ac-general-c { grid-template-columns: 1fr 1fr; }

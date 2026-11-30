@@ -83,7 +83,7 @@
 .hm-brief { display: flex; flex-direction: column; gap: 1rem; max-width: 46rem; }
 .hm-brief-lead { margin: 0; font-size: 1.35rem; font-weight: 600; }
 .hm-brief-list { margin: 0; padding-inline-start: 1.4rem; display: flex; flex-direction: column; gap: 0.7rem; font-size: 1.15rem; line-height: 1.5; }
-.hm-brief-list li.hm-bad::marker { color: var(--primary); font-weight: 700; }
+.hm-brief-list li.hm-bad::marker { color: var(--destructive-foreground); font-weight: 700; }
 .hm-brief-list a, .hm-brief-figs a { color: var(--primary-text); font-weight: 600; text-decoration: none; }
 .hm-brief-figs { margin: 0; padding-block: 1rem; border-block: 1px solid var(--border); font-size: 1.05rem; line-height: 1.9; color: var(--muted-foreground); }
 .hm-brief-figs b { color: var(--foreground); }
@@ -104,3 +104,43 @@
 .hm-block-head .hm-h2 { margin: 0; }
 .hm-block-tools { display: inline-flex; gap: 0.3rem; }
 @media (max-width: 760px) { .hm-blocks { grid-template-columns: minmax(0, 1fr); } }
+
+/* Ben's notes on Home A (30 Nov 2026, Lab 2):
+   - figures read good or bad: green when good, red only when bad (the colour rule in new-ui.css), ink otherwise;
+   - figures as stacked cards (his choice over the seamless strip, for the side column);
+   - "Start something": every button the same size, in a grid; "Choose" picks which ones show;
+   - shortcuts to Reports and insights. */
+.hm-tone-good { color: var(--success-foreground); }
+.hm-tone-bad { color: var(--destructive-foreground); }
+.hm-fig-note { color: var(--muted-foreground); }
+.hm-fig-note.hm-tone-good { color: var(--success-foreground); }
+.hm-fig-note.hm-tone-bad { color: var(--destructive-foreground); }
+.hm-fig:hover .hm-fig-value { color: var(--foreground); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.hm-attn-side .hm-figs-compact, .hm-col-side .hm-figs-compact { display: flex; flex-direction: column; gap: 0.6rem; border: 0; }
+.hm-attn-side .hm-figs-compact .hm-fig, .hm-col-side .hm-figs-compact .hm-fig { padding: 0.85rem 1rem; margin: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card) !important; }
+.hm-attn-side .hm-figs-compact .hm-fig:last-child, .hm-col-side .hm-figs-compact .hm-fig:last-child { border-block-end: 1px solid var(--border); }
+.hm-attn-side .hm-fig:hover, .hm-col-side .hm-fig:hover { border-color: var(--foreground); }
+.hm-attn-side .hm-fig-value { font-size: 1.45rem; }
+.hm-attn-side { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.hm-quick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.hm-choose { all: unset; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+.hm-choose:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+.hm-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 0.5rem; }
+.hm-qbtn { justify-content: flex-start; min-block-size: 2.75rem; box-sizing: border-box; padding: 0.5rem 0.9rem; }
+.hm-qbtn-t { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.hm-qbtn { border-radius: var(--radius); } /* two-line labels look wrong in a pill */
+.hm-qbtn:hover { border-color: var(--foreground); color: var(--foreground); }
+.hm-plus { background: var(--accent); color: var(--foreground); flex: none; }
+.hm-brief-quick > * { flex: 1 1 100%; }
+.hm-brief-quick .hm-quick-head .hm-h2 { margin: 0; }
+.hm-pick { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; margin: 0; display: flex; flex-direction: column; gap: 0.35rem; background: var(--card); }
+.hm-pick-legend { font-size: 0.85rem; color: var(--muted-foreground); padding: 0 0.25rem; }
+.hm-pick-row { display: flex; align-items: center; gap: 0.6rem; min-block-size: 2.25rem; cursor: pointer; }
+.hm-pick-row input { inline-size: 1.1rem; block-size: 1.1rem; accent-color: var(--foreground); }
+.hm-pick .hm-choose { align-self: flex-start; margin-block-start: 0.35rem; }
+
+.hm-reports ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hm-rlink { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-block-end: 1px solid var(--border); color: var(--foreground); text-decoration: none; }
+.hm-reports li:last-child .hm-rlink { border-block-end: 0; }
+.hm-rlink:hover { text-decoration: underline; text-underline-offset: 3px; }

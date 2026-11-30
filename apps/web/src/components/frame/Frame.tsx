@@ -51,7 +51,9 @@ function PageSearch({ sections, big = false }: { sections: Section[]; big?: bool
   }, [q, links, t]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable]');
+      // composedPath()[0]: the real element, also inside a shadow root (the Lab bar's comment box), where e.target is only the host.
+      const el = (e.composedPath()[0] ?? e.target) as HTMLElement;
+      const typing = typeof el?.closest === 'function' && el.closest('input, textarea, select, [contenteditable]');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         input.current?.focus();

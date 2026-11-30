@@ -289,4 +289,13 @@ export const MORE_UI_AR: Record<string, string> = {
   'Type or paste lines: account code, debit, credit, note (one of debit or credit)': 'اكتب أو الصق السطور: كود الحساب، مدين، دائن، ملاحظة (مدين أو دائن فقط)',
   'No account with this code': 'لا يوجد حساب بهذا الكود',
   'Give a debit or a credit, not both': 'ضع مدينًا أو دائنًا، لا الاثنين',
+  // Home, Ben's notes (30 Nov 2026): good or bad on the figures, choose "Start something", reports shortcuts.
+  '▲ {pct}% on last month': '▲ {pct}٪ عن الشهر الماضي',
+  '▼ {pct}% on last month': '▼ {pct}٪ عن الشهر الماضي',
+  'Nothing late': 'لا شيء متأخر',
+  'Choose': 'اختر',
+  'Show these on your home page:': 'اعرض هذه في صفحتك الرئيسية:',
+  'Back to the usual ones': 'العودة إلى المعتاد',
+  'Nothing chosen. Press Choose to add some.': 'لم تختر شيئًا. اضغط «اختر» لإضافة بعضها.',
+  'Reports and insights': 'التقارير والتحليلات',
 };

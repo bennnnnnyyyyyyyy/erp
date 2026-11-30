@@ -4,11 +4,13 @@ import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteCommen
 import { Lab2Index, useQuestions } from './Index';
 import { Views, WALKED, WalkCard, WalkIntro, WalkNav, screenOfQuestion, stepUrl, walkSteps } from './Walk';
 import { LAB2_CSS } from './lab2Css';
-import { LAB2_SCREENS, type Lab2Screen, currentPart, partLabel, screensFor } from './parts';
+import { LAB2_SCREENS, type Lab2Screen, currentPart, isWhole, partLabel, screensFor, wholeOf } from './parts';
 
 // Design Lab 2 (plan: .temp/2026-11-30-design-lab-2-plan.md; Ben's go 30 Nov 2026). A bar on the real screens of the sample build:
 //   Use      the screen works as normal.
-//   Comment  hovering outlines the part under the mouse; a click opens that part's comments and pins the spot you clicked.
+//   Comment  hovering outlines the part under the mouse; a first click only selects it (solid outline and a small "Comment on …?"
+//            question); a second click on it, or "Comment here", opens that part's comments and pins the spot (Ben misclicked parts).
+//   Note     a note on the whole screen, not on one part; kept with the screen's other comments.
 // Version choice per screen; Ben's "Save as my pick" is stored as the screen's spec (others' choices are advice). Phone widths open the
 // same page in a frame of that width; the language switch reloads in Arabic or English. Only in a build made with LAB2=1 (vite.config.ts),
 // never in the live app. Everything is inside a shadow root, so the Lab's styles and the app's styles never mix.
@@ -19,6 +21,7 @@ const verKey = (k: string) => `lab2.v.${k}`;
 const framed = new URLSearchParams(location.search).has('lab2frame');
 type Mode = 'use' | 'comment';
 type Picked = { part: string; pin: Lab2Pin | null; hint: string };
+type Armed = Picked & { x: number; y: number };
 
 const here = () => location.pathname + location.search;
 const rtl = () => document.documentElement.dir === 'rtl';
@@ -59,6 +62,9 @@ function Lab2() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [panel, setPanel] = useState(false);
   const [hover, setHover] = useState<{ part: string; rect: DOMRect } | null>(null);
+  const [armed, setArmed] = useState<Armed | null>(null);
+  const armedRef = useRef<Armed | null>(null);
+  armedRef.current = armed;
   const [frame, setFrame] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState('');
@@ -157,16 +163,21 @@ function Lab2() {
       e.preventDefault();
       e.stopPropagation();
       const el = partOf(e);
-      if (!el) { setMsg('That spot is not a named part yet. Click inside an outlined part.'); return; }
+      if (!el) { setArmed(null); setMsg('That spot is not a named part. Click inside an outlined part, or press Note for the whole screen.'); return; }
       const hint = (e.target instanceof HTMLElement ? (e.target.getAttribute('aria-label') ?? e.target.textContent ?? '') : '').trim().replace(/\s+/g, ' ').slice(0, 60);
       const name = el.dataset.part as string;
-      setSelKey(name.split('.')[0] ?? null); // a click on the menu while on the home page comments on the menu
-      setPicked({ part: name, pin: pinOf(el, e.clientX, e.clientY), hint });
-      setTab('comments');
-      setPanel(true);
+      const next: Armed = { part: name, pin: pinOf(el, e.clientX, e.clientY), hint, x: e.clientX, y: e.clientY };
+      // First click selects; a second click on the same part confirms (so a stray click never opens a comment).
+      const cur = armedRef.current;
+      if (cur && cur.part === name) openPart(cur);
+      else setArmed(next);
       setMsg('');
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMode('use'); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (armedRef.current) setArmed(null);
+      else setMode('use');
+    };
     document.addEventListener('mousemove', move, true);
     for (const t of ['mousedown', 'pointerdown', 'mouseup', 'dblclick', 'submit']) document.addEventListener(t, block, true);
     document.addEventListener('click', click, true);
@@ -178,6 +189,16 @@ function Lab2() {
       document.removeEventListener('keydown', key, true);
     };
   }, [mode]);
+  useEffect(() => { if (mode !== 'comment') setArmed(null); }, [mode]);
+
+  // Opens the comments for a part (from the armed question) or for the whole screen (the Note button).
+  function openPart(p: Picked) {
+    setSelKey(p.part.split('.')[0] ?? null); // a click on the menu while on the home page comments on the menu
+    setPicked({ part: p.part, pin: p.pin, hint: p.hint });
+    setTab('comments');
+    setPanel(true);
+    setArmed(null);
+  }
 
   const comments = useMemo(
     () => (screen && feed ? feed.comments.filter((c) => c.screen === screen.key && !c.del).map((c) => ({ ...c, part: currentPart(screen, c.part) })) : []),
@@ -229,6 +250,28 @@ function Lab2() {
           <span>{partLabel(screen, hover.part)}</span>
         </div>
       ) : null}
+      {mode === 'comment' && armed ? (() => {
+        const el = partEl(armed.part);
+        const r = el?.getBoundingClientRect();
+        if (!r) return null;
+        const top = Math.min(armed.y + 14, window.innerHeight - 120);
+        const left = Math.max(8, Math.min(armed.x - 20, window.innerWidth - 260));
+        return (
+          <>
+            <div className="hover armed" style={{ left: r.left - 2, top: r.top - 2, width: r.width + 4, height: r.height + 4 }}>
+              <span>{partLabel(screen, armed.part)}</span>
+            </div>
+            <div className="arm" role="dialog" aria-label="Comment on this part?" style={{ left, top }}>
+              <p>Comment on <b>{partLabel(screen, armed.part)}</b>?</p>
+              <div className="acts">
+                <button type="button" className="btn main" onClick={() => openPart(armed)}>Comment here</button>
+                <button type="button" className="btn" onClick={() => setArmed(null)}>Cancel</button>
+              </div>
+              <p className="muted">Or click it again. Esc cancels.</p>
+            </div>
+          </>
+        );
+      })() : null}
       {pins.map((c) => {
         const el = partEl(c.part);
         const pt = el && c.pin ? pinPoint(el, c.pin) : null;
@@ -263,8 +306,10 @@ function Lab2() {
         </fieldset>
         <fieldset className="seg" aria-label="Mode">
           <button type="button" aria-pressed={mode === 'use'} onClick={() => setMode('use')}>Use</button>
-          <button type="button" aria-pressed={mode === 'comment'} onClick={() => { setMode('comment'); setMsg('Click any part to comment on it. Esc goes back to Use.'); }}>Comment</button>
+          <button type="button" aria-pressed={mode === 'comment'} onClick={() => { setMode('comment'); setMsg('Click a part to select it, then confirm. Esc goes back to Use.'); }}>Comment on a part</button>
         </fieldset>
+        <button type="button" className="btn" aria-pressed={panel && tab === 'comments' && !!picked && isWhole(picked.part)} title="A note on the whole screen, not on one part"
+          onClick={() => { setMode('use'); openPart({ part: wholeOf(screen), pin: null, hint: '' }); }}>Note on this screen</button>
         <button type="button" className="btn" aria-pressed={panel && tab === 'view'} onClick={() => { setTab('view'); setPanel((p) => !(p && tab === 'view')); }}>Your view</button>
         <button type="button" className="btn" aria-pressed={panel && tab === 'comments'} onClick={() => { setTab('comments'); setPanel((p) => !(p && tab === 'comments')); }}>Comments ({roots.length})</button>
         {!framed && (
@@ -331,7 +376,7 @@ function Panel(props: {
   const roots = comments.filter((c) => !c.replyTo);
   const shown = picked ? roots.filter((c) => c.part === picked.part) : roots;
   const repliesOf = (id: string) => comments.filter((c) => c.replyTo === id);
-  const onPage = (part: string) => !!partEl(part);
+  const onPage = (part: string) => isWhole(part) || !!partEl(part);
   const post = async () => {
     const t = text.trim();
     if (!t) return;
@@ -361,7 +406,7 @@ function Panel(props: {
       </div>
       {picked ? <button type="button" className="link" onClick={() => setPicked(null)}>← All comments on this screen</button> : null}
       {!feed ? <p className="muted">Comments are not connected on this address.</p> : null}
-      {feed && shown.length === 0 ? <p className="muted">{picked ? 'No comments on this part yet.' : 'No comments on this screen yet. Switch to Comment and click a part.'}</p> : null}
+      {feed && shown.length === 0 ? <p className="muted">{picked ? (isWhole(picked.part) ? 'No notes on the whole screen yet.' : 'No comments on this part yet.') : 'No comments on this screen yet. Write a note below, or press "Comment on a part" and click a part.'}</p> : null}
       <ol className="thread">
         {shown.map((c) => (
           <li key={c.id} className={c.resolved ? 'done' : undefined}>
@@ -386,10 +431,15 @@ function Panel(props: {
       {feed && (picked || reply) ? (
         <div className="write">
           {reply ? <p className="muted">Replying to {comments.find((c) => c.id === reply)?.person}. <button type="button" className="link" onClick={() => setReply(null)}>Cancel</button></p>
+            : picked && isWhole(picked.part) ? <p className="muted">A note on the whole screen, version {ver}.</p>
             : picked?.pin ? <p className="muted">Pinned where you clicked, on version {ver}.</p> : <p className="muted">On this part, version {ver}.</p>}
-          <textarea ref={box} value={text} maxLength={2000} rows={3} placeholder="What should change here?" onChange={(e) => setText(e.target.value)}
+          <textarea ref={box} value={text} maxLength={2000} rows={3} placeholder={picked && isWhole(picked.part) ? 'What should change on this screen?' : 'What should change here?'} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void post(); }} />
           <div className="acts"><button type="button" className="btn main" disabled={!text.trim()} onClick={() => void post()}>Post</button><span className="muted">Ctrl+Enter</span></div>
+        </div>
+      ) : feed ? (
+        <div className="write">
+          <button type="button" className="btn main" onClick={() => setPicked({ part: wholeOf(screen), pin: null, hint: '' })}>Write a note on the whole screen</button>
         </div>
       ) : null}
       {err ? <p className="warn" role="alert">{err}</p> : null}

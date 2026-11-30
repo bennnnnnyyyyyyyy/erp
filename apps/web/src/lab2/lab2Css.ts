@@ -28,7 +28,10 @@ export const LAB2_CSS = `
 .panel .link{color:#c9222e}
 .bar a.link{color:#ff8a92}
 select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:#222;color:#f4f4f2;border:1px solid #3a3a3a}
-.hover{position:fixed;z-index:2147482990;pointer-events:none;border:2px solid #c9222e;border-radius:6px;background:rgb(201 34 46/.06)}
+.hover{position:fixed;z-index:2147482990;pointer-events:none;border:1px dashed #c9222e;border-radius:6px;background:transparent}
+.hover.armed{border:3px solid #c9222e;background:rgb(201 34 46/.08)}
+.arm{position:fixed;z-index:2147483000;width:240px;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#fff;color:#141414;box-shadow:0 6px 24px rgb(0 0 0/.25);font-size:13px}
+.arm p{margin:0 0 8px}.arm .acts{display:flex;gap:6px;margin-block-end:6px}.arm .btn{border-color:#ccc;color:#141414}.arm .btn.main{color:#fff;border-color:#c9222e}.arm .muted{margin:0;color:#666;font-size:12px}
 .hover span{position:absolute;inset-block-end:100%;inset-inline-start:-2px;background:#c9222e;color:#fff;font-size:12px;font-weight:600;
   padding:2px 8px;border-radius:6px 6px 0 0;white-space:nowrap}
 .pin{all:unset;cursor:pointer;position:fixed;z-index:2147482995;width:24px;height:24px;border-radius:50% 50% 50% 0;background:#c9222e;color:#fff;

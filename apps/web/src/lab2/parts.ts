@@ -77,6 +77,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'counts.stock', label: 'Stock counts' },
       { id: 'counts.money', label: 'Money counts' },
       { id: 'recent', label: 'Continue where you left off' },
+      { id: 'reports', label: 'Reports and insights shortcuts' },
       { id: 'sample', label: 'Sample figures note' },
       { id: 'customise', label: 'Arrange my home page' },
     ],
@@ -610,7 +611,13 @@ export const screenForPath = (path: string, search = ''): Lab2Screen | null => s
 export const screenByKey = (key: string): Lab2Screen | null => LAB2_SCREENS.find((s) => s.key === key) ?? null;
 
 /** "rbuild.table.col.customer" -> the part's label ("Table column: customer"), or the raw name when it is not listed. */
+/** A note on the whole screen, not on one part (Ben, 30 Nov: "general notes"). Stored like a comment, with the part `<screen>.whole`. */
+export const WHOLE = 'whole';
+export const wholeOf = (screen: Lab2Screen) => `${screen.key}.${WHOLE}`;
+export const isWhole = (part: string) => part.endsWith(`.${WHOLE}`);
+
 export function partLabel(screen: Lab2Screen, full: string): string {
+  if (isWhole(full)) return 'The whole screen';
   const id = full.startsWith(`${screen.key}.`) ? full.slice(screen.key.length + 1) : full;
   const exact = screen.parts.find((p) => p.id === id);
   if (exact) return exact.label;

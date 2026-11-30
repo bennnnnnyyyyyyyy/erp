@@ -14,7 +14,8 @@ import { type Figure, Figures, type Todo, TodoList } from './HomeNew';
 
 type Recent = { to: string; label: string; app: string; appKey: string; path: string };
 type Data = { s: unknown; todos: Todo[]; figures: Figure[]; loading: boolean };
-type Props = { version: 'D' | 'E' | 'F'; d: Data; quick: ReactNode; recent: Recent[]; noMoney: ReactNode; part: (id: string) => { 'data-part': string } };
+/** quick: "Start something" with its own heading and Choose; quickBare: the same without the heading, for F, whose blocks have titles. */
+type Props = { version: 'D' | 'E' | 'F'; d: Data; quick: ReactNode; quickBare: ReactNode; recent: Recent[]; noMoney: ReactNode; part: (id: string) => { 'data-part': string } };
 
 const BLOCKS = ['todos', 'figures', 'quick', 'recent'] as const;
 type Block = (typeof BLOCKS)[number];
@@ -29,7 +30,7 @@ function RecentList({ recent }: { recent: Recent[] }) {
   );
 }
 
-export function HomeMore({ version, d, quick, recent, noMoney, part }: Props) {
+export function HomeMore({ version, d, quick, quickBare, recent, noMoney, part }: Props) {
   if (version === 'D') {
     return (
       <div className="hm-brief" {...part('todos')}>
@@ -46,7 +47,7 @@ export function HomeMore({ version, d, quick, recent, noMoney, part }: Props) {
             </p>
           </>
         ) : noMoney}
-        {quick ? <div className="hm-brief-quick"><span>{tr('Start something')}:</span>{quick}</div> : null}
+        {quick ? <div className="hm-brief-quick">{quick}</div> : null}
       </div>
     );
   }
@@ -66,7 +67,6 @@ export function HomeMore({ version, d, quick, recent, noMoney, part }: Props) {
             {d.s ? <TodoList todos={watch} /> : null}
           </section>
           <section className="hm-lane" {...part('quick')}>
-            <h2 className="hm-h2">{tr('Start something')}</h2>
             {quick}
             <h2 className="hm-h2">{tr('Continue where you left off')}</h2>
             <div {...part('recent')}><RecentList recent={recent} /></div>
@@ -75,10 +75,10 @@ export function HomeMore({ version, d, quick, recent, noMoney, part }: Props) {
       </>
     );
   }
-  return <MyBlocks d={d} quick={quick} recent={recent} noMoney={noMoney} part={part} />;
+  return <MyBlocks d={d} quick={quickBare} recent={recent} noMoney={noMoney} part={part} />;
 }
 
-function MyBlocks({ d, quick, recent, noMoney, part }: Omit<Props, 'version'>) {
+function MyBlocks({ d, quick, recent, noMoney, part }: Omit<Props, 'version' | 'quickBare'>) {
   const session = useSession();
   const key = `erp.home.blocks.${session.userId}`;
   const [order, setOrder] = useState<Block[]>(() => {
