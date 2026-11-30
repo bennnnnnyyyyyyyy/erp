@@ -11,6 +11,24 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Phone menu versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the phone menu.
+
+**Actions Completed.**
+- `components/frame/Frame.tsx`, three new phone-only layouts:
+  - D: a round button at the bottom corner opens a sheet with the page search and the sections;
+  - E: the current section's name under the bar opens the sections and their pages;
+  - F: the ☰ button opens every page as an icon grid, like a phone's home screen.
+- They replace the drawer only at phone width; the computer menu is its own question.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 279 pass.
+- Headless check at 390 px in English and Arabic: each opens; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Menu versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the menu (app frame).

@@ -387,7 +387,8 @@ function Rail({ sections, current, path }: { sections: Section[]; current: Secti
   );
 }
 
-/* Phones (new UI, versions being decided: Design Lab "Phone menu"). A is the drawer from the ☰ button (above). */
+/* Phones (new UI, versions being decided: Design Lab "Phone menu"). A is the drawer from the ☰ button (above).
+   D round button and sheet, E section title, F icon grid (30 Nov 2026, "3 more options"; below the C swipe rows). */
 /* B: a bottom tab bar under the thumb; a tab opens a sheet with that section's pages. */
 function BottomBar({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
   const [open, setOpen] = useState<SectionKey | null>(null);
@@ -420,6 +421,87 @@ function BottomBar({ sections, current, path }: { sections: Section[]; current: 
   );
 }
 
+/* Phone D: a round button at the bottom corner opens a sheet with the page search and the sections (30 Nov 2026, "3 more options"). */
+function PhoneFab({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
+  const [open, setOpen] = useState(false);
+  const [sec, setSec] = useState<SectionKey | null>(current);
+  const ref = useRef<HTMLElement>(null);
+  useDismiss(open, () => setOpen(false), ref);
+  useEffect(() => setOpen(false), [path]);
+  return (
+    <nav className="fr-fab-wrap" ref={ref} aria-label={tr('Menu')}>
+      {open && (
+        <div className="fr-fabsheet" {...fpart('phone', 'fab.sheet')}>
+          <PageSearch sections={sections} />
+          {sections.filter((s) => s.key !== 'home').map((s) => (
+            <div key={s.key} className="fr-fabsec">
+              <button type="button" className={current === s.key ? 'fr-fabsec-btn active' : 'fr-fabsec-btn'} aria-expanded={sec === s.key} onClick={() => setSec(sec === s.key ? null : s.key)}>
+                <span className="fr-rail-icon"><SectionIcon k={s.key} /></span>{tr(s.label)}<span className="fr-caret" aria-hidden="true">{sec === s.key ? '▾' : '▸'}</span>
+              </button>
+              {sec === s.key && <SectionPanel section={s} current={path} onPick={() => setOpen(false)} />}
+            </div>
+          ))}
+        </div>
+      )}
+      <button type="button" className="fr-fab" aria-expanded={open} aria-label={tr('Menu')} onClick={() => setOpen((o) => !o)} {...fpart('phone', 'fab')}>{open ? '✕' : '☰'}</button>
+    </nav>
+  );
+}
+
+/* Phone E: the current section's name under the bar; it opens the list of sections and their pages. */
+function PhoneTitle({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  useDismiss(open, () => setOpen(false), ref);
+  useEffect(() => setOpen(false), [path]);
+  const links = useMemo(() => allLinks(sections), [sections]);
+  const here = links.find((l) => l.to === path);
+  const cur = sections.find((s) => s.key === current);
+  return (
+    <nav className="fr-ptitle" ref={ref} aria-label={tr('Menu')} {...fpart('phone', 'title')}>
+      <button type="button" className="fr-ptitle-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="fr-ptitle-sec">{tr(cur?.label ?? 'Home')}</span>
+        {here ? <span className="fr-ptitle-page">{tr(here.page.label)}</span> : null}
+        <span className="fr-caret" aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="fr-ptitle-list" {...fpart('phone', 'title.list')}>
+          {sections.map((s) => (
+            <div key={s.key}>
+              <Link to={s.first} className={current === s.key ? 'fr-ptitle-s active' : 'fr-ptitle-s'}><span className="fr-rail-icon"><SectionIcon k={s.key} /></span>{tr(s.label)}</Link>
+              {current === s.key && s.key !== 'home' ? <SectionPanel section={s} current={path} onPick={() => setOpen(false)} /> : null}
+            </div>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+/* Phone F: the ☰ button opens every page as an icon grid, like a phone's home screen. */
+function PhoneGrid({ sections, path, open, onClose }: { sections: Section[]; path: string; open: boolean; onClose: () => void }) {
+  if (!open) return null;
+  return (
+    <div className="fr-pgrid" role="dialog" aria-label={tr('All pages')} {...fpart('phone', 'grid')}>
+      <div className="fr-pgrid-top"><b>{tr('All pages')}</b><button type="button" className="fr-pgrid-x" onClick={onClose} aria-label={tr('Close')}>✕</button></div>
+      {sections.map((s) => (
+        <section key={s.key} className="fr-pgrid-sec">
+          <h2>{tr(s.label)}</h2>
+          <div className="fr-pgrid-icons">
+            {s.key === 'home' ? (
+              <Link to="/" className="fr-pgrid-app" onClick={onClose}><span className="fr-pgrid-ic">{HOME_ICON}</span>{tr('Home')}</Link>
+            ) : s.groups.flatMap((g) => g.links).map((l) => (
+              <Link key={l.to} to={l.to} className={l.to === path ? 'fr-pgrid-app active' : 'fr-pgrid-app'} onClick={onClose}>
+                <span className="fr-pgrid-ic"><PageIcon appKey={l.app.key} path={l.page.path} /></span>{tr(l.page.label)}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /* C: two rows that scroll sideways: the sections, then the pages of the current section. */
 function SwipeRows({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
   const cur = sections.find((s) => s.key === current);
@@ -443,12 +525,14 @@ export function Frame({ version, sections, current, path, end, children }: Frame
   const [drawer, setDrawer] = useState(false);
   const [folded, setFolded] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
-  const phone = useLabChoice('phone', ['A', 'B', 'C'] as const, 'A');
+  const phone = useLabChoice('phone', ['A', 'B', 'C', 'D', 'E', 'F'] as const, 'A');
+  const [grid, setGrid] = useState(false);
+  useEffect(() => setGrid(false), [path]);
   useEffect(() => setMapOpen(false), [path]);
   useEffect(() => setDrawer(false), [path]);
   return (
     <div className={`fr fr-${version.toLowerCase()} fr-phone-${phone.toLowerCase()}${drawer ? ' fr-drawer-open' : ''}${folded ? ' fr-folded' : ''}`}>
-      <AppBar sections={sections} end={end} big={version === 'C' || version === 'D'} onMenu={() => setDrawer((d) => !d)} menuOpen={drawer} />
+      <AppBar sections={sections} end={end} big={version === 'C' || version === 'D'} onMenu={() => (phone === 'F' && window.matchMedia('(max-width: 760px)').matches ? setGrid((g) => !g) : setDrawer((d) => !d))} menuOpen={drawer || grid} />
       {version === 'A' && <AreasTop sections={sections} current={current} path={path} onPick={() => setDrawer(false)} />}
       {version === 'B' && <LeftMenu sections={sections} current={current} path={path} folded={folded} onFold={() => setFolded((f) => !f)} />}
       {version === 'C' && <Rail sections={sections} current={current} path={path} />}
@@ -460,6 +544,9 @@ export function Frame({ version, sections, current, path, end, children }: Frame
       {phone === 'C' && <SwipeRows sections={sections} current={current} path={path} />}
       <div className="fr-main">{children}</div>
       {phone === 'B' && <BottomBar sections={sections} current={current} path={path} />}
+      {phone === 'D' && <PhoneFab sections={sections} current={current} path={path} />}
+      {phone === 'E' && <PhoneTitle sections={sections} current={current} path={path} />}
+      {phone === 'F' && <PhoneGrid sections={sections} path={path} open={grid} onClose={() => setGrid(false)} />}
     </div>
   );
 }

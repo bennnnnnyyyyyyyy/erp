@@ -136,6 +136,9 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'A', label: 'A: Drawer from the menu button' },
       { value: 'B', label: 'B: Bottom tab bar' },
       { value: 'C', label: 'C: Swipe rows of sections and pages' },
+      { value: 'D', label: 'D: Round button and sheet' },
+      { value: 'E', label: 'E: Section title under the bar' },
+      { value: 'F', label: 'F: Icon grid of every page' },
     ],
     files: ['components/frame/Frame.tsx'],
     parts: [
@@ -145,6 +148,11 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'swipe', label: 'Swipe rows' },
       { id: 'swipe.sections', label: 'Row of sections' },
       { id: 'swipe.pages', label: 'Row of pages' },
+      { id: 'fab', label: 'Round menu button' },
+      { id: 'fab.sheet', label: 'Menu sheet' },
+      { id: 'title', label: 'Section title' },
+      { id: 'title.list', label: 'Sections list' },
+      { id: 'grid', label: 'Icon grid' },
     ],
   },
   {
