@@ -425,7 +425,7 @@ export const MENU_GROUPS: Record<string, Record<string, string>> = {
   },
   // Ben, 10 Nov 2026 walkthrough: "the settings menu is stupidly arranged". Four clear groups; staff see only "Your account".
   settings: {
-    '': 'Company', '/branches': 'Company', '/users': 'Company', '/documents': 'Company', '/einvoicing': 'Company', '/apps': 'Company',
+    '': 'Company', '/branches': 'Company', '/users': 'Company', '/documents': 'Company', '/einvoicing': 'Company', '/apps': 'Company', '/licence': 'Company',
     '/me': 'Your account',
     '/integrations': 'Connections', '/import': 'Connections',
     '/audit': 'Records',
