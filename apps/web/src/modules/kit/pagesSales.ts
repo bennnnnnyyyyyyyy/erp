@@ -1,4 +1,5 @@
 import { api } from '../../lib/api';
+import { docScreen } from './DocKit';
 import { T, listScreen } from './ListKit';
 
 // Sales list pages in the list kit (new UI, Design Lab 2). Data from the same API as the old pages; sample rows for the sample build.
@@ -88,4 +89,50 @@ export const OnlineOrdersNew = listScreen<Online>({
     { key: 'total', label: T('Total'), get: (r) => r.total_minor ?? 0, kind: 'money', currency: (r) => r.currency ?? 'EGP' },
   ],
   state: { get: (r) => r.status, label: { imported: T('Imported'), review: T('Needs review') }, tone: { imported: 'good', review: 'watch' } },
+});
+
+// ---------------------------------------------------------------- documents
+type InvLine = { id?: string; orderLineId: string; qty: number; unitPriceMinor: number; taxRate?: number; netMinor?: number; taxMinor?: number; grossMinor?: number; currency?: string };
+type InvoiceFull = Invoice & { orderId?: string; netMinor?: number; taxMinor?: number; grossMinor?: number; createdAt?: string; lines: InvLine[] };
+const sampleInvoiceFull: InvoiceFull = {
+  ...(sampleInvoices[0] as Invoice), orderId: 'o2', netMinor: 27000000, taxMinor: 3780000, grossMinor: 30780000, createdAt: '2026-11-12T10:20:00Z',
+  lines: [
+    { id: 'l1', orderLineId: 'Pallet wrap 23 micron', qty: 300, unitPriceMinor: 45000, taxRate: 14, netMinor: 13500000, taxMinor: 1890000, grossMinor: 15390000, currency: 'EGP' },
+    { id: 'l2', orderLineId: 'Stretch film hand roll', qty: 450, unitPriceMinor: 30000, taxRate: 14, netMinor: 13500000, taxMinor: 1890000, grossMinor: 15390000, currency: 'EGP' },
+  ],
+};
+export const SalesInvoiceNew = docScreen<InvoiceFull, InvLine>({
+  key: 'salesinvoice', section: T('Sell'), kind: T('Sales invoice'),
+  load: async (id) => {
+    const [inv, cust] = await Promise.all([api<InvoiceFull>(`/v1/sales/invoices/${id}`), api<Party[]>('/v1/sales/customers').catch(() => [] as Party[])]);
+    return { ...inv, customerName: cust.find((c) => c.id === inv.customerId)?.name ?? '', lines: inv.lines.map((l) => ({ ...l, currency: inv.currency })) };
+  },
+  sample: sampleInvoiceFull,
+  title: (d) => d.number, sub: (d) => d.customerName ?? '', back: { to: '/sales/invoices', label: T('Sales invoices') },
+  fields: [
+    { key: 'customer', label: T('Customer'), get: (d) => d.customerName ?? '' },
+    { key: 'date', label: T('Invoice date'), get: (d) => d.invoiceDate, kind: 'date' },
+    { key: 'due', label: T('Due date'), get: (d) => d.dueDate ?? '', kind: 'date' },
+    { key: 'currency', label: T('Currency'), get: (d) => d.currency, kind: 'code' },
+    { key: 'net', label: T('Before VAT'), get: (d) => d.netMinor ?? null, kind: 'money', currency: (d) => d.currency },
+    { key: 'tax', label: T('VAT'), get: (d) => d.taxMinor ?? null, kind: 'money', currency: (d) => d.currency },
+    { key: 'credited', label: T('Credited'), get: (d) => d.creditedMinor ?? 0, kind: 'money', currency: (d) => d.currency },
+  ],
+  key3: [
+    { key: 'gross', label: T('Total'), get: (d) => d.grossMinor ?? d.totalMinor, kind: 'money', currency: (d) => d.currency },
+    { key: 'tax', label: T('VAT'), get: (d) => d.taxMinor ?? null, kind: 'money', currency: (d) => d.currency },
+    { key: 'due', label: T('Due date'), get: (d) => d.dueDate ?? '', kind: 'date' },
+  ],
+  lines: {
+    label: T('Lines'), get: (d) => d.lines, name: (l) => l.orderLineId,
+    cols: [
+      { key: 'qty', label: T('Quantity'), get: (l) => l.qty, kind: 'num' },
+      { key: 'price', label: T('Unit price'), get: (l) => l.unitPriceMinor, kind: 'money', currency: (l) => l.currency ?? 'EGP' },
+      { key: 'rate', label: T('VAT rate'), get: (l) => (l.taxRate === undefined ? '' : `${l.taxRate}%`) },
+      { key: 'gross', label: T('Total'), get: (l) => l.grossMinor ?? l.qty * l.unitPriceMinor, kind: 'money', currency: (l) => l.currency ?? 'EGP' },
+    ],
+  },
+  state: { get: (d) => d.status, label: { issued: T('Issued'), void: T('Void') }, tone: { issued: 'good', void: 'bad' }, path: ['issued'] },
+  history: (d) => [{ at: d.createdAt ?? d.invoiceDate, text: T('Invoice issued') }],
+  next: (d) => (d.status === 'issued' ? { label: T('Print or send'), to: `/sales/print/invoice/${d.id}` } : null),
 });

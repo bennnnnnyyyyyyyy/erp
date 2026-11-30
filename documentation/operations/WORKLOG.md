@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Every page in 5+ versions, part 2: the document kit, the sales invoice and Purchasing (track-c, feat/bellvox-look)
+
+**Objective.** Continue Ben's overnight order (every page in A–E).
+
+**Actions Completed.**
+- `modules/kit/DocKit.tsx` (new): the document kit, versions A–E (Dynamics document with a details pane; paper; next step first;
+  timeline; tabs under a fixed header), for every page that shows one document or record.
+- `modules/kit/pagesSales.ts`: the sales invoice. `modules/kit/pagesPurchasing.ts` (new): purchase orders, suppliers, purchase
+  invoices (lists), purchase order and purchase invoice (documents).
+- `registry.tsx`: their `newComponent`; a `demoLab` helper shows pages the old sample build hides in the Lab build only (new UI).
+- `lab2/kitScreens.ts`: 6 more Lab screens (walk now 31). Arabic for all new texts and names.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 356 pass.
+- Headless check on the local Lab, each screen A–E in English and Arabic at 1360 and 390 px: the kit with rows, nothing too wide
+  (paper B fixed for phones), no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-12-01 — Every page in 5+ versions, part 1: the list kit and the Sales lists (track-c, feat/bellvox-look)
 
 **Objective.** Ben via erp-master (30 Nov, night): management only cares about the new UI; every page of the app gets at least 5

@@ -47,3 +47,32 @@
 @media (max-width: 640px) {
   .kit-search { flex: 1 1 100%; }
 }
+
+/* Document kit */
+.kit-back { display: inline-block; margin-block-end: 0.5rem; font-size: 0.9rem; color: var(--foreground); }
+.kit-doc-head h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.kit-fields { margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem 1.25rem; }
+.kit-field dt { font-size: 0.78rem; color: var(--muted-foreground); }
+.kit-field dd { margin: 0.1rem 0 0; font-variant-numeric: tabular-nums; }
+.kit-totals { margin: 0.75rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
+.kit-totals dt { font-size: 0.78rem; color: var(--muted-foreground); }
+.kit-totals dd { margin: 0; font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kit-paper { max-inline-size: 52rem; margin-inline: auto; padding: 2rem; background: var(--card); border: 1px solid var(--border); border-radius: 4px; box-shadow: var(--shadow-md, 0 10px 30px rgb(0 0 0 / 0.1)); }
+.kit-paper-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; margin-block-end: 1.25rem; padding-block-end: 1rem; border-block-end: 2px solid var(--foreground); }
+.kit-paper-head p { margin: 0; }
+.kit-paper-head dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 0.25rem 1rem; }
+.kit-paper-kind { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem; color: var(--muted-foreground); }
+.kit-paper-title { font-size: 1.6rem; font-weight: 700; }
+.kit-paper-more { margin-block-start: 1rem; }
+.kit-path { margin-block: 0.5rem 1rem; }
+.kit-next { padding: 1rem 1.25rem; margin-block-end: 1rem; border: 1px solid var(--border); border-radius: var(--radius, 12px); background: var(--card); display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.kit-next-q { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.kit-timeline { list-style: none; margin: 0; padding: 0; border-inline-start: 2px solid var(--border); }
+.kit-timeline li { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.5rem 0 0.75rem; padding-inline-start: 1rem; position: relative; }
+.kit-timeline li::before { content: ''; position: absolute; inset-inline-start: -0.4rem; inset-block-start: 0.85rem; inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: var(--foreground); }
+.kit-sticky { position: sticky; inset-block-start: 0; z-index: 2; background: var(--background); padding-block: 0.25rem; border-block-end: 1px solid var(--border); }
+@media (max-width: 640px) { .kit-paper { padding: 1rem; } }
+/* Paper on a phone: the paper and its table stay inside the screen (the table scrolls in its box). */
+.kit-paper { min-inline-size: 0; max-inline-size: min(52rem, 100%); box-sizing: border-box; overflow-wrap: anywhere; }
+.kit-paper .pk-table-wrap { max-inline-size: 100%; overflow-x: auto; }
+.kit-paper-head dl { grid-template-columns: auto minmax(0, 1fr); }

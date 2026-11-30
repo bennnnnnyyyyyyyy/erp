@@ -25,11 +25,42 @@ const LIST_PART_LABELS: { id: string; label: string }[] = [
   { id: 'colfilters', label: 'Column filters' },
   { id: 'totals', label: 'Totals line' },
 ];
-const exact = (path: string) => new RegExp(`^${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/?$`);
+const DOC_VERSIONS = [
+  { value: 'A', label: 'A: Dynamics document with a details pane' },
+  { value: 'B', label: 'B: Paper' },
+  { value: 'C', label: 'C: Next step first' },
+  { value: 'D', label: 'D: Timeline' },
+  { value: 'E', label: 'E: Tabs under a fixed header' },
+];
+const DOC_PART_LABELS: { id: string; label: string }[] = [
+  { id: 'back', label: 'Back link' },
+  { id: 'title', label: 'Title' },
+  { id: 'actions', label: 'Action bar' },
+  { id: 'sample', label: 'Sample rows note' },
+  { id: 'fields', label: 'General fields' },
+  { id: 'lines', label: 'Lines' },
+  { id: 'totals', label: 'Key figures' },
+  { id: 'history', label: 'What happened' },
+  { id: 'paper', label: 'Paper' },
+  { id: 'path', label: 'Status path' },
+  { id: 'next', label: 'Next step' },
+  { id: 'details', label: 'Details pane' },
+  { id: 'header', label: 'Fixed header' },
+  { id: 'tabs', label: 'Tabs' },
+];
+/** A regular expression that matches the text exactly. */
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const exact = (...paths: string[]) => new RegExp(`^(${paths.map(esc).join('|')})/?$`);
 
 /** A list page in the list kit. */
-function list(key: string, label: string, open: string): Lab2Screen {
-  return { key, label, question: `kit-${key}`, open, match: exact(open), versions: LIST_VERSIONS, files: ['modules/kit/ListKit.tsx'], parts: LIST_PART_LABELS };
+function list(key: string, label: string, open: string, ...also: string[]): Lab2Screen {
+  return { key, label, question: `kit-${key}`, open, match: exact(open, ...also), versions: LIST_VERSIONS, files: ['modules/kit/ListKit.tsx'], parts: LIST_PART_LABELS };
+}
+
+/** A page showing one document or record, opened at a sample record (`open`); `base` is the page's address before the id. */
+function doc(key: string, label: string, base: string, open: string): Lab2Screen {
+  const b = esc(base);
+  return { key, label, question: `kit-${key}`, open, match: new RegExp(`^${b}/(?!new$)[^/]+/?$`), versions: DOC_VERSIONS, files: ['modules/kit/DocKit.tsx'], parts: DOC_PART_LABELS };
 }
 
 export const KIT_SCREENS: Lab2Screen[] = [
@@ -38,4 +69,11 @@ export const KIT_SCREENS: Lab2Screen[] = [
   list('salesinvoices', 'Sales invoices (Sell)', '/sales/invoices'),
   list('prices', 'Prices (Sell)', '/sales/prices'),
   list('onlineorders', 'Online orders (Sell)', '/sales/online-orders'),
+  doc('salesinvoice', 'Sales invoice (Sell)', '/sales/invoices', '/sales/invoices/si1'),
+  // Purchasing
+  list('purchaseorders', 'Purchase orders (Buy)', '/purchasing', '/purchasing/orders'),
+  doc('purchaseorder', 'Purchase order (Buy)', '/purchasing/orders', '/purchasing/orders/po1'),
+  list('suppliers', 'Suppliers (Buy)', '/purchasing/suppliers'),
+  list('purchaseinvoices', 'Purchase invoices (Buy)', '/purchasing/invoices'),
+  doc('purchaseinvoice', 'Purchase invoice (Buy)', '/purchasing/invoices', '/purchasing/invoices/pi1'),
 ];

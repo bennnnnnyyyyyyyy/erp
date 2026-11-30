@@ -76,6 +76,16 @@ const CustomersNew = lazyNamed(() => import('./kit/pagesSales'), 'CustomersNew')
 const SalesInvoicesNew = lazyNamed(() => import('./kit/pagesSales'), 'SalesInvoicesNew');
 const PricesNew = lazyNamed(() => import('./kit/pagesSales'), 'PricesNew');
 const OnlineOrdersNew = lazyNamed(() => import('./kit/pagesSales'), 'OnlineOrdersNew');
+const SalesInvoiceNew = lazyNamed(() => import('./kit/pagesSales'), 'SalesInvoiceNew');
+const PurchaseOrdersNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseOrdersNew');
+const SuppliersNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'SuppliersNew');
+const PurchaseInvoicesNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseInvoicesNew');
+const PurchaseOrderDocNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseOrderDocNew');
+const PurchaseInvoiceDocNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseInvoiceDocNew');
+/** Pages the old sample build hides (no sample data). In the new UI's sample build (Design Lab 2) a page that has a page-kit screen is
+ *  shown, new UI only, with the kit's own sample rows; the old UI's sample build is unchanged. */
+const demoLab = <P extends { newComponent?: ComponentType; newOnly?: boolean }>(pages: P[]): P[] =>
+  !demoMode ? pages : newUi ? pages.filter((p) => p.newComponent).map((p) => ({ ...p, newOnly: true })) : [];
 const ExpensesPage = lazyNamed(() => import('./finance/Finance'), 'ExpensesPage');
 const PaymentsPage = lazyNamed(() => import('./finance/Finance'), 'PaymentsPage');
 const MoneyOwedPage = lazyNamed(() => import('./finance/HomeDetail'), 'MoneyOwedPage');
@@ -221,17 +231,17 @@ const PURCHASING_APP: AppDef = {
   suite: 'Sales & Purchasing',
   basePath: '/purchasing',
   pages: [
-    { path: '', label: 'Purchase orders', component: PurchaseOrders },
-    { path: '/orders', label: 'Purchase orders', component: PurchaseOrders, nav: false, parent: '' },
+    { path: '', label: 'Purchase orders', component: PurchaseOrders, newComponent: PurchaseOrdersNew },
+    { path: '/orders', label: 'Purchase orders', component: PurchaseOrders, newComponent: PurchaseOrdersNew, nav: false, parent: '' },
     { path: '/orders/new', label: 'New purchase order', component: NewPurchaseOrder, newComponent: NewPurchaseOrder, nav: false, parent: '' },
-    { path: '/orders/:id', label: 'Purchase order', component: PurchaseOrderPage, nav: false, parent: '' },
-    { path: '/suppliers', label: 'Suppliers', component: Suppliers },
+    { path: '/orders/:id', label: 'Purchase order', component: PurchaseOrderPage, newComponent: PurchaseOrderDocNew, nav: false, parent: '' },
+    { path: '/suppliers', label: 'Suppliers', component: Suppliers, newComponent: SuppliersNew },
     // Real API only: the sample build has no purchase-invoice data (its page stayed on "Loading…"; found by the smoke test).
-    ...(demoMode ? [] : [
+    ...demoLab<AppPage>([
       // sql/115: the phone page of the phone scanner (opened from the QR on the computer's order form). Not in the menu.
       { path: '/scan/:code', label: 'Phone scanner', permission: 'core.scanner.use', component: PhoneScanPage, nav: false, parent: '' },
-      { path: '/invoices', label: 'Purchase invoices', permission: 'purchasing.invoices.read', component: SupplierInvoices },
-      { path: '/invoices/:id', label: 'Purchase invoice', permission: 'purchasing.invoices.read', component: SupplierInvoicePage, nav: false, parent: '/invoices' },
+      { path: '/invoices', label: 'Purchase invoices', permission: 'purchasing.invoices.read', component: SupplierInvoices, newComponent: PurchaseInvoicesNew },
+      { path: '/invoices/:id', label: 'Purchase invoice', permission: 'purchasing.invoices.read', component: SupplierInvoicePage, newComponent: PurchaseInvoiceDocNew, nav: false, parent: '/invoices' },
     ]),
   ],
 };
@@ -252,6 +262,7 @@ const DEMO_SALES_APP: AppDef = {
     { path: '/customers/:id', label: 'Customer', component: CustomerNew, nav: false, parent: '/customers', newOnly: true },
     // Design Lab 2 (new UI only, sample rows): the other sales pages in the page kits, so every page can be judged (1 Dec 2026).
     { path: '/invoices', label: 'Sales invoices', component: SalesInvoicesNew, newComponent: SalesInvoicesNew, newOnly: true },
+    { path: '/invoices/:id', label: 'Sales invoice', component: SalesInvoiceNew, newComponent: SalesInvoiceNew, newOnly: true, nav: false, parent: '/invoices' },
     { path: '/prices', label: 'Prices', component: PricesNew, newComponent: PricesNew, newOnly: true },
     { path: '/online-orders', label: 'Online orders', component: OnlineOrdersNew, newComponent: OnlineOrdersNew, newOnly: true },
     ...EMPTY_PREVIEW,
@@ -278,7 +289,7 @@ const SALES_APP: AppDef = {
     // Moved from Settings (Ben, 9 Nov 2026): Settings connects an integration, the apps use it. Same permission as its API route.
     { path: '/online-orders', label: 'Online orders', permission: 'core.integrations.view', component: OnlineOrders, newComponent: OnlineOrdersNew },
     { path: '/invoices', label: 'Sales invoices', permission: 'sales.invoices.read', component: CustomerInvoices, newComponent: SalesInvoicesNew },
-    { path: '/invoices/:id', label: 'Sales invoice', permission: 'sales.invoices.read', component: CustomerInvoicePage, nav: false, parent: '/invoices' },
+    { path: '/invoices/:id', label: 'Sales invoice', permission: 'sales.invoices.read', component: CustomerInvoicePage, newComponent: SalesInvoiceNew, nav: false, parent: '/invoices' },
     // Invoice printing (sql/103): a draft, an invoice or a note on A4; print, PDF, send.
     { path: '/print/:type/:id', label: 'Print or send', permission: 'sales.invoices.read', component: InvoicePrintPage, nav: false, parent: '/invoices' },
   ],
