@@ -13,7 +13,12 @@ import './frame.css';
 //   B  Left menu (Dynamics Finance / Supply Chain): Home, Recent, Pinned, then the 6 sections with their pages; folds to icons.
 //   C  Search first: a big search in the app bar, a slim rail of the 6 sections; each opens a panel of its pages.
 // Every version has the same app bar (logo, one search for every page, the company, the person) and keyboard search (Ctrl+K).
-export type FrameVersion = 'A' | 'B' | 'C';
+//   D  Search first + navigation pane (Dynamics Finance; Ben's note on the menu: "I like C search first but the Dynamics Finance style
+//      menu"): C's big search, and a pane with Favorites, Recent, Workspaces and Modules (30 Nov 2026, "3 more options").
+//   E  Site map: a slim bar with "All pages", which opens every section's pages at once; a breadcrumb shows where you are.
+//   F  Dock: the sections float in a dock at the bottom of the screen; one opens its pages above the dock.
+// On a phone D, E and F use the drawer (the phone menu is its own question).
+export type FrameVersion = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 
 const HOME_ICON = (
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
@@ -261,6 +266,102 @@ function LeftMenu({ sections, current, path, folded, onFold }: { sections: Secti
   );
 }
 
+/* D: Dynamics Finance navigation pane, beside C's big search. */
+function NavPane({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
+  const links = useMemo(() => allLinks(sections), [sections]);
+  const byPath = (p: string) => links.find((l) => l.to === p);
+  const [pins, setPins] = useState(pinnedPaths);
+  const [open, setOpen] = useState<Record<string, boolean>>({ fav: true, recent: true, ws: true, mod: false });
+  const [modOpen, setModOpen] = useState<string | null>(null);
+  const recent = recentPaths().map(byPath).filter((l): l is SectionLink => !!l).slice(0, 5);
+  const pinned = pins.map(byPath).filter((l): l is SectionLink => !!l);
+  const apps = sections.flatMap((s) => s.groups);
+  const head = (k: string, label: string) => (
+    <button type="button" className="fr-nhead" aria-expanded={!!open[k]} onClick={() => setOpen((o) => ({ ...o, [k]: !o[k] }))}>
+      <span className="fr-caret" aria-hidden="true">{open[k] ? '▾' : '▸'}</span>{label}
+    </button>
+  );
+  return (
+    <nav className="fr-left fr-nav" aria-label={tr('Menu')} {...fpart('frame', 'nav')}>
+      <Link to="/" className={path === '/' || path === '' ? 'fr-li active' : 'fr-li'}><span className="fr-li-icon">{HOME_ICON}</span><span className="fr-li-text">{tr('Home')}</span></Link>
+      <div {...fpart('frame', 'nav.favorites')}>{head('fav', tr('Favorites'))}
+        {open.fav && (pinned.length ? pinned.map((l) => <MenuItem key={`f${l.to}`} l={l} path={path} folded={false} pins={pins} onPins={setPins} />) : <p className="fr-nempty">{tr('Pin a page with ☆ to keep it here.')}</p>)}
+      </div>
+      <div {...fpart('frame', 'nav.recent')}>{head('recent', tr('Recent'))}
+        {open.recent && recent.map((l) => <MenuItem key={`r${l.to}`} l={l} path={path} folded={false} pins={pins} onPins={setPins} />)}
+      </div>
+      <div {...fpart('frame', 'nav.workspaces')}>{head('ws', tr('Workspaces'))}
+        {open.ws && sections.filter((s) => s.key !== 'home').map((s) => (
+          <Link key={s.key} to={s.first} className={current === s.key ? 'fr-li active' : 'fr-li'}><span className="fr-li-icon"><SectionIcon k={s.key} /></span><span className="fr-li-text">{tr(s.label)}</span></Link>
+        ))}
+      </div>
+      <div {...fpart('frame', 'nav.modules')}>{head('mod', tr('Modules'))}
+        {open.mod && apps.map((g) => (
+          <div key={g.app.key}>
+            <button type="button" className="fr-nmod" aria-expanded={modOpen === g.app.key} onClick={() => setModOpen(modOpen === g.app.key ? null : g.app.key)}>{tr(g.app.name)}</button>
+            {modOpen === g.app.key && g.links.map((l) => <MenuItem key={`m${l.to}`} l={l} path={path} folded={false} pins={pins} onPins={setPins} />)}
+          </div>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+/* E: site map. "All pages" opens every section's pages at once; a breadcrumb under the bar. */
+function SiteMap({ sections, current, path, open, setOpen }: { sections: Section[]; current: SectionKey; path: string; open: boolean; setOpen: (o: boolean) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(open, () => setOpen(false), ref);
+  const links = useMemo(() => allLinks(sections), [sections]);
+  const here = links.find((l) => l.to === path);
+  const sec = sections.find((s) => s.key === current);
+  return (
+    <div className="fr-map" ref={ref}>
+      <div className="fr-crumbs" {...fpart('frame', 'crumbs')}>
+        <button type="button" className="fr-allbtn" aria-expanded={open} onClick={() => setOpen(!open)} {...fpart('frame', 'all-pages')}>☰ {tr('All pages')}</button>
+        <Link to="/">{tr('Home')}</Link>
+        {sec && sec.key !== 'home' ? <><span aria-hidden="true">›</span><Link to={sec.first}>{tr(sec.label)}</Link></> : null}
+        {here ? <><span aria-hidden="true">›</span><span className="fr-crumb-now">{tr(here.page.label)}</span></> : null}
+      </div>
+      {open && (
+        <div className="fr-mapall" {...fpart('frame', 'sitemap')}>
+          {sections.filter((s) => s.key !== 'home').map((s) => (
+            <section key={s.key} className="fr-mapsec">
+              <h2><span className="fr-li-icon"><SectionIcon k={s.key} /></span>{tr(s.label)}</h2>
+              <SectionPanel section={s} current={path} onPick={() => setOpen(false)} />
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* F: a dock of the sections at the bottom; one opens its pages above the dock. */
+function Dock({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
+  const [open, setOpen] = useState<SectionKey | null>(null);
+  const ref = useRef<HTMLElement>(null);
+  useDismiss(open !== null, () => setOpen(null), ref);
+  useEffect(() => setOpen(null), [path]);
+  const sec = sections.find((s) => s.key === open);
+  return (
+    <nav className="fr-dock" ref={ref} aria-label={tr('Menu')} {...fpart('frame', 'dock')}>
+      {sec && (
+        <div className="fr-dockpanel" {...fpart('frame', 'dock.panel')}>
+          <p className="fr-flyout-title">{tr(sec.label)}</p>
+          <SectionPanel section={sec} current={path} onPick={() => setOpen(null)} />
+        </div>
+      )}
+      {sections.map((s) => (
+        <button key={s.key} type="button" className={current === s.key ? 'fr-dockbtn active' : 'fr-dockbtn'} aria-expanded={s.key === 'home' ? undefined : open === s.key}
+          title={tr(s.label)} onClick={() => (s.key === 'home' ? navigate('/') : setOpen(open === s.key ? null : s.key))}>
+          <span className="fr-rail-icon"><SectionIcon k={s.key} /></span>
+          <span className="fr-dock-text">{tr(s.label)}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 /* C: rail + search first */
 function Rail({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
   const [open, setOpen] = useState<SectionKey | null>(null);
@@ -341,14 +442,21 @@ function SwipeRows({ sections, current, path }: { sections: Section[]; current: 
 export function Frame({ version, sections, current, path, end, children }: FrameProps) {
   const [drawer, setDrawer] = useState(false);
   const [folded, setFolded] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const phone = useLabChoice('phone', ['A', 'B', 'C'] as const, 'A');
+  useEffect(() => setMapOpen(false), [path]);
   useEffect(() => setDrawer(false), [path]);
   return (
     <div className={`fr fr-${version.toLowerCase()} fr-phone-${phone.toLowerCase()}${drawer ? ' fr-drawer-open' : ''}${folded ? ' fr-folded' : ''}`}>
-      <AppBar sections={sections} end={end} big={version === 'C'} onMenu={() => setDrawer((d) => !d)} menuOpen={drawer} />
+      <AppBar sections={sections} end={end} big={version === 'C' || version === 'D'} onMenu={() => setDrawer((d) => !d)} menuOpen={drawer} />
       {version === 'A' && <AreasTop sections={sections} current={current} path={path} onPick={() => setDrawer(false)} />}
       {version === 'B' && <LeftMenu sections={sections} current={current} path={path} folded={folded} onFold={() => setFolded((f) => !f)} />}
       {version === 'C' && <Rail sections={sections} current={current} path={path} />}
+      {version === 'D' && <NavPane sections={sections} current={current} path={path} />}
+      {version === 'E' && <SiteMap sections={sections} current={current} path={path} open={mapOpen} setOpen={setMapOpen} />}
+      {version === 'F' && <Dock sections={sections} current={current} path={path} />}
+      {/* E and F have no side menu on a computer; on a phone the drawer opens the left menu. */}
+      {(version === 'E' || version === 'F') && <div className="fr-phone-drawer"><LeftMenu sections={sections} current={current} path={path} folded={false} onFold={() => setDrawer(false)} /></div>}
       {phone === 'C' && <SwipeRows sections={sections} current={current} path={path} />}
       <div className="fr-main">{children}</div>
       {phone === 'B' && <BottomBar sections={sections} current={current} path={path} />}

@@ -79,4 +79,15 @@ export const MORE_UI_AR: Record<string, string> = {
   '{n} approved requests are not sent out yet': '{n} طلبات موافق عليها لم تُرسل بعد',
   '{n} thing needs you today.': '{n} أمر يحتاجك اليوم.',
   '{n} things need you today.': '{n} أمور تحتاجك اليوم.',
+  // menu D (navigation pane), E (site map), F (dock)
+  Favorites: 'المفضلة',
+  'Pin a page with ☆ to keep it here.': 'ثبّت صفحة بالعلامة ☆ لتبقى هنا.',
+  Workspaces: 'مساحات العمل',
+  Modules: 'الوحدات',
+  'All pages': 'كل الصفحات',
+  // menu A-C texts that had no Arabic yet
+  'What do you want to do? Type a page, for example "invoice"': 'ماذا تريد أن تفعل؟ اكتب اسم صفحة، مثلًا "فاتورة"',
+  'Pin to the menu': 'ثبّت في القائمة',
+  'Open the menu': 'افتح القائمة',
+  'Fold the menu': 'اطوِ القائمة',
 };

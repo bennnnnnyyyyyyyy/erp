@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Menu versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the menu (app frame).
+
+**Actions Completed.**
+- `components/frame/Frame.tsx`, three new layouts:
+  - D: C's big search plus a Dynamics Finance navigation pane (Favorites, Recent, Workspaces, Modules), from Ben's earlier note
+    "I like C search first but the Dynamics Finance style menu";
+  - E: a site map ("All pages" opens every section's pages at once) and a breadcrumb;
+  - F: a dock of the sections at the bottom of the screen.
+- On a phone, D, E and F use the drawer (the phone menu is its own question). `ShellNew.tsx` offers A–F.
+- Arabic for the new texts, and for 4 menu texts that had none (`i18nMoreUi.ts`, test covers `Frame.tsx`).
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 279 pass.
+- Headless check: D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Home page versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the home page, in walk order after the setup intro.

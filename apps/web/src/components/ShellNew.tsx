@@ -99,7 +99,7 @@ export function ShellNew({ onSwitchOrg, onSignOut }: { onSwitchOrg: () => void; 
   const path = usePath();
   const apps = visibleApps(session);
   const route = resolveRoute(path, apps);
-  const frame = useLabChoice<FrameVersion>('frame', ['A', 'B', 'C'], 'B');
+  const frame = useLabChoice<FrameVersion>('frame', ['A', 'B', 'C', 'D', 'E', 'F'], 'B');
   const sections = useMemo(() => buildSections(apps), [apps]);
   // Recent pages (on this device) for the menu and the home page.
   useEffect(() => {

@@ -9,7 +9,7 @@ import { MORE_UI_AR } from './i18nMoreUi';
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
 const stringsIn = (file: string) =>
   [...readFileSync(join(__dirname, file), 'utf8').matchAll(/\btrf?\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)].map((m) => (m[1] ?? m[2] ?? '').replace(/\\(.)/g, '$1'));
-const MORE_UI_FILES = ['../components/SignInMore.tsx', '../components/CreateCompanyMore.tsx', '../components/EmptyStart.tsx', '../components/CreateCompanyNew.tsx', '../components/SignInNew.tsx', '../modules/core/HomeMore.tsx', '../modules/core/HomeNew.tsx'];
+const MORE_UI_FILES = ['../components/SignInMore.tsx', '../components/CreateCompanyMore.tsx', '../components/EmptyStart.tsx', '../components/CreateCompanyNew.tsx', '../components/SignInNew.tsx', '../modules/core/HomeMore.tsx', '../modules/core/HomeNew.tsx', '../components/frame/Frame.tsx'];
 
 describe('new-UI versions D, E, F translations', () => {
   it('is Arabic and keeps every placeholder', () => {
