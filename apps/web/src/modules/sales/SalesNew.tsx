@@ -18,6 +18,7 @@ import { Pill, useCatalog } from '../trade/common';
 import { Shipments } from './Shipments';
 import { SalesDocMore } from './SalesDocMore';
 import { SalesListMore } from './SalesListMore';
+import { SalesRecordMore } from './SalesRecordMore';
 import './pagekit.css';
 
 // New UI (plan of 23 Nov 2026, Dynamics 365 way of working): the list page and the document page in versions, shown on Sales orders.
@@ -397,8 +398,9 @@ export function SalesOrderNew() {
 //   A  Dynamics card: folding sections with the important fields first ("Show more"), a statistics side panel, previous / next.
 //   B  Overview with tabs: Overview (figures and recent orders), Orders, Details.
 //   C  Sheet with related lists: the details as one sheet; the customer's orders beside it.
+//   D, E, F (30 Nov 2026, "3 more options"): contact card, customer at a glance, list beside the record (SalesRecordMore.tsx).
 export function CustomerNew() {
-  const version = useLabChoice('record', VERSIONS, 'A');
+  const version = useLabChoice('record', LIST_VERSIONS, 'A');
   const id = useParam('id');
   const session = useSession();
   const cat = useCatalog();
@@ -424,6 +426,7 @@ export function CustomerNew() {
   const field = (label: string, value: string | undefined | null) => (value ? <div key={label}><dt>{label}</dt><dd>{value}</dd></div> : null);
   const orderRows = (rows: SalesOrder[]) =>
     rows.length ? (
+      <div className="pk-table-wrap">
       <table className="pk-table">
         <thead><tr><th scope="col">{tr('Order')}</th><th scope="col">{tr('Status')}</th><th scope="col">{tr('Ordered')}</th><th scope="col" className="pk-num">{tr('Total')}</th></tr></thead>
         <tbody>
@@ -437,6 +440,7 @@ export function CustomerNew() {
           ))}
         </tbody>
       </table>
+      </div>
     ) : <p className="pk-empty">{tr('No orders from this customer yet.')}</p>;
   const stats = (
     <dl className="pk-dl">
@@ -472,12 +476,16 @@ export function CustomerNew() {
     </span>
   );
 
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return <SalesRecordMore version={version} c={c} list={list} mine={mine} openCount={open.length} totalOrdered={totalOrdered} currency={currency} last={last}
+      terms={terms} title={title} details={details} orderRows={orderRows} newOrder={newOrder} org={session.org} />;
+  }
   if (version === 'B') {
     return (
       <section className="page pk pk-wide">
         <Link to="/sales/customers" className="back-link">← {tr('Customers')}</Link>
-        <div className="pk-head"><div><p className="pk-kind">{tr('Customer')}</p><h1>{title}</h1><p className="pk-muted">{[c.city, c.phone, c.contact].filter(Boolean).join(' · ')}</p></div>{newOrder}</div>
-        <div className="pk-tabs" role="tablist">
+        <div className="pk-head" {...fpart('record', 'title')}><div><p className="pk-kind">{tr('Customer')}</p><h1>{title}</h1><p className="pk-muted">{[c.city, c.phone, c.contact].filter(Boolean).join(' · ')}</p></div>{newOrder}</div>
+        <div className="pk-tabs" role="tablist" {...fpart('record', 'tabs')}>
           {(['overview', 'orders', 'details'] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'pk-tab active' : 'pk-tab'} onClick={() => setTab(t)}>
               {t === 'overview' ? tr('Overview') : t === 'orders' ? `${tr('Orders')} (${mine.length})` : tr('Details')}
@@ -486,7 +494,7 @@ export function CustomerNew() {
         </div>
         {tab === 'overview' && (
           <>
-            <div className="pk-strip">
+            <div className="pk-strip" {...fpart('record', 'stats')}>
               <div><span>{tr('Total ordered')}</span><strong>{money(totalOrdered, currency)}</strong></div>
               <div><span>{tr('Open orders')}</span><strong>{open.length}</strong></div>
               <div><span>{tr('Payment terms')}</span><strong>{terms}</strong></div>
@@ -505,13 +513,13 @@ export function CustomerNew() {
     return (
       <section className="page pk pk-wide">
         <Link to="/sales/customers" className="back-link">← {tr('Customers')}</Link>
-        <div className="pk-head"><h1>{title}</h1>{newOrder}</div>
+        <div className="pk-head" {...fpart('record', 'title')}><h1>{title}</h1>{newOrder}</div>
         <div className="pk-sheet">
-          <div className="pk-sheet-main"><dl className="pk-rows">
+          <div className="pk-sheet-main" {...fpart('record', 'details')}><dl className="pk-rows">
             {[[tr('Code'), c.code], [tr('Contact'), c.contact], [tr('Phone'), c.phone], [tr('City'), c.city], [tr('Address'), c.address], [tr('Email'), c.email], [tr('Payment terms'), terms], [tr('Tax registration no.'), c.taxNumber], [tr('Notes'), c.notes]]
               .map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}
           </dl></div>
-          <div className="pk-sheet-side">
+          <div className="pk-sheet-side" {...fpart('record', 'orders')}>
             <h2 className="pk-h2">{trf('Open orders ({n})', { n: open.length })}</h2>
             {orderRows(open)}
             <h2 className="pk-h2">{trf('All orders ({n})', { n: mine.length })}</h2>
@@ -523,7 +531,7 @@ export function CustomerNew() {
   }
   return (
     <section className="page pk pk-wide">
-      <div className="pk-head">
+      <div className="pk-head" {...fpart('record', 'title')}>
         <div><p className="pk-kind">{tr('Customer')}</p><h1>{title}</h1></div>
         {prevNext}
       </div>
@@ -533,7 +541,7 @@ export function CustomerNew() {
       </div>
       <div className="pk-with-side">
         <div className="pk-doc">
-          <section className="pk-section">
+          <section className="pk-section" {...fpart('record', 'details')}>
             <h2>{tr('General')}<button type="button" className="pk-link" onClick={() => setMore((m) => !m)}>{more ? tr('Show less') : tr('Show more')}</button></h2>
             <dl className="pk-grid">
               {field(tr('Name'), c.name)}
@@ -547,9 +555,9 @@ export function CustomerNew() {
               {more && field(tr('Notes'), c.notes)}
             </dl>
           </section>
-          <section className="pk-section"><h2>{tr('Orders')}</h2>{orderRows(mine.slice(0, 10))}</section>
+          <section className="pk-section" {...fpart('record', 'orders')}><h2>{tr('Orders')}</h2>{orderRows(mine.slice(0, 10))}</section>
         </div>
-        <aside className="pk-side"><p className="pk-side-title">{tr('Statistics')}</p>{stats}</aside>
+        <aside className="pk-side" {...fpart('record', 'stats')}><p className="pk-side-title">{tr('Statistics')}</p>{stats}</aside>
       </div>
     </section>
   );

@@ -133,4 +133,11 @@ export const MORE_UI_AR: Record<string, string> = {
   '{n} lines · {total}': '{n} سطور · {total}',
   // document D (timeline), E (tabs), F (stacked)
   'Delivery and history': 'التسليم والسجل',
+  // record D (contact card), E (at a glance), F (list beside)
+  '{total} ordered in {n} orders': '{total} في {n} أوامر',
+  Call: 'اتصال',
+  'Ordered per month': 'المطلوب شهريًا',
+  'Orders by status': 'الأوامر حسب الحالة',
+  'Find a customer': 'ابحث عن عميل',
+  'Orders ({n})': 'الأوامر ({n})',
 };

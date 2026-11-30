@@ -158,7 +158,7 @@
 .pk-rows div { display: grid; grid-template-columns: minmax(8rem, 0.8fr) 1.2fr; gap: 1rem; padding: 0.6rem 0; border-block-end: 1px solid var(--border); }
 .pk-rows dt { color: var(--muted-foreground); }
 .pk-rows dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
-@media (max-width: 900px) { .pk-sheet { grid-template-columns: 1fr; } .pk-sheet-side { border: 0; padding: 0; } }
+@media (max-width: 900px) { .pk-sheet { grid-template-columns: minmax(0, 1fr); } .pk-sheet-side { border: 0; padding: 0; min-width: 0; } }
 
 /* report page bits */
 .rp-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.3rem 0.15rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius-pill); font-size: 0.85rem; color: var(--muted-foreground); }
@@ -323,3 +323,35 @@
 .sd-card-top h1 { margin: 0; }
 .sd-big { font-size: 1.5rem; font-weight: 700; }
 .sd-bottom { position: sticky; inset-block-end: 0; z-index: 6; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; padding: 0.75rem 1rem; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(10px); border-block-start: 1px solid var(--border); margin-inline: -1rem; }
+
+/* Record D (contact card), E (customer at a glance), F (list beside the record): SalesRecordMore.tsx. */
+.sr-card-page { max-width: 52rem; }
+.sr-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem 1.25rem; align-items: center; padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); margin-block: 0.75rem 1.5rem; }
+.sr-card h1 { margin: 0; }
+.sr-card-text p { margin: 0.2rem 0 0; }
+.sr-avatar { inline-size: 4.5rem; block-size: 4.5rem; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
+.sr-avatar-s { inline-size: 2.2rem; block-size: 2.2rem; font-size: 0.85rem; flex: none; }
+.sr-contact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sr-cbtn { padding: 0.55rem 1.2rem; border-radius: var(--radius-pill); border: 1px solid var(--input); color: var(--foreground); text-decoration: none; font-weight: 600; }
+.sr-cbtn:hover { border-color: var(--primary); color: var(--primary-text); }
+.sr-feed { list-style: none; margin: 0 0 1rem; padding: 0; }
+.sr-feed li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding-block: 0.65rem; border-block-end: 1px solid var(--border); }
+.sr-feed a { color: var(--foreground); text-decoration: none; }
+.sr-glance { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; margin-block: 1rem; }
+.sr-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.6rem; block-size: 200px; align-items: end; }
+.sr-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3rem; block-size: 100%; }
+.sr-bar i { display: block; inline-size: 70%; background: var(--primary); border-radius: 6px 6px 0 0; }
+.sr-bar-v { font-size: 0.7rem; color: var(--muted-foreground); white-space: nowrap; }
+.sr-bar-l { font-size: 0.8rem; color: var(--muted-foreground); }
+.sr-status { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.sr-status li { display: flex; justify-content: space-between; align-items: center; }
+.sr-split { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.sr-list { position: sticky; inset-block-start: 70px; display: flex; flex-direction: column; gap: 0.5rem; max-block-size: calc(100vh - 90px); overflow-y: auto; border-inline-end: 1px solid var(--border); padding-inline-end: 1rem; }
+.sr-list ul { list-style: none; margin: 0; padding: 0; }
+.sr-li { all: unset; cursor: pointer; box-sizing: border-box; inline-size: 100%; display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem; border-radius: 10px; }
+.sr-li span { display: flex; flex-direction: column; min-width: 0; }
+.sr-li small { color: var(--muted-foreground); }
+.sr-li:hover { background: var(--accent); }
+.sr-li.active { background: var(--primary-soft); color: var(--primary-text); }
+.sr-main { min-width: 0; }
+@media (max-width: 760px) { .sr-glance, .sr-split { grid-template-columns: minmax(0, 1fr); } .sr-list { position: static; max-block-size: 40vh; border-inline-end: 0; } }

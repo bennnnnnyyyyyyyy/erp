@@ -11,6 +11,28 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Record page in Lab 2, with versions D, E, F; two phone-width fixes (track-c, feat/bellvox-look)
+
+**Objective.** The walk's next screen: the record page (shown on a customer). It was a card in Lab 2.
+
+**Actions Completed.**
+- `SalesNew.tsx`: named parts on record A–C.
+- `SalesRecordMore.tsx`, three new layouts:
+  - D: a contact card with Call, WhatsApp and Email buttons, then the orders as a feed;
+  - E: the customer at a glance (figures, orders per month as bars, orders by status);
+  - F: every customer listed beside the open record.
+- Lab 2 screen `record` (`/sales/customers/c1`). Arabic for the new texts.
+- Fixes found by the phone-width check (they also affected the existing A and C):
+  - the customer's orders table had no scroll wrapper, so it made the page wider than a phone;
+  - the C sheet's single column could not shrink below its content.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 288 pass.
+- Headless check: A–F in English and Arabic at 1360 and 390 px; nothing too wide after the fixes; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Document page in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** The walk's next screen: the document page (shown on a sales order). It was a card in Lab 2.
