@@ -48,6 +48,8 @@ describe('Design Lab 2 parts', () => {
     expect(at('/sales/empty-preview')).toBe('empty frame phone');
     expect(at('/inventory/approvals')).toBe('approvals frame phone');
     expect(at('/sales/orders')).toBe('list frame phone');
+    expect(at('/sales/orders/new')).toBe('form frame phone');
+    expect(at('/sales/orders/o1')).toBe('doc frame phone');
     expect(at('/', '?preview=sign-in')).toBe('signin');
     expect(at('/', '?preview=create-company&lab2frame=1')).toBe('createco');
   });

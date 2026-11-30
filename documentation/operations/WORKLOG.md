@@ -11,6 +11,28 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Form page in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** The walk's next screen: the form page (a new sales order). It was a card in Lab 2.
+
+**Actions Completed.**
+- `OrderFormNew.tsx`: named parts on form A–C.
+- `OrderFormMore.tsx`, three new layouts:
+  - D: a catalogue of item tiles with a cart beside it (tap to add, − / + for quantity);
+  - E: fill in the paper, with a new empty line appearing when the last one is used;
+  - F: paste lines ("code quantity price") with a live check of what was understood.
+  Prices, units, VAT, checks and saving stay in `useOrderForm`, unchanged.
+- Lab 2 screen `form` (`/sales/orders/new`). Arabic for the new texts and for 3 form C texts that had none.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 291 pass.
+- Headless check:
+  - A–F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors;
+  - D adds tiles to the cart; F understood 2 of 3 lines (the bad one flagged) and added them.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Record page in Lab 2, with versions D, E, F; two phone-width fixes (track-c, feat/bellvox-look)
 
 **Objective.** The walk's next screen: the record page (shown on a customer). It was a card in Lab 2.

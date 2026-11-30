@@ -35,3 +35,38 @@
   .fm-ghead { display: none; }
   .fm-grow > [role='cell']:first-child { grid-column: 1 / -1; }
 }
+
+/* Form D (catalogue and cart), E (fill in the paper), F (paste lines): OrderFormMore.tsx. */
+.fm-cat { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 1.5rem; align-items: start; }
+.fm-cat-items { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.fm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; }
+.fm-tile { all: unset; cursor: pointer; position: relative; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); min-height: 72px; }
+.fm-tile:hover, .fm-tile.on { border-color: var(--primary); }
+.fm-tile:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.fm-tile code { font-size: 0.75rem; color: var(--muted-foreground); }
+.fm-tile-n, .fm-tile-add { position: absolute; inset-block-start: 0.5rem; inset-inline-end: 0.5rem; min-inline-size: 1.6rem; block-size: 1.6rem; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; }
+.fm-tile-n { background: var(--primary); color: #fff; }
+.fm-tile-add { color: var(--primary-text); background: var(--primary-soft); }
+.fm-cart { position: sticky; inset-block-start: 70px; display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.fm-cart-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; max-height: 45vh; overflow-y: auto; }
+.fm-cart-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; align-items: center; padding-block-end: 0.5rem; border-block-end: 1px solid var(--border); }
+.fm-cart-name { grid-column: 1 / -1; font-weight: 600; }
+.fm-step { display: inline-flex; align-items: center; border: 1px solid var(--input); border-radius: 999px; overflow: hidden; }
+.fm-step button { all: unset; cursor: pointer; inline-size: 2rem; text-align: center; font-weight: 700; }
+.fm-step input { inline-size: 3rem; text-align: center; border: 0; background: transparent; font: inherit; color: var(--foreground); }
+.fm-cart-price { inline-size: 6rem; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: var(--foreground); }
+.fm-cart .pk-act-main { align-self: stretch; justify-content: center; text-align: center; }
+@media (max-width: 900px) { .fm-cat { grid-template-columns: minmax(0, 1fr); } .fm-cart { position: static; } }
+.fm-paper { max-width: 900px; margin-block-start: 0.75rem; background: var(--card); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.08); padding: 2rem 2.25rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.fm-paper-head { display: flex; justify-content: space-between; align-items: baseline; border-block-end: 3px solid var(--primary); padding-block-end: 0.75rem; }
+.fm-paper-head h1 { margin: 0; text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.4rem; }
+.fm-paper-parties { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; padding: 1rem; background: color-mix(in srgb, var(--foreground) 3%, var(--card)); border-radius: 6px; }
+.fm-paper-total { display: flex; justify-content: flex-end; gap: 1.5rem; font-size: 1.2rem; border-block-start: 2px solid var(--foreground); padding-block-start: 0.6rem; }
+@media (max-width: 760px) { .fm-paper { padding: 1rem; } .fm-paper-parties { grid-template-columns: minmax(0, 1fr); } }
+.fm-paste { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; inline-size: 100%; box-sizing: border-box; padding: 0.75rem; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); }
+.fm-check { display: flex; flex-direction: column; gap: 0.6rem; }
+.fm-check ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.fm-check li { display: grid; grid-template-columns: 1.2rem minmax(0, 12rem) minmax(0, 1fr); gap: 0.6rem; align-items: baseline; font-size: 0.9rem; }
+.fm-check li.ok > span:first-child { color: var(--success-foreground, #1f6b2c); }
+.fm-check li.bad { color: var(--destructive-foreground); }
+.fm-check .pk-act { align-self: flex-start; }

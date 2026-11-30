@@ -140,4 +140,17 @@ export const MORE_UI_AR: Record<string, string> = {
   'Orders by status': 'الأوامر حسب الحالة',
   'Find a customer': 'ابحث عن عميل',
   'Orders ({n})': 'الأوامر ({n})',
+  // form D (catalogue and cart), E (paper), F (paste lines)
+  'Find an item': 'ابحث عن صنف',
+  Less: 'أقل',
+  'Tap an item to add it.': 'اضغط على صنف لإضافته.',
+  'Type or paste lines: item code, quantity, price (price is optional)': 'اكتب أو الصق السطور: كود الصنف، الكمية، السعر (السعر اختياري)',
+  'No item with this code': 'لا يوجد صنف بهذا الكود',
+  'Check the quantity or price': 'راجع الكمية أو السعر',
+  'Add {n} lines': 'أضف {n} سطور',
+  Price: 'السعر',
+  // form C texts that had no Arabic yet
+  'Add an item': 'أضف صنفًا',
+  'Type an item name or code, then pick it': 'اكتب اسم الصنف أو كوده ثم اختره',
+  'No items yet. Type above to add the first one.': 'لا توجد أصناف بعد. اكتب أعلاه لإضافة أول صنف.',
 };

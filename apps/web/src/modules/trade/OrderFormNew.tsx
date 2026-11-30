@@ -9,14 +9,18 @@ import { tr, trf } from '../../lib/i18n';
 import { useLabChoice } from '../../lib/labChoice';
 import { Link, navigate } from '../../lib/router';
 import { emptyLine, LineUnitHint, LineVatPreview, QuickAddParty, useOrderForm, type Line, type OrderFormProps } from './common';
+import { OrderFormMore } from './OrderFormMore';
 import '../sales/pagekit.css';
 import './form.css';
 
 // The new UI's order form (sales and purchase orders). Same logic as the old form (useOrderForm in common.tsx): prices, units, VAT,
 // checks and saving are shared; only the layout is new. Loaded only when the new UI is on (lib/uiMode.ts).
+/** Design Lab 2: fixed part names (lab2/parts.ts). */
+const part = (id: string) => ({ 'data-part': `form.${id}` });
+
 export function OrderFormNew(props: OrderFormProps) {
   const { cat, parties, link, partyId, setPartyId, quickAdd, setQuickAdd, canQuickAdd, warehouseId, setWarehouseId, lines, setLines, error, setError, busy, setLine, currency, partyCodes, vatOn, baseUnitOf, unitsOf, factorOf, defaultUnitOf, saved, money2, submit, scanning, setScanning, scanned, addScanned } = useOrderForm(props);
-  const layout = useLabChoice('form', ['A', 'B', 'C'] as const, 'A');
+  const layout = useLabChoice('form', ['A', 'B', 'C', 'D', 'E', 'F'] as const, 'A');
   const [step, setStep] = useState(0);
   const [pick, setPick] = useState('');
   if (!cat.ready || !parties.data) return <section className="page"><Loading /></section>;
@@ -26,6 +30,7 @@ export function OrderFormNew(props: OrderFormProps) {
   //   A  Document entry (Dynamics): action bar, General section, the lines as one grid, totals under the lines.
   //   B  Guided: who and where, then the items, then a review, then save.
   //   C  Quick entry: type an item to add a line; the running total stays in a bar at the bottom.
+  //   D, E, F (30 Nov 2026, "3 more options"): catalogue and cart, fill in the paper, paste lines (OrderFormMore.tsx).
   const chosen = lines.filter((l) => l.itemId);
   const lineTotal = (l: Line) => {
     const b = saved(l);
@@ -108,17 +113,22 @@ export function OrderFormNew(props: OrderFormProps) {
   const scanButton = demoMode ? null : <button type="button" className="fm-add" onClick={() => setScanning(true)}>{tr('Scan a barcode')}</button>;
   const scanUi = <>{scanned ? <p className="notice small" role="status">{scanned}</p> : null}{scanning ? <BarcodeScanner onCode={(code) => void addScanned(code)} onClose={() => setScanning(false)} /> : null}</>;
 
+  if (layout === 'D' || layout === 'E' || layout === 'F') {
+    return <OrderFormMore version={layout} props={props} items={cat.items.data ?? []} lines={lines} setLines={setLines} setLine={setLine} defaultUnitOf={defaultUnitOf}
+      baseUnitOf={baseUnitOf} lineTotal={lineTotal} total={total} money2={money2} partyField={partyField} warehouseField={warehouseField} grid={grid}
+      errorToast={errorToast} quickAddModal={quickAddModal} submit={submit} busy={busy} part={part} />;
+  }
   if (layout === 'B') {
     const STEPS = [tr(props.partyLabel), tr('Items'), tr('Review')];
     const canNext = step === 0 ? Boolean(partyId && warehouseId) : step === 1 ? chosen.length > 0 : true;
     return (
       <section className="page pk fm">
         <Link to={props.backTo} className="back-link">← {props.backLabel}</Link>
-        <h1>{props.title}</h1>
-        <ol className="pk-steps fm-steps">{STEPS.map((s, i) => <li key={s} className={i < step ? 'done' : i === step ? 'current' : ''}>{i + 1}. {s}</li>)}</ol>
+        <h1 {...part('title')}>{props.title}</h1>
+        <ol className="pk-steps fm-steps" {...part('steps')}>{STEPS.map((s, i) => <li key={s} className={i < step ? 'done' : i === step ? 'current' : ''}>{i + 1}. {s}</li>)}</ol>
         <form className="fm-body" onSubmit={(e) => { if (step < 2) { e.preventDefault(); if (canNext) setStep(step + 1); } else void submit(e); }}>
-          {step === 0 && <div className="fm-two">{partyField}{warehouseField}</div>}
-          {step === 1 && <>{grid(true)}<button type="button" className="fm-add" onClick={() => setLines((ls) => [...ls, emptyLine()])}>+ {tr('Add another item')}</button>{scanButton}{scanUi}{totals}</>}
+          {step === 0 && <div className="fm-two" {...part('general')}>{partyField}{warehouseField}</div>}
+          {step === 1 && <><div {...part('lines')}>{grid(true)}</div><button type="button" className="fm-add" onClick={() => setLines((ls) => [...ls, emptyLine()])}>+ {tr('Add another item')}</button>{scanButton}{scanUi}{totals}</>}
           {step === 2 && (
             <>
               <dl className="pk-grid">
@@ -151,17 +161,17 @@ export function OrderFormNew(props: OrderFormProps) {
     return (
       <section className="page pk fm fm-c">
         <Link to={props.backTo} className="back-link">← {props.backLabel}</Link>
-        <h1>{props.title}</h1>
+        <h1 {...part('title')}>{props.title}</h1>
         <form className="fm-body" onSubmit={submit}>
-          <div className="fm-two">{partyField}{warehouseField}</div>
-          <label className="fm-field fm-quick">
+          <div className="fm-two" {...part('general')}>{partyField}{warehouseField}</div>
+          <label className="fm-field fm-quick" {...part('quick')}>
             <span className="fm-label">{tr('Add an item')}</span>
             <SearchSelect value={pick} onChange={addItem} label={tr('Add an item')} placeholder={tr('Type an item name or code, then pick it')} options={itemOptions} />
           </label>
           {scanButton}{scanUi}
-          {chosen.length ? grid(false) : <p className="pk-empty">{tr('No items yet. Type above to add the first one.')}</p>}
+          {chosen.length ? <div {...part('lines')}>{grid(false)}</div> : <p className="pk-empty">{tr('No items yet. Type above to add the first one.')}</p>}
           {errorToast}
-          <div className="fm-sticky">
+          <div className="fm-sticky" {...part('totals')}>
             <span>{trf('{n} items', { n: chosen.length })}</span>
             <span className="fm-sticky-total">{money2(total)}</span>
             <button type="submit" className="pk-act pk-act-main" disabled={busy}>{busy ? tr('Saving…') : props.submitLabel}</button>
@@ -174,13 +184,13 @@ export function OrderFormNew(props: OrderFormProps) {
   return (
     <section className="page pk fm">
       <form className="fm-body" onSubmit={submit}>
-        <div className="pk-head"><h1>{props.title}</h1></div>
-        <div className="pk-bar" role="toolbar" aria-label={tr('Actions')}>
+        <div className="pk-head" {...part('title')}><h1>{props.title}</h1></div>
+        <div className="pk-bar" role="toolbar" aria-label={tr('Actions')} {...part('actions')}>
           <button type="submit" className="pk-act pk-act-main" disabled={busy}>{busy ? tr('Saving…') : props.submitLabel}</button>
           <button type="button" className="pk-act" onClick={() => navigate(props.backTo)}>{tr('Cancel')}</button>
         </div>
-        <section className="pk-section"><h2>{tr('General')}</h2><div className="fm-two">{partyField}{warehouseField}</div></section>
-        <section className="pk-section">
+        <section className="pk-section" {...part('general')}><h2>{tr('General')}</h2><div className="fm-two">{partyField}{warehouseField}</div></section>
+        <section className="pk-section" {...part('lines')}>
           <h2>{tr('Lines')}</h2>
           {grid(true)}
           <button type="button" className="fm-add" onClick={() => setLines((ls) => [...ls, emptyLine()])}>+ {tr('Add a line')}</button>
