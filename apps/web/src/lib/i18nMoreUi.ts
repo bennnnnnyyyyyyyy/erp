@@ -252,4 +252,9 @@ export const MORE_UI_AR: Record<string, string> = {
   '{action} in {n} s': '{action} خلال {n} ث',
   'Keep it': 'أبقِه',
   'Order taken': 'تم أخذ الطلب',
+  // report library D (mine first), E (columns), F (A to Z)
+  'Pin to the top': 'ثبّت في الأعلى',
+  'Pinned and recent': 'المثبتة والأخيرة',
+  'Pin a report with ☆, or open one: it shows here.': 'ثبّت تقريرًا بالعلامة ☆ أو افتح واحدًا: سيظهر هنا.',
+  Letters: 'الحروف',
 };

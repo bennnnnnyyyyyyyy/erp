@@ -510,8 +510,11 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'A', label: 'A: Dynamics explorer' },
       { value: 'B', label: 'B: One list' },
       { value: 'C', label: 'C: Columns' },
+      { value: 'D', label: 'D: Mine first' },
+      { value: 'E', label: 'E: Browse in columns' },
+      { value: 'F', label: 'F: A to Z' },
     ],
-    files: ['modules/reports/LibraryNew.tsx'],
+    files: ['modules/reports/LibraryNew.tsx', 'modules/reports/LibraryMore.tsx'],
     parts: [
       { id: 'title', label: 'Title' },
       { id: 'new', label: '"New report" button' },
@@ -524,6 +527,8 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'legend', label: 'Legend' },
       { id: 'empty', label: '"No reports" help' },
       { id: 'hint', label: '"No saved reports" hint' },
+      { id: 'mine', label: 'Pinned and recent' },
+      { id: 'letters', label: 'Letter bar' },
     ],
   },
   {

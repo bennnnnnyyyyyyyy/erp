@@ -11,6 +11,25 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Report library versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the report library.
+
+**Actions Completed.**
+- `LibraryMore.tsx`, three new layouts:
+  - D: mine first (pinned with ☆ and recently opened, kept on this computer), then every area;
+  - E: browse in columns (area, then report, then what it answers with Open and run);
+  - F: A to Z with a letter bar.
+  They use the same reports and the same "only what you can open" rule as A–C.
+- Arabic for the new texts.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 303 pass.
+- Headless check: D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Confirm (risky actions) in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** The walk's next question: how a risky action is confirmed (shown on Cancel order). It was a card in Lab 2.

@@ -119,3 +119,27 @@
 @media print { .rbn-print-title { display: block; } .rbn-footer, .rbn-pane { display: none; } }
 .rbn .pk-link, .rl .pk-link, .rf .pk-link { margin-inline-start: 0.4rem; }
 .rl-hint { margin-block: 0.2rem 0.6rem; font-size: 0.88rem; }
+
+/* Library D (mine first), E (columns), F (A to Z): LibraryMore.tsx. */
+.rlm-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.rlm-row { display: flex; align-items: flex-start; gap: 0.5rem; border-block-end: 1px solid var(--border); }
+.rlm-row a { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; padding-block: 0.65rem; color: var(--foreground); text-decoration: none; min-width: 0; }
+.rlm-row a:hover b { color: var(--primary-text); }
+.rlm-row a span { color: var(--muted-foreground); font-size: 0.88rem; }
+.rlm-star { all: unset; cursor: pointer; font-size: 1.2rem; padding: 0.55rem 0.3rem; color: var(--muted-foreground); }
+.rlm-star.on { color: #d4a017; }
+.rlm-star:focus-visible { outline: 2px solid var(--ring); border-radius: 6px; }
+.rlc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; min-block-size: 360px; margin-block-start: 1rem; }
+.rlc-col { list-style: none; margin: 0; padding: 0.4rem; border-inline-end: 1px solid var(--border); overflow-y: auto; max-block-size: 60vh; }
+.rlc-col:last-child { border-inline-end: 0; }
+.rlc-item { all: unset; cursor: pointer; box-sizing: border-box; inline-size: 100%; display: flex; gap: 0.4rem; align-items: center; padding: 0.55rem 0.7rem; border-radius: 8px; }
+.rlc-item > span:last-child { margin-inline-start: auto; color: var(--muted-foreground); }
+.rlc-item:hover { background: var(--accent); }
+.rlc-item.active { background: var(--primary-soft); color: var(--primary-text); font-weight: 600; }
+.rlc-detail { padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+.rlc-detail a { text-decoration: none; }
+@media (max-width: 760px) { .rlc { grid-template-columns: minmax(0, 1fr); } .rlc-col { border-inline-end: 0; border-block-end: 1px solid var(--border); max-block-size: 40vh; } }
+.rlz-bar { position: sticky; inset-block-start: 56px; z-index: 4; display: flex; flex-wrap: wrap; gap: 0.25rem; padding-block: 0.5rem; background: var(--card); border-block-end: 1px solid var(--border); }
+.rlz-bar a { min-inline-size: 2rem; text-align: center; padding: 0.3rem; border-radius: 6px; font-weight: 700; text-decoration: none; }
+.rlz-bar a:hover { background: var(--primary-soft); }
+.rlz .st-letter { scroll-margin-block-start: 110px; }

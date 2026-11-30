@@ -6,6 +6,7 @@ import { Link, navigate } from '../../lib/router';
 import { useReportLibrary } from './Library';
 import type { ShownReport } from './reportLibrary';
 import '../sales/pagekit.css';
+import { LibraryMore } from './LibraryMore';
 import './reports-new.css';
 
 // New UI (24 Nov 2026): the report library in three versions, Design Lab "Report library". No tiles (Ben: seamless, hairlines). Same
@@ -14,7 +15,10 @@ import './reports-new.css';
 //   A  Dynamics explorer: areas on the start side with counts, the area's reports as rows, the chosen report in a side panel.
 //   B  One list: a big search, then every report as one row (name, what it answers, area), your saved reports first.
 //   C  Columns: every area side by side, names only, so the whole library fits on one screen.
-const VERSIONS = ['A', 'B', 'C'] as const;
+//   D, E, F (30 Nov 2026, "3 more options"): mine first, columns, A to Z (LibraryMore.tsx).
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+export type LibRow = Row;
+export type LibGroup = { key: string; label: string; rows: Row[] };
 type Row = { key: string; title: string; description: string; to: string; area: string; kind: 'screen' | 'ready' | 'mine' | 'company' };
 
 export function ReportLibraryNew() {
@@ -59,6 +63,9 @@ export function ReportLibraryNew() {
     ? <p className="pk-muted rl-hint" {...part('hint')}>{tr('You have no saved reports yet. Open a report, change it, and press Save: it shows here under "My reports".')}</p>
     : null;
 
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return <LibraryMore version={version} groups={groups} all={all} head={head} search={<div className="pk-bar">{search()}</div>} empty={<>{empty}{noneSaved}</>} part={part} />;
+  }
   if (version === 'B') {
     return (
       <section className="page pk rl rl-b">
