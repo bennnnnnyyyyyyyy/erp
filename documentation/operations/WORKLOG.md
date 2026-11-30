@@ -11,6 +11,19 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — sql/118 applied to live (9-digit local numbers abroad)
+
+**Objective.** Ben's "yes 118" (via erp-master), after the rolled-back dry run in the entry below.
+
+**Actions Completed.** Applied `sql/118_core_phone_region_nine.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`,
+before the code ships (the rule only gets wider, so the live screens, which still say 10 to 15, stay inside it). Ran tests 115 and
+114 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification as expected: a UAE 9-digit landline accepted, 8 digits refused, Alexandria accepted, a
+9-digit Cairo number refused, + numbers unchanged, a local number without a region refused. Both tests pass on live.
+
+**Safety Status.** The screen and API part (49d9157) reaches live when Ben ships. Next free numbers: migration 119, test 116.
+
 ## 2026-11-30 — 9-digit local numbers in a company of another country (sql/118 + test 115, NOT applied)
 
 **Objective.** Ben's answer (via erp-master) to the open phone question: 9-digit local landlines are allowed "if the company is
