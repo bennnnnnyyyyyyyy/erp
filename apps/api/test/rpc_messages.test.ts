@@ -65,6 +65,12 @@ describe('a database detail that repeats the message', () => {
     });
   });
 
+  it('reads as the whole message in plain words for an item without a group (Ben, 30 Nov 2026)', async () => {
+    await expect(
+      callRpc(fakeClient({ message: 'INVALID_INPUT', details: 'an item group is required under the group code rule' }), 'x'),
+    ).rejects.toMatchObject({ message: 'Choose an item group: this company gives item codes by group', status: 400 });
+  });
+
   it('is replaced for a VAT mismatch, whose amounts are in minor units (walkthrough 19 Nov: "(250)" read as 250 pounds)', async () => {
     const detail = 'the VAT entered (250) is too far from the VAT worked out from the lines (168): check the rates on the lines';
     await expect(callRpc(fakeClient({ message: 'VAT_MISMATCH', details: detail }), 'x')).rejects.toMatchObject({

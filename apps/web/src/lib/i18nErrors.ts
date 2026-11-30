@@ -112,6 +112,8 @@ export const ERRORS_AR: Record<string, string> = {
   'Task title': 'عنوان المهمة',
   'Line memo': 'بيان السطر',
   'Enter a valid email address': 'أدخل بريدًا إلكترونيًا صحيحًا',
+  // an item without a group under the group code rule (Ben's live test, 30 Nov 2026)
+  'Choose an item group: this company gives item codes by group': 'اختر مجموعة الصنف: هذه الشركة تعطي أكواد الأصناف حسب المجموعة',
   // a typed item code that is taken (Ben's live test, 25 Nov 2026)
   'This item code is already used; choose another code': 'كود الصنف هذا مستخدم بالفعل؛ اختر كودًا آخر',
   'This item code was used by a removed item; choose another code': 'كود الصنف هذا استُخدم لصنف محذوف؛ اختر كودًا آخر',

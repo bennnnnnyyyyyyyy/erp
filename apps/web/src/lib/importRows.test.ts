@@ -86,3 +86,29 @@ describe('templateCsv', () => {
     expect(built[0]?.problems).toEqual([]);
   });
 });
+
+// Ben's live test, 30 Nov 2026: under the group code rule an item needs an item group (sql/098).
+describe('item groups in an item file', () => {
+  const groups = {
+    required: true,
+    list: [
+      { id: 'g10', fullCode: '10', name: 'Food', nameAr: 'أغذية', leaf: false },
+      { id: 'g1003', fullCode: '10-03', name: 'Grains', nameAr: 'حبوب', leaf: true },
+    ],
+  };
+  const file = [['SKU', 'Name', 'Item group'], ['A-1', 'Rice', '10-03'], ['A-2', 'Rice 2', 'grains'], ['A-3', 'Oil', ''], ['A-4', 'Tea', '10'], ['A-5', 'Salt', '99']];
+  const built = buildImportRows('items', file, guessImportMapping('items', file), 'w1', groups);
+  it('finds a group by its code or name and sends its id', () => {
+    expect(built[0]?.body).toMatchObject({ groupId: 'g1003' });
+    expect(built[1]?.body).toMatchObject({ groupId: 'g1003' });
+  });
+  it('says what is wrong: no group under the group rule, a group with sub-groups, an unknown group', () => {
+    expect(built[2]?.problems).toEqual([{ text: 'Choose an item group: this company gives item codes by group.' }]);
+    expect(built[3]?.problems).toEqual([{ text: 'This item group has sub-groups: choose one of them' }]);
+    expect(built[4]?.problems).toEqual([{ text: 'No item group has this code or name' }]);
+  });
+  it('needs no group when the company does not use group codes', () => {
+    const free = buildImportRows('items', file, guessImportMapping('items', file), 'w1', { ...groups, required: false });
+    expect(free[2]?.problems).toEqual([]);
+  });
+});
