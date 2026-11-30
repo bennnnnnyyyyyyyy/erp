@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — 9-digit local numbers in a company of another country (sql/118 + test 115, NOT applied)
+
+**Objective.** Ben's answer (via erp-master) to the open phone question: 9-digit local landlines are allowed "if the company is
+there". "This is an Egypt-first ERP but allow regionals."
+
+**Actions Completed.** `packages/shared/src/phone.ts`: in a company of another country, a number starting with 0 may be 9 to 15
+digits (was 10 to 15); Egypt and + / 00 unchanged. The phone box's help for another country says "In {country}: 0 and the number, 9
+to 15 digits. Abroad: + or 00 and the country code, 10 to 15 digits." (Arabic added). `sql/118_core_phone_region_nine.sql` (only
+`core__phone_ok(text, text)`), `sql/tests/115_phone_region_nine.sql`; test 114 changed with it (its refused local numbers abroad now
+have 8 digits). e2e `input-boxes`: a UAE company saves "04 555 0102" and gets a red line for "04 555 010".
+
+**Database / System Result.** sql/118 NOT applied. Rolled-back dry run on live: 0 customers and 0 suppliers break (the rule only gets
+wider); no company has a phone region yet; inside the transaction a UAE 9-digit landline is accepted, 8 digits refused, Alexandria
+accepted, a 9-digit Cairo number refused.
+
+**Safety Status.** Shared tests 128, API phone tests 9, PGlite SQL tests 113 (all) pass; e2e `input-boxes` 8 of 8. Screenshot
+`.temp/input-boxes/phone-uae-nine-digits-*.png`. Waiting for "yes 118"; then run tests 115 and 114 on live. Until 118 is applied,
+the screen and API accept a 9-digit number abroad that the database still refuses (only for a company with a non-Egypt region; none
+has one yet). Next free numbers after 118: migration 119, test 116.
+
 ## 2026-11-30 — Company basics in one place (where the company works); calmer report chart (no migration)
 
 **Objective.** Ben's checklist (via erp-master): the separate "Phone numbers" box was "stupid in the essence that this rule should be

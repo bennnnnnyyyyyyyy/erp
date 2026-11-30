@@ -1576,7 +1576,7 @@ export const SCREENS_AR: Record<string, string> = {
   "Unknown note": "ملاحظة غير معروفة",
   // Boxes that check while the person types (components/Fields.tsx; Ben, 25 Nov 2026)
   "An Egyptian mobile is 11 digits: 01x xxxx xxxx. A landline is its area code and number. A number in another country starts with + or 00 and its country code (10 to 15 digits).": "المحمول المصري 11 رقمًا: 01x xxxx xxxx. الأرضي كود المنطقة ثم الرقم. رقم أي دولة أخرى يبدأ بـ + أو 00 ثم كود الدولة (من 10 إلى 15 رقمًا).",
-  "A phone number is 10 to 15 digits: 0 and the number in {country}, or + or 00 and the country code.": "رقم الهاتف من 10 إلى 15 رقمًا: 0 ثم الرقم داخل {country}، أو + أو 00 ثم كود الدولة.",
+  "In {country}: 0 and the number, 9 to 15 digits. Abroad: + or 00 and the country code, 10 to 15 digits.": "داخل {country}: 0 ثم الرقم، من 9 إلى 15 رقمًا. خارجها: + أو 00 ثم كود الدولة، من 10 إلى 15 رقمًا.",
   "Start with + or 00 and the country code: 10 to 15 digits.": "ابدأ بـ + أو 00 ثم كود الدولة: من 10 إلى 15 رقمًا.",
   "Where does your company work?": "أين تعمل شركتك؟",
   "Only in {country}": "في {country} فقط",

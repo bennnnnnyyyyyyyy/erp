@@ -24,7 +24,7 @@ import { SessionContext } from '../session';
 
 export const PHONE_HELP =
   'An Egyptian mobile is 11 digits: 01x xxxx xxxx. A landline is its area code and number. A number in another country starts with + or 00 and its country code (10 to 15 digits).';
-export const PHONE_HELP_REGION = 'A phone number is 10 to 15 digits: 0 and the number in {country}, or + or 00 and the country code.';
+export const PHONE_HELP_REGION = 'In {country}: 0 and the number, 9 to 15 digits. Abroad: + or 00 and the country code, 10 to 15 digits.';
 export const PHONE_HELP_INTERNATIONAL = 'Start with + or 00 and the country code: 10 to 15 digits.';
 export const MOBILE_HELP = 'An Egyptian mobile is 11 digits: 01x xxxx xxxx.';
 export const EMAIL_HELP = 'An email address looks like name@company.com.';

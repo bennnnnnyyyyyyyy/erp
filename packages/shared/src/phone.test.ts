@@ -33,14 +33,16 @@ describe('phone numbers (Ben, 25 Nov 2026: 10-15 digits, with +, 00 or 0)', () =
   });
 
   it('a local number is read with the company region', () => {
-    // Another region: 0 and 10 to 15 digits in all.
+    // Another region: 0 and 9 to 15 digits in all (Ben, 30 Nov: 9-digit landlines when the company is there).
     expect(ok('050 123 4567', 'AE')).toBe(true);
     expect(ok('0501234567', 'SA')).toBe(true);
+    expect(ok('04 555 0102', 'AE')).toBe(true);
     expect(ok('04 555 010', 'AE')).toBe(false);
     expect(ok('0123456789012345', 'AE')).toBe(false);
     // An Egyptian mobile shape is only Egyptian in Egypt.
     expect(ok('01001234567', 'SA')).toBe(true);
-    expect(ok('034871234', 'SA')).toBe(false);
+    expect(ok('034871234', 'SA')).toBe(true);
+    expect(ok('03487123', 'SA')).toBe(false);
     // No region (several countries): + or 00 only.
     expect(ok('01001234567', 'none')).toBe(false);
     expect(ok('+20 100 123 4567', 'none')).toBe(true);
