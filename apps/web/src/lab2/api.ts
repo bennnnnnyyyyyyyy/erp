@@ -24,7 +24,10 @@ export type Lab2Feed = {
   comments: Lab2Comment[];
   specs: Record<string, Lab2Spec>;
   advice: Record<string, Record<string, { base: string; saved: string }>>;
+  /** person -> screen -> version -> what they like and dislike in it (Ben, 30 Nov 2026). */
+  notes: Record<string, Record<string, Record<string, Lab2Note>>>;
 };
+export type Lab2Note = { like: string; dislike: string; at: string };
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(`/lab2api/${path}`, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -38,3 +41,4 @@ export const addComment = (c: { person: string; screen: string; part: string; ve
 export const deleteComment = (person: string, id: string) => call<{ feed: Lab2Feed }>('comment', { action: 'delete', person, id });
 export const resolveComment = (person: string, id: string, value: boolean) => call<{ feed: Lab2Feed }>('comment', { action: 'resolve', person, id, value });
 export const saveSpec = (person: string, screen: string, question: string, base: string) => call<{ feed: Lab2Feed }>('spec', { person, screen, question, base });
+export const saveNote = (person: string, screen: string, ver: string, like: string, dislike: string) => call<{ feed: Lab2Feed }>('notes', { person, screen, ver, like, dislike });

@@ -18,19 +18,25 @@ export type Lab2Question = {
 };
 type Filter = 'all' | 'open' | 'picked';
 
+/** The question list of the hosted Lab (null while loading; [] when it is not on this address). */
+export function useQuestions(): Lab2Question[] | null {
+  const [qs, setQs] = useState<Lab2Question[] | null>(null);
+  useEffect(() => {
+    fetch('/lab2/questions.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(setQs, () => setQs([]));
+  }, []);
+  return qs;
+}
+
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const screenOf = (q: Lab2Question) => LAB2_SCREENS.find((s) => s.question === q.id) ?? null;
 /** Where a question's pick and comments are kept: the Lab screen's key, or the question's own id for a card. */
 const keyOf = (q: Lab2Question) => screenOf(q)?.key ?? q.id;
 
 export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | null; me: string; setFeed: (f: Lab2Feed) => void; onClose: () => void }) {
-  const [qs, setQs] = useState<Lab2Question[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const qs = useQuestions();
+  const failed = qs !== null && qs.length === 0;
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => {
-    fetch('/lab2/questions.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(setQs, () => setFailed(true));
-  }, []);
 
   const decider = feed?.decider ?? '';
   const spec = (q: Lab2Question) => feed?.specs[keyOf(q)];
@@ -44,6 +50,7 @@ export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | nul
           <div>
             <p className="kicker">Design Lab 2</p>
             <h1>All questions</h1>
+            <p className="row"><a className="btn main" href="/?lab2walk=0">Walk through them in order</a></p>
             <p className="muted">{decider ? `${decider} decides every question. Everyone else's choice is advice.` : ''} Open a screen to use it, comment on any part and save your pick there.</p>
           </div>
           <button type="button" className="btn dark" onClick={onClose}>Close</button>
@@ -76,6 +83,7 @@ export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | nul
                   {sc ? <a className="btn main" href={`${sc.open}${sc.open.includes('?') ? '&' : '?'}lab2screen=${sc.key}`}>Open in Lab 2</a> : null}
                   <button type="button" className="btn" aria-expanded={open === q.id} onClick={() => setOpen(open === q.id ? null : q.id)}>{sc ? 'Pictures' : 'Vote and comment'}</button>
                 </div>
+                <Notes notes={feed?.notes[decider]?.[key]} who={decider} />
                 {open === q.id ? <Card q={q} qkey={key} feed={feed} me={me} setFeed={setFeed} inLab={!!sc} /> : null}
               </li>,
             ];
@@ -86,7 +94,18 @@ export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | nul
   );
 }
 
-function Card({ q, qkey, feed, me, setFeed, inLab }: { q: Lab2Question; qkey: string; feed: Lab2Feed | null; me: string; setFeed: (f: Lab2Feed) => void; inLab: boolean }) {
+/** Ben's likes and dislikes per version, so they can be read back when the final screen is built. */
+function Notes({ notes, who }: { notes?: Record<string, { like: string; dislike: string }>; who: string }) {
+  const list = Object.entries(notes ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  if (!list.length) return null;
+  return (
+    <div className="vsum">
+      {list.map(([v, n]) => <p key={v}><b>{who} on {v}:</b> {n.like ? <span>👍 {n.like}</span> : null} {n.dislike ? <span>👎 {n.dislike}</span> : null}</p>)}
+    </div>
+  );
+}
+
+export function Card({ q, qkey, feed, me, setFeed, inLab }: { q: Lab2Question; qkey: string; feed: Lab2Feed | null; me: string; setFeed: (f: Lab2Feed) => void; inLab: boolean }) {
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
   const sp = feed?.specs[qkey];

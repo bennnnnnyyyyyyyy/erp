@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, resolveComment, saveSpec } from './api';
-import { Lab2Index } from './Index';
+import { Lab2Index, useQuestions } from './Index';
+import { Views, WALKED, WalkCard, WalkIntro, WalkNav, screenOfQuestion, walkSteps } from './Walk';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, partLabel, screensFor } from './parts';
 
@@ -64,6 +65,37 @@ function Lab2() {
   const [index, setIndex] = useState(() => new URLSearchParams(location.search).get('lab2') === 'index');
   // In the phone frame the bar would cover the page's own bottom bar (phone menu B): it folds into a small tab at the side.
   const [folded, setFolded] = useState(framed);
+  // The walk (Walk.tsx): ?lab2walk=0 is the intro, n the n-th step. A first visit with no Lab address starts at the intro.
+  const [walkN] = useState<number | null>(() => {
+    if (framed) return null;
+    const q = new URLSearchParams(location.search);
+    const w = q.get('lab2walk');
+    if (w !== null) return Math.max(0, Number.parseInt(w, 10) || 0);
+    const anyLab = [...q.keys()].some((k) => k.startsWith('lab2') || k === 'preview');
+    return !anyLab && location.pathname === '/' && !localStorage.getItem(WALKED) ? 0 : null;
+  });
+  const qs = useQuestions();
+  const steps = walkSteps(qs ?? []);
+  const stepQ = walkN && walkN > 0 ? steps[walkN - 1] ?? null : null;
+  const stepIsScreen = !!stepQ && !!screenOfQuestion(stepQ.id);
+  // The side panel shows "Your view" (likes, dislikes, pick) or the comments on a part.
+  const [tab, setTab] = useState<'view' | 'comments'>('view');
+  // The bar can wrap to two lines: the side panel and the page's bottom space follow its real height.
+  const barRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const fit = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      (el.getRootNode() as ShadowRoot).host?.setAttribute('style', `--barh:${h}px`);
+      if (!framed) document.body.style.paddingBlockEnd = `${h + 8}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+  useEffect(() => { if (stepIsScreen) { setPanel(true); setTab('view'); } }, [stepIsScreen]);
 
   // The app's router changes the address without reloading: follow it.
   useEffect(() => {
@@ -122,6 +154,7 @@ function Lab2() {
       const name = el.dataset.part as string;
       setSelKey(name.split('.')[0] ?? null); // a click on the menu while on the home page comments on the menu
       setPicked({ part: name, pin: pinOf(el, e.clientX, e.clientY), hint });
+      setTab('comments');
       setPanel(true);
       setMsg('');
     };
@@ -145,10 +178,14 @@ function Lab2() {
   const roots = comments.filter((c) => !c.replyTo);
   const pins = roots.filter((c) => c.pin && c.ver === ver && !c.resolved);
 
+  const chooseMe = (p: string) => { setMe(p); try { localStorage.setItem(ME, p); } catch { /* ignore */ } };
+  const walkView = walkN === 0 ? <WalkIntro steps={steps} feed={feed} me={me} setMe={chooseMe} />
+    : stepQ && !stepIsScreen ? <WalkCard steps={steps} n={walkN as number} feed={feed} me={me} setFeed={setFeed} /> : null;
   const indexView = index ? <Lab2Index feed={feed} me={me} setFeed={setFeed} onClose={() => setIndex(false)} /> : null;
   if (!screen) {
     return (
       <>
+        {walkView}
         {indexView}
         <section className={`bar${framed ? ' framed' : ''}`} aria-label="Design Lab 2">
           <b className="brand">Design Lab 2</b>
@@ -199,9 +236,10 @@ function Lab2() {
       {framed && folded ? (
         <button type="button" className="unfold" onClick={() => setFolded(false)} aria-label="Open the Lab 2 bar">Lab 2</button>
       ) : null}
-      <section className={`bar${framed ? ' framed' : ''}`} hidden={framed && folded} aria-label="Design Lab 2">
+      <section ref={barRef} className={`bar${framed ? ' framed' : ''}`} hidden={framed && folded} aria-label="Design Lab 2">
         <b className="brand">Lab 2</b>
         {!framed ? <button type="button" className="btn" onClick={() => setIndex(true)}>All questions</button> : null}
+        {stepIsScreen && walkN ? <WalkNav steps={steps} n={walkN} /> : null}
         {framed ? <button type="button" className="btn" onClick={() => setFolded(true)}>Fold</button> : null}
         {screens.length > 1 ? (
           <select className="screen" aria-label="Screen" value={screen.key} onChange={(e) => { setSelKey(e.target.value); setPicked(null); }}>
@@ -219,7 +257,8 @@ function Lab2() {
           <button type="button" aria-pressed={mode === 'use'} onClick={() => setMode('use')}>Use</button>
           <button type="button" aria-pressed={mode === 'comment'} onClick={() => { setMode('comment'); setMsg('Click any part to comment on it. Esc goes back to Use.'); }}>Comment</button>
         </fieldset>
-        <button type="button" className="btn" onClick={() => setPanel((p) => !p)} aria-expanded={panel}>Comments ({roots.length})</button>
+        <button type="button" className="btn" aria-pressed={panel && tab === 'view'} onClick={() => { setTab('view'); setPanel((p) => !(p && tab === 'view')); }}>Your view</button>
+        <button type="button" className="btn" aria-pressed={panel && tab === 'comments'} onClick={() => { setTab('comments'); setPanel((p) => !(p && tab === 'comments')); }}>Comments ({roots.length})</button>
         {!framed && (
           <fieldset className="seg" aria-label="Width">
             <button type="button" onClick={() => setFrame(390)}>Phone 390</button>
@@ -229,12 +268,12 @@ function Lab2() {
         {!framed && <button type="button" className="btn" onClick={switchLang}>{lang === 'ar' ? 'English' : 'عربي'}</button>}
         <span className="grow" />
         {feed ? (
-          <select aria-label="Your name" value={me} onChange={(e) => { setMe(e.target.value); localStorage.setItem(ME, e.target.value); }}>
+          <select aria-label="Your name" value={me} onChange={(e) => chooseMe(e.target.value)}>
             <option value="">Your name…</option>
             {feed.people.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         ) : null}
-        {feed && me ? (
+        {feed && me && !(panel && tab === 'view') ? (
           <button type="button" className="btn main" onClick={() => void savePick()}>
             {isDecider ? (spec?.base === ver ? `✓ ${ver} is your pick` : `Save ${ver} as my pick`) : myAdvice?.base === ver ? `✓ You advised ${ver}` : `Advise ${ver}`}
           </button>
@@ -245,8 +284,13 @@ function Lab2() {
         {msg ? <span className="msg" role="status">{msg}</span> : null}
       </section>
 
+      {walkView}
       {indexView}
-      {panel ? (
+      {panel && tab === 'view' ? (
+        <Views screen={screen} question={(qs ?? []).find((q) => q.id === screen.question) ?? null} ver={ver} choose={choose} me={me} feed={feed} setFeed={setFeed}
+          onClose={() => setPanel(false)} />
+      ) : null}
+      {panel && tab === 'comments' ? (
         <Panel screen={screen} ver={ver} me={me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
           setFeed={setFeed} onClose={() => { setPanel(false); setPicked(null); }} />
       ) : null}

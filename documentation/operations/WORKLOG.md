@@ -11,6 +11,39 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Design Lab 2 walk, with likes and dislikes per version (track-c, feat/bellvox-look)
+
+**Objective.** Ben: the Lab should introduce him from the sign-up page, then walk screen by screen like the team page did, and ask what he
+likes and dislikes in each version.
+
+**Actions Completed.**
+- `src/lab2/Walk.tsx`:
+  - An intro (choose your name, Start; `?lab2walk=0`, shown on a first visit).
+  - Then the 25 questions in the order a new user meets them: sign-in, restyle, create company, sample, empty start (the setup intro),
+    home, menu, phone menu, then the rest.
+  - "n of 25", Back, Next and a progress line sit in the bar. A screen step opens the real screen; any other step shows its card.
+- "Your view" panel on every Lab screen:
+  - version tabs; "What do you like in this version?" and "What do you dislike?", saved per version as you type;
+  - Save as my pick (Ben) or Advise (others);
+  - a summary of your notes on the screen.
+- `Index.tsx` shows Ben's likes and dislikes per version under each question (to read back when the final screen is built), and links to
+  the walk.
+- The side panel and the page's bottom space follow the bar's real height (the bar can wrap).
+
+**Database / System Result.** No database change. The Lab API (outside the repo) gained `POST /lab2api/notes`, stored under
+`lab2:notes:<person>` and returned in the feed.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 273 pass. Biome: `src/lab2` clean.
+- Headless check on a local copy:
+  - intro on a first visit, not on a second;
+  - step 1 → 2 (card) → 3 and Back;
+  - notes saved per version; the pick;
+  - notes in the index and the feed;
+  - the panel does not cover the bar at 1360 and 1100 px;
+  - no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Design Lab 2 index: every question in one place (track-c, feat/bellvox-look)
 
 **Objective.** Ben (through erp-master): Lab 2 is the one place for every decision. The team page becomes only a link.
