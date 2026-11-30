@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DateInput } from '../../components/DateInput';
+import { fieldOk } from '../../components/Fields';
 import { Loading } from '../../components/Loading';
 import { todayIn } from '../../lib/dates';
 import { formatDay } from '../../lib/format';
@@ -69,9 +70,9 @@ function Actions({ vm, big }: { vm: ReturnType<typeof useVatMonth>; big?: boolea
       <div className={`ac-vat-act ac-vat-pay${big ? ' big' : ''}`}>
         <div className="ac-field ac-payfrom"><span>{tr('Paid from (bank or cash account)')}</span><AccountSelect accounts={vm.leafAccounts} value={vm.payFrom} onChange={vm.setPayFrom} label={tr('Paid from (bank or cash account)')} /></div>
         <label className="ac-field"><span>{tr('Amount')}</span><input inputMode="decimal" value={vm.payAmount} placeholder={String(live.leftMinor / 100)} onChange={(e) => vm.setPayAmount(e.target.value)} /></label>
-        <label className="ac-field"><span>{tr('Paid on')}</span><DateInput value={vm.payOn} onChange={(e) => vm.setPayOn(e.target.value)} /></label>
+        <label className="ac-field"><span>{tr('Paid on')}</span><DateInput value={vm.payOn} onChange={(e) => vm.setPayOn(e.target.value)} onBad={vm.dates.watch('payOn')} /></label>
         {post}
-        <button type="button" className="pk-act pk-act-main" disabled={vm.busy || !vm.payFrom} onClick={vm.pay}>{tr('Record the payment')}</button>
+        <button type="button" className="pk-act pk-act-main" disabled={vm.busy || !vm.payFrom || vm.dates.blocked || !fieldOk.amount(vm.payAmount, { above: true })} onClick={vm.pay}>{tr('Record the payment')}</button>
       </div>
     );
   }

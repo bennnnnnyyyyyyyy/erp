@@ -3,10 +3,12 @@ import { localName, unitLabel } from '../../lib/names';
 import { Button } from '../../components/ui/button';
 import { Modal } from '../../components/Modal';
 import { BarcodeField } from '../../components/BarcodeScanner';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { SkuFormatForm, useCanSetSkuFormat, useSkuFormat } from '../../components/SkuFormat';
 import { UnitSelect } from '../../components/UnitSelect';
 import { hasPermission, type VatSettings } from '@erp/shared';
 import { api } from '../../lib/api';
+import { parseAmount } from '../../lib/numbers';
 import { demoMode } from '../../lib/demo';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -53,9 +55,17 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    // Typed the way people type ("1,500", Arabic digits): a cost or opening stock that is not a number of 0 or more is refused, not saved
+    // as "no cost" or 0 without a word (input and speed audit, 25 Nov 2026).
+    const qty = form.openingQty.trim() === '' ? 0 : parseAmount(form.openingQty);
+    const cost = form.cost.trim() === '' ? null : parseAmount(form.cost);
+    if (!Number.isFinite(qty) || qty < 0 || (cost !== null && (!Number.isFinite(cost) || cost < 0))) {
+      setError(tr('Enter a number of 0 or more.'));
+      return;
+    }
     let made: { id: string };
     try {
-      made = await api<{ id: string }>('/v1/inventory/items', { method: 'POST', body: JSON.stringify({ sku: form.sku, groupId: groupId || null, name: form.name, nameAr: form.nameAr, uom: form.uom, warehouseId: form.warehouseId, openingQty: Number(form.openingQty), unitCostMinor: form.cost.trim() ? Math.round(Number(form.cost) * 100) : null, ...(form.barcode.trim() ? { barcode: form.barcode.trim() } : {}) }) });
+      made = await api<{ id: string }>('/v1/inventory/items', { method: 'POST', body: JSON.stringify({ sku: form.sku, groupId: groupId || null, name: form.name, nameAr: form.nameAr, uom: form.uom, warehouseId: form.warehouseId, openingQty: qty, unitCostMinor: cost === null ? null : Math.round(cost * 100), ...(form.barcode.trim() ? { barcode: form.barcode.trim() } : {}) }) });
     } catch (err) {
       setError((err as Error).message);
       return;
@@ -94,9 +104,9 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
         <label>{tr('Name in Arabic (optional)')}<input dir="rtl" value={form.nameAr} onChange={set('nameAr')} /></label>
         {demoMode ? null : <BarcodeField value={form.barcode} onChange={(barcode) => setForm((f) => ({ ...f, barcode }))} />}
         <div className="form-row">
-          <label>{tr('Opening stock (optional)')}<input type="number" min="0" value={form.openingQty} onChange={set('openingQty')} /></label>
+          <AmountField label={tr('Opening stock (optional)')} decimals={3} value={form.openingQty} onChange={(openingQty) => setForm((f) => ({ ...f, openingQty }))} />
           {/* sql/046: opening stock is a receipt, so it carries a unit cost (required once accounting is on). */}
-          <label>{tr('Unit cost (needed with accounting)')}<input inputMode="decimal" placeholder="0.00" value={form.cost} onChange={set('cost')} /></label>
+          <AmountField label={tr('Unit cost (needed with accounting)')} placeholder="0.00" value={form.cost} onChange={(cost) => setForm((f) => ({ ...f, cost }))} />
           <label>
             {tr('Warehouse')}
             <select value={form.warehouseId} onChange={set('warehouseId')}>
@@ -113,7 +123,7 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
         {canTrack && <p className="muted small">{tr('Switch this on for items that expire. You then enter the batch number and the expiry date under Receive goods, Batch. Opening stock goes into an UNBATCHED lot that is issued last.')}</p>}
         <p className="muted small">{tr('The item is added as soon as you press Add item. Opening stock, if any, goes into the warehouse straight away.')}</p>
         {error && <p className="error">{error}</p>}
-        <div className="form-actions">{trackFailed ? <Button type="button" onClick={onDone}>{tr('Close')}</Button> : <Button type="submit">{tr('Add item')}</Button>}</div>
+        <div className="form-actions">{trackFailed ? <Button type="button" onClick={onDone}>{tr('Close')}</Button> : <Button type="submit" disabled={!fieldOk.amount(form.openingQty, { decimals: 3 }) || !fieldOk.amount(form.cost)}>{tr('Add item')}</Button>}</div>
       </form>
     </Modal>
   );

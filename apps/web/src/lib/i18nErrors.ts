@@ -77,4 +77,43 @@ export const ERRORS_AR: Record<string, string> = {
   'The server sent an unreadable response': 'أرسل الخادم ردًا غير مفهوم',
   'This file was already imported for this account': 'تم استيراد هذا الملف من قبل لهذا الحساب',
   'The statement does not match the books yet': 'الكشف لا يطابق الدفاتر بعد',
+  // Input and speed audit (25 Nov 2026): database errors as plain messages (apps/api/src/lib/rpc.ts plainDbError) and input checks.
+  'This took too long. Try a shorter period or fewer rows, or try again in a moment': 'استغرق هذا وقتًا طويلًا. جرّب فترة أقصر أو صفوفًا أقل، أو حاول مرة أخرى بعد قليل',
+  'The server is busy. Try again in a moment': 'الخادم مشغول. حاول مرة أخرى بعد قليل',
+  'You are not allowed to do that': 'غير مسموح لك بذلك',
+  'That is still linked to other records': 'هذا ما زال مرتبطًا بسجلات أخرى',
+  'A value is missing or outside what is allowed': 'قيمة ناقصة أو خارج المسموح',
+  'That date is not valid': 'هذا التاريخ غير صحيح',
+  'A number is too large': 'رقم كبير جدًا',
+  'A text is too long': 'نص طويل جدًا',
+  'A value is not in the right form': 'قيمة ليست بالشكل الصحيح',
+  'The tax registration number is 9 digits': 'رقم التسجيل الضريبي 9 أرقام',
+  'The ETA activity code is 4 digits': 'كود النشاط لدى المصلحة 4 أرقام',
+  'A business tax registration number is 9 digits': 'رقم التسجيل الضريبي للشركة 9 أرقام',
+  'A national ID is 14 digits': 'الرقم القومي 14 رقمًا',
+  'Line {n}': 'السطر {n}',
+  '{field}: at most {n} characters': '{field}: {n} حرفًا على الأكثر',
+  'choose an item': 'اختر صنفًا',
+  'the quantity must be above 0, with at most 3 decimals': 'يجب أن تكون الكمية أكبر من صفر، بثلاث خانات عشرية على الأكثر',
+  'the price must be 0 or more': 'يجب أن يكون السعر صفرًا أو أكثر',
+  'the cost must be 0 or more': 'يجب أن تكون التكلفة صفرًا أو أكثر',
+  '7 to 15 digits (spaces, dashes and a leading + are fine)': 'من 7 إلى 15 رقمًا (المسافات والشرطات و+ في البداية مقبولة)',
+  // database rules (sql/114)
+  'the date cannot be after today': 'لا يمكن أن يكون التاريخ بعد اليوم',
+  'the date must be between 1900 and 2100': 'يجب أن يكون التاريخ بين 1900 و2100',
+  'the due time is in the past': 'موعد الاستحقاق في الماضي',
+  // the country-aware phone rule (packages/shared/src/phone.ts; Ben, 25 Nov 2026)
+  // the phone rule by company region (packages/shared/src/phone.ts, sql/117; Ben, 25 Nov 2026)
+  "a phone number is 10 to 15 digits and starts with + or 00 and the country code, or with 0 for a number in your company's country":
+    'رقم الهاتف من 10 إلى 15 رقمًا ويبدأ بـ + أو 00 ثم كود الدولة، أو بـ 0 لرقم داخل دولة شركتك',
+  'Customer name': 'اسم العميل',
+  'Supplier name': 'اسم المورد',
+  'Tax ID': 'الرقم الضريبي',
+  'Task title': 'عنوان المهمة',
+  'Line memo': 'بيان السطر',
+  'Enter a valid email address': 'أدخل بريدًا إلكترونيًا صحيحًا',
+  // a typed item code that is taken (Ben's live test, 25 Nov 2026)
+  'This item code is already used; choose another code': 'كود الصنف هذا مستخدم بالفعل؛ اختر كودًا آخر',
+  'This item code was used by a removed item; choose another code': 'كود الصنف هذا استُخدم لصنف محذوف؛ اختر كودًا آخر',
+  "The supplier's invoice number": 'رقم فاتورة المورد',
 };

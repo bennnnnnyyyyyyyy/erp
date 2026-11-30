@@ -1,4 +1,4 @@
-import type { ReportCell, ReportDefinition, ReportResult, ReportSource, SalesForecast, SalesForecastRow, SavedReport } from '@erp/shared';
+import type { ReportCell, ReportDefinition, ReportResult, ReportSchedule, ReportSource, SalesForecast, SalesForecastRow, SavedReport } from '@erp/shared';
 import { newUi } from './uiMode';
 
 // Demo mode only (see demo.ts): two sample report sources with made-up rows, and a small in-memory "run", so the Reports & Insights
@@ -111,7 +111,7 @@ const FC_CUSTOMERS: C[] = [
 const trendOf = (last: number, oldest: number): SalesForecastRow['trend'] => (oldest === 0 ? 'up' : last > oldest * 1.1 ? 'up' : last < oldest * 0.9 ? 'down' : 'flat');
 const daily = (a: number, b: number, c: number) => (a * 0.5 + b * 0.3 + c * 0.2) / 30;
 
-function forecast(by: string, horizon: number): SalesForecast {
+function forecastNew(by: string, horizon: number): SalesForecast {
   const asOf = new Date().toISOString().slice(0, 10);
   if (by === 'customer') {
     return {
@@ -134,6 +134,38 @@ function forecast(by: string, horizon: number): SalesForecast {
       };
     }) as SalesForecastRow[],
   };
+}
+
+// Scheduled reports (sql/112) in the sample build: kept in memory, never sent. Starts empty, like the saved reports.
+const schedules: ReportSchedule[] = [];
+function demoSchedules(method: string, id: string | undefined, data: Record<string, unknown>): unknown {
+  if (!id && method === 'GET') return schedules;
+  if (!id && method === 'POST') {
+    const report = saved.find((r) => r.id === data.reportId);
+    const s: ReportSchedule = {
+      id: `demo-schedule-${schedules.length + 1}`,
+      reportId: String(data.reportId ?? ''),
+      reportName: report?.name ?? '',
+      reportDeleted: false,
+      frequency: (data.frequency as ReportSchedule['frequency']) ?? 'daily',
+      weekday: data.frequency === 'weekly' ? Number(data.weekday) : null,
+      monthDay: data.frequency === 'monthly' ? Number(data.monthDay) : null,
+      sendHour: Number(data.sendHour ?? 8),
+      period: (data.period as ReportSchedule['period']) ?? null,
+      enabled: true,
+      nextRunAt: null,
+      lastSentAt: null,
+      createdAt: new Date().toISOString(),
+      recipients: (data.recipients as ReportSchedule['recipients']) ?? [],
+    };
+    schedules.push(s);
+    return { id: s.id };
+  }
+  const s = schedules.find((x) => x.id === id);
+  if (!s) throw new Error('Not found');
+  if (method === 'PATCH') Object.assign(s, data);
+  if (method === 'DELETE') schedules.splice(schedules.indexOf(s), 1);
+  return { id: s.id };
 }
 
 function matches(r: Row, def: ReportDefinition, src: ReportSource): boolean {
@@ -213,10 +245,12 @@ function run(def: ReportDefinition): ReportResult {
 }
 
 /** `/v1/reports/...` in demo mode. */
-export function handleReports(method: string, rest: string[], data: Record<string, unknown>, query?: URLSearchParams): unknown {
+export function handleReports(method: string, rest: string[], data: Record<string, unknown>): unknown {
   const [area, id] = rest;
+  if (area === 'schedules') return demoSchedules(method, id, data);
+  // The new UI's sample build has a richer forecast (two areas going up and down, a thin-history row); the old UI keeps main's.
+  if (area === 'forecast') return newUi ? forecastNew(String(data.by ?? 'item'), Number(data.horizon ?? 30)) : forecast(data as { by?: string; horizon?: string });
   if (area === 'sources') return SOURCES;
-  if (newUi && area === 'forecast' && id === 'sales' && method === 'GET') return forecast(query?.get('by') ?? 'item', Number(query?.get('horizon') ?? 30));
   if (area === 'run') return run(data.definition as ReportDefinition);
   if (area === 'saved') {
     if (!id && method === 'GET') return saved;
@@ -241,4 +275,38 @@ export function handleReports(method: string, rest: string[], data: Record<strin
     return r;
   }
   throw new Error('Not in the demo');
+}
+
+/** A made-up sales forecast (the real one is sql/110), so the forecast page can be looked at in the sample build. */
+function forecast(q: { by?: string; horizon?: number | string }): SalesForecast {
+  const by = q.by === 'customer' ? 'customer' : 'item';
+  const h = Number(q.horizon);
+  const horizon = (h === 60 || h === 90 ? h : 30) as 30 | 60 | 90;
+  const names = by === 'item' ? ITEMS.map((i) => i[0]) : CUSTOMERS;
+  return {
+    asOf: new Date().toISOString().slice(0, 10),
+    by,
+    horizon,
+    rows: names.map((name, i) => {
+      const last = 400_000 + i * 150_000;
+      const daily = Math.round(last / 30);
+      return {
+        id: `demo-${by}-${i}`,
+        code: by === 'item' ? `SKU-${100 + i}` : `C-${10 + i}`,
+        name,
+        nameAr: null,
+        uom: by === 'item' ? 'piece' : null,
+        qtyLast30: by === 'item' ? 20 + i * 7 : null,
+        qtyPrev30: by === 'item' ? 18 + i * 5 : null,
+        qtyOldest30: by === 'item' ? 15 + i * 4 : null,
+        dailyQty: by === 'item' ? (20 + i * 7) / 30 : null,
+        forecastQty: by === 'item' ? Math.round(((20 + i * 7) / 30) * horizon) : null,
+        invoices: 6 + i * 3,
+        historyDays: 90,
+        trend: i % 3 === 0 ? 'up' : i % 3 === 1 ? 'flat' : 'down',
+        confidence: i === 0 ? 'thin' : 'good',
+        values: [{ currency: 'EGP', last30Minor: last, prev30Minor: last - 50_000, oldest30Minor: last - 90_000, dailyMinor: daily, forecastMinor: daily * horizon }],
+      };
+    }),
+  };
 }

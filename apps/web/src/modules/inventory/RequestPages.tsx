@@ -2,6 +2,8 @@ import { localName } from '../../lib/names';
 import { readOrderLink } from '../../lib/orderLink';
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
+import { AmountField, fieldOk } from '../../components/Fields';
+import { Notes } from '../../components/Notes';
 import { RecordHistory } from '../../components/RecordHistory';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
@@ -14,7 +16,7 @@ import type { DemoRequest, StockRow } from '../../lib/demoInventory';
 import { usePeople } from '../../lib/people';
 import { formatDateTime, ltrIsolate, qtyLine } from '../../lib/format';
 import { BackLink, Link, navigate, useParam } from '../../lib/router';
-import { useLoad } from '../../lib/useLoad';
+import { failed, useLoad } from '../../lib/useLoad';
 import { usePaged } from '../../lib/usePaged';
 import { useSession } from '../../session';
 import { parseAmount } from '../../lib/numbers';
@@ -59,7 +61,7 @@ export function RequestsList() {
           columns={columns}
           rowKey={(r) => r.id}
           rowHref={(r) => `/inventory/requests/${r.id}`}
-          more={{ hasMore: requests.hasMore, loading: requests.loading, onMore: requests.more }}
+          more={{ hasMore: requests.hasMore, loading: requests.loading, onMore: requests.more, error: requests.error }}
           empty={filter === 'submitted' ? tr('No requests are waiting for approval.') : tr('No requests yet. A request takes goods out of a warehouse; a manager approves it first.')}
           emptyAction={filter === 'all' && hasPermission(session.permissions, 'inventory.request.create') ? <Button onClick={() => navigate('/inventory/requests/new')}>{tr('Send goods out')}</Button> : undefined}
           toolbar={
@@ -73,7 +75,7 @@ export function RequestsList() {
           }
         />
       ) : (
-        <Loading />
+        <Loading {...failed(requests, cat.items, cat.warehouses)} />
       )}
     </section>
   );
@@ -147,7 +149,7 @@ export function NewRequest() {
 
 function OldNewRequest() {
   const { cat, stock, session, past, warehouseId, setWarehouseId, reason, setReason, lines, setLines, error, setError, busy, available, setLine, submit } = useNewRequest();
-  if (!cat.ready || !stock.data || !past.data) return <section className="page"><Loading /></section>;
+  if (!cat.ready || !stock.data || !past.data) return <section className="page"><Loading {...failed(stock, past, cat.items, cat.warehouses)} /></section>;
 
   return (
     <section className="page">
@@ -175,10 +177,13 @@ function OldNewRequest() {
                 {cat.items.data?.map((it) => <option key={it.id} value={it.id}>{it.sku} · {it.name}</option>)}
               </select>
             </label>
-            <label>
-              {tr('Quantity')} {l.itemId && <span className="muted small">{trf('({n} available)', { n: available(l.itemId) })}</span>}
-              <input inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
-            </label>
+            <AmountField
+              label={<>{tr('Quantity')} {l.itemId && <span className="muted small">{trf('({n} available)', { n: available(l.itemId) })}</span>}</>}
+              above
+              decimals={3}
+              value={l.qty}
+              onChange={(v) => setLine(i, { qty: v })}
+            />
           </div>
         ))}
         <div className="form-actions">
@@ -186,7 +191,7 @@ function OldNewRequest() {
         </div>
         <ErrorToast message={error} onClose={() => setError(null)} />
         <div className="form-actions">
-          <Button type="submit" disabled={busy}>{busy ? tr('Submitting…') : tr('Submit for approval')}</Button>
+          <Button type="submit" disabled={busy || lines.some((l) => l.itemId && !fieldOk.amount(l.qty, { above: true, decimals: 3 }))}>{busy ? tr('Submitting…') : tr('Submit for approval')}</Button>
         </div>
       </form>
     </section>
@@ -225,7 +230,7 @@ export function RequestPage() {
   }
 
   if (request.error) return <section className="page"><BackLink to="/inventory/requests" label={tr('← Stock requests')} backLabel={tr('← Back')} /><p className="error">{request.error}</p></section>;
-  if (!r || !cat.ready) return <section className="page"><Loading /></section>;
+  if (!r || !cat.ready) return <section className="page"><Loading {...failed(request, cat.items, cat.warehouses)} /></section>;
 
   const open = r.status === 'submitted' || r.status === 'approved';
 
@@ -297,6 +302,7 @@ export function RequestPage() {
         </div>
       )}
 
+      <Notes entityType="stock_request" entityId={r.id} />
       <RecordHistory key={`${r.id}:${r.status}`} id={r.id} />
     </section>
   );

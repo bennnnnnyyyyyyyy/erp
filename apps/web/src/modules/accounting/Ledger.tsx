@@ -1,4 +1,5 @@
 import { DateInput } from '../../components/DateInput';
+import { todayIn } from '../../lib/dates';
 import { useState } from 'react';
 import {
   hasPermission,
@@ -11,8 +12,10 @@ import {
   type TrialBalanceRow,
 } from '@erp/shared';
 import { ClickRow } from '../../components/ClickRow';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
+import { Notes } from '../../components/Notes';
 import { Button } from '../../components/ui/button';
 import { api, apiDownload } from '../../lib/api';
 import { formatDateTime, formatDay } from '../../lib/format';
@@ -21,6 +24,7 @@ import { usePeople } from '../../lib/people';
 import { BackLink, Link, navigate, useParam } from '../../lib/router';
 import { useLoad } from '../../lib/useLoad';
 import { usePaged } from '../../lib/usePaged';
+import { useDateGuard } from '../../lib/dateGuard';
 import { useSession } from '../../session';
 import { Pill, toMinor } from '../trade/common';
 import { AccountSelect, Notice, accountLabel, accountName, eventLabel, firstOfYear, money, side, sourceLabel, sourcePath, today, useNotice } from './common';
@@ -203,6 +207,7 @@ export type JournalForm = { entryDate: string; memo: string; kind: 'manual' | 'o
 /** The journal editor's logic, shared by the old page (JournalEditPage) and the new-UI versions (JournalFormNew). New (no id) or
  *  one's own draft; running totals show whether it balances before saving. Nothing is saved until save() is called. */
 export function useJournalEditor() {
+  const dates = useDateGuard();
   const session = useSession();
   const id = useParam('id');
   const accounts = useAccounts();
@@ -241,6 +246,7 @@ export function useJournalEditor() {
   const dr = lines.reduce((s, l) => s + (l.debitMinor ?? 0), 0);
   const cr = lines.reduce((s, l) => s + (l.creditMinor ?? 0), 0);
   const problem = journalProblem(lines);
+  const badAmount = f.lines.some((l) => !fieldOk.amount(l.debit) || !fieldOk.amount(l.credit));
   const problemText = problem === 'too_few_lines' ? tr('Add at least two lines.') : problem === 'bad_line' ? tr('Each line needs an account and either a debit or a credit.') : problem === 'unbalanced' ? trf('Debits and credits differ by {amount}.', { amount: money(Math.abs(dr - cr), f.currency) }) : null;
 
   const save = (post: boolean) => run(async () => {
@@ -254,12 +260,12 @@ export function useJournalEditor() {
   const currencies = [...new Set([currencyDefault, f.currency, ...COMMON_CURRENCIES])];
   return {
     id, ready, error: accounts.error ?? existing.error, existing: existing.data, accounts: accounts.data ?? [], customers: customers.data ?? [], suppliers: suppliers.data ?? [],
-    f, set, setLine, lines, dr, cr, problem, problemText, canPost, save, message, busy, currencies,
+    f, set, setLine, lines, dr, cr, problem, problemText, canPost, save, message, busy, currencies, dates, badAmount,
   };
 }
 
 export function JournalEditPage() {
-  const { id, ready, error, existing, accounts, customers, suppliers, f, set, setLine, dr, cr, problem, problemText, canPost, save, message, busy, currencies } = useJournalEditor();
+  const { id, ready, error, existing, accounts, customers, suppliers, f, set, setLine, dr, cr, problem, problemText, canPost, save, message, busy, currencies, dates, badAmount } = useJournalEditor();
   if (!ready) return <section className="page"><Loading error={error} /></section>;
   return (
     <section className="page wide">
@@ -268,7 +274,7 @@ export function JournalEditPage() {
       <Notice message={message} />
       <div className="form-card stack">
         <div className="form-row">
-          <label>{tr('Date')}<DateInput value={f.entryDate} onChange={(e) => set({ entryDate: e.target.value })} /></label>
+          <label>{tr('Date')}<DateInput value={f.entryDate} onChange={(e) => set({ entryDate: e.target.value })} max={todayIn()} onBad={dates.watch('entryDate')} /></label>
           <label>{tr('Type')}
             <select value={f.kind} onChange={(e) => set({ kind: e.target.value as 'manual' | 'opening' })}>
               <option value="manual">{tr('Manual journal')}</option>
@@ -289,8 +295,8 @@ export function JournalEditPage() {
           {f.lines.map((l, i) => (
             <tr key={i}>
               <td><AccountSelect accounts={accounts} value={l.accountId} onChange={(v) => setLine(i, { accountId: v })} /></td>
-              <td><input inputMode="decimal" placeholder="0.00" value={l.debit} onChange={(e) => setLine(i, { debit: e.target.value, credit: e.target.value ? '' : l.credit })} aria-label={tr('Debit')} /></td>
-              <td><input inputMode="decimal" placeholder="0.00" value={l.credit} onChange={(e) => setLine(i, { credit: e.target.value, debit: e.target.value ? '' : l.debit })} aria-label={tr('Credit')} /></td>
+              <td><AmountField placeholder="0.00" value={l.debit} onChange={(v) => setLine(i, { debit: v, credit: v ? '' : l.credit })} ariaLabel={tr('Debit')} /></td>
+              <td><AmountField placeholder="0.00" value={l.credit} onChange={(v) => setLine(i, { credit: v, debit: v ? '' : l.debit })} ariaLabel={tr('Credit')} /></td>
               <td>
                 <select value={l.party} onChange={(e) => setLine(i, { party: e.target.value })} aria-label={tr('Customer or supplier (optional)')}>
                   <option value="">{tr('None')}</option>
@@ -313,10 +319,10 @@ export function JournalEditPage() {
         {!problem && !f.memo.trim() ? <p className="error small">{tr('Add a description to save.')}</p> : null}
         <div className="form-row">
           <Button variant="outline" onClick={() => set({ lines: [...f.lines, blankLine()] })}>{tr('Add a line')}</Button>
-          <Button disabled={busy || !!problem || !f.memo.trim() || !f.entryDate} onClick={() => save(false)}>{tr('Save for approval')}</Button>
+          <Button disabled={busy || !!problem || badAmount || !f.memo.trim() || !f.entryDate || dates.blocked} onClick={() => save(false)}>{tr('Save for approval')}</Button>
           {/* Posting is permanent, so it asks first (UX audit: withdrawing a harmless draft asked, posting did not). */}
           {canPost ? (
-            <ConfirmButton label={tr('Post now')} confirmLabel={tr('Yes, post')} disabled={busy || !!problem || !f.memo.trim() || !f.entryDate}
+            <ConfirmButton label={tr('Post now')} confirmLabel={tr('Yes, post')} disabled={busy || !!problem || badAmount || !f.memo.trim() || !f.entryDate || dates.blocked}
               question={trf('Post {amount} now? A posted entry cannot be changed, only reversed.', { amount: money(dr, f.currency) })} onConfirm={() => save(true)} />
           ) : null}
         </div>
@@ -327,6 +333,7 @@ export function JournalEditPage() {
 }
 
 export function JournalPage() {
+  const dates = useDateGuard();
   const session = useSession();
   const person = usePeople();
   const id = useParam('id');
@@ -398,9 +405,9 @@ export function JournalPage() {
           <h2>{tr('Reverse')}</h2>
           <p className="muted small">{tr('A posted journal is never changed. Reversing posts the opposite entry on the date you choose. Owner or head accountant, once.')}</p>
           <div className="form-row">
-            <label>{tr('Date')}<DateInput value={reverse.date} onChange={(e) => setReverse({ ...reverse, date: e.target.value })} /></label>
+            <label>{tr('Date')}<DateInput value={reverse.date} onChange={(e) => setReverse({ ...reverse, date: e.target.value })} max={todayIn()} onBad={dates.watch('reverseDate')} /></label>
             <label>{tr('Reason')}<input value={reverse.memo} maxLength={500} onChange={(e) => setReverse({ ...reverse, memo: e.target.value })} /></label>
-            <ConfirmButton label={tr('Reverse')} confirmLabel={tr('Yes, reverse')} question={tr('Post a reversing entry?')} disabled={busy || !reverse.memo.trim() || !reverse.date}
+            <ConfirmButton label={tr('Reverse')} confirmLabel={tr('Yes, reverse')} question={tr('Post a reversing entry?')} disabled={busy || !reverse.memo.trim() || !reverse.date || dates.blocked}
               onConfirm={() => run(async () => {
                 await api(`/v1/accounting/journals/${j.id}/reverse`, { method: 'POST', body: JSON.stringify(reverse) });
                 return trf('{number} reversed.', { number: j.number });
@@ -408,6 +415,7 @@ export function JournalPage() {
           </div>
         </div>
       ) : null}
+      <Notes entityType="journal" entityId={j.id} />
     </section>
   );
 }

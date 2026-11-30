@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { hasPermission, formatMoney } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Modal } from '../../components/Modal';
 import { ErrorToast } from '../../components/Toast';
 import { Button } from '../../components/ui/button';
@@ -7,7 +8,7 @@ import { ConfirmButton } from '../../components/FormToggle';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
-import { formatQty, isBadAmount, parseAmount, toMinor } from '../../lib/numbers';
+import { formatQty, parseAmount, toMinor } from '../../lib/numbers';
 import { usePeople } from '../../lib/people';
 import { useLoad } from '../../lib/useLoad';
 import { Link } from '../../lib/router';
@@ -153,7 +154,16 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
   // Each note line keeps its invoice line's VAT rate (sql/086); the price typed here is before VAT.
   const totals = noteVatTotals(chosen.map((l) => ({ qty: qtyOf(l), unitPriceMinor: priceOf(l), taxRate: l.taxRate, priceIncludesVat: l.priceIncludesVat })));
   const total = totals.grossMinor;
-  const ready = chosen.length > 0 && reason.trim() !== '' && !overQty && !overPrice && !badBack && !needsWarehouse;
+  // The boxes' own rules (components/Fields.tsx): a credit note cannot go above what is left or above the invoice price.
+  const qtyMax = (l: (typeof lines)[number]) => (kind === 'credit' ? maxFor(l) : undefined);
+  const priceMax = (l: (typeof lines)[number]) => (kind === 'credit' ? l.unitPriceMinor / 100 : undefined);
+  const badBox = lines.some(
+    (l) =>
+      !fieldOk.amount(qty[l.id] ?? '', { decimals: 3, max: qtyMax(l) }) ||
+      !fieldOk.amount(price[l.id] ?? '', { max: priceMax(l) }) ||
+      (returnGoods && !fieldOk.amount(back[l.id] ?? '', { decimals: 3, max: qtyOf(l) })),
+  );
+  const ready = chosen.length > 0 && reason.trim() !== '' && !overQty && !overPrice && !badBack && !needsWarehouse && !badBox;
 
   async function submit() {
     setBusy(true);
@@ -187,9 +197,9 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
                 <td>{itemOf(l.orderLineId)}</td>
                 <td className="right">{formatQty(l.qty)}</td>
                 {kind === 'credit' && <td className="right">{formatQty(maxFor(l))}</td>}
-                <td><input inputMode="decimal" aria-label={trf('Quantity for {item}', { item: itemOf(l.orderLineId) })} value={qty[l.id] ?? ''} placeholder="0" disabled={maxFor(l) <= 0} aria-invalid={qtyOf(l) > maxFor(l) || isBadAmount(qty[l.id] ?? '')} onChange={(e) => setQty((q) => ({ ...q, [l.id]: e.target.value }))} /></td>
-                <td><input inputMode="decimal" aria-label={trf('Unit price for {item}', { item: itemOf(l.orderLineId) })} value={price[l.id] ?? String(l.unitPriceMinor / 100)} onChange={(e) => setPrice((p) => ({ ...p, [l.id]: e.target.value }))} /></td>
-                {returnGoods && <td><input inputMode="decimal" aria-label={trf('Quantity back into stock for {item}', { item: itemOf(l.orderLineId) })} value={back[l.id] ?? String(qtyOf(l) || '')} onChange={(e) => setBack((b) => ({ ...b, [l.id]: e.target.value }))} /></td>}
+                <td><AmountField decimals={3} max={qtyMax(l)} ariaLabel={trf('Quantity for {item}', { item: itemOf(l.orderLineId) })} value={qty[l.id] ?? ''} placeholder="0" disabled={maxFor(l) <= 0} onChange={(v) => setQty((q) => ({ ...q, [l.id]: v }))} /></td>
+                <td><AmountField max={priceMax(l)} ariaLabel={trf('Unit price for {item}', { item: itemOf(l.orderLineId) })} value={price[l.id] ?? String(l.unitPriceMinor / 100)} onChange={(v) => setPrice((p) => ({ ...p, [l.id]: v }))} /></td>
+                {returnGoods && <td><AmountField decimals={3} max={qtyOf(l)} ariaLabel={trf('Quantity back into stock for {item}', { item: itemOf(l.orderLineId) })} value={back[l.id] ?? String(qtyOf(l) || '')} onChange={(v) => setBack((b) => ({ ...b, [l.id]: v }))} /></td>}
               </tr>
             ))}
           </tbody>

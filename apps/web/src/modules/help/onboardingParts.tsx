@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { FIELD_MAX, limitPhoneDigits, phoneCharsOnly, phoneState } from '@erp/shared';
+import { AmountField, usePhoneRegion } from '../../components/Fields';
+import { parseAmount } from '../../lib/numbers';
 import { Button } from '../../components/ui/button';
 import { UnitSelect } from '../../components/UnitSelect';
 import {
@@ -123,7 +126,41 @@ export function RowsSaver({ c, s, disabled, onSave }: { c: OnboardingContent; s:
 }
 
 /** `optional`: the column may be left empty; its header says so (demo note, 5 Nov: people could not tell what was required). */
-export type Col<T> = { key: keyof T & string; label: string; type?: 'text' | 'number'; list?: string; width?: string; optional?: boolean; unit?: boolean };
+export type Col<T> = { key: keyof T & string; label: string; type?: 'text' | 'number'; list?: string; width?: string; optional?: boolean; unit?: boolean; max?: number; min?: number; decimals?: number };
+
+/** The longest text a cell takes: by its column's name (name 200, contact 120, city 80, phone 20...), else 200. */
+const cellMax = (col: { key: string; max?: number }): number => col.max ?? (FIELD_MAX as Record<string, number>)[col.key] ?? FIELD_MAX.name;
+
+/**
+ * A number cell (Ben's live test, 25 Nov 2026: "1,500" and "10" must work the same everywhere): a text box read with parseAmount, so
+ * "1,500" and Arabic digits are kept while typed (a browser number box empties itself). The row gets the number once it is one; a
+ * red line shows while it is not.
+ */
+function NumberCell({ label, value, min, decimals, className, onChange }: { label: string; value: number | null; min?: number; decimals?: number; className: string; onChange: (n: number | null) => void }) {
+  const [text, setText] = useState(value === null ? '' : String(value));
+  // A value changed from outside (sample data, a removed row) replaces the text; what the person typed ("1,500") is kept otherwise.
+  useEffect(() => {
+    setText((t) => {
+      const typed = t.trim() === '' ? null : parseAmount(t);
+      return typed === value ? t : value === null ? '' : String(value);
+    });
+  }, [value]);
+  const shown = text;
+  return (
+    <AmountField
+      ariaLabel={label}
+      className={className}
+      min={min}
+      decimals={decimals}
+      value={shown}
+      onChange={(t) => {
+        setText(t);
+        const n = t.trim() === '' ? null : parseAmount(t);
+        if (n === null || Number.isFinite(n)) onChange(n);
+      }}
+    />
+  );
+}
 
 /** An editable table: one input per cell, add and remove rows. Logical properties only, so it mirrors in Arabic. */
 export function RowsTable<T extends Record<string, string | number | null>>({
@@ -141,8 +178,8 @@ export function RowsTable<T extends Record<string, string | number | null>>({
   addLabel: string;
   optionalLabel: string;
 }) {
-  const set = (i: number, k: keyof T, v: string) =>
-    setRows(rows.map((r, j) => (j === i ? { ...r, [k]: cols.find((x) => x.key === k)?.type === 'number' ? (v === '' ? null : Number(v)) : v } : r)));
+  const region = usePhoneRegion();
+  const set = (i: number, k: keyof T, v: string | number | null) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-sm">
@@ -164,17 +201,20 @@ export function RowsTable<T extends Record<string, string | number | null>>({
             <tr key={i}>
               {cols.map((col) => (
                 <td key={col.key}>
-                  {col.unit ? (
+                  {col.type === 'number' ? (
+                    <NumberCell label={`${col.label} ${i + 1}`} className={inputClass} min={col.min} decimals={col.decimals} value={r[col.key] === null || r[col.key] === undefined || r[col.key] === '' ? null : Number(r[col.key])} onChange={(n) => set(i, col.key, n)} />
+                  ) : col.unit ? (
                     <UnitSelect className={inputClass} label={`${col.label} ${i + 1}`} value={String(r[col.key] ?? '')} onChange={(u) => set(i, col.key, u)} />
                   ) : (
                     <input
                       className={inputClass}
                       aria-label={`${col.label} ${i + 1}`}
-                      type={col.type === 'number' ? 'number' : 'text'}
-                      step={col.type === 'number' ? 'any' : undefined}
                       list={col.list}
                       value={r[col.key] === null || r[col.key] === undefined ? '' : String(r[col.key])}
-                      onChange={(e) => set(i, col.key, e.target.value)}
+                      // Ben, 25 Nov 2026: the box itself guides (the same limits as the API and the database, packages/shared fieldRules)
+                      maxLength={cellMax(col)}
+                      aria-invalid={col.key === 'phone' && phoneState(String(r[col.key] ?? ''), region) === 'invalid'}
+                      onChange={(e) => set(i, col.key, col.key === 'phone' ? limitPhoneDigits(phoneCharsOnly(e.target.value)) : e.target.value)}
                     />
                   )}
                 </td>

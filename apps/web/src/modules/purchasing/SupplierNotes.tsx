@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
 import { formatMoney, hasPermission } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
+import { parseAmount } from '../../lib/numbers';
 import { api } from '../../lib/api';
 import { tr, trf } from '../../lib/i18n';
 import { useLoad } from '../../lib/useLoad';
@@ -59,7 +61,8 @@ export function SupplierNotes({ billId, currency, lines, itemOf, onChanged }: { 
     }
   };
   const withIds = lines.filter((l): l is typeof l & { billLineId: string } => Boolean(l.billLineId));
-  const chosen = withIds.filter((l) => Number(qty[l.billLineId]) > 0);
+  const chosen = withIds.filter((l) => parseAmount(qty[l.billLineId] ?? '') > 0);
+  const amountsOk = fieldOk.amount(vat) && withIds.every((l) => fieldOk.amount(qty[l.billLineId] ?? '', { decimals: 3 }) && fieldOk.amount(cost[l.billLineId] ?? ''));
 
   return (
     <div className="stack">
@@ -138,8 +141,8 @@ export function SupplierNotes({ billId, currency, lines, itemOf, onChanged }: { 
                   <tr key={l.billLineId}>
                     <td>{itemOf(l.orderLineId)}</td>
                     <td className="right">{l.qty}</td>
-                    <td><input inputMode="decimal" placeholder="0" aria-label={trf('Quantity for {item}', { item: itemOf(l.orderLineId) })} value={qty[l.billLineId] ?? ''} onChange={(e) => setQty((q) => ({ ...q, [l.billLineId]: e.target.value }))} /></td>
-                    <td><input inputMode="decimal" aria-label={trf('Unit cost for {item}', { item: itemOf(l.orderLineId) })} value={cost[l.billLineId] ?? String(l.unitCostMinor / 100)} onChange={(e) => setCost((p) => ({ ...p, [l.billLineId]: e.target.value }))} /></td>
+                    <td><AmountField placeholder="0" decimals={3} ariaLabel={trf('Quantity for {item}', { item: itemOf(l.orderLineId) })} value={qty[l.billLineId] ?? ''} onChange={(v) => setQty((q) => ({ ...q, [l.billLineId]: v }))} /></td>
+                    <td><AmountField ariaLabel={trf('Unit cost for {item}', { item: itemOf(l.orderLineId) })} value={cost[l.billLineId] ?? String(l.unitCostMinor / 100)} onChange={(v) => setCost((p) => ({ ...p, [l.billLineId]: v }))} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -148,19 +151,19 @@ export function SupplierNotes({ billId, currency, lines, itemOf, onChanged }: { 
           <div className="form-row">
             <label>{tr('Supplier\'s note number')}<input value={supplierRef} maxLength={100} onChange={(e) => setSupplierRef(e.target.value)} /></label>
             <label>{tr('Supplier\'s e-invoice number')}<input value={eta} maxLength={100} onChange={(e) => setEta(e.target.value)} /></label>
-            <label>{tr('VAT on the supplier\'s note')}<input inputMode="decimal" value={vat} placeholder={tr('Worked out from the lines')} onChange={(e) => setVat(e.target.value)} /></label>
+            <AmountField label={tr('VAT on the supplier\'s note')} value={vat} placeholder={tr('Worked out from the lines')} onChange={setVat} />
           </div>
           <label>{tr('Reason (required)')}<textarea value={reason} maxLength={500} rows={2} onChange={(e) => setReason(e.target.value)} /></label>
           <div className="form-actions">
             <Button
-              disabled={busy || !chosen.length || !reason.trim()}
+              disabled={busy || !chosen.length || !reason.trim() || !amountsOk}
               onClick={() =>
                 run(async () => {
                   const body = {
                     kind,
                     reason: reason.trim(),
                     supplierRef: supplierRef.trim() || undefined,
-                    lines: chosen.map((l) => ({ billLineId: l.billLineId, qty: Number(qty[l.billLineId]), ...(cost[l.billLineId] !== undefined ? { unitCostMinor: toMinor(cost[l.billLineId] ?? '') } : {}) })),
+                    lines: chosen.map((l) => ({ billLineId: l.billLineId, qty: parseAmount(qty[l.billLineId] ?? ''), ...(cost[l.billLineId] !== undefined ? { unitCostMinor: toMinor(cost[l.billLineId] ?? '') } : {}) })),
                     vat: { ...(vat.trim() ? { taxMinor: toMinor(vat) } : {}), ...(eta.trim() ? { documentRef: eta.trim() } : {}) },
                   };
                   const made = await api<{ number: string }>(`/v1/purchasing/supplier-invoices/${billId}/notes`, { method: 'POST', body: JSON.stringify(body) });

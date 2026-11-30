@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DateInput } from '../../components/DateInput';
+import { todayIn } from '../../lib/dates';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
 import { tr, trf } from '../../lib/i18n';
@@ -26,17 +27,17 @@ export function JournalFormNew() {
   const [split, setSplit] = useState(false);
   const [blankSide, setBlankSide] = useState<Record<number, 'debit' | 'credit'>>({});
   if (!j.ready) return <section className="page"><Loading error={j.error} /></section>;
-  const { id, existing, accounts, customers, suppliers, f, set, setLine, lines, dr, cr, problem, problemText, canPost, save, message, busy, currencies } = j;
+  const { id, existing, accounts, customers, suppliers, f, set, setLine, lines, dr, cr, problem, problemText, canPost, save, message, busy, currencies, dates, badAmount } = j;
   const title = id ? trf('Change draft {number}', { number: existing?.number ?? '' }) : tr('New manual journal');
   const missing = !f.memo.trim() ? tr('Add a description to save.') : !f.entryDate ? tr('Choose a date.') : null;
-  const blocked = busy || !!problem || !!missing;
+  const blocked = busy || !!problem || !!missing || badAmount || dates.blocked;
   const diff = dr - cr;
   const acct = (aid: string) => accounts.find((a) => a.id === aid);
   const removeLine = (i: number) => set({ lines: f.lines.filter((_, k) => k !== i) });
 
   const general = (
     <div className="ac-general">
-      <label className="ac-field"><span>{tr('Date')}</span><DateInput value={f.entryDate} onChange={(e) => set({ entryDate: e.target.value })} /></label>
+      <label className="ac-field"><span>{tr('Date')}</span><DateInput value={f.entryDate} onChange={(e) => set({ entryDate: e.target.value })} max={todayIn()} onBad={dates.watch('entryDate')} /></label>
       <label className="ac-field"><span>{tr('Type')}</span>
         <select value={f.kind} onChange={(e) => set({ kind: e.target.value as 'manual' | 'opening' })}>
           <option value="manual">{tr('Manual journal')}</option>
@@ -200,7 +201,7 @@ export function JournalFormNew() {
           <div className="ac-field"><span>{tr('To account (debit)')}</span><AccountSelect accounts={accounts} value={toL.accountId} onChange={(v) => set({ lines: [{ ...toL, accountId: v }, fromL] })} label={tr('To account (debit)')} /></div>
         </div>
         <div className="ac-general ac-general-c">
-          <label className="ac-field"><span>{tr('Date')}</span><DateInput value={f.entryDate} onChange={(e) => set({ entryDate: e.target.value })} /></label>
+          <label className="ac-field"><span>{tr('Date')}</span><DateInput value={f.entryDate} onChange={(e) => set({ entryDate: e.target.value })} max={todayIn()} onBad={dates.watch('entryDate')} /></label>
           <label className="ac-field ac-wide"><span>{tr('Description')} <b aria-hidden="true">*</b></span><input required value={f.memo} maxLength={500} onChange={(e) => set({ memo: e.target.value })} placeholder={tr('What is this entry for?')} /></label>
         </div>
         <p className="ac-plain" role="status">

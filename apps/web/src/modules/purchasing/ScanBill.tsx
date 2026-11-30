@@ -1,9 +1,12 @@
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { type BillScanResult, type BillWarning, formatMoney, minorUnitsFor } from '@erp/shared';
 import { DateInput } from '../../components/DateInput';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button, buttonVariants } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { tr, trf } from '../../lib/i18n';
+import { useDateGuard } from '../../lib/dateGuard';
+import { parseAmount } from '../../lib/numbers';
 import { Link } from '../../lib/router';
 
 // Scan a supplier bill (sql/108; SCANNING_PLAN.md step 1). Photo or PDF → the company's own AI reads it → OUR matching (server) → this
@@ -28,6 +31,7 @@ function Warnings({ list }: { list: BillWarning[] }) {
 }
 
 export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSaved: () => void }) {
+  const dates = useDateGuard();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [result, setResult] = useState<BillScanResult | null>(null);
@@ -99,16 +103,20 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
 
   const blocked = Boolean(result?.warnings.some((w) => w.code === 'no_received_order'));
   const chosen = useMemo(
-    () => (result?.orderLines ?? []).flatMap((l) => (Number(qty[l.orderLineId]) > 0 ? [{ orderLineId: l.orderLineId, qty: Number(qty[l.orderLineId]) }] : [])),
+    () => (result?.orderLines ?? []).flatMap((l) => (parseAmount(qty[l.orderLineId] ?? '') > 0 ? [{ orderLineId: l.orderLineId, qty: parseAmount(qty[l.orderLineId] ?? '') }] : [])),
     [result, qty],
   );
+
+  const amountsOk =
+    fieldOk.amount(vat, { decimals: minorUnitsFor(currency) }) &&
+    (result?.orderLines ?? []).every((l) => fieldOk.amount(qty[l.orderLineId] ?? '', { decimals: 3, max: Math.round((l.receivedQty - l.billedQty) * 1000) / 1000 }));
 
   async function save() {
     if (!result?.draft.supplierId || !result.order || !file) return;
     setBusy(true);
     setError(null);
     try {
-      const taxMinor = vat.trim() === '' ? undefined : Math.round(Number(vat) * scale);
+      const taxMinor = vat.trim() === '' ? undefined : Math.round(parseAmount(vat) * scale);
       const bill = await api<{ id: string; number: string }>('/v1/purchasing/supplier-invoices', {
         method: 'POST',
         body: JSON.stringify({
@@ -228,12 +236,9 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
                 </label>
                 <label>
                   {tr('Invoice date')}
-                  <DateInput value={date} onChange={(e) => setDate(e.target.value)} required />
+                  <DateInput value={date} onChange={(e) => setDate(e.target.value)} required onBad={dates.watch('billDate')} />
                 </label>
-                <label>
-                  {trf('VAT on the bill ({currency})', { currency })}
-                  <input type="number" min="0" step="0.01" value={vat} onChange={(e) => setVat(e.target.value)} />
-                </label>
+                <AmountField label={trf('VAT on the bill ({currency})', { currency })} decimals={minorUnitsFor(currency)} value={vat} onChange={setVat} />
               </div>
               {result.orderLines.length ? (
                 <div className="table-wrap">
@@ -275,14 +280,12 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
                             <td className="right">{left}</td>
                             <td className="right">{formatMoney({ amountMinor: ol.unitCostMinor, currency })}</td>
                             <td>
-                              <input
-                                aria-label={trf('Quantity billed for {item}', { item: `${ol.sku} · ${ol.name}` })}
-                                type="number"
-                                min="0"
+                              <AmountField
+                                ariaLabel={trf('Quantity billed for {item}', { item: `${ol.sku} · ${ol.name}` })}
+                                decimals={3}
                                 max={left}
-                                step="0.001"
                                 value={qty[ol.orderLineId] ?? ''}
-                                onChange={(e) => setQty((q) => ({ ...q, [ol.orderLineId]: e.target.value }))}
+                                onChange={(v) => setQty((q) => ({ ...q, [ol.orderLineId]: v }))}
                               />
                             </td>
                           </tr>
@@ -307,7 +310,7 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
                 </div>
               ) : null}
               <div className="form-row">
-                <Button disabled={busy || blocked || !result.order || !result.draft.supplierId || !number.trim() || !date || !chosen.length} onClick={save}>
+                <Button disabled={busy || blocked || !result.order || !result.draft.supplierId || !number.trim() || !date || !chosen.length || !amountsOk || dates.blocked} onClick={save}>
                   {busy ? tr('Saving…') : tr('Save the bill')}
                 </Button>
                 <Button

@@ -1,10 +1,12 @@
 import { DateInput } from '../../components/DateInput';
 import { useState, type FormEvent } from 'react';
 import { formatMoney, hasPermission } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
 import { api } from '../../lib/api';
 import { currentLanguage, tr, trf } from '../../lib/i18n';
+import { useDateGuard } from '../../lib/dateGuard';
 import { parseAmount } from '../../lib/numbers';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -181,8 +183,10 @@ function AssignCustomerForm({ customers, groups, onSave }: { customers: Customer
 
 function AddListForm({ groups, onSave }: { groups: CustomerGroup[]; onSave: (body: Record<string, string | null>) => Promise<void> }) {
   const [form, setForm] = useState({ name: '', customerGroupId: groups[0]?.id ?? '', validFrom: new Date().toISOString().slice(0, 10), validTo: '' });
+  const dates = useDateGuard();
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (dates.blocked) return;
     await onSave({ ...form, validTo: form.validTo || null });
   }
   return (
@@ -197,11 +201,11 @@ function AddListForm({ groups, onSave }: { groups: CustomerGroup[]; onSave: (bod
         </label>
       </div>
       <div className="form-row">
-        <label>{tr('From')}<DateInput required value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></label>
-        <label>{tr('To (optional)')}<DateInput value={form.validTo} onChange={(e) => setForm({ ...form, validTo: e.target.value })} /></label>
+        <label>{tr('From')}<DateInput required value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} onBad={dates.watch('validFrom')} /></label>
+        <label>{tr('To (optional)')}<DateInput value={form.validTo} onChange={(e) => setForm({ ...form, validTo: e.target.value })} onBad={dates.watch('validTo')} /></label>
       </div>
       <p className="muted small">{tr('One price list per customer group at a time: the dates of two lists for the same group cannot overlap.')}</p>
-      <div className="form-actions"><Button type="submit">{tr('Add price list')}</Button></div>
+      <div className="form-actions"><Button type="submit" disabled={dates.blocked}>{tr('Add price list')}</Button></div>
     </form>
   );
 }
@@ -253,9 +257,9 @@ function PriceListItems({ list, canManage }: { list: PriceList | undefined; canM
               {(cat.items.data ?? []).map((it) => <option key={it.id} value={it.id}>{`${it.sku} · ${it.name}`}</option>)}
             </select>
           </label>
-          <label>{trf('Price ({currency})', { currency: list.currency })}<input inputMode="decimal" placeholder="0.00" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+          <AmountField label={trf('Price ({currency})', { currency: list.currency })} placeholder="0.00" value={price} onChange={setPrice} />
           <div className="form-actions">
-            <Button type="button" disabled={!itemId || !Number.isFinite(parseAmount(price))} onClick={() => void save(itemId, toMinor(price))}>{tr('Save price')}</Button>
+            <Button type="button" disabled={!itemId || !Number.isFinite(parseAmount(price)) || !fieldOk.amount(price)} onClick={() => void save(itemId, toMinor(price))}>{tr('Save price')}</Button>
           </div>
         </div>
       ) : null}
@@ -271,9 +275,9 @@ function MarkupForm({ onSave }: { onSave: (markup: number | null) => Promise<voi
       <strong>{tr('Markup for suggested prices')}</strong>
       <p className="muted small">{tr('The item page suggests a sales price: the latest purchase cost plus this markup. Nothing changes until you save a price yourself.')}</p>
       <div className="form-row">
-        <label>{tr('Markup (%)')}<input inputMode="decimal" placeholder="20" value={value} onChange={(e) => setValue(e.target.value)} /></label>
+        <AmountField label={tr('Markup (%)')} placeholder="20" value={value} onChange={setValue} />
         <div className="form-actions">
-          <Button type="button" onClick={() => void onSave(value.trim() === '' ? null : parseAmount(value))}>{tr('Save markup')}</Button>
+          <Button type="button" disabled={!fieldOk.amount(value)} onClick={() => void onSave(value.trim() === '' ? null : parseAmount(value))}>{tr('Save markup')}</Button>
         </div>
       </div>
     </div>

@@ -229,7 +229,8 @@ export function handleInventory(method: string, parts: string[], body: Record<st
     const sku = String(body.sku ?? '').trim().toUpperCase();
     const name = String(body.name ?? '').trim();
     if (!sku || !name) throw new DemoRuleError(400, 'SKU and name are required', 'invalid_input');
-    if (items.some((i) => i.sku === sku)) throw new DemoRuleError(409, `SKU ${sku} already exists`, 'conflict');
+    const taken = items.find((i) => i.sku === sku);
+    if (taken) throw new DemoRuleError(409, `This item code is already used; choose another code: ${sku} (${taken.name})`, 'duplicate');
     const item: DemoItem = { id: `i${items.length + 1}`, sku, name, nameAr: String(body.nameAr ?? '').trim(), uom: String(body.uom ?? 'piece').trim() || 'piece', reorderLevel: null };
     items.push(item);
     const opening = Number(body.openingQty ?? 0);

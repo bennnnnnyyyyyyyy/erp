@@ -146,6 +146,8 @@ export const NAV_AR: Record<string, string> = {
   'Report library': 'مكتبة التقارير',
   'New report': 'تقرير جديد',
   'Sales forecast': 'توقع المبيعات',
+  'Scheduled reports': 'التقارير المجدولة',
+  'Phone scanner': 'الهاتف كماسح',
   Report: 'تقرير',
   General: 'عام',
   Users: 'المستخدمون',
@@ -177,5 +179,4 @@ export const NAV_AR: Record<string, string> = {
   'Search for a page': 'ابحث عن صفحة',
   'All settings': 'كل الإعدادات',
   Approvals: 'الموافقات',
-  More: 'المزيد',
 };

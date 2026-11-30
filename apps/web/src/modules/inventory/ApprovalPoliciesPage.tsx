@@ -2,9 +2,11 @@ import { localName } from '../../lib/names';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { api } from '../../lib/api';
+import { parseAmount } from '../../lib/numbers';
 import type { ApprovalPolicy } from '../../lib/demoInventory';
-import { useLoad } from '../../lib/useLoad';
+import { failed, useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import { FormToggle } from '../../components/FormToggle';
 import { tr, trf } from '../../lib/i18n';
@@ -26,7 +28,7 @@ export function ApprovalPoliciesPage() {
     setBusy(true);
     setError(null);
     try {
-      await api('/v1/inventory/approval-policies', { method: 'POST', body: JSON.stringify({ warehouseId: form.warehouseId || null, minTotalQty: Number(form.minTotalQty), requiredApprovals: Number(form.requiredApprovals) }) });
+      await api('/v1/inventory/approval-policies', { method: 'POST', body: JSON.stringify({ warehouseId: form.warehouseId || null, minTotalQty: parseAmount(form.minTotalQty), requiredApprovals: Number(form.requiredApprovals) }) });
       setForm({ warehouseId: '', minTotalQty: '', requiredApprovals: '2' });
       policies.reload();
     } catch (err) {
@@ -48,7 +50,7 @@ export function ApprovalPoliciesPage() {
 
   const warehouseName = (id: string | null) => id ? cat.warehouseName(id) : tr('All warehouses');
 
-  if (!cat.warehouses.data || !policies.data) return <section className="page"><Loading /></section>;
+  if (!cat.warehouses.data || !policies.data) return <section className="page"><Loading {...failed(policies, cat.warehouses)} /></section>;
 
   return (
     <section className="page">
@@ -58,11 +60,11 @@ export function ApprovalPoliciesPage() {
       {canManage && (
         <FormToggle label={tr('Add or update a policy')}><form className="stack" onSubmit={save}>
           <div className="form-row">
-            <label>{tr('From total quantity')}<input required type="number" min="0" step="0.001" value={form.minTotalQty} onChange={(e) => setForm((f) => ({ ...f, minTotalQty: e.target.value }))} /></label>
+            <AmountField label={tr('From total quantity')} required decimals={3} value={form.minTotalQty} onChange={(minTotalQty) => setForm((f) => ({ ...f, minTotalQty }))} />
             <label>{tr('Required approvals')}<select value={form.requiredApprovals} onChange={(e) => setForm((f) => ({ ...f, requiredApprovals: e.target.value }))}><option value="1">{tr('1 approval')}</option><option value="2">{tr('2 approvals')}</option><option value="3">{tr('3 approvals')}</option></select></label>
             <label>{tr('Warehouse')}<select value={form.warehouseId} onChange={(e) => setForm((f) => ({ ...f, warehouseId: e.target.value }))}><option value="">{tr('All warehouses')}</option>{cat.warehouses.data.map((w) => <option key={w.id} value={w.id}>{localName(w)}</option>)}</select></label>
           </div>
-          <div className="form-actions"><Button type="submit" disabled={busy}>{busy ? tr('Saving…') : tr('Save policy')}</Button></div>
+          <div className="form-actions"><Button type="submit" disabled={busy || !fieldOk.amount(form.minTotalQty, { decimals: 3 })}>{busy ? tr('Saving…') : tr('Save policy')}</Button></div>
         </form></FormToggle>
       )}
       <div className="table-wrap">

@@ -9,6 +9,8 @@ import { requirePermission } from '../../middleware/tenant';
 import { branchRoutes } from './branchRoutes';
 import { aiRoutes } from './aiRoutes';
 import { attachmentRoutes } from './attachmentRoutes';
+import { noteRoutes } from './noteRoutes';
+import { scanRoutes } from './scanRoutes';
 import { fxRoutes, integrationRoutes } from './integrationRoutes';
 import { memberRoutes } from './memberRoutes';
 import { moduleRoutes } from './moduleRoutes';
@@ -24,6 +26,8 @@ coreRoutes.route('/modules', moduleRoutes);
 coreRoutes.route('/branches', branchRoutes);
 coreRoutes.route('/integrations', integrationRoutes);
 coreRoutes.route('/attachments', attachmentRoutes);
+coreRoutes.route('/notes', noteRoutes);
+coreRoutes.route('/scan-sessions', scanRoutes);
 coreRoutes.route('/fx', fxRoutes);
 coreRoutes.route('/report-links', reportLinkRoutes);
 coreRoutes.route('/doc-settings', docSettingsRoutes);
@@ -91,6 +95,7 @@ coreRoutes.get('/session', async (c) => {
       blindCounts: tenant.blindCounts,
       ownerSelfApproval: tenant.ownerSelfApproval,
       workWeek: tenant.workWeek,
+      phoneRegion: tenant.phoneRegion,
     },
     role: tenant.role,
     permissions: tenant.permissions,

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Attachments } from '../../components/Attachments';
+import { AmountField } from '../../components/Fields';
+import { Notes } from '../../components/Notes';
 import { parseAmount } from '../../lib/numbers';
 import { RecordHistory } from '../../components/RecordHistory';
 import { Button } from '../../components/ui/button';
@@ -12,7 +14,7 @@ import type { Party, PurchaseOrder } from '../../lib/demoTrade';
 import { formatDateTime } from '../../lib/format';
 import { todayIn } from '../../lib/dates';
 import { BackLink, Link, navigate, useParam } from '../../lib/router';
-import { useLoad } from '../../lib/useLoad';
+import { failed, useLoad } from '../../lib/useLoad';
 import { usePaged } from '../../lib/usePaged';
 import { useSession } from '../../session';
 import { NewOrderForm, PartyList, Pill, useCatalog } from '../trade/common';
@@ -71,7 +73,7 @@ export function PurchaseOrders() {
         <ListView
           title={tr('Purchase orders')}
           rows={orders.data}
-          more={{ hasMore: orders.hasMore, loading: orders.loading, onMore: orders.more }}
+          more={{ hasMore: orders.hasMore, loading: orders.loading, onMore: orders.more, error: orders.error }}
           columns={columns}
           rowKey={(o) => o.id}
           rowHref={(o) => `/purchasing/orders/${o.id}`}
@@ -79,7 +81,7 @@ export function PurchaseOrders() {
           toolbar={hasPermission(session.permissions, 'purchasing.orders.create') ? <Button type="submit" onClick={() => navigate('/purchasing/orders/new')}>{tr('New purchase order')}</Button> : undefined}
         />
       ) : (
-        <Loading />
+        <Loading {...failed(orders, suppliers, cat.items, cat.warehouses)} />
       )}
       {hasPermission(session.permissions, 'purchasing.orders.manage') && <OrderApprovalSetting currency={session.org?.defaultCurrency ?? 'EGP'} />}
     </section>
@@ -180,8 +182,8 @@ function ReceiveForm({ order, itemName, onDone, onCancel }: {
                 <td>{itemName(l.itemId)}</td>
                 <td className="right">{left(l)}</td>
                 <td className="right">
-                  <input className="w-24" inputMode="decimal" aria-label={trf('Arrived now: {item}', { item: itemName(l.itemId) })}
-                    value={qtys[l.lineId as string] ?? ''} onChange={(e) => setQtys((q) => ({ ...q, [l.lineId as string]: e.target.value }))} />
+                  <AmountField className="w-24" decimals={3} max={left(l)} ariaLabel={trf('Arrived now: {item}', { item: itemName(l.itemId) })}
+                    value={qtys[l.lineId as string] ?? ''} onChange={(v) => setQtys((q) => ({ ...q, [l.lineId as string]: v }))} />
                 </td>
               </tr>
             ))}
@@ -203,7 +205,7 @@ function ReceiveForm({ order, itemName, onDone, onCancel }: {
       )}
       {error && <p className="error">{error}</p>}
       <div className="form-actions">
-        <Button type="submit" disabled={busy || nothing}>{total === 0 ? tr('Close the order') : tr('Receive into stock')}</Button>
+        <Button type="submit" disabled={busy || nothing || !!bad}>{total === 0 ? tr('Close the order') : tr('Receive into stock')}</Button>
         <Button type="button" variant="outline" onClick={onCancel}>{tr('Cancel')}</Button>
       </div>
     </form>
@@ -242,7 +244,7 @@ export function PurchaseOrderPage() {
   }
 
   if (order.error) return <section className="page"><BackLink to="/purchasing/orders" label={tr('← Purchase orders')} backLabel={tr('← Back')} /><p className="error">{order.error}</p></section>;
-  if (!o || !cat.ready || !suppliers.data) return <section className="page"><Loading /></section>;
+  if (!o || !cat.ready || !suppliers.data) return <section className="page"><Loading {...failed(order, suppliers, cat.items, cat.warehouses)} /></section>;
 
   const supplier = suppliers.data.find((s) => s.id === o.supplierId);
 
@@ -341,6 +343,7 @@ export function PurchaseOrderPage() {
       )}
 
       {demoMode ? null : <Attachments entityType="purchase_order" entityId={o.id} />}
+      {demoMode ? null : <Notes entityType="purchase_order" entityId={o.id} />}
       <RecordHistory key={`${o.id}:${o.status}`} id={o.id} />
     </section>
   );

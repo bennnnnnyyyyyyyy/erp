@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReportSource, ReportTotal } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { tr } from '../../lib/i18n';
@@ -90,10 +91,7 @@ export function ReportAlert({ reportId, reportName, totals, source, onClose }: {
             <option value="below">{tr('below')}</option>
           </select>
         </label>
-        <label>
-          {tr('Limit')}
-          <input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} />
-        </label>
+        <AmountField label={tr('Limit')} min={-1e15} decimals={isMoney ? 2 : 6} value={limit} onChange={setLimit} />
         {isMoney && (
           <label>
             {tr('Currency')}
@@ -132,7 +130,7 @@ export function ReportAlert({ reportId, reportName, totals, source, onClose }: {
       <p className="muted small">{tr('Checked every few minutes. Only people who may see this report’s data can be told.')}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="report-actions">
-        <Button disabled={busy || !total || !name.trim() || limit.trim() === ''} onClick={create}>{busy ? tr('Working…') : tr('Make the alert')}</Button>
+        <Button disabled={busy || !total || !name.trim() || limit.trim() === '' || !fieldOk.amount(limit, { min: -1e15, decimals: isMoney ? 2 : 6 })} onClick={create}>{busy ? tr('Working…') : tr('Make the alert')}</Button>
         <Button variant="ghost" onClick={() => onClose(null)}>{tr('Cancel')}</Button>
       </div>
     </fieldset>

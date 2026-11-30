@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DOC_LANGUAGES,
   DOC_LAYOUTS,
   hasPermission,
+  readPhoneRegion,
   type DocLanguage,
   type DocLayout,
   type DocPrintData,
@@ -12,6 +13,7 @@ import {
   type SendDocType,
 } from '@erp/shared';
 import { Loading } from '../../../components/Loading';
+import { EmailField, PhoneField, fieldOk } from '../../../components/Fields';
 import { Button } from '../../../components/ui/button';
 import { api } from '../../../lib/api';
 import { formatDateTime } from '../../../lib/format';
@@ -20,7 +22,8 @@ import { BackLink as HistoryBackLink, Link, useParam } from '../../../lib/router
 import { useLoad } from '../../../lib/useLoad';
 import { useSession } from '../../../session';
 import { PrintDocument } from './PrintDocument';
-import { pdfName, saveBlob, sheetToPdf } from './pdf';
+import { docFileBase, pdfFileName } from './docFileName';
+import { saveBlob, sheetToPdf } from './pdf';
 import { emailSubject, looksLikeEmail, mailtoUrl, sendMessage, waPhone, whatsappUrl } from './sendText';
 
 // Print, download and send one document (step 1c). Drafts print with the DRAFT mark and cannot be sent. An issued invoice or an approved
@@ -54,6 +57,16 @@ export function InvoicePrintPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  // The document's own name ("INV-2026-00001 - Nile Foods"): the page title, which the browser's "Save as PDF" offers, and the PDF file name.
+  const fileBase = data.data ? docFileBase(data.data.document, data.data.customer?.name, language ?? data.data.settings.language) : null;
+  useEffect(() => {
+    if (!fileBase) return;
+    const before = document.title;
+    document.title = fileBase;
+    return () => {
+      document.title = before;
+    };
+  }, [fileBase]);
 
   if (data.error) return <section className="page"><BackLink type={type} id={id} invoiceId={null} /><Loading error={data.error} /></section>;
   if (!data.data) return <section className="page"><Loading /></section>;
@@ -101,6 +114,7 @@ export function InvoicePrintPage() {
   const sheet = () => sheetRef.current?.querySelector<HTMLElement>('.print-sheet') ?? null;
 
   const doPrint = () => run('print', async () => {
+    if (fileBase) document.title = fileBase;
     window.print();
     await record('print');
     return null;
@@ -108,7 +122,7 @@ export function InvoicePrintPage() {
   const doPdf = () => run('pdf', async () => {
     const el = sheet();
     if (!el) throw new Error(tr('This layout cannot be printed yet: fill in what is missing first.'));
-    saveBlob(await sheetToPdf(el), pdfName(d.document.number));
+    saveBlob(await sheetToPdf(el), pdfFileName(d.document, d.customer?.name, lang));
     await record('download');
     return tr('PDF downloaded.');
   });
@@ -196,15 +210,11 @@ export function InvoicePrintPage() {
         {canSend ? (
           <div className="print-toolbar" style={{ marginBlockStart: '0.75rem' }}>
             {whatsappByServer ? (
-              <label>{tr('Customer WhatsApp')}
-                <input type="tel" dir="ltr" value={phoneTo} onChange={(e) => setPhone(e.target.value)} placeholder="+20 100 000 0000" />
-              </label>
+              <PhoneField label={tr('Customer WhatsApp')} value={phoneTo} onChange={setPhone} placeholder="+20 100 000 0000" />
             ) : null}
-            <Button variant="outline" disabled={!!busy} onClick={doWhatsApp}>{whatsappByServer ? tr('Send by WhatsApp from the company') : tr('Send by WhatsApp')}</Button>
-            <label>{tr('Customer email')}
-              <input type="email" dir="ltr" value={emailTo} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
-            </label>
-            <Button variant="outline" disabled={!!busy || !looksLikeEmail(emailTo)} onClick={doEmail}>{emailByServer ? tr('Send by email from the company') : tr('Send by email')}</Button>
+            <Button variant="outline" disabled={!!busy || (whatsappByServer && !fieldOk.phone(phoneTo, readPhoneRegion(session.org?.phoneRegion)))} onClick={doWhatsApp}>{whatsappByServer ? tr('Send by WhatsApp from the company') : tr('Send by WhatsApp')}</Button>
+            <EmailField label={tr('Customer email')} value={emailTo} onChange={setEmail} placeholder="name@example.com" />
+            <Button variant="outline" disabled={!!busy || !looksLikeEmail(emailTo) || !fieldOk.email(emailTo)} onClick={doEmail}>{emailByServer ? tr('Send by email from the company') : tr('Send by email')}</Button>
             <Button variant="ghost" disabled={!!busy} onClick={doCopy}>{tr('Copy link')}</Button>
             {linkStatus.data?.active ? (
               <>
@@ -272,7 +282,8 @@ function isSendable(d: DocPrintData): boolean {
 
 function BackLink({ type, id, invoiceId }: { type: PrintDocType; id: string; invoiceId: string | null }) {
   if (type === 'invoice') return <Link to={`/sales/invoices/${id}`} className="back-link">{tr('← Sales invoice')}</Link>;
-  if (type === 'draft' && invoiceId) return <Link to={`/sales/invoices/${invoiceId}`} className="back-link">{tr('← Sales invoice')}</Link>;
-  // A credit or debit note (or a draft not issued yet) is usually opened from its invoice: go back there (dead-ends audit, 25 Nov).
+  // An issued draft, and since sql/112 a credit or debit note, carry their invoice's id: go back to that invoice.
+  if ((type === 'draft' || type === 'note') && invoiceId) return <Link to={`/sales/invoices/${invoiceId}`} className="back-link">{tr('← Sales invoice')}</Link>;
+  // A draft not issued yet (or a note printed before sql/112 is applied) is usually opened from its invoice (dead-ends audit, 25 Nov).
   return <HistoryBackLink to="/sales/invoices" label={tr('← Sales invoices')} backLabel={tr('← Back')} />;
 }

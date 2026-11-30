@@ -1,5 +1,5 @@
 import { handleInventory, ACTOR_NAMES } from './demoInventory';
-import { handleTrade } from './demoTrade';
+import { demoPhone, handleTrade } from './demoTrade';
 import { demoDocSettings } from './demoPrint';
 import { handleAccounting } from './demoAccounting';
 import { handleReports } from './demoReports';
@@ -81,7 +81,8 @@ export async function demoApi<T>(path: string, init: RequestInit = {}): Promise<
   }
   if (/^\/v1\/reports\//.test(pathname ?? '')) {
     const rest = (pathname ?? '').replace(/^\/v1\/reports\/?/, '').split('/').filter(Boolean);
-    return structuredClone(handleReports(method, rest, body<Record<string, unknown>>(init), new URLSearchParams(search ?? ''))) as T;
+    const query = Object.fromEntries(new URLSearchParams(path.split('?')[1] ?? ''));
+    return structuredClone(handleReports(method, rest, { ...query, ...body<Record<string, unknown>>(init) })) as T;
   }
   const area0 = /^\/v1\/(inventory|purchasing|sales)(?:\/|$)/.exec(pathname ?? '')?.[1] as 'inventory' | 'purchasing' | 'sales' | undefined;
   if (area0) {
@@ -103,6 +104,13 @@ export async function demoApi<T>(path: string, init: RequestInit = {}): Promise<
 }
 
 function handle(method: string, area: string | undefined, id: string | undefined, action: string | undefined, init: RequestInit): unknown {
+  if (area === 'org' && id === 'phone-region' && method === 'PUT') {
+    const region = body<{ region?: string }>(init).region;
+    if (region !== 'none' && !/^[A-Z]{2}$/.test(String(region))) throw new DemoError(400, 'region must be a two-letter country code or none', 'invalid_input');
+    demoPhone.region = String(region);
+    log(0, demoActor.id, 'organization.phone_region_changed', 'organization', org.id, `Phone region: ${demoPhone.region}`);
+    return { phoneRegion: demoPhone.region };
+  }
   if (area === 'org') {
     if (method === 'PATCH') {
       const changes = body<Partial<OrgSettings>>(init);

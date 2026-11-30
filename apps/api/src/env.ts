@@ -63,6 +63,8 @@ export type Tenant = {
   /** Owners may approve their own requests, each flagged self-approved (sql/077, decision D1c). */
   ownerSelfApproval: boolean;
   workWeek: WorkWeek;
+  /** The company's phone region (sql/117): a country code, or "none" (several countries: numbers start with + or 00). Default EG. */
+  phoneRegion: string;
   role: Role;
   permissions: string[];
   modules: string[];

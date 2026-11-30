@@ -2,10 +2,13 @@ import { DateInput } from '../../components/DateInput';
 import { useState } from 'react';
 import { formatMoney, hasPermission, type Account, type VatMonth } from '@erp/shared';
 import { Button } from '../../components/ui/button';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { api } from '../../lib/api';
+import { toMinor } from '../../lib/numbers';
 import { todayIn } from '../../lib/dates';
 import { formatDay } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
+import { useDateGuard } from '../../lib/dateGuard';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import { AccountSelect } from '../accounting/common';
@@ -17,6 +20,7 @@ import { AccountSelect } from '../accounting/common';
 
 /** Closing a VAT month and paying it: the logic shared by this panel and the new-UI "VAT month" versions (VatMonthNew). */
 export function useVatMonth(month: string) {
+  const dates = useDateGuard();
   const session = useSession();
   const canPostDirect = hasPermission(session.permissions, 'accounting.journal.post_direct');
   const canCreate = hasPermission(session.permissions, 'accounting.journal.create');
@@ -61,12 +65,12 @@ export function useVatMonth(month: string) {
       setPayAmount('');
       return canPostDirect && postNow ? tr('Payment recorded.') : tr('Payment journal saved for approval.');
     });
-  return { m, v, money, canPostDirect, canCreate, postNow, setPostNow, payFrom, setPayFrom, payAmount, setPayAmount, payOn, setPayOn, busy, message, run, live, leafAccounts, canCloseNow, close, pay };
+  return { m, v, money, canPostDirect, canCreate, postNow, setPostNow, payFrom, setPayFrom, payAmount, setPayAmount, payOn, setPayOn, busy, message, run, live, leafAccounts, canCloseNow, close, pay, dates };
 }
 
 export function VatReturnPanel({ month }: { month: string }) {
   const session = useSession();
-  const { m, v, money, canPostDirect, canCreate, postNow, setPostNow, payFrom, setPayFrom, payAmount, setPayAmount, payOn, setPayOn, busy, message, run, live, leafAccounts } = useVatMonth(month);
+  const { m, v, money, canPostDirect, canCreate, postNow, setPostNow, payFrom, setPayFrom, payAmount, setPayAmount, payOn, setPayOn, busy, message, run, live, leafAccounts, dates } = useVatMonth(month);
 
   if (m.error) return <p className="muted small">{m.error}</p>;
   if (!v) return null;
@@ -108,19 +112,16 @@ export function VatReturnPanel({ month }: { month: string }) {
           {canCreate && live.journalStatus === 'posted' && live.leftMinor > 0 ? (
             <div className="form-row">
               <AccountSelect accounts={leafAccounts} value={payFrom} onChange={setPayFrom} label={tr('Paid from (bank or cash account)')} />
-              <label>
-                {tr('Amount')}
-                <input inputMode="decimal" value={payAmount} placeholder={String(live.leftMinor / 100)} onChange={(e) => setPayAmount(e.target.value)} />
-              </label>
+              <AmountField label={tr('Amount')} above value={payAmount} placeholder={String(live.leftMinor / 100)} onChange={setPayAmount} />
               <label>
                 {tr('Paid on')}
-                <DateInput value={payOn} onChange={(e) => setPayOn(e.target.value)} />
+                <DateInput value={payOn} onChange={(e) => setPayOn(e.target.value)} onBad={dates.watch('payOn')} />
               </label>
               <Button
-                disabled={busy || !payFrom}
+                disabled={busy || !payFrom || dates.blocked || !fieldOk.amount(payAmount, { above: true })}
                 onClick={() =>
                   run(async () => {
-                    const amountMinor = payAmount.trim() ? Math.round(Number(payAmount) * 100) : live.leftMinor;
+                    const amountMinor = payAmount.trim() ? toMinor(payAmount) : live.leftMinor;
                     await api(`/v1/accounting/vat-periods/${live.id}/payments`, {
                       method: 'POST',
                       body: JSON.stringify({ accountId: payFrom, amountMinor, paidOn: payOn, post: canPostDirect && postNow }),

@@ -37,6 +37,8 @@ export type SessionInfo = {
     ownerSelfApproval?: boolean;
     /** The company's work week (sql/106): workdays 0 = Sunday .. 6, start and end time "HH:MM". Optional until every API sends it. */
     workWeek?: WorkWeek;
+    /** The company's phone region (sql/117): a country code, or "none" (several countries). Optional until every API sends it; EG. */
+    phoneRegion?: string;
   } | null;
   /** The person's own saved language (sql/038), or null to follow the company default. Same in every company they belong to. */
   userLanguage: 'en' | 'ar' | null;

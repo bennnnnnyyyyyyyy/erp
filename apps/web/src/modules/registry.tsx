@@ -91,6 +91,8 @@ const PeoplePage = lazyNamed(() => import('./hr/People'), 'PeoplePage');
 const ReportLibraryPage = lazyNamed(() => import('./reports/Library'), 'ReportLibraryPage');
 const ReportBuilderPage = lazyNamed(() => import('./reports/Builder'), 'ReportBuilderPage');
 const SalesForecastPage = lazyNamed(() => import('./reports/SalesForecast'), 'SalesForecastPage');
+const ReportSchedulesPage = lazyNamed(() => import('./reports/Schedules'), 'ReportSchedulesPage');
+const PhoneScanPage = lazyNamed(() => import('../components/PhoneScanner'), 'PhoneScanPage');
 const IntegrationsSettings = lazyNamed(() => import('./core/settings/IntegrationsSettings'), 'IntegrationsSettings');
 const BranchesSettings = lazyNamed(() => import('./core/settings/BranchesSettings'), 'BranchesSettings');
 const EInvoicingSettings = lazyNamed(() => import('./core/settings/EInvoicingSettings'), 'EInvoicingSettings');
@@ -215,6 +217,8 @@ const PURCHASING_APP: AppDef = {
     { path: '/suppliers', label: 'Suppliers', component: Suppliers },
     // Real API only: the sample build has no purchase-invoice data (its page stayed on "Loading…"; found by the smoke test).
     ...(demoMode ? [] : [
+      // sql/115: the phone page of the phone scanner (opened from the QR on the computer's order form). Not in the menu.
+      { path: '/scan/:code', label: 'Phone scanner', permission: 'core.scanner.use', component: PhoneScanPage, nav: false, parent: '' },
       { path: '/invoices', label: 'Purchase invoices', permission: 'purchasing.invoices.read', component: SupplierInvoices },
       { path: '/invoices/:id', label: 'Purchase invoice', permission: 'purchasing.invoices.read', component: SupplierInvoicePage, nav: false, parent: '/invoices' },
     ]),
@@ -252,6 +256,8 @@ const SALES_APP: AppDef = {
     { path: '/customers', label: 'Customers', permission: 'sales.customers.read', component: Customers },
     { path: '/customers/:id', label: 'Customer', permission: 'sales.customers.read', component: CustomerNew, nav: false, parent: '/customers', newOnly: true },
     ...EMPTY_PREVIEW,
+    // sql/115: the phone page of the phone scanner (opened from the QR on the computer's order form). Not in the menu.
+    { path: '/scan/:code', label: 'Phone scanner', permission: 'core.scanner.use', component: PhoneScanPage, nav: false, parent: '' },
     // Customer groups, price lists and the markup (sql/097).
     { path: '/prices', label: 'Prices', permission: 'sales.prices.read', component: PricesPage },
     // Moved from Settings (Ben, 9 Nov 2026): Settings connects an integration, the apps use it. Same permission as its API route.
@@ -367,8 +373,10 @@ export const APPS: AppDef[] = [
       // Step 2 (sql/109): the report builder; a saved report opens in it. The sample-data build runs it on two made-up sources
       // (lib/demoReports.ts), so the builder can be looked at without a database.
       { path: '/new', label: 'New report', permission: 'reports.custom.read', component: ReportBuilderPage, newComponent: ReportBuilderNew },
-      // Step 4 (sql/110): the sales forecast. Real API only, except the new UI's sample build, which has a sample forecast (lib/demoReports.ts).
-      ...(demoMode && !newUi ? [] : [{ path: '/forecast', label: 'Sales forecast', permission: 'reports.forecast.read', component: SalesForecastPage, newComponent: SalesForecastNew }]),
+      // Step 4 (sql/110): the sales forecast (the sample build has a made-up one, lib/demoReports.ts; the new UI's is richer).
+      { path: '/forecast', label: 'Sales forecast', permission: 'reports.forecast.read', component: SalesForecastPage, newComponent: SalesForecastNew },
+      // Step 6 (sql/112): scheduled reports (owners and admins).
+      { path: '/schedules', label: 'Scheduled reports', permission: 'reports.schedules.manage', component: ReportSchedulesPage },
       { path: '/:id', label: 'Report', permission: 'reports.custom.read', component: ReportBuilderPage, newComponent: ReportBuilderNew, nav: false, parent: '' },
       // Step 3: a ready-made report opens in the builder and runs at once.
       { path: '/template/:key', label: 'Report', permission: 'reports.custom.read', component: ReportBuilderPage, newComponent: ReportBuilderNew, nav: false, parent: '' },

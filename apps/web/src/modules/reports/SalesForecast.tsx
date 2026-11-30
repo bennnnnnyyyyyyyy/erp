@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { SALES_FORECAST_HORIZONS, formatMoney, type SalesForecast, type SalesForecastBy, type SalesForecastHorizon, type SalesForecastRow } from '@erp/shared';
 import { Loading } from '../../components/Loading';
-import { Button } from '../../components/ui/button';
+import { MoreMenu } from '../../components/MoreMenu';
 import { api } from '../../lib/api';
 import { formatDay } from '../../lib/format';
 import { currentLanguage, tr, trf } from '../../lib/i18n';
+import { unitAllowsDecimals } from '../../lib/lineUnits';
 import { formatQty } from '../../lib/numbers';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -18,6 +19,8 @@ const TREND: Record<SalesForecastRow['trend'], string> = { up: 'Up', down: 'Down
 const TREND_MARK: Record<SalesForecastRow['trend'], string> = { up: '▲', down: '▼', flat: '■' };
 
 export const money = (minor: number, currency: string) => formatMoney({ amountMinor: Math.round(minor), currency });
+/** A forecast of a whole-unit item (piece, box) reads as a whole number; kg and litre keep their decimals (Ben, 25 Nov 2026). */
+export const forecastQty = (r: SalesForecastRow, q: number | null) => (q !== null && r.uom && !unitAllowsDecimals(r.uom) ? Math.round(q) : q);
 export const nameOf = (r: SalesForecastRow) => (currentLanguage() === 'ar' && r.nameAr ? r.nameAr : r.name);
 export { TREND, TREND_MARK };
 
@@ -52,7 +55,7 @@ export function useSalesForecast() {
       r.values.map((v) => [
         nameOf(r),
         r.code,
-        ...(items ? [r.qtyLast30, r.forecastQty] : []),
+        ...(items ? [r.qtyLast30, forecastQty(r, r.forecastQty)] : []),
         v.currency,
         v.last30Minor / 100,
         v.forecastMinor / 100,
@@ -72,24 +75,32 @@ export function SalesForecastPage() {
 
   return (
     <section className="page wide">
-      <h1>{tr('Sales forecast')}</h1>
-      <p className="muted">{tr('What you are likely to sell next, from your own sales of the last 90 days.')}</p>
-      <div className="report-actions no-print">
-        <label>
-          {tr('By')}
-          <select value={by} onChange={(e) => change(e.target.value as SalesForecastBy, horizon)}>
-            <option value="item">{tr('Product')}</option>
-            <option value="customer">{tr('Customer')}</option>
-          </select>
-        </label>
-        <label>
-          {tr('Forecast for')}
-          <select value={horizon} onChange={(e) => change(by, Number(e.target.value) as SalesForecastHorizon)}>
-            {SALES_FORECAST_HORIZONS.map((h) => <option key={h} value={h}>{trf('the next {n} days', { n: h })}</option>)}
-          </select>
-        </label>
-        <Button variant="outline" disabled={!data.data || data.data.rows.length === 0} onClick={exportExcel}>{tr('Excel')}</Button>
-        <Button variant="outline" disabled={!data.data} onClick={() => window.print()}>{tr('Print')}</Button>
+      {/* Declutter (Ben, 25 Nov 2026): the title with a "More" menu, and the two choices as one sentence, as in the report builder. */}
+      <div className="rb-head">
+        <div className="rb-title">
+          <h1>{tr('Sales forecast')}</h1>
+          <p className="muted">{tr('What you are likely to sell next, from your own sales of the last 90 days.')}</p>
+        </div>
+        <div className="rb-head-actions no-print">
+          <MoreMenu
+            label={tr('More')}
+            items={[
+              { label: tr('Excel'), onClick: exportExcel, disabled: !data.data || data.data.rows.length === 0 },
+              { label: tr('Print'), onClick: () => window.print(), disabled: !data.data },
+            ]}
+          />
+        </div>
+      </div>
+      <div className="rb-sentence no-print" style={{ marginBlock: '0.75rem' }}>
+        <span>{tr('Forecast sales by')}</span>
+        <select aria-label={tr('By')} value={by} onChange={(e) => change(e.target.value as SalesForecastBy, horizon)}>
+          <option value="item">{tr('Product')}</option>
+          <option value="customer">{tr('Customer')}</option>
+        </select>
+        <span>{tr('for')}</span>
+        <select aria-label={tr('Forecast for')} value={horizon} onChange={(e) => change(by, Number(e.target.value) as SalesForecastHorizon)}>
+          {SALES_FORECAST_HORIZONS.map((h) => <option key={h} value={h}>{trf('the next {n} days', { n: h })}</option>)}
+        </select>
       </div>
 
       {!data.data ? (
@@ -97,6 +108,7 @@ export function SalesForecastPage() {
       ) : (
         <>
           <p className="muted small">{trf('Worked out on {date}.', { date: formatDay(data.data.asOf, session.org) })}</p>
+          {data.data.limited ? <p className="muted small">{tr('Only the 500 with the most sales are listed.')}</p> : null}
           <div className="table-wrap">
             <table>
               <thead>
@@ -117,7 +129,7 @@ export function SalesForecastPage() {
                       {nameOf(r)} {r.code && <span className="muted small"><bdi>{r.code}</bdi></span>}
                     </td>
                     {items && <td className="right">{formatQty(r.qtyLast30)} {r.uom}</td>}
-                    {items && <td className="right"><b>{formatQty(r.forecastQty)}</b> {r.uom}</td>}
+                    {items && <td className="right"><b>{formatQty(forecastQty(r, r.forecastQty))}</b> {r.uom}</td>}
                     <td className="right">{r.values.map((v) => <div key={v.currency}>{money(v.last30Minor, v.currency)}</div>)}</td>
                     <td className="right">{r.values.map((v) => <div key={v.currency}><b>{money(v.forecastMinor, v.currency)}</b></div>)}</td>
                     <td><span aria-hidden="true">{TREND_MARK[r.trend]}</span> {tr(TREND[r.trend])}</td>

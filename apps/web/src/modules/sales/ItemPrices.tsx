@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { formatMoney } from '@erp/shared';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import { formatDay } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
-import { parseAmount } from '../../lib/numbers';
+import { parseAmount, toMinor } from '../../lib/numbers';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 
@@ -54,13 +55,13 @@ export function ItemPrices({ itemId, canManage }: { itemId: string; canManage: b
       <div className="form-row">
         <label>
           {trf('Sales price ({currency})', { currency: d.currency })}
-          <input inputMode="decimal" placeholder="0.00" value={value} disabled={!canManage} onChange={(e) => setPrice(e.target.value)} />
+          <AmountField ariaLabel={trf('Sales price ({currency})', { currency: d.currency })} placeholder="0.00" value={value} disabled={!canManage} onChange={setPrice} />
           {d.salesPrice?.includesVat ? <span className="hint muted">{tr('includes VAT')}</span> : null}
         </label>
         {canManage ? (
           <div className="form-actions">
-            <Button type="button" disabled={busy || price === null || (value.trim() !== '' && !Number.isFinite(parseAmount(value)))}
-              onClick={() => void save(value.trim() === '' ? null : Math.round(parseAmount(value) * 100))}>{tr('Save price')}</Button>
+            <Button type="button" disabled={busy || price === null || (value.trim() !== '' && !Number.isFinite(parseAmount(value))) || !fieldOk.amount(value)}
+              onClick={() => void save(value.trim() === '' ? null : toMinor(value))}>{tr('Save price')}</Button>
             {d.suggestedPriceMinor !== null ? (
               <Button type="button" variant="outline" onClick={() => setPrice(((d.suggestedPriceMinor ?? 0) / 100).toFixed(2))}>{tr('Use suggestion')}</Button>
             ) : null}

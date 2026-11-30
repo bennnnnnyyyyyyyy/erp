@@ -1,10 +1,12 @@
 import { DateInput } from '../../components/DateInput';
 import { useState } from 'react';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import type { PurchaseOrder } from '../../lib/demoTrade';
 import { formatDateTime } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
+import { useDateGuard } from '../../lib/dateGuard';
 import { parseAmount } from '../../lib/numbers';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -81,6 +83,7 @@ export function OrderConfirmation({ order, canConfirm, late, onDone }: {
   onDone: (text: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const dates = useDateGuard();
   const [date, setDate] = useState(order.promisedDate ?? '');
   const [ref, setRef] = useState(order.supplierRef ?? '');
   const [busy, setBusy] = useState(false);
@@ -118,9 +121,9 @@ export function OrderConfirmation({ order, canConfirm, late, onDone }: {
       )}
       {open && canConfirm && editing && (
         <div className="form-row">
-          <label>{tr('Promised delivery date')}<DateInput value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <label>{tr('Promised delivery date')}<DateInput value={date} onChange={(e) => setDate(e.target.value)} onBad={dates.watch('promised')} /></label>
           <label>{tr("Supplier's reference (optional)")}<input value={ref} maxLength={60} onChange={(e) => setRef(e.target.value)} /></label>
-          <Button size="sm" disabled={busy || !date} onClick={save}>{tr('Save')}</Button>
+          <Button size="sm" disabled={busy || !date || dates.blocked} onClick={save}>{tr('Save')}</Button>
           <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>{tr('Cancel')}</Button>
         </div>
       )}
@@ -169,13 +172,10 @@ export function OrderApprovalSetting({ currency }: { currency: string }) {
         {tr('New orders need approval by an owner or manager before goods can be received')}
       </label>
       {curOn && (
-        <label className="narrow">
-          {trf('From an order total of ({currency})', { currency })}
-          <input inputMode="decimal" value={curFrom} onChange={(e) => setFrom(e.target.value)} />
-        </label>
+        <AmountField label={trf('From an order total of ({currency})', { currency })} value={curFrom} onChange={setFrom} />
       )}
       <p className="muted small">{tr('0 means every order. Orders already created keep their state.')}</p>
-      <div className="form-actions"><Button size="sm" disabled={busy || (on === null && from === null)} onClick={save}>{tr('Save')}</Button></div>
+      <div className="form-actions"><Button size="sm" disabled={busy || (on === null && from === null) || !fieldOk.amount(curFrom)} onClick={save}>{tr('Save')}</Button></div>
       {msg && <p className={msg.ok ? 'success' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
     </div>
   );

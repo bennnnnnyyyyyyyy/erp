@@ -1,8 +1,9 @@
 import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../../env';
-import { invalid, jsonBody } from '../../lib/body';
+import { ISO_DAY, MAX_MINOR, invalid, jsonBody, textUpTo } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
 import { pageRange } from '../../lib/paging';
+import { idsMatching, orFilter, searchText } from '../../lib/search';
 import { HttpError, isMissingSchema } from '../../lib/errors';
 import { ok } from '../../lib/response';
 import { callRpc } from '../../lib/rpc';
@@ -18,7 +19,7 @@ import { type AgeBucket, ageBucket, daysOverdue, todayUtc } from './ageing';
 export const financeRoutes = new Hono<AppEnv>();
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_RE = ISO_DAY; // a real day, years 1900-2100 (lib/body.ts)
 const METHODS = ['cash', 'bank', 'card', 'cheque', 'other'];
 const text = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
 const orgOf = (c: Context<AppEnv>) => c.var.tenant.orgId;
@@ -27,9 +28,10 @@ const idParam = (c: Context<AppEnv>) => {
   if (!UUID_RE.test(id)) throw new HttpError(404, 'Not found', 'not_found');
   return id;
 };
+// Whole minor units above 0, at most MAX_MINOR (10 billion in a two-decimal currency; input audit, 25 Nov 2026).
 const minor = (x: unknown) => {
   const n = Number(x);
-  return Number.isInteger(n) && n > 0 ? n : null;
+  return Number.isInteger(n) && n > 0 && n <= MAX_MINOR ? n : null;
 };
 
 financeRoutes.get('/categories', requirePermission('finance.reports.view'), async (c) => {
@@ -47,12 +49,29 @@ financeRoutes.post('/categories', requirePermission('finance.entries.manage'), a
 
 financeRoutes.get('/expenses', requirePermission('finance.reports.view'), async (c) => {
   // '*' so the list also answers before sql/087 (then: no VAT).
-  const { data, error } = await userDb(c)
-    .from('fin_expenses')
-    .select('*')
-    .eq('org_id', orgOf(c))
+  // ?q= searches on the server: number, note, supplier or category name (lib/search.ts; Ben, 25 Nov 2026).
+  const q = searchText(c);
+  let query = userDb(c).from('fin_expenses').select('*').eq('org_id', orgOf(c));
+  if (q) {
+    const [suppliers, categories] = await Promise.all([
+      idsMatching(userDb(c), 'pur_suppliers', 'name', orgOf(c), q),
+      idsMatching(userDb(c), 'fin_categories', 'name', orgOf(c), q),
+    ]);
+    query = query.or(
+      orFilter(
+        q,
+        ['number', 'note'],
+        [
+          ['supplier_id', suppliers],
+          ['category_id', categories],
+        ],
+      ),
+    );
+  }
+  const { data, error } = await query
     .order('expense_date', { ascending: false })
     .order('created_at', { ascending: false })
+    .order('id')
     .range(...pageRange(c, 300));
   if (error) throw error;
   return ok(
@@ -104,7 +123,7 @@ financeRoutes.post('/expenses', requirePermission('finance.entries.manage'), asy
     p_category_id: categoryId,
     p_amount_minor: amount,
     p_supplier_id: supplierId || null,
-    p_note: text(b.note) || null,
+    p_note: textUpTo(b.note, 500, 'Note'),
     // only sent when given, so the call also works against a database without sql/087
     ...(vat ? { p_vat: vat } : {}),
   });
@@ -238,9 +257,13 @@ financeRoutes.get('/payments', requirePermission('finance.reports.view'), async 
   const rows = column
     ? await fetchAll<PaymentRow>((from, to) => base().eq(column, m![2]!).order('paid_on', { ascending: false }).order('id').range(from, to))
     : await (async () => {
-        const { data, error } = await base()
+        // ?q= searches on the server: the payment number or its note (lib/search.ts; Ben, 25 Nov 2026).
+        const q = searchText(c);
+        const searched = q ? base().or(orFilter(q, ['number', 'note'])) : base();
+        const { data, error } = await searched
           .order('paid_on', { ascending: false })
           .order('created_at', { ascending: false })
+          .order('id')
           .range(...pageRange(c, 300));
         if (error) throw error;
         return (data ?? []) as PaymentRow[];
@@ -285,6 +308,51 @@ financeRoutes.get('/expenses/:id', requirePermission('finance.reports.view'), as
 // invoices and expenses (direction=out). The payment form offers exactly these, so an old unpaid invoice can always be paid.
 financeRoutes.get('/open-items', requirePermission('finance.reports.view'), async (c) => {
   const direction = c.req.query('direction') === 'out' ? 'out' : 'in';
+  const today = todayUtc();
+  // sql/114: summed in the database in one call (same rules). The reading below serves until it is applied.
+  try {
+    const rows = await callRpc<
+      {
+        kind: 'customer_invoice' | 'supplier_invoice' | 'expense';
+        id: string;
+        number: string;
+        partyId: string | null;
+        currency: string;
+        totalMinor: number;
+        paidMinor: number;
+        dueDate: string;
+        detail: string | null;
+      }[]
+    >(userDb(c), 'fin_open_items', { p_direction: direction });
+    const prefix = { customer_invoice: 'c', supplier_invoice: 's', expense: 'e' } as const;
+    return ok(
+      c,
+      rows
+        .map((r) => {
+          const total = Number(r.totalMinor);
+          const done = Number(r.paidMinor);
+          const late = daysOverdue(r.dueDate, today);
+          return {
+            value: `${prefix[r.kind]}:${r.id}`,
+            kind: r.kind,
+            id: r.id,
+            number: r.number,
+            partyId: r.partyId,
+            currency: r.currency,
+            totalMinor: total,
+            paidMinor: done,
+            leftMinor: total - done,
+            dueDate: r.dueDate,
+            daysOverdue: Math.max(0, late),
+            ageBucket: ageBucket(late),
+            ...(r.kind === 'expense' ? { detail: r.detail ?? '' } : {}),
+          };
+        })
+        .sort((a, b) => b.number.localeCompare(a.number)),
+    );
+  } catch (e) {
+    if (!isMissingSchema(e)) throw e;
+  }
   const org = orgOf(c);
   const db = () => userDb(c);
   const payments = await fetchAll<{
@@ -324,7 +392,6 @@ financeRoutes.get('/open-items', requirePermission('finance.reports.view'), asyn
     /** For expenses: category and note, so unpaid expenses can be told apart in the payment list (decision D7, 9 Nov 2026). */
     detail?: string;
   };
-  const today = todayUtc();
   const items: Item[] = [];
   const push = (
     kind: Item['kind'],
@@ -479,7 +546,7 @@ financeRoutes.post('/payments', requirePermission('finance.entries.manage'), asy
     p_customer_invoice_id: ids.customer || null,
     p_supplier_invoice_id: ids.supplier || null,
     p_expense_id: ids.expense || null,
-    p_note: text(b.note) || null,
+    p_note: textUpTo(b.note, 500, 'Note'),
     p_treasury_account_id: treasuryAccountId || null,
   });
   return ok(c, made, 201);
@@ -692,8 +759,32 @@ financeRoutes.post('/payment-links/:id/cancel', requirePermission('finance.entri
 // grouped by item. Every item, ranked by revenue, with quantity and share of the total. Read with the person's own sign-in (RLS).
 financeRoutes.get('/product-sales', requirePermission('finance.reports.view'), async (c) => {
   const days = Math.min(Math.max(Number(c.req.query('days') ?? 90) || 90, 1), 3660);
+  // sql/114: summed in the database in one call (same rules, the company's time zone). The reading below serves until it is applied.
+  try {
+    const r = await callRpc<{ since: string; totalMinor: number; rows: { itemId: string; qty: number; revenueMinor: number }[] }>(
+      userDb(c),
+      'fin_product_sales',
+      { p_days: days },
+    );
+    const sum = Number(r.totalMinor);
+    return ok(c, {
+      days,
+      since: r.since,
+      totalMinor: sum,
+      rows: r.rows.map((x) => ({
+        itemId: x.itemId,
+        qty: Number(x.qty),
+        revenueMinor: Number(x.revenueMinor),
+        sharePercent: sum > 0 ? Math.round((1000 * Number(x.revenueMinor)) / sum) / 10 : 0,
+      })),
+    });
+  } catch (e) {
+    if (!isMissingSchema(e)) throw e;
+  }
   const org = orgOf(c);
-  const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  // The last `days` days with today (as the ready-made report and, since sql/112, the home card count them): 90 days is today and the
+  // 89 before it, not 91 days.
+  const since = new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
   const invoices = await fetchAll<{ id: string }>((from, to) =>
     userDb(c)
       .from('sal_invoices')

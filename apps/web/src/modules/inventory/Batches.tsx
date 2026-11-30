@@ -4,7 +4,9 @@ import { todayIn } from '../../lib/dates';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
 import { ReceiveBatchForm } from './ReceiveBatchForm';
+import { AmountField, fieldOk } from '../../components/Fields';
 import { api } from '../../lib/api';
+import { parseAmount } from '../../lib/numbers';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import { Pill } from '../trade/common';
@@ -38,6 +40,7 @@ export function BatchesPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [cond, setCond] = useState({ name: '', min: '', max: '' });
+  const TEMP = { min: -100, max: 100 };
   const canReceive = session.permissions.includes('inventory.batches.receive');
   const canManage = session.permissions.includes('inventory.batches.manage');
 
@@ -89,10 +92,10 @@ export function BatchesPage() {
       {canManage && (
         <div className="form-row">
           <label>{tr('Name')}<input value={cond.name} onChange={(e) => setCond({ ...cond, name: e.target.value })} /></label>
-          <label>{tr('From °C')}<input inputMode="decimal" value={cond.min} onChange={(e) => setCond({ ...cond, min: e.target.value })} /></label>
-          <label>{tr('To °C')}<input inputMode="decimal" value={cond.max} onChange={(e) => setCond({ ...cond, max: e.target.value })} /></label>
-          <Button variant="outline" disabled={busy || !cond.name.trim()} onClick={() => run(async () => {
-            await api('/v1/inventory/storage-conditions', { method: 'POST', body: JSON.stringify({ name: cond.name, minTempC: cond.min, maxTempC: cond.max }) });
+          <AmountField label={tr('From °C')} min={-100} max={100} value={cond.min} onChange={(min) => setCond({ ...cond, min })} />
+          <AmountField label={tr('To °C')} min={-100} max={100} value={cond.max} onChange={(max) => setCond({ ...cond, max })} />
+          <Button variant="outline" disabled={busy || !cond.name.trim() || !fieldOk.amount(cond.min, TEMP) || !fieldOk.amount(cond.max, TEMP)} onClick={() => run(async () => {
+            await api('/v1/inventory/storage-conditions', { method: 'POST', body: JSON.stringify({ name: cond.name, minTempC: cond.min.trim() === '' ? '' : parseAmount(cond.min), maxTempC: cond.max.trim() === '' ? '' : parseAmount(cond.max) }) });
             return trf('Condition "{name}" added.', { name: cond.name.trim() });
           }, () => { setCond({ name: '', min: '', max: '' }); conditions.reload(); })}>{tr('Add condition')}</Button>
         </div>

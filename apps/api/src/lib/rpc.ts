@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { HttpError } from './errors';
+import { HttpError, isMissingSchema } from './errors';
 
 // Reason codes raised by our Postgres functions (`raise exception 'CODE'`) and the HTTP answer for each.
 const REASONS: Record<string, { status: number; message: string; code: string }> = {
@@ -127,17 +127,42 @@ const REASONS: Record<string, { status: number; message: string; code: string }>
 export const trimQty = (text: string): string =>
   text.replace(/(\d+)\.(\d*?)0+(?!\d)/g, (_m, i: string, d: string) => (d ? `${i}.${d}` : i));
 
-/** The plain sentence for a stock shortage, from the database's "0.000 available, 1.000 requested" detail. */
+/**
+ * The plain sentence for a stock shortage, from the database's detail: "0.000 available, 1.000 requested", or since sql/112 with the
+ * item first, "RS-1 Cream: 0.000 available, 1.000 requested" (so a form with many lines says which one).
+ */
 export function stockShortMessage(details: string): string | null {
-  const m = /^(-?[\d.]+) available, (-?[\d.]+) requested$/.exec(details.trim());
+  const m = /^(?:(.{1,260}): )?(-?[\d.]+) available, (-?[\d.]+) requested$/.exec(details.trim());
   if (!m) return null;
-  const available = trimQty(m[1] as string);
-  const asked = trimQty(m[2] as string);
-  return `Not enough stock: you asked for ${asked}, but only ${available} ${available === '1' ? 'is' : 'are'} available in this warehouse.`;
+  const item = m[1]?.trim();
+  const available = trimQty(m[2] as string);
+  const asked = trimQty(m[3] as string);
+  const verb = available === '1' ? 'is' : 'are';
+  return item
+    ? `Not enough stock of ${item}: you asked for ${asked}, but only ${available} ${verb} available in this warehouse.`
+    : `Not enough stock: you asked for ${asked}, but only ${available} ${verb} available in this warehouse.`;
 }
 
 export const VAT_MISMATCH_MESSAGE =
   "The VAT entered is too far from the VAT worked out from the line rates: check the VAT you typed against the supplier's invoice, and the rate on each line";
+
+/**
+ * Rows of a set-returning function without the API layer's 1,000-row cut (sql/114): calls `jsonFn` (the same rows as one JSON
+ * value), or `rowsFn` (the old set-returning function) while the database does not have `jsonFn` yet.
+ */
+export async function callRpcRows<T>(
+  client: SupabaseClient,
+  jsonFn: string,
+  rowsFn: string,
+  args: Record<string, unknown> = {},
+): Promise<T[]> {
+  try {
+    return (await callRpc<T[] | null>(client, jsonFn, args)) ?? [];
+  } catch (e) {
+    if (!isMissingSchema(e)) throw e;
+    return (await callRpc<T[] | null>(client, rowsFn, args)) ?? [];
+  }
+}
 
 /** Calls a database function as the signed-in user and turns our reason codes into HTTP errors. */
 export async function callRpc<T>(client: SupabaseClient, fn: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -168,4 +193,42 @@ export async function callRpc<T>(client: SupabaseClient, fn: string, args: Recor
     throw error;
   }
   return data as T;
+}
+
+/**
+ * A plain message for a Postgres error that is not one of our own reasons (input and speed audit, 25 Nov 2026): a statement timeout,
+ * a database rule (check, length, date, number) or a busy server all showed "Something went wrong on our side". Null when the code
+ * is not one of these (the caller keeps its generic 500). The raw text is logged, never shown.
+ */
+export function plainDbError(err: unknown): HttpError | null {
+  const code = (err as { code?: unknown } | null)?.code;
+  switch (code) {
+    case '57014':
+      return new HttpError(503, 'This took too long. Try a shorter period or fewer rows, or try again in a moment', 'timeout');
+    case '40P01':
+    case '40001':
+    case '53300':
+    case '55P03':
+      return new HttpError(503, 'The server is busy. Try again in a moment', 'busy');
+    case '42501':
+      return new HttpError(403, 'You are not allowed to do that', 'forbidden');
+    case '23505':
+      return new HttpError(409, 'That already exists', 'duplicate');
+    case '23503':
+      return new HttpError(409, 'That is still linked to other records', 'in_use');
+    case '23514':
+    case '23502':
+      return new HttpError(400, 'A value is missing or outside what is allowed', 'invalid_input');
+    case '22007':
+    case '22008':
+      return new HttpError(400, 'That date is not valid', 'invalid_input');
+    case '22003':
+      return new HttpError(400, 'A number is too large', 'invalid_input');
+    case '22001':
+      return new HttpError(400, 'A text is too long', 'invalid_input');
+    case '22P02':
+      return new HttpError(400, 'A value is not in the right form', 'invalid_input');
+    default:
+      return null;
+  }
 }

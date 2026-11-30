@@ -18,3 +18,7 @@ export * from './attachments';
 export * from './reports';
 export * from './reportTemplates';
 export * from './salesForecast';
+export * from './reportSchedules';
+export * from './notes';
+export * from './phone';
+export * from './fieldRules';

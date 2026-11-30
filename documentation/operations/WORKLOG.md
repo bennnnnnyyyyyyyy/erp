@@ -11,6 +11,457 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Merge main into feat/bellvox-look (35 commits, PRs #124-#132) (track-c)
+
+**Objective.** Ben's go for Design Lab 2: merge main first, so the Lab 2 work starts from today's screens.
+
+**Actions Completed.**
+- 11 files clashed; resolved by hand:
+  - The journal editor (`accounting/Ledger.tsx`) and the VAT month (`finance/VatReturnPanel.tsx`) were split into shared hooks
+    (`useJournalEditor`, `useVatMonth`) on this branch, while main added the date guard (`useDateGuard`) and `AmountField` to them.
+    The hooks now hold `dates` (and `badAmount`); the old pages use them as main does.
+  - The new-UI versions get the same checks: `JournalFormNew.tsx` blocks Save on a bad date or amount, with no future dates;
+    `VatMonthNew.tsx` blocks the payment on a bad date or amount.
+  - Reports: main's calmer library list and new builder are kept. This branch keeps its `export`s (`Meta`, `NEW_META`, `RUN_DELAY_MS`,
+    `money`, `nameOf`, `forecastQty`…) for the shared hooks.
+  - `registry.tsx`: main's `/schedules` and `/scan/:code` routes plus this branch's `newComponent`s. The forecast route is now in
+    every sample build (main added a sample forecast).
+  - `lib/demoReports.ts`: main's sample forecast serves the old UI; the new UI keeps its richer one (`forecastNew`). `lib/demo.ts`
+    takes main's way of passing the query.
+  - `RequestPages.tsx` keeps this branch's switch between the two UIs, plus main's Try again on failed loads. `trade/common.tsx` keeps
+    `export` on `QuickAddParty`, plus main's phone region.
+- Translations: "More", "Also show" and "Order and rows" are now in main's `i18nReports.ts`, so this branch's copies are removed
+  (the no-duplicate test).
+
+**Database / System Result.** None (no SQL on this branch).
+
+**Safety Status.**
+- tsc: 0 errors in web, api and shared.
+- Tests: web 243, api 840 (7 skipped), shared 128 (1 skipped); all pass.
+- Not pushed; Ben pushes. Never to be merged into main.
+
+## 2026-11-30 — sql/117 applied to live (phone numbers by company region)
+
+**Objective.** Ben's "yes 117" (via erp-master), after the rolled-back dry run in the entry below. The screens (PR #131) were already
+merged and deployed.
+
+**Actions Completed.** Applied `sql/117_core_phone_region.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran
+tests 114, 111 and 092 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** All 14 verification values were as expected: an Egyptian mobile, an Alexandria landline (9 digits), a +971
+number and a UAE 0-number under region AE are accepted; Ben's "+2015556487744", a 0-number without a region, a number without +/00/0
+and a too-short number are refused; both triggers are in place; the two old phone CHECKs are gone; users can call
+`core_set_phone_region` but not the region helper. All three tests pass on live. No company has a region set yet, so all are Egypt.
+
+**Safety Status.** Live now matches the code on main. Two questions to Ben are still open; nothing was changed for them: the exact
+cost-error screen, and whether to allow 9-digit landlines in other countries (erp-master recommends allowing them). Next free numbers:
+migration 118, test 115.
+
+## 2026-11-25 — Item cost "10" error and one parser for every number box; phone numbers by company region (sql/117 NOT applied)
+
+**Objective.** Ben's live checklist, item 11: "Item cost typed as 1,500: it saves as 1500 (but gives me the same error message for
+10)", and item 1: "10-15 with either + or 00 or 0 if the company set a region (if company is local only ask them in the intro as
+well)". Order from erp-master; Ben allowed Alexandria landlines (03 + 7 = 9 digits) as the one exception.
+
+**Actions Completed.**
+- Cost error, found: live has no new item and no cost change since 24 Nov (audit log, `inv_items`, `inv_cost_log`, read-only), so both
+  of Ben's tries were refused before saving. The parser reads "10" and "1,500" correctly (sample build: both save). The one refusal
+  that does not depend on the cost is a typed item code that already exists: `inv_create_item` reports it only as "That value is not
+  valid: SKU already exists or a value is not valid", which reads as a cost problem. The API now checks the code first and says
+  "This item code is already used; choose another code: CODE (item name)" (`apps/api/src/modules/inventory/items.ts`; sample build
+  the same, `lib/demoInventory.ts`; Arabic in `i18nErrors.ts`). Not proven that this was Ben's case: asked erp-master for the exact
+  screen.
+- One parser for every money and quantity box: `lib/numbers.ts` `amountProblem`, `amountCharsOnly`; `components/Fields.tsx`
+  `AmountField` (text box, letters can not be typed, red line at once: not a number, below the minimum, too many decimals) and
+  `fieldOk.amount`. About 60 boxes in 33 files moved from `type="number"` or `Number()` to it (add item, receive batch, order lines,
+  invoices, notes, bills, scan bill, expenses, payments, treasury, VAT, prices, units, counts, transfers, adjustments, reorder levels,
+  approval policies, alerts, report filters, onboarding tables). Save stays off while a box is wrong.
+- Phone rule: `packages/shared/src/phone.ts` `checkPhone(v, region)`, `limitPhoneDigits`, `readPhoneRegion`, `PHONE_REGIONS`;
+  `fieldRules.ts` `phoneState(v, region)`; the phone box stops at 15 digits (spaces and dashes do not count). API reads the region
+  from `settings.phone_region` (`middleware/tenant.ts`, `lib/body.ts`, customer and supplier routes), sends it in the session, and
+  `PUT /v1/core/org/phone-region` (503 before 117). Screens: `components/PhoneRegion.tsx` ("Does your company work only in one
+  country?"), in Settings > General and in the setup intro (company step); every phone box reads the region. Arabic added.
+- `sql/117_core_phone_region.sql` and `sql/tests/114_phone_region.sql` (rule, default Egypt, member refused, owner audited, another
+  region, unchanged phone not blocked, "none", isolation between companies, helpers closed).
+
+**Database / System Result.** sql/117 NOT applied. Rolled-back dry run on live: 0 of 2 customer phones and 0 of 1 supplier phone break
+the new rule; afterwards live still has the old CHECK, no trigger and no setter. Read-only queries on live for the cost error.
+
+**Safety Status.** typecheck clean (shared, API, web); unit tests: shared 128, API 840, web 236 pass; biome ci 0 errors; PGlite SQL
+tests 112 of 112 with 117 (and 114 fails when an expectation is flipped); e2e `input-boxes` 6 of 6 (desktop and phone), smoke 4 of 4.
+Screenshots in `.temp/input-boxes/`. Changed rule: a phone must start with +, 00 or 0 ("1001234567" is refused now). Open: UAE-style
+9-digit local landlines are refused under a non-Egyptian region (Ben's 10 minimum); decide with Ben. Next free numbers after 117:
+migration 118, test 115.
+
+## 2026-11-25 — sql/116 applied to live (customer and supplier detail rules)
+
+**Objective.** Ben's "yes 116" (via erp-master), after the rolled-back dry run in the entry below. Ben: names stay at 200 characters.
+
+**Actions Completed.** Applied `sql/116_party_detail_rules.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran
+tests 113, 092, 072 and 075 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification after the apply: "lskalmsalsasm.,ma" refused and a normal email accepted; "123-456-789"
+accepted and "12a4" refused as a registry number; an Egyptian IBAN of 29 accepted and a short one refused; both rules in place (NOT
+VALID; 0 existing rows break them). The four tests pass on live.
+
+**Safety Status.** The screen part (747bc2e) reaches live when Ben merges and CI deploys. Next free numbers: migration 117, test 114.
+
+## 2026-11-25 — Boxes that guide while typing, on every form; database rules for customer and supplier details (sql/116 NOT applied)
+
+**Objective.** Ben on live (via erp-master, urgent): the "Edit customer" dialog still let him type a 50-digit phone and a very long
+name; checking only when Save is pressed is not enough. The box itself must guide the person while they type, on every form.
+
+**Actions Completed.**
+- Shared rules, `packages/shared/src/fieldRules.ts`: `FIELD_MAX` (name 200, contact 120, city 80, phone 20, email 200, address 500,
+  notes 500, tax and registry numbers 40, bank account 60), `phoneState` (empty / ok / incomplete / invalid while typing: invalid as
+  soon as the number can no longer be valid), `phoneCharsOnly`, `emailOk` (the tester's "lskalmsalsasm.,ma" refused), `registryOk`,
+  `bankAccountOk` (an Egyptian IBAN is 29), `egMobileOk`. Tests in `fieldRules.test.ts`.
+- One set of boxes, `apps/web/src/components/Fields.tsx`: `TextField` (limit, counter near it, e.g. "180/200"), `PhoneField` (only
+  phone characters, at most 20, a red line at once when the number cannot be valid), `EmailField`, `RegistryField` (digits; exact
+  length for ETA numbers), `BankAccountField`; `fieldOk` keeps Save off while a box is not valid. Styles in `styles.css`.
+- Used on: customers and suppliers (add and edit, and the quick add in the order form), company settings, branches, members (invite),
+  E-invoicing (registration 9 digits, activity 4, branch address parts 100), invoice printing settings, shipments (Egyptian mobile),
+  treasury accounts, onboarding (team invite; the supplier and customer rows get limits by column), connect WhatsApp, invoice sending
+  (WhatsApp, email), expense VAT fields and note, party item codes, accounting set-up.
+- API: customer and supplier details use `emailOk`, `registryOk`, `bankAccountOk`; member invitations `emailOk`. Arabic for every new
+  message.
+- The sample build edits customers and suppliers in memory with the same dialog and checks; new browser test
+  `apps/web/e2e/input-boxes.e2e.ts` (Ben's case: 50-digit phone, long name, Save off).
+- `sql/116_party_detail_rules.sql` + `sql/tests/113_party_detail_rules.sql`: email, registry numbers and bank account on customers
+  and suppliers, NOT VALID; tests 072 and 075 use a digits-only registry number ("5544" instead of "CR-5544").
+
+**Database / System Result.** sql/116 not applied. Rolled-back dry run on live, 25 Nov: 0 existing customers or suppliers break the
+new rules; the tester's email is refused. Tests 113, 092, 072 and 075 pass on live inside rolled-back transactions.
+
+**Safety Status.** `tsc` 0 errors; tests shared 124, api 838, web 236; SQL (PGlite) 111 passed; `biome ci` 0 errors; browser (sample
+build, desktop and phone): the input-boxes test and the smoke test pass; screenshots in `.temp/input-boxes/`. The real (non-sample)
+edit dialog was not opened in a browser here; it is the same component.
+
+## 2026-11-25 — sql/115 applied to live (phone as a barcode scanner)
+
+**Objective.** Ben's "yes 115" (via erp-master), after the rolled-back dry run in the entry below.
+
+**Actions Completed.** Applied `sql/115_core_phone_scanner.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran
+tests 112 and 092 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification after the apply: row level security on `core_scan_sessions` and `core_scan_events`; users
+may scan through `core_scan_add` but not insert rows; anonymous can neither read nor start a session. Tests 112 and 092 pass on live.
+
+**Safety Status.** The button, the phone page and the routes reach live when Ben merges and CI deploys. Ben's phone test is in his
+checklist (part I, via erp-master). Not yet tried with a real phone.
+
+## 2026-11-25 — The phone as a barcode scanner for the computer (sql/115, test 112; NOT applied)
+
+**Objective.** Ben's request ("a QR on the computer that a phone scans to connect and scan barcodes into the order"), planned in
+`.temp/2026-11-25-phone-scanner-plan.md`; Ben's answers (via erp-master): polling every 1.5 s, sales and purchase orders first, the same
+person only.
+
+**Actions Completed.**
+- `sql/115_core_phone_scanner.sql`: `core_scan_sessions` and `core_scan_events` (RLS: a person reads only their own; select only);
+  `core_scan_start` (owners, admins, members; the form's module on; ends the person's other open sessions; returns a random code
+  once, keeps only its SHA-256; removes the company's sessions older than 7 days; audited), `core_scan_join` and `core_scan_add` (the
+  same person in the same company, an open session; barcode text 1-64 printable characters; at most 5 a second; each scan extends the
+  session to 10 minutes after it, at most 2 hours), `core_scan_poll` (new scans after an id, and whether the session is open),
+  `core_scan_end` (audited). A scan never changes a record; no master key.
+- Shared: key `core.scanner.use` (members too). API: `/v1/core/scan-sessions` (start, join, scans, poll, end;
+  `apps/api/src/modules/core/scanRoutes.ts`); 503 not_set_up before sql/115.
+- Web: `components/PhoneScanner.tsx`: "Scan with my phone" on the sales and purchase order form (QR of the link, polls every 1.5 s,
+  each barcode goes through the form's own scan handling, stops when the form closes); the phone page `/sales/scan/<code>` and
+  `/purchasing/scan/<code>` (camera, the same barcode once within 2.5 s, list of what was sent). Hidden in the sample build. Arabic.
+- Test: `sql/tests/112_core_phone_scanner.sql`.
+
+**Database / System Result.** Nothing applied. Rolled-back dry run on live (erp-live / ggoerp), 25 Nov: RLS on both tables, users may
+scan through the function but not insert, anonymous can neither read nor start. Tests 112 and 092 pass on live inside rolled-back
+transactions.
+
+**Safety Status.** SQL tests (PGlite) 110 passed, 0 failed; `tsc` 0 errors; tests shared 116, api 838, web 236; `biome ci` 0 errors.
+Not checked with a real phone. After "yes 115": apply, tests 112 and 092 on live; Ben's phone test (in the reply to erp-master).
+
+## 2026-11-25 — sql/114 applied to live (input and speed rules)
+
+**Objective.** Ben's "yes 114" (via erp-master), after the rolled-back dry run in the entry below.
+
+**Actions Completed.** Applied `sql/114_input_speed_rules.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran
+tests 111, 092, 003, 045 and 057 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification after the apply: Ben's "+2015556487744" refused and Egyptian and UAE numbers accepted by
+`core__phone_ok`; the customer phone rule is in place NOT VALID; 7 posting-date checks; the task due check; the invoice-date index;
+users may call `fin_open_items` and `inv_item_costs_json`. All five tests pass on live. One existing customer phone does not fit the
+new rule (from the dry run); it is left as it is until that customer is next changed.
+
+**Decisions (Ben, 25 Nov 2026, via erp-master).**
+- Posting dates: the screen stops at today; the database allows up to **tomorrow** in the company's time zone (one day of margin for
+  time-zone settings).
+- Accepted as not done: the lock date on adjustments, counts, transfers, receipts and notes (the database dates them now and a lock
+  date cannot be in the future, so they cannot land in a locked period); a time limit set on the report functions (it would not stop
+  the statement already running; Supabase's limit for signed-in users applies and the API shows a plain message).
+
+**Safety Status.** The API's use of the new SQL functions reaches live when Ben merges and CI deploys (until then the old API code runs,
+unchanged). Ben's browser checks are in the reply to erp-master (25 Nov): see the 114 checklist there.
+
+## 2026-11-25 — The database side of the input and speed audit (sql/114, test 111; NOT applied)
+
+**Objective.** The audit's "for the database" list (`.temp/2026-11-25-input-speed-audit.md`) and Ben's answers: the database refuses
+what the API and screens already refuse, posting dates are not in the future, and the slow or cut-off reads are fixed.
+
+**Actions Completed.**
+- `sql/114_input_speed_rules.sql`:
+  - Rules: 26 CHECK rules added NOT VALID (new and changed rows are checked; existing rows are left alone until changed): phone by
+    country on customers and suppliers (`core__phone_ok`, same rule as the shared `checkPhone`), Egyptian mobile on shipments,
+    ETA numbers, customer tax ID, lengths, and caps (amounts 1e12 minor units, quantities 1e9).
+  - Dates: `core__posting_date_guard` on 7 tables (a real day 1900-2100, not after tomorrow in the company's time zone, checked when
+    the date is set or changed); `tsk__due_guard` (a new task is not due in the past, 5 minutes' grace). Not added: the lock date on
+    adjustments, counts, transfers, receipts and notes (they are dated now by the database and the lock date cannot be in the future).
+  - 11 indexes. `fin_open_items` and `fin_product_sales` (security definer, owners and admins, the caller's company).
+  - `rpt__execute` (sql/109) with "order by ... limit" instead of `row_number()`; `rpt_sales_forecast` (sql/110) at most 500
+    subjects with `limited`. No function-level time limit (it would not stop the running statement; Supabase's limit applies).
+  - `inv_item_costs_json`, `inv_forecast_json`, `inv_expiry_report_json`: the same rows as one JSON value.
+- API: `/v1/finance/open-items` and `/v1/finance/product-sales` call the SQL functions; the item costs, stock forecast and expiry
+  routes call the JSON forms (`lib/rpc.ts` `callRpcRows`). Each falls back to the old code while sql/114 is not applied.
+- Web: the forecast says when only the top 500 are listed; Arabic for the new messages.
+- Tests: new `sql/tests/111`; `sql/tests/003` (a task made due in an hour, then moved back to test overdue reminders), `045` and `057`
+  (test phones "phone" and "0123" replaced by real-shaped numbers); API test for the fallback.
+
+**Database / System Result.** Nothing applied. Rolled-back dry run on live (erp-live / ggoerp), 25 Nov: 26 rules, 7 date checks, the
+task check and 11 indexes added; **1 existing row breaks a new rule** (a customer phone; it stays until that customer is next
+changed); 0 posting dates after tomorrow; users may call `fin_open_items`, anonymous may not. Tests 111, 092, 003, 045 and 057 pass
+on live inside rolled-back transactions.
+
+**Safety Status.** SQL tests (PGlite) 109 passed, 0 failed; `tsc` 0 errors; tests shared 116, api 834, web 236; `biome ci` 0 errors.
+Not checked in a browser. After "yes 114": apply, the same tests on live; Ben: fix the one customer phone (Customers → that customer).
+
+## 2026-11-25 — Ben's live test of the audit fixes: phone rule by country; long names in the form and the sample build (no migration)
+
+**Objective.** Ben's live test of PR #126 (via erp-master): item 25, "+2015556487744" (+20 and 11 digits) saved as a phone; item 26, a
+customer with a pasted paragraph as its name saved.
+
+**Actions Completed.**
+- Item 26, cause: on live nothing longer than 40 characters is stored as a customer or supplier name (read-only check, 25 Nov), and both
+  the API (`partyBasics`, 200) and the database (`check length between 1 and 200`, sql/019, sql/017) refuse longer names. The sample
+  build (`apps/web/src/lib/demoTrade.ts`) checked only that the name is not empty, and the form had no length limit, so a long name
+  "saved" there. Fixed: the form's inputs stop at 200 / 120 / 80 characters (name, contact, city); the sample build refuses the same as
+  the API. A name of 200 characters or fewer that looks like a paragraph is still a valid name.
+- Item 25: one shared rule, `packages/shared/src/phone.ts` `checkPhone`: spaces, dashes, dots, brackets and Arabic digits are fine;
+  +20 / 0020 / a leading 0 must be an Egyptian mobile (1 + 0/1/2/5 + 8 digits) or landline (2 + 8, 3 + 7, or another area code + 7
+  digits); other countries + (or 00) and the country code, 8 to 15 digits. Used by the API (`lib/body.ts` `phoneOrNull`, customers
+  and suppliers), the form (checked before sending) and the sample build. Arabic for the message. A customer saved before with a
+  phone that does not fit must have its phone corrected the next time it is changed.
+- Tests: `packages/shared/src/phone.test.ts`; `apps/api/test/input_checks.test.ts` updated.
+
+**Database / System Result.** None. The database checks (phone, lengths) come with sql/114.
+
+**Safety Status.** `tsc` 0 errors (shared, api, web); tests: shared 116, api 832, web 236; biome 0 errors. Not checked in a browser.
+
+## 2026-11-25 — sql/113 applied to live (notes on records)
+
+**Objective.** Ben's "yes 113" (via erp-master), after the rolled-back dry run in the entry "Notes on records" below. Ben confirmed
+that viewers read notes but do not add them.
+
+**Actions Completed.** Applied `sql/113_core_notes.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran tests
+110 and 092 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Before: no `core_notes`. After: `core_notes` with RLS; users add through `core_add_note`; anonymous
+neither reads nor adds; direct inserts refused (test 110). Tests 110 and 092 pass on live.
+
+**Safety Status.** The Notes panel and `/v1/core/notes` reach live when Ben merges and CI deploys (until then the old app shows no
+panel). Browser check after the deploy: as a member, add a note on a sales invoice; another member sees it; an admin deletes it.
+
+## 2026-11-25 — sql/112 applied to live (scheduled reports and fixes)
+
+**Objective.** Ben's "yes 112" (via erp-master), after the rolled-back dry run in the entry "Reports step 6" below.
+
+**Actions Completed.** Applied `sql/112_rpt_schedules.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran tests
+109, 092, 108, 009 and 024 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Before: no `rpt_schedules`; 2 report-alert messages and 2 notifications with target
+`alert:report_value`. Verification after: `rpt_schedules` with RLS; users may save schedules but not insert rows or run the job;
+anonymous cannot list; the service role runs `rpt_run_schedules`; 0 report-alert targets left (the 2 now target the report). Tests
+109, 092, 108, 009 and 024 pass on live.
+
+**Safety Status.** The API and web parts (schedule routes, `/reports/schedules`, the job call in `jobs/outbox.ts`) reach live when Ben
+merges and CI deploys; until then the old API does not call `rpt_run_schedules`, so no schedule is sent. Ben's browser check after
+the deploy: Reports & Insights → Scheduled reports → add a daily schedule at the next hour to yourself; the message comes into the
+bell within about 5 minutes after that hour and opens the report. Open, separate slice (Ben chose option a, 25 Nov): "which state is
+needed" in state errors, in the database, one flow at a time, starting with stock requests, transfers, counts, orders and invoices.
+
+## 2026-11-25 — Notes on records (sql/113, test 110; NOT applied)
+
+**Objective.** Ben's decisions of 25 Nov (via erp-master): short notes on records, one shared table, soft delete, audited; a Notes panel
+beside Attachments.
+
+**Actions Completed.**
+- `sql/113_core_notes.sql`: `core_notes` (RLS, select only); `core_add_note`, `core_delete_note` (audited with the text). Who reads a
+  note copies the record table's own read rule (checked 25 Nov): expenses, payments, manual journals owners and admins; the rest every
+  member. Viewers read but do not add (viewers change nothing in the app). The writer deletes their own; owners and admins any.
+- Shared: `packages/shared/src/notes.ts` (14 record types), keys `core.notes.read` and `core.notes.add` (member grant).
+- API: `GET/POST /v1/core/notes`, `DELETE /v1/core/notes/:id` (`apps/api/src/modules/core/noteRoutes.ts`); 503 `not_set_up` before 113.
+- Web: `components/Notes.tsx` (hidden before 113 and in the sample build); shown beside Attachments on sales and purchase orders,
+  sales invoices, purchase bills, items (Files tab), customers, suppliers, expenses, and on payments, stock requests, transfers,
+  counts, tasks and manual journals. Arabic.
+- Test: `sql/tests/110_core_notes.sql`; API tests in `apps/api/test/reports.test.ts`.
+
+**Database / System Result.** Nothing applied. Rolled-back dry run on live, 25 Nov: RLS on, users select but cannot insert, users may
+add through the function, anonymous cannot; nothing left after the rollback. Tests 110 and 092 pass on live inside rolled-back
+transactions.
+
+**Safety Status.** SQL tests (PGlite) 108 passed, 0 failed; `tsc` 0 errors (api, web); tests api 832, web 236; `biome ci` 0 errors. Not
+checked in a browser. After "yes 113": apply, tests 110 and 092 on live; Ben adds and deletes a note on an invoice as a member.
+
+## 2026-11-25 — Reports step 6: scheduled reports, plus small audit fixes (sql/112, test 109; NOT applied)
+
+**Objective.** Step 6 of the Reports & Insights plan (sections 3.3 and 7.6): send a saved company report on a schedule. With it, the
+small fixes the 25 Nov audits put into 112: report-alert links for members, the duplicate "Low stock" message, the item name in stock
+shortage errors, a credit note's way back to its invoice, whole-unit forecast numbers, and the home card "Top products" not matching
+the ready-made report. Also the PR #126 lint fix.
+
+**Actions Completed.**
+- Lint (PR #126): `apps/api/test/input_checks.test.ts` formatted (LF lines inside a CRLF file, one long line); `biome ci` 0 errors.
+- `sql/112_rpt_schedules.sql`: `rpt_schedules` and `rpt_schedule_recipients` (RLS: owners and admins read; select only; writes through
+  `rpt_save_schedule`, `rpt_set_schedule_enabled`, `rpt_delete_schedule`, each audited); `rpt_schedule_list`; `rpt_run_schedules`
+  (service role): runs each due report with the maker's role, one outbox message per recipient who may see the data (name, period,
+  totals, first 5 rows; target `report:<id>`, so the bell opens it), audited; a deleted report or a maker who left switches the
+  schedule off (audited); a failure is audited and retried at the next send time. Next send time in the company's time zone.
+- Same migration, copies of the latest functions with one change each: `rpt__alert_run` (sql/111: report alerts target the report;
+  old messages and notifications moved over), `msg_run_chasing` (sql/013: its own low stock message removed, `low_stock` stays 0),
+  `inv_submit_request` (sql/006) and `inv_submit_transfer` (sql/034): shortage detail "<code> <name>: x available, y requested",
+  `sal__doc_print_data` (sql/103): `invoiceId` on notes, `insights_home` (sql/094): top products from today − 89 days, company time.
+- Why the top products differed: on 24 Nov the home card counted from 26 Aug (91 days, server date) and the report from 27 Aug; one
+  invoice of 26 Aug (EGP 81,259.20 of sunscreen) was the whole gap (712,192 against 630,933). Read-only queries on live, 25 Nov.
+- API: `GET/POST /v1/reports/schedules`, `PATCH/DELETE /v1/reports/schedules/:id` (`reports.schedules.manage`, new key, owners and
+  admins); `jobs/outbox.ts` calls `rpt_run_schedules` after the alerts (a missing function is ignored); `lib/rpc.ts` names the item in
+  the shortage sentence; `/v1/finance/product-sales` counts 90 days with today (was 91).
+- Web: `/reports/schedules` (list, add, pause, resume, delete; "Send on a schedule" in the report's More menu); the bell opens
+  `report` targets; the note print page goes back to its invoice; the forecast shows whole numbers for whole-unit items; Arabic.
+- Tests: new `sql/tests/109_rpt_schedules.sql`; `sql/tests/009` (the chasing job sends no low stock message) and `sql/tests/108` (report
+  alerts found by their rule key, target the report) changed with the behaviour; API tests for the routes and the shortage sentence.
+- Not done (proposed to erp-master as its own slice): "which state is needed" in INVALID_STATE / APPROVAL_REQUIRED errors. It is raised
+  at about 200 places in some 30 posting functions; copying them into a reports migration was judged too risky.
+
+**Database / System Result.** Nothing applied. Rolled-back dry run of sql/112 on live (erp-live / ggoerp), 25 Nov: tables with RLS,
+users may save but not run the job or insert, anonymous cannot list, the 2 old report-alert messages and notifications move to the
+report, the job runs with no schedules, the chasing job reports `low_stock` 0; after the rollback nothing is left. Tests 109 and 092
+also pass on live inside rolled-back transactions.
+
+**Safety Status.** SQL tests (PGlite): 107 passed, 0 failed; 112 reruns cleanly. `tsc` 0 errors (shared, api, web); tests: api 820+,
+web 236, shared 109; `biome ci` 0 errors. Not checked: a real scheduled send through WhatsApp/email delivery and the new screen in a
+browser. After Ben's "yes 112": apply, run tests 109 and 092 on live, then Ben checks `/reports/schedules` (add a daily schedule at the
+next hour, wait for the message in the bell).
+
+## 2026-11-25 — Audit answers: server search on invoices, bills, expenses, payments; Save blocked on a bad date (no migration)
+
+**Objective.** Ben's answers to the input and speed audit (via erp-master): move invoices, bills, expenses and payments to the shared
+paged list with server search now; block Save while a date box shows a bad date; refuse future posting dates on screen now (server
+rule and notes on records come with sql/112).
+
+**Actions Completed.**
+- API (`apps/api/src/lib/search.ts`): `?q=` on `GET /v1/sales/invoices` (number or customer name), `GET /v1/purchasing/supplier-invoices`
+  (the supplier's number or supplier name; now paged with `?offset=`, it stopped at 250), `GET /v1/finance/expenses` (number, note,
+  supplier or category name) and `GET /v1/finance/payments` (number or note). "Contains", case ignored, through PostgREST with the
+  caller's own sign-in; the text is limited to 60 characters and stripped of filter characters. The invoice and bill line reads are
+  paged past the 1000-row cut-off. A stable order (`id`) under every paged list.
+- Web: `ListView` takes `onServerSearch` (the box sends its text 0.4 s after typing stops; an empty result says "No rows match"). Sales
+  invoices, purchase bills, expenses and payments use `ListView` + `usePaged` (search, sort, CSV, Load more). The expenses total says
+  it covers the rows shown.
+- Dates: `DateInput` reports a bad or out-of-range date through `onBad`; `lib/dateGuard.ts` `useDateGuard()`; Save is disabled while
+  any date box of the form is bad in 15 forms (sales invoice, bill, expense, payment, manual journal and reversal, accounting set-up,
+  lock date, VAT registration, VAT payment, onboarding VAT, batch receipt, promised date, scanned bill, price list, statement close,
+  treasury transfer). Posting dates already stop at today on screen, and a typed later date now blocks Save.
+- Arabic for the new text. Test: `apps/api/test/input_checks.test.ts` (search).
+
+**Database / System Result.** None. Into sql/112 with step 6: notes on records (shared table, soft delete, audited; writer or owners
+and admins delete), server rule on future posting dates.
+
+**Safety Status.** `tsc` 0 errors (api, web); tests: api 819, web 236; smoke and print browser tests 10 passed; biome 0 errors. Server
+search not checked against a real database (PostgREST `or()` with `ilike` and `in`; check on live: search an invoice by customer).
+
+## 2026-11-25 — Input, dates, search, notes and speed audit: server-side checks, 1000-row cut-off, timeouts (no migration)
+
+**Objective.** Ben forwarded a tester's notes on another product (month 14 and 6-digit years accepted, 40-digit phones, any text as
+email, lists on "Loading…" for a minute, "canceling statement due to statement timeout"). Check the ERP for the same kinds of problem;
+fix the small ones, list the rest. Table and questions: `.temp/2026-11-25-input-speed-audit.md`.
+
+**Actions Completed.**
+- API checks (`apps/api/src/lib/body.ts`): `isIsoDay`/`ISO_DAY` (a real calendar day, years 1900-2100) replaces the shape-only date
+  check in every module and the inline ones in sales and purchasing; `phoneOrNull` (7-15 digits, spaces, dashes, brackets, +, Arabic
+  digits); `textUpTo` (too long is refused, never cut); `partyBasics` (customer/supplier name 200, contact 120, city 80, phone);
+  `MAX_MINOR` (10 billion in a two-decimal currency) and `isGoodQty` (above 0, at most 3 decimals, at most 1 billion).
+- Sales and purchase orders: a bad line refuses the order and names the line (bad lines were dropped silently). Payments and expenses:
+  amounts capped; notes at most 500. Treasury notes and journal memos/comments: too long is refused (was cut at 500). Tasks: title 200,
+  description 4000. Supplier invoice number 60. Invite email at most 254. E-invoicing: registration number 9 digits, activity code
+  4 digits; customer tax ID by type (business 9 digits, person 14-digit national ID, foreign 30), address parts at most 100.
+- Database errors (`lib/rpc.ts` `plainDbError`, used in `index.ts` onError): statement timeout, deadlock and busy server (503),
+  permission (403), duplicate and still-linked (409), check/length/date/number/format (400) get plain messages; the raw text is only
+  logged (they all showed "Something went wrong on our side").
+- 1000-row cut-off (`lib/paging.ts` `fetchAllPages`/`readAllPages`): items, stock on hand, customers, suppliers and item units are
+  read page by page (PostgREST stopped each read at 1000 rows without saying so).
+- Web (`lib/api.ts`): a 30-second limit with "The server is taking too long. Try again in a moment"; a non-JSON 5xx says the server
+  is busy; the API's line and length messages translate in both parts. `Loading` has "Try again" and 11 pages now pass their error
+  (a failed load showed the skeleton forever). `ListView`: "No rows match "…"" with Clear search, and "No match in the newest N
+  rows. Load more…" when older rows are not loaded; load-more errors shown. `DateInput`: a visible message for a bad or out-of-range
+  date; `readDay` removes right-to-left marks and refuses years outside 1900-2100. Posting dates (sales invoice, purchase bill,
+  expense, payment, manual journal and reversal, treasury transfer) cannot be picked after today. New item: cost and opening
+  quantity read like other amounts (a bad value blocks saving; "1,500" saved the item without a cost). Task due time: not in the past,
+  sent with its time zone (it was read as UTC).
+- Arabic for every new text (`i18nErrors.ts`, `i18nScreens.ts`). Tests: `apps/api/test/input_checks.test.ts` (7), `lib/dates.test.ts`.
+
+**Database / System Result.** None. For sql/112 (with step 6): the same checks in the database, server checks on future posting
+dates and past due dates, lock date on non-posting documents, list indexes, money and forecast reports summed in SQL, a time limit on
+the report builder and forecast, set-returning functions as JSON (listed in the audit file).
+
+**Safety Status.** `tsc` 0 errors (api, web); tests: api 818 (7 new), web 236; biome 0 errors. Not checked in a browser on real data.
+Not done (listed): server search and column filters, notes on records, invoices/bills/expenses/payments as paged lists, a body-size
+limit per route.
+
+## 2026-11-25 — Reports: the report title above the chart shows only in print and PDF (no migration)
+
+**Objective.** Ben's answer on the tidy-up: the title above the chart repeats the page title on screen; keep it in print and PDF.
+
+**Actions Completed.** `styles.css`: `.report-sheet .report-title` hidden on screen, shown in print and while the PDF is drawn (`Builder.tsx` adds `.capturing` to the sheet during `sheetToPdf`). The chart type stays inside Options (Ben).
+
+**Database / System Result.** None.
+
+**Safety Status.** `tsc` 0 errors; web tests passed. Not checked on live.
+
+## 2026-11-25 — Reports tidy-up (old UI) and document file names (no migration)
+
+**Objective.** Ben: "ui very bad and everything feels like you made a canvas and spit all options on it, please fix before i test";
+"the name of the printed pdf is stupid".
+
+**Actions Completed.**
+- Library (`modules/reports/Library.tsx`): a calm list by area (name and one line, small "Ready-made" label), no tiles or icons; "New
+  report" a real button beside the title (the old link-button showed as a dark bar without text).
+- Builder, saved and ready-made reports (`Builder.tsx`): title with Save and a "More" menu (Excel, PDF, Print, Alert me when, Delete;
+  new `components/MoreMenu.tsx`); one sentence "From [data] show [what] by [split] for [period]"; one "Options" control (count, and a
+  one-line summary when closed) holding filters, also show, split again, order and rows, chart type. Delete confirms in a line.
+- Sales forecast (`SalesForecast.tsx`): title with More (Excel, Print); "Forecast sales by [..] for [..]".
+- Sample-data build: a made-up sales forecast (`lib/demoReports.ts`, query passed through in `lib/demo.ts`), so the page can be seen.
+- File names (`sales/print/docFileName.ts`, tests): "INV-2026-00001 - <customer>.pdf"; "Credit note …" / "إشعار دائن …" and "Debit
+  note …" / "إشعار مدين …" by document language; "Draft - <customer>"; Windows-safe (no <>:"/\|?*, control characters, trailing dot
+  or space, reserved names; Arabic kept). The print page's title is the same name (the browser's "Save as PDF" uses it); the public
+  invoice page too. Report exports use the same safe name.
+- Arabic for every new text (`i18nReports.ts`).
+
+**Database / System Result.** None.
+
+**Safety Status.** `tsc` 0 errors; web tests 235 passed (4 new); print and smoke browser tests 10 passed; biome 0 errors. Before/after
+pictures (sample build, English and Arabic, desktop and phone): `.temp/reports-declutter/`. PDF download checked in the sample build:
+"INV-2026-00001 - شركة النيل للتوزيع.pdf". Not checked on live.
+
+## 2026-11-25 — Printed documents: the logo sits above the company name (no migration)
+
+**Objective.** Ben (screenshot, 25 Nov): a wide logo beside the company name squeezed the name and address into a strip one or two
+words wide.
+
+**Actions Completed.** `apps/web/src/modules/sales/print/print.css`: `.print-company` stacks the logo above the name and address
+(column, 2.5 mm gap); `.print-logo` is at most 20 mm high and 70 mm wide, keeping its shape. Same change another chat had made by
+mistake, uncommitted, in the main checkout (Ben discards that copy).
+
+**Database / System Result.** None.
+
+**Safety Status.** Checked with a temporary picture test (not kept): Simple, Detailed and ETA, English and Arabic, plus ETA in both
+languages, each with a wide (600×120) and a square logo: the name and address keep the full column, the header fits, every sheet stays
+one A4 page (pictures `.temp/print-logo/`). The 8 kept print pictures pass unchanged (the sample data has no logo).
+
 ## 2026-11-25 — New UI: report builder in versions; dead-end rules on the report screens (track-c, feat/bellvox-look; no SQL)
 
 **Objective.** Ben's order via erp-master: the Reports & Insights screens in versions (library, builder, forecast), with the new "Dead
