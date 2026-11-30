@@ -16,6 +16,7 @@ import { usePaged } from '../../lib/usePaged';
 import { useSession } from '../../session';
 import { Pill, useCatalog } from '../trade/common';
 import { Shipments } from './Shipments';
+import { SalesListMore } from './SalesListMore';
 import './pagekit.css';
 
 // New UI (plan of 23 Nov 2026, Dynamics 365 way of working): the list page and the document page in versions, shown on Sales orders.
@@ -24,6 +25,7 @@ import './pagekit.css';
 //   List  A  Dynamics list: action bar, a view picker as the title, search, a side panel with the selected row's facts.
 //         B  List and detail side by side: pick a row, its order shows beside the list.
 //         C  Grouped by status: one list, a heading row per status (no cards).
+//         D, E, F (30 Nov 2026, "3 more options"): board by status, dense grid with column filters, feed by day (SalesListMore.tsx).
 //   Order A  Dynamics document: action bar, General section, lines, totals under the lines, a side panel with the customer.
 //         B  Paper: the order drawn like the printed document, the actions in a column beside it.
 //         C  Next step first: the progress and one big "what to do now" card, then the lines.
@@ -31,6 +33,10 @@ const money = (minor: number, currency = 'EGP') => formatMoney({ amountMinor: mi
 const STATUS: Record<SOStatus, string> = { open: 'New order', stock_requested: 'Waiting for approval', approved: 'Approved, ready to ship', delivered: 'Delivered', cancelled: 'Cancelled' };
 const ORDER: SOStatus[] = ['open', 'stock_requested', 'approved', 'delivered', 'cancelled'];
 const VERSIONS = ['A', 'B', 'C'] as const;
+const LIST_VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+/** Design Lab 2: fixed part names (lab2/parts.ts). This file holds three Lab screens, so each name says its screen. */
+export const fpart = (screen: 'list' | 'doc' | 'record', id: string) => ({ 'data-part': `${screen}.${id}` });
+export { STATUS, ORDER, money };
 type View = 'all' | 'active' | 'waiting' | 'delivered';
 const VIEWS: { key: View; label: string; test: (s: SOStatus) => boolean }[] = [
   { key: 'all', label: 'All orders', test: () => true },
@@ -41,7 +47,7 @@ const VIEWS: { key: View; label: string; test: (s: SOStatus) => boolean }[] = [
 
 /* ======================= LIST ======================= */
 export function SalesOrdersNew() {
-  const version = useLabChoice('list', VERSIONS, 'A');
+  const version = useLabChoice('list', LIST_VERSIONS, 'A');
   const cat = useCatalog();
   const orders = usePaged<SalesOrder>('/v1/sales/orders', 200);
   const customers = useLoad(() => api<Party[]>('/v1/sales/customers'));
@@ -64,16 +70,16 @@ export function SalesOrdersNew() {
   const picked = rows.find((o) => o.id === sel) ?? null;
 
   const actionBar = (
-    <div className="pk-bar" role="toolbar" aria-label={tr('Actions')}>
-      {canCreate && <button type="button" className="pk-act pk-act-main" onClick={() => navigate('/sales/orders/new')}>+ {tr('New')}</button>}
+    <div className="pk-bar" role="toolbar" aria-label={tr('Actions')} {...fpart('list', 'actions')}>
+      {canCreate && <button type="button" className="pk-act pk-act-main" onClick={() => navigate('/sales/orders/new')} {...fpart('list', 'actions.new')}>+ {tr('New')}</button>}
       <button type="button" className="pk-act" onClick={() => orders.reload?.()}>↻ {tr('Refresh')}</button>
       {picked && <button type="button" className="pk-act" onClick={() => navigate(`/sales/orders/${picked.id}`)}>{tr('Open')}</button>}
       <span className="pk-bar-gap" />
-      <input className="pk-search" type="search" aria-label={tr('Search')} placeholder={tr('Search number or customer')} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="pk-search" type="search" aria-label={tr('Search')} placeholder={tr('Search number or customer')} value={q} onChange={(e) => setQ(e.target.value)} {...fpart('list', 'search')} />
     </div>
   );
   const viewPicker = (
-    <label className="pk-view">
+    <label className="pk-view" {...fpart('list', 'views')}>
       <span className="pk-visually-hidden">{tr('View')}</span>
       <select value={view} onChange={(e) => setView(e.target.value as View)}>
         {VIEWS.map((v) => <option key={v.key} value={v.key}>{tr(v.label)} ({(orders.data ?? []).filter((o) => v.test(o.status)).length})</option>)}
@@ -81,7 +87,7 @@ export function SalesOrdersNew() {
     </label>
   );
   const table = (compact: boolean) => (
-    <div className="pk-table-wrap">
+    <div className="pk-table-wrap" {...fpart('list', 'table')}>
       <table className="pk-table">
         <thead>
           <tr>
@@ -132,12 +138,16 @@ export function SalesOrdersNew() {
     );
   };
 
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return <SalesListMore version={version} rows={rows} all={orders.data ?? []} customerName={(id) => customer(id)?.name ?? ''} warehouseName={cat.warehouseName}
+      itemName={cat.itemName} org={session.org} actionBar={actionBar} views={viewPicker} more={orders.hasMore ? orders.more : null} />;
+  }
   if (version === 'C') {
     return (
       <section className="page pk pk-wide">
         <div className="pk-head"><h1>{tr('Sales orders')}</h1></div>
         {actionBar}
-        <div className="pk-table-wrap">
+        <div className="pk-table-wrap" {...fpart('list', 'table')}>
           <table className="pk-table pk-grouped">
             {ORDER.map((s) => {
               const group = rows.filter((o) => o.status === s);
@@ -169,7 +179,7 @@ export function SalesOrdersNew() {
         {actionBar}
         <div className="pk-split">
           {table(true)}
-          <aside className="pk-preview" aria-label={tr('Selected order')}>{picked ? facts(picked) : <p className="pk-empty">{tr('Pick an order to see it here.')}</p>}</aside>
+          <aside className="pk-preview" aria-label={tr('Selected order')} {...fpart('list', 'side')}>{picked ? facts(picked) : <p className="pk-empty">{tr('Pick an order to see it here.')}</p>}</aside>
         </div>
       </section>
     );
@@ -181,7 +191,7 @@ export function SalesOrdersNew() {
       <div className={picked ? 'pk-with-side' : ''}>
         {table(false)}
         {picked && (
-          <aside className="pk-side" aria-label={tr('Details')}>
+          <aside className="pk-side" aria-label={tr('Details')} {...fpart('list', 'side')}>
             <button type="button" className="pk-side-close" aria-label={tr('Close')} onClick={() => setSel(null)}>✕</button>
             {facts(picked)}
           </aside>

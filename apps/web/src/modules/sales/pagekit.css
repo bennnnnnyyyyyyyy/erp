@@ -271,3 +271,27 @@
 .es-chip:hover { border-color: var(--primary); color: var(--primary-text); }
 .es-none { font-size: 0.9rem; }
 @media (max-width: 760px) { .es-d { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+
+/* List D (board by status), E (dense grid with column filters), F (feed by day): SalesListMore.tsx. */
+.sl-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 0.9rem; overflow-x: auto; padding-block-end: 0.5rem; }
+.sl-col { display: flex; flex-direction: column; gap: 0.5rem; background: color-mix(in srgb, var(--foreground) 3%, var(--card)); border-radius: 14px; padding: 0.75rem; min-height: 200px; }
+.sl-col-h { margin: 0 0 0.25rem; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+.sl-card { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 0.3rem; padding: 0.75rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+.sl-card:hover { border-color: var(--primary); }
+.sl-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sl-card-top { display: flex; justify-content: space-between; gap: 0.5rem; }
+.sl-card-who { font-weight: 600; }
+.sl-card-when { font-size: 0.8rem; color: var(--muted-foreground); }
+.sl-none { margin: 0; color: var(--muted-foreground); font-size: 0.85rem; }
+.sl-dense th, .sl-dense td { padding-block: 0.35rem; font-size: 0.88rem; }
+.sl-sort { all: unset; cursor: pointer; font-weight: 600; }
+.sl-sort:focus-visible { outline: 2px solid var(--ring); border-radius: 4px; }
+.sl-filters th { padding-block: 0.25rem 0.5rem; }
+.sl-filters input { inline-size: 100%; box-sizing: border-box; font: inherit; font-size: 0.82rem; padding: 0.25rem 0.45rem; border: 1px solid var(--input); border-radius: 6px; background: var(--card); color: var(--foreground); min-width: 4rem; }
+.sl-dense tfoot th, .sl-dense tfoot td { border-block-start: 2px solid var(--foreground); font-weight: 600; }
+.sl-feed { display: flex; flex-direction: column; gap: 0.5rem; max-width: 52rem; }
+.sl-feed-list { list-style: none; margin: 0; padding: 0; }
+.sl-feed-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.75rem; align-items: baseline; padding-block: 0.75rem; border-block-end: 1px solid var(--border); }
+.sl-feed-line { color: var(--foreground); text-decoration: none; font-size: 1.02rem; }
+.sl-feed-line:hover { color: var(--primary-text); }
+.sl-feed-meta { grid-column: 2; font-size: 0.8rem; color: var(--muted-foreground); }

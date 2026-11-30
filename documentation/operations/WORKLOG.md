@@ -11,6 +11,28 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — List page in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** The walk's next screen: the list page (shown on Sales orders). It was a card in Lab 2; now it is the real screen with
+3 more versions.
+
+**Actions Completed.**
+- `SalesNew.tsx`: named parts on list A–C (`fpart('list' | 'doc' | 'record', id)`, one file holds three Lab screens).
+- `SalesListMore.tsx`, three new layouts:
+  - D: a board by status;
+  - E: a dense grid with a filter box on every column, sorting and a totals line;
+  - F: a feed by day, each order one sentence.
+  They use the same orders, search and view as A–C.
+- Lab 2 screen `list` (`/sales/orders`).
+- 31 texts on the list, document and record pages had no Arabic; they are translated now (`i18nMoreUi.ts`, the test covers both files).
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 282 pass.
+- Headless check: A, D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Phone menu versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the phone menu.
