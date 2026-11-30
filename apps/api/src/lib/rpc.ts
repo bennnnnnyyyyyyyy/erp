@@ -173,6 +173,9 @@ const PLAIN_DETAILS: Record<string, string> = {
   'an item group is required under the group code rule': 'Choose an item group: this company gives item codes by group',
 };
 
+/** A detail written as a whole sentence (a capital first, a full stop last), as sql/120 raises them. */
+export const isWholeSentence = (detail: string): boolean => /^[A-Z][\s\S]*\.$/.test(detail);
+
 /** Calls a database function as the signed-in user and turns our reason codes into HTTP errors. */
 export async function callRpc<T>(client: SupabaseClient, fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await client.rpc(fn, args);
@@ -199,6 +202,10 @@ export async function callRpc<T>(client: SupabaseClient, fn: string, args: Recor
       // A few details read as the whole message, in plain words (Ben's live test, 30 Nov 2026).
       const plain = PLAIN_DETAILS[detail];
       if (plain) throw new HttpError(reason.status, plain, reason.code);
+      // A state refusal that is a whole sentence says the state needed and who acts next (sql/120, Ben's option a, 25 Nov 2026): it
+      // is the whole message, not "That is not possible in the current state: …".
+      if ((reason.code === 'invalid_state' || reason.code === 'approval_required') && isWholeSentence(detail))
+        throw new HttpError(reason.status, detail, reason.code);
       const repeats = detail && reason.message.toLowerCase().includes(detail.toLowerCase().replace(/\.$/, ''));
       throw new HttpError(reason.status, detail && !repeats ? `${reason.message}: ${detail}` : reason.message, reason.code);
     }

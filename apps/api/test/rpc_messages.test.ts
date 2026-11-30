@@ -65,6 +65,24 @@ describe('a database detail that repeats the message', () => {
     });
   });
 
+  it('is the whole message when the database says which state is needed and who acts next (sql/120)', async () => {
+    const needed = 'This request must be approved first. It is waiting for a manager to approve it.';
+    await expect(callRpc(fakeClient({ message: 'APPROVAL_REQUIRED', details: needed }), 'x')).rejects.toMatchObject({
+      message: needed,
+      status: 409,
+      code: 'approval_required',
+    });
+    const done = 'These goods were already received.';
+    await expect(callRpc(fakeClient({ message: 'INVALID_STATE', details: done }), 'x')).rejects.toMatchObject({
+      message: done,
+      code: 'invalid_state',
+    });
+    // An old short detail still follows the general sentence.
+    await expect(callRpc(fakeClient({ message: 'INVALID_STATE', details: 'the request is submitted' }), 'x')).rejects.toMatchObject({
+      message: 'That is not possible in the current state: the request is submitted',
+    });
+  });
+
   it('reads as the whole message in plain words for an item without a group (Ben, 30 Nov 2026)', async () => {
     await expect(
       callRpc(fakeClient({ message: 'INVALID_INPUT', details: 'an item group is required under the group code rule' }), 'x'),

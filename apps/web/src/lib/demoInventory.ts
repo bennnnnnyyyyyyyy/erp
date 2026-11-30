@@ -1,4 +1,4 @@
-import type { Role } from '@erp/shared';
+import { type Role, stateReason } from '@erp/shared';
 
 // DEMO ONLY. A pretend inventory backend that lives in the browser so the first vertical slice can be
 // clicked through: item, outgoing stock request, manager approves, issue, audit entry. It copies the
@@ -284,7 +284,7 @@ export function handleInventory(method: string, parts: string[], body: Record<st
     if (method === 'GET') return adjustment;
     if (action === 'cancel') {
       if (adjustment.requesterId !== actor.id && !isManager(actor.role)) throw forbid();
-      if (adjustment.status !== 'submitted') throw new DemoRuleError(409, `This adjustment is already ${adjustment.status}`, 'invalid_state');
+      if (adjustment.status !== 'submitted') throw new DemoRuleError(409, stateReason('adjustment', 'cancel', adjustment.status), 'invalid_state');
       adjustment.status = 'cancelled';
       actor.log('inventory.adjustment.cancelled', 'stock_adjustment', adjustment.id, `${adjustment.number} cancelled`);
       return adjustment;
@@ -292,7 +292,7 @@ export function handleInventory(method: string, parts: string[], body: Record<st
     if (action === 'approve' || action === 'reject') {
       if (!isManager(actor.role)) throw forbid();
       if (adjustment.requesterId === actor.id) throw new DemoRuleError(403, 'You cannot approve your own count', 'self_approval');
-      if (adjustment.status !== 'submitted') throw new DemoRuleError(409, `This adjustment is already ${adjustment.status}`, 'invalid_state');
+      if (adjustment.status !== 'submitted') throw new DemoRuleError(409, stateReason('adjustment', 'decide', adjustment.status), 'invalid_state');
       adjustment.decidedBy = actor.id;
       adjustment.decisionComment = String(body.comment ?? '').trim() || null;
       if (action === 'reject') {
@@ -350,8 +350,8 @@ export function handleInventory(method: string, parts: string[], body: Record<st
     if (action === 'approve' || action === 'reject') {
       if (!isManager(actor.role)) throw forbid();
       if (t.requesterId === actor.id) throw new DemoRuleError(403, 'You cannot approve your own transfer', 'self_approval');
-      if (t.status !== 'submitted') throw new DemoRuleError(409, `This transfer is already ${t.status}`, 'invalid_state');
-      if (action === 'approve' && t.approvals.some((a) => a.approverId === actor.id && a.decision === 'approved')) throw new DemoRuleError(409, 'You already approved this transfer', 'invalid_state');
+      if (t.status !== 'submitted') throw new DemoRuleError(409, stateReason('transfer', 'decide', t.status), 'invalid_state');
+      if (action === 'approve' && t.approvals.some((a) => a.approverId === actor.id && a.decision === 'approved')) throw new DemoRuleError(409, 'You have already approved this transfer. It now waits for another approver.', 'invalid_state');
       const comment = String(body.comment ?? '').trim() || null;
       t.approvals.push({ approverId: actor.id, decision: action === 'approve' ? 'approved' : 'rejected', comment, channel: 'app', decidedAt: new Date().toISOString() });
       if (action === 'reject') {
@@ -375,7 +375,7 @@ export function handleInventory(method: string, parts: string[], body: Record<st
       // The gate: in the real product this check is in the database, not the screen.
       if (t.status !== 'approved') {
         actor.log('inventory.transfer.refused', 'stock_transfer', t.id, `Dispatch of ${t.number} refused: transfer is ${t.status}, not approved`);
-        throw new DemoRuleError(409, `Blocked: ${t.number} is ${t.status}. Stock can only leave once a manager has approved the transfer.`, 'approval_required');
+        throw new DemoRuleError(409, stateReason('transfer', 'dispatch', t.status), t.status === 'submitted' ? 'approval_required' : 'invalid_state');
       }
       if (!canWrite(actor.role)) throw forbid();
       releaseTransfer();
@@ -386,7 +386,7 @@ export function handleInventory(method: string, parts: string[], body: Record<st
     }
     if (action === 'receive') {
       if (!canWrite(actor.role)) throw forbid();
-      if (t.status !== 'dispatched') throw new DemoRuleError(409, `This transfer is ${t.status}; only a dispatched transfer can be received`, 'invalid_state');
+      if (t.status !== 'dispatched') throw new DemoRuleError(409, stateReason('transfer', 'receive', t.status), 'invalid_state');
       for (const l of t.lines) post(l.itemId, t.toWarehouseId, l.qty, 'transfer_in', null, actor.id, undefined, t.number);
       Object.assign(t, { status: 'received', receivedBy: actor.id, receivedAt: new Date().toISOString() });
       actor.log('inventory.transfer.received', 'stock_transfer', t.id, `${t.number} received by ${actor.name}: ${t.lines.map((l) => `${l.qty} x ${itemName(l.itemId)}`).join(', ')}`);
@@ -394,7 +394,7 @@ export function handleInventory(method: string, parts: string[], body: Record<st
     }
     if (action === 'cancel') {
       if (t.requesterId !== actor.id && !isManager(actor.role)) throw forbid();
-      if (t.status !== 'submitted' && t.status !== 'approved') throw new DemoRuleError(409, `This transfer is already ${t.status}`, 'invalid_state');
+      if (t.status !== 'submitted' && t.status !== 'approved') throw new DemoRuleError(409, stateReason('transfer', 'cancel', t.status), 'invalid_state');
       releaseTransfer();
       t.status = 'cancelled';
       actor.log('inventory.transfer.cancelled', 'stock_transfer', t.id, `${t.number} cancelled by ${actor.name}; reserved stock released`);
@@ -416,7 +416,7 @@ export function handleInventory(method: string, parts: string[], body: Record<st
   if (action === 'approve' || action === 'reject') {
     if (!isManager(actor.role)) throw forbid();
     if (r.requesterId === actor.id) throw new DemoRuleError(403, 'You cannot approve your own request', 'self_approval');
-    if (r.status !== 'submitted') throw new DemoRuleError(409, `This request is already ${r.status}`, 'invalid_state');
+    if (r.status !== 'submitted') throw new DemoRuleError(409, stateReason('request', 'decide', r.status), 'invalid_state');
     r.decidedBy = actor.id;
     r.decidedAt = new Date().toISOString();
     r.decisionComment = String(body.comment ?? '').trim() || null;
@@ -435,7 +435,7 @@ export function handleInventory(method: string, parts: string[], body: Record<st
     // The gate. In the real product this check is in the database function, not in the screen.
     if (r.status !== 'approved') {
       actor.log('inventory.issue.refused', 'stock_request', r.id, `Issue of ${r.number} refused: request is ${r.status}, not approved`);
-      throw new DemoRuleError(409, `Blocked: ${r.number} is ${r.status}. Stock can only be issued once a manager has approved the request.`, 'approval_required');
+      throw new DemoRuleError(409, stateReason('request', 'issue', r.status), r.status === 'issued' ? 'invalid_state' : 'approval_required');
     }
     if (!canWrite(actor.role)) throw forbid();
     release(r);
@@ -448,7 +448,7 @@ export function handleInventory(method: string, parts: string[], body: Record<st
 
   if (action === 'cancel') {
     if (r.requesterId !== actor.id && !isManager(actor.role)) throw forbid();
-    if (r.status !== 'submitted' && r.status !== 'approved') throw new DemoRuleError(409, `This request is already ${r.status}`, 'invalid_state');
+    if (r.status !== 'submitted' && r.status !== 'approved') throw new DemoRuleError(409, stateReason('request', 'cancel', r.status), 'invalid_state');
     release(r);
     r.status = 'cancelled';
     actor.log('inventory.request.cancelled', 'stock_request', r.id, `${r.number} cancelled by ${actor.name}; reserved stock released`);
