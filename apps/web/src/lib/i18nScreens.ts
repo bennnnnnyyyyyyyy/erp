@@ -1605,6 +1605,7 @@ export const SCREENS_AR: Record<string, string> = {
   "Scan with my phone": "امسح بهاتفي",
   "Stop the phone scanner": "أوقف المسح بالهاتف",
   "Scan this with your phone": "امسح هذا الرمز بهاتفك",
+  "Open QR in a new tab": "افتح رمز QR في تبويب جديد",
   "Scan this with your phone’s camera. Sign in on the phone as yourself, in this company. Each barcode you scan there is added here.": "امسح هذا الرمز بكاميرا هاتفك. سجّل الدخول على الهاتف بحسابك أنت، في هذه الشركة. كل باركود تمسحه هناك يُضاف هنا.",
   "{n} scanned so far. The link stops 10 minutes after the last scan.": "تم مسح {n} حتى الآن. يتوقف الرابط بعد 10 دقائق من آخر مسح.",
   "The phone scanner stopped. Start it again to go on scanning.": "توقف المسح بالهاتف. ابدأه من جديد لمتابعة المسح.",

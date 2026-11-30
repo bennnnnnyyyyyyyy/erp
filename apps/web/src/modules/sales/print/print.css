@@ -84,7 +84,8 @@
 /* 30 mm square (Ben, 24 Nov 2026: 20 mm was too small); the caption stays beside it on one or two short lines. */
 .print-app-qr { display: flex; gap: 3mm; align-items: center; margin: 0; }
 .print-app-qr-code { inline-size: 30mm; block-size: 30mm; flex: none; }
-.print-app-qr-code svg { display: block; inline-size: 100%; block-size: 100%; }
+/* A picture (DocQr.tsx): its own white square with the quiet zone, so dark mode never darkens it. */
+.print-app-qr-code img { display: block; inline-size: 100%; block-size: 100%; background: #fff; image-rendering: pixelated; }
 .print-app-qr figcaption { color: #444; font-size: 8.5pt; min-inline-size: 22mm; max-inline-size: 45mm; }
 
 .print-footer { margin-block-start: 8mm; padding-block-start: 3mm; border-block-start: 1px solid #ccc; text-align: center; color: #444; font-size: 9pt; }
