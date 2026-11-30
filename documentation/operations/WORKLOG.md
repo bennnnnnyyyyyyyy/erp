@@ -859,6 +859,36 @@ the Lab 2 comments on the three report questions.
 - Tests: web 243, api 840 (7 skipped), shared 128 (1 skipped); all pass.
 - Not pushed; Ben pushes. Never to be merged into main.
 
+## 2026-11-30 — Errors that say which state is needed, stock flows (sql/120, not applied)
+
+**Objective.** Ben's option a (25 Nov 2026): "That is not possible in the current state" becomes a sentence that says the state the
+document is in, the state the action needs, and who acts next. Stock flows first (next-jobs brief, job 2): stock requests, transfers,
+counts, and also adjustments (the same kind of document). Orders and invoices come in a later batch.
+
+**Actions Completed.**
+- `packages/shared/src/stateReasons.ts`: one sentence for each document, action and state (55), plus "You have already approved this
+  …" for a second approver. Each is a whole sentence, for example "This request must be approved first. It is waiting for a manager
+  to approve it." or "This transfer is already on its way, so it can no longer be cancelled. Receive it at the receiving warehouse."
+- `sql/120_inv_state_reasons.sql`: `inv__state_reason(doc, action, status)` (the same sentences; no app role may call it) and 14
+  stock-flow functions copied from their latest migrations with only their refusal details changed (requests: decide, cancel, issue,
+  reason; transfers: decide, dispatch, receive, cancel; counts: line, submit, decide, cancel; adjustments: decide, cancel). Before
+  copying, the live bodies were compared with the migrations (read-only): identical apart from line endings. Error codes stay
+  `INVALID_STATE` and `APPROVAL_REQUIRED`. A state with no sentence keeps the old short detail. Test `sql/tests/117_inv_state_reasons.sql`.
+- `apps/api/src/lib/rpc.ts`: a state refusal whose detail is a whole sentence (capital first, full stop last) is the whole message.
+- `apps/web/src/lib/i18nErrors.ts`: Arabic for every sentence (machine draft for Ben's review sheet). `lib/api.ts`: the sample
+  build's refusals now go through the same translation and next step as live ones (before, they always showed in English).
+  `lib/demoInventory.ts` uses the shared sentences.
+- Tests: `stateReasons.test.ts` (shared: the SQL and the TypeScript copy say the same; web: each has Arabic), `rpc_messages.test.ts`.
+- Screenshots (sample build, a manager approving a request someone else approved first): `.temp/2026-11-30-state-error-en.png`,
+  `.temp/2026-11-30-state-error-ar.png`.
+
+**Database / System Result.** Not applied. Rolled-back dry run on live (migration 120 + test 117 in one transaction): "ALL TESTS
+PASSED (everything rolled back)"; afterwards live has no `inv__state_reason` (unchanged). Needs Ben's "yes 120".
+
+**Safety Status.** PGlite: all 118 migrations, 120 rerun-safe, 115 SQL tests pass. Typecheck clean (shared, API, web); tests:
+shared 135, API 875, web 246; biome 0 errors. Until 120 is applied, live keeps the old messages (the API change only acts on the
+new sentences). New UI: no screen changes; its screens use the same `lib/api.ts`, so they get the messages too.
+
 ## 2026-11-30 — Arabic localization corrections and print label checks
 
 **Objective.** Apply the Arabic review brief's high-priority corrections to printed sales documents and finance/inventory terminology, and

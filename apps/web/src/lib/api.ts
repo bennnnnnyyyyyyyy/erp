@@ -55,7 +55,17 @@ export async function apiDownload(path: string, filename: string): Promise<void>
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (demoMode) return demoApi<T>(path, init);
+  if (demoMode) {
+    // The sample build's refusals read like the real ones: translated, with the next step (sql/120 screenshots, 30 Nov 2026).
+    try {
+      return await demoApi<T>(path, init);
+    } catch (e) {
+      const rule = e as { message?: unknown; status?: unknown; code?: unknown };
+      if (e instanceof Error && typeof rule.status === 'number' && typeof rule.code === 'string')
+        throw new ApiError(rule.status, withNextStep(translateServerError(e.message), rule.code), rule.code);
+      throw e;
+    }
+  }
   const { data } = await supabase.auth.getSession();
   const headers = new Headers(init.headers);
   if (data.session) headers.set('Authorization', `Bearer ${data.session.access_token}`);

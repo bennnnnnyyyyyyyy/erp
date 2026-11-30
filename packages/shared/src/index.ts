@@ -23,3 +23,4 @@ export * from './notes';
 export * from './phone';
 export * from './fieldRules';
 export * from './licence';
+export * from './stateReasons';
