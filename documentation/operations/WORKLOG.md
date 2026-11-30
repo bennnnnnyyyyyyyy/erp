@@ -11,6 +11,20 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — sql/119 applied to live (licence for on-premises servers)
+
+**Objective.** Ben's "yes 119", after the rolled-back dry run in the entry below.
+
+**Actions Completed.** Applied `sql/119_core_licence.sql` to live (erp-live / ggoerp) with `supabase db query --linked -f`. Ran tests 116
+and 092 on live (each rolls back). `sql/README.md` row marked applied.
+
+**Database / System Result.** Verification as expected: the licence is not required (live is the cloud), state not_required, the
+write, people, company and module guards are in place, users can not read `core_licence` or call the installer. Both tests pass on
+live. Checked afterwards: live still has no licence and is not marked as on-prem, so nothing changed for any company.
+
+**Safety Status.** The code (feat/licence, 5229b0f and 3abcdc6) reaches live when Ben ships; until then the old API simply never asks
+for the licence. Open: who holds the private signing key. Next free numbers: migration 120, test 117.
+
 ## 2026-11-30 — Licence for on-premises servers (on-prem step 2; sql/119 + test 116 NOT applied)
 
 **Objective.** Ben: "go license" (the next coding job after the input fixes). Decisions from the on-prem plan (19 Nov): a signed file
