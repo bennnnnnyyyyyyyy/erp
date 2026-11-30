@@ -2,7 +2,7 @@ import type { Context, Hono } from 'hono';
 import type { AppEnv } from '../../env';
 import { invalid, jsonBody } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
-import { pageRange } from '../../lib/paging';
+import { fetchAllByIds, pageRange, readAllByIds } from '../../lib/paging';
 import { HttpError } from '../../lib/errors';
 import { callRpc } from '../../lib/rpc';
 import { ok } from '../../lib/response';
@@ -54,15 +54,36 @@ async function loadTransfers(c: Context<AppEnv>, id?: string) {
   >();
   if (ids.length > 0) {
     const org = orgOf(c);
+    // Every line of the page's transfers, page by page (one read is cut at 1000 rows; input and speed audit).
     const [l, b, a] = await Promise.all([
-      client.from('inv_transfer_lines').select('transfer_id, item_id, qty').eq('org_id', org).in('transfer_id', ids),
-      client.from('inv_transfer_batches').select('transfer_id, item_id, batch_id, qty').eq('org_id', org).in('transfer_id', ids),
-      client
-        .from('inv_transfer_approvals')
-        .select('transfer_id, approver_id, decision, comment, channel, decided_at')
-        .eq('org_id', org)
-        .in('transfer_id', ids)
-        .order('decided_at'),
+      readAllByIds(ids, (chunk, from, to) =>
+        client
+          .from('inv_transfer_lines')
+          .select('transfer_id, item_id, qty')
+          .eq('org_id', org)
+          .in('transfer_id', chunk)
+          .order('id')
+          .range(from, to),
+      ),
+      readAllByIds(ids, (chunk, from, to) =>
+        client
+          .from('inv_transfer_batches')
+          .select('transfer_id, item_id, batch_id, qty')
+          .eq('org_id', org)
+          .in('transfer_id', chunk)
+          .order('id')
+          .range(from, to),
+      ),
+      readAllByIds(ids, (chunk, from, to) =>
+        client
+          .from('inv_transfer_approvals')
+          .select('transfer_id, approver_id, decision, comment, channel, decided_at')
+          .eq('org_id', org)
+          .in('transfer_id', chunk)
+          .order('decided_at')
+          .order('id')
+          .range(from, to),
+      ),
     ]);
     if (l.error) throw l.error;
     if (b.error) throw b.error;

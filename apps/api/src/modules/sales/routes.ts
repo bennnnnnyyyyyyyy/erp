@@ -3,7 +3,7 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../../env';
 import { MAX_MINOR, invalid, isGoodQty, isIsoDay, jsonBody, partyBasics } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
-import { pageRange, readAllPages } from '../../lib/paging';
+import { fetchAllByIds, pageRange, readAllByIds, readAllPages } from '../../lib/paging';
 import { idsMatching, orFilter, searchText } from '../../lib/search';
 import { HttpError, isMissingSchema } from '../../lib/errors';
 import { setLineUnits } from '../../lib/lineUnits';
@@ -56,7 +56,11 @@ async function loadOrders(c: Context<AppEnv>, id?: string) {
   >();
   if (ids.length) {
     // The typed unit (sql/101); before it is applied the lines are read without it.
-    const lineQuery = (cols: string) => userDb(c).from('sal_order_lines').select(cols).eq('org_id', orgOf(c)).in('order_id', ids);
+    // Every line of the page's orders, page by page (one read is cut at 1000 rows; input and speed audit).
+    const lineQuery = (cols: string) =>
+      readAllByIds(ids, (chunk, from, to) =>
+        userDb(c).from('sal_order_lines').select(cols).eq('org_id', orgOf(c)).in('order_id', chunk).order('id').range(from, to),
+      );
     let { data: ls, error: le } = await lineQuery('id,order_id,item_id,qty,unit_price_minor,unit,unit_factor');
     if (le && isMissingSchema(le)) ({ data: ls, error: le } = await lineQuery('id,order_id,item_id,qty,unit_price_minor'));
     if (le) throw le;
