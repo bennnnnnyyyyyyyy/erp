@@ -11,6 +11,37 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Item group on Add item and import; Items to restock; QR codes as pictures (no migration)
+
+**Objective.** Ben's checklist notes (via erp-master): (3) Add item with a new code and cost 10 failed with "That value is not valid:
+an item group is required under the group code rule"; (4) the low stock card opened the reorder SETTINGS page, not what to restock;
+(6) the phone scanner's QR: "invert qr code in dark mode please" and "qr code should be an image I can copy or open in a new tab".
+
+**Actions Completed.**
+- Item group: under the group code rule, Add item (`inventory/ItemModals.tsx`) marks the group box required, keeps Add item off until a
+  group without sub-groups is chosen, says "Choose an item group: this company gives item codes by group." under the box, and, when
+  the company has no such group, says so with a link to Item groups. The API turns the database's detail into that plain sentence
+  (`lib/rpc.ts` PLAIN_DETAILS). File import (`lib/importRows.ts`, `core/settings/ImportFromFile.tsx`) reads an optional "Item group"
+  column (the group's code, e.g. 10-03, or its name) and names the problem per row before sending. The onboarding item step is left
+  as it is: a new company starts with typed codes; if the group rule is switched on first, it now gets the plain message. Tests:
+  `importRows.test.ts`, `rpc_messages.test.ts`. Arabic.
+- Items to restock: new page `/inventory/restock` (`inventory/RestockPage.tsx`): every item at or below its reorder level, shortest
+  first, with on hand, reorder level, suggested quantity and supplier (from the low stock pop-up's list, sql/106; else reorder level
+  x 2 - on hand), and Create purchase order (or Ask for it). The Inventory overview "Low on stock" tile, the Stock page tile, the pop-up's
+  "Show all" and the bell's low stock notice open it (all went to Reorder levels). The owner home's stock card stays a link to the stock
+  value report (its line about low items cannot be a second link inside it).
+- QR: `sales/print/DocQr.tsx` draws the QR as a PNG (ZXing's SVG with a white background, through a canvas) shown as an `<img>` with a
+  blob: URL: black modules on white with the 4-module quiet zone whatever the page colours; Copy image and Open image in new tab work.
+  The phone scanner adds "Open QR in a new tab" and gets its own sizes (`styles.css`); printed documents use the same picture. The
+  print e2e waits for the `img`.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; web unit tests 242, API 840 (+1 new message test) pass; biome ci 0 errors; e2e input-boxes 8 of 8,
+smoke 4 of 4, print 8 of 8 (snapshots unchanged). Screenshots in `.temp/input-boxes/`: `item-group-needed-*`, `item-group-chosen-*`,
+`item-group-none-yet-*` (sample build with temporary, uncommitted groups and group rule), `restock-list-*`, `qr-light-*`, `qr-dark-*`
+(the scanner panel's QR on a temporary page, since the sample build has no scanner session).
+
 ## 2026-11-30 — sql/118 applied to live (9-digit local numbers abroad)
 
 **Objective.** Ben's "yes 118" (via erp-master), after the rolled-back dry run in the entry below.
