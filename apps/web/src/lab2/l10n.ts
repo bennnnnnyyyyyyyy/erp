@@ -56,6 +56,7 @@ const AR: Record<string, string> = {
   '; {who} picked {v}': '؛ اختار {who} {v}',
   '; not picked yet': '؛ لم يُختر بعد',
   'No changes since the saved pick.': 'لا تغييرات منذ الاختيار المحفوظ.',
+  'Not picked yet.': 'لم يُختر بعد.',
   // tabs
   'Versions': 'النسخ',
   'Parts': 'الأجزاء',
