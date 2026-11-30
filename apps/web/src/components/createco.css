@@ -145,3 +145,4 @@ html:lang(ar) .cc-b-stage h1 { letter-spacing: 0; line-height: 1.25; }
 @media (max-width: 520px) { .cc-f-body { padding-inline-start: 1.1rem; } .cc-f-value { display: none; } }
 .cc-d-pick { display: inline-block; white-space: nowrap; }
 .cc-d-pick select, .cc-d-pick input { inline-size: auto !important; min-inline-size: 4ch; field-sizing: content; font: inherit; font-weight: 700; color: var(--primary-text); background: transparent; border: 0; border-block-end: 3px solid var(--primary); border-radius: 0; padding: 0 0.2rem; }
+.cc-zone { margin: 0.25rem 0 0; color: var(--muted-foreground); }

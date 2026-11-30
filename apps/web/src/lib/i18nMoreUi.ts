@@ -28,4 +28,20 @@ export const MORE_UI_AR: Record<string, string> = {
   'Pick the customer and the items; prices fill in.': 'اختر العميل والأصناف؛ تُملأ الأسعار تلقائيًا.',
   'Or bring in your customers': 'أو استورد عملاءك',
   'From a CSV or Excel file.': 'من ملف CSV أو Excel.',
+  // create company A (Ben's note, 30 Nov: the time zone is picked up at once)
+  'Time zone: {zone}, taken from this computer.': 'المنطقة الزمنية: {zone}، مأخوذة من هذا الجهاز.',
+  // create company A-C texts that had no Arabic yet (found by this table's test, 30 Nov 2026)
+  'Money and time': 'العملة والتوقيت',
+  Review: 'المراجعة',
+  'As it should appear on invoices.': 'كما يجب أن يظهر على الفواتير.',
+  'This is the default language for your company; each person can pick their own under Settings.': 'هذه هي اللغة الافتراضية لشركتك؛ ويمكن لكل شخص اختيار لغته من الإعدادات.',
+  'This company will be created. You can change everything later in Settings.': 'سيتم إنشاء هذه الشركة. يمكنك تغيير كل شيء لاحقًا من الإعدادات.',
+  Back: 'رجوع',
+  'Step {n} of {total}': 'الخطوة {n} من {total}',
+  'What is your company called?': 'ما اسم شركتك؟',
+  'Which language should your company use?': 'ما اللغة التي تستخدمها شركتك؟',
+  'Money and time: is this right?': 'العملة والتوقيت: هل هذا صحيح؟',
+  'Four things, all filled in except the name. You can change them later in Settings.': 'أربعة أشياء، كلها مملوءة عدا الاسم. يمكنك تغييرها لاحقًا من الإعدادات.',
+  'How it will look': 'كيف سيبدو',
+  'Sample figures. Your real invoices use your own settings and logo.': 'أرقام نموذجية. فواتيرك الحقيقية تستخدم إعداداتك وشعارك.',
 };

@@ -169,3 +169,8 @@ html:lang(ar) .si-stage h1 { letter-spacing: 0; line-height: 1.25; }
 .si1-f .si-lang { background: rgb(255 255 255 / 0.16); }
 .si1-f .si-lang button { color: #fff; }
 .si1-f .si-lang button[aria-pressed='true'] { color: #141414; }
+/* B with A's brand half (Ben, 30 Nov 2026). */
+.si-b2 { min-height: 100vh; }
+.si-b2 > .si { min-height: 100vh; min-width: 0; }
+.si-b2 .si-stage { inline-size: min(34rem, 100%); }
+@media (max-width: 760px) { .si-b2 > .si { min-height: auto; } }

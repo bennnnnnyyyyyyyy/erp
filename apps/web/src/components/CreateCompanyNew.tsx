@@ -123,6 +123,7 @@ export const Err = ({ f }: { f: Form }) => (f.error ? <p className="cc-error" ro
 function VersionA({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>) {
   const STEPS = [tr('Company name'), tr('Money and time'), tr('Language'), tr('Review')];
   const [step, setStep] = useState(0);
+  const [zoneOpen, setZoneOpen] = useState(false);
   const canNext = step !== 0 || f.nameOk;
   const next = (e: FormEvent) => {
     e.preventDefault();
@@ -154,11 +155,13 @@ function VersionA({ f, onCancel, first }: { f: Form } & Omit<Props, 'onCreated'>
           )}
           {step === 1 && (
             <>
-              <p className="cc-note">{tr('Filled in for Egypt. Change them if your company works in another currency or time zone.')}</p>
-              <div className="cc-two">
-                <Field label={tr('Currency')}><CurrencySelect value={f.currency} onChange={f.setCurrency} /></Field>
-                <Field label={tr('Time zone')}><TimeZoneSelect value={f.timezone} onChange={f.setTimezone} /></Field>
-              </div>
+              <Field label={tr('Currency')}><CurrencySelect value={f.currency} onChange={f.setCurrency} /></Field>
+              {/* Ben, 30 Nov 2026: the time zone is picked up at once (from this computer), not asked; it can still be changed. */}
+              <p className="cc-zone">
+                {trf('Time zone: {zone}, taken from this computer.', { zone: f.timezone })}{' '}
+                <button type="button" className="cc-link" aria-expanded={zoneOpen} onClick={() => setZoneOpen((o) => !o)}>{zoneOpen ? tr('Done') : tr('Change')}</button>
+              </p>
+              {zoneOpen && <Field label={tr('Time zone')}><TimeZoneSelect value={f.timezone} onChange={f.setTimezone} /></Field>}
             </>
           )}
           {step === 2 && (

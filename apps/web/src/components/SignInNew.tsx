@@ -11,7 +11,7 @@ import './signin.css';
 // Sign in, create an account, reset the password. New UI, three versions (Design Lab "Sign in"; Ben reset his votes on 30 Nov 2026 and
 // decides again in Design Lab 2). Same logic in all three (Supabase sign-in, sign-up, reset; no email probing):
 //   A  Split: a dark brand panel on the start side, the form on the end side (email and password together).
-//   B  One step at a time: a full page with one big question per step (email, then password). No card, no box.
+//   B  One step at a time: one big question per step (email, then password), beside A's brand half page (Ben's note, 30 Nov).
 //   C  Red stage: a bilingual welcome on the brand red, a card with Sign in / Create account tabs.
 //   D, E, F (30 Nov 2026, "3 more options"): chat, account card, bottom sheet (SignInMore.tsx).
 
@@ -181,21 +181,26 @@ export function SignInNew() {
     );
   }
 
+  // A's dark half page with the red glow; Ben (30 Nov 2026) asked for it beside B too.
+  const brandHalf = (
+    <section className="si1-brand" {...part('brand')}>
+      {logo}
+      <div>
+        <h2>{tr('One place for stock, sales, money and approvals.')}</h2>
+        <ul>
+          <li>{tr('Approve from WhatsApp or by voice.')}</li>
+          <li>{tr('Arabic and English, side by side.')}</li>
+          <li>{tr('Built for Egyptian companies: VAT and e-invoices.')}</li>
+        </ul>
+      </div>
+      <span className="si1-small">{BRAND.name}</span>
+    </section>
+  );
+
   if (version === 'A') {
     return (
       <main className="si1 si1-a">
-        <section className="si1-brand" {...part('brand')}>
-          {logo}
-          <div>
-            <h2>{tr('One place for stock, sales, money and approvals.')}</h2>
-            <ul>
-              <li>{tr('Approve from WhatsApp or by voice.')}</li>
-              <li>{tr('Arabic and English, side by side.')}</li>
-              <li>{tr('Built for Egyptian companies: VAT and e-invoices.')}</li>
-            </ul>
-          </div>
-          <span className="si1-small">{BRAND.name} {BRAND.suffix}</span>
-        </section>
+        {brandHalf}
         <section className="si1-side">
           <div className="si1-lang" {...part('language')}><LanguageSwitch /></div>
           <div className="si1-box">
@@ -228,13 +233,14 @@ export function SignInNew() {
     );
   }
 
+  // B (Ben's pick, with his note of 30 Nov 2026: "simplicity of entry, add the gradient and half page from A and keep this style in the
+  // other half"): A's brand half on the start side, B's one question at a time on the other.
   return (
+    <div className="si1 si1-a si-b2">
+    {brandHalf}
     <main className="si">
       <header className="si-top">
-        <span className="si-logo" {...part('logo')}>
-          <img src={BRAND.logo} alt={BRAND.name} />
-          <span aria-hidden="true">{BRAND.suffix}</span>
-        </span>
+        <span />
         <span {...part('language')}><LanguageSwitch /></span>
       </header>
 
@@ -250,7 +256,7 @@ export function SignInNew() {
             autoComplete="email"
             required
             aria-label={tr('Email')}
-            placeholder={tr('name@company.com')}
+            placeholder="name@company.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -315,5 +321,6 @@ export function SignInNew() {
         {googleSignInEnabled && mode !== 'forgot' && <button type="button" className="si-link" onClick={signInWithGoogle}>{tr('Continue with Google')}</button>}
       </footer>
     </main>
+    </div>
   );
 }

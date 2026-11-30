@@ -11,6 +11,27 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Ben's notes from Lab 2: sign-in B with A's brand half; create company A picks up the time zone (track-c, feat/bellvox-look)
+
+**Objective.** Ben's likes and dislikes in Lab 2 are change requests:
+- sign-in B: "simplicity of entry, add the gradient and half page from A and keep this style in the other half";
+- create company A: "how you arrange timezone, it should be picked up immediately".
+
+**Actions Completed.**
+- `SignInNew.tsx`: version B now has A's dark half page with the red glow on the start side and B's one question at a time on the other.
+  The brand half is one piece shared by A and B. On a phone it becomes a band at the top.
+- `CreateCompanyNew.tsx`: version A no longer asks for the time zone. It shows "Time zone: …, taken from this computer" with "Change"
+  (the zone was already read from the browser).
+- Create company A–C had 13 texts with no Arabic; they are translated now (`i18nMoreUi.ts`). The table's test also covers `SignInNew.tsx`
+  and `CreateCompanyNew.tsx`.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 279 pass.
+- Headless check: sign-in B and create company A in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Design Lab 2 walk fix (step 5); empty start in Lab 2 with versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** Ben: "https://bellvox-lab.pages.dev/?lab2walk=5 is broken: I can't vote nor access the live webpage".
