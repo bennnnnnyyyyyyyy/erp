@@ -96,6 +96,21 @@ const ItemGroupsNew = lazyNamed(() => import('./kit/pagesInventory'), 'ItemGroup
 const BatchesNew = lazyNamed(() => import('./kit/pagesInventory'), 'BatchesNew');
 const LedgerNew = lazyNamed(() => import('./kit/pagesInventory'), 'LedgerNew');
 const ItemDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'ItemDocNew');
+const ExpensesNew = lazyNamed(() => import('./kit/pagesMoney'), 'ExpensesNew');
+const ExpenseDocNew = lazyNamed(() => import('./kit/pagesMoney'), 'ExpenseDocNew');
+const PaymentsNew = lazyNamed(() => import('./kit/pagesMoney'), 'PaymentsNew');
+const PaymentDocNew = lazyNamed(() => import('./kit/pagesMoney'), 'PaymentDocNew');
+const TreasuryNew = lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryNew');
+const TreasuryAccountDocNew = lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryAccountDocNew');
+const TreasuryTransfersNew = lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryTransfersNew');
+const StatementsNew = lazyNamed(() => import('./kit/pagesMoney'), 'StatementsNew');
+const StatementDocNew = lazyNamed(() => import('./kit/pagesMoney'), 'StatementDocNew');
+const EntriesNew = lazyNamed(() => import('./kit/pagesAccounting'), 'EntriesNew');
+const EntryDocNew = lazyNamed(() => import('./kit/pagesAccounting'), 'EntryDocNew');
+const JournalsNew = lazyNamed(() => import('./kit/pagesAccounting'), 'JournalsNew');
+const JournalDocNew = lazyNamed(() => import('./kit/pagesAccounting'), 'JournalDocNew');
+const AccountsNew = lazyNamed(() => import('./kit/pagesAccounting'), 'AccountsNew');
+const AccountDocNew = lazyNamed(() => import('./kit/pagesAccounting'), 'AccountDocNew');
 /** Pages the old sample build hides (no sample data). In the new UI's sample build (Design Lab 2) a page that has a page-kit screen is
  *  shown, new UI only, with the kit's own sample rows; the old UI's sample build is unchanged. */
 const demoLab = <P extends { newComponent?: ComponentType; newOnly?: boolean }>(pages: P[]): P[] =>
@@ -348,17 +363,17 @@ export const APPS: AppDef[] = [
   ...(demoMode && !newUi ? [] : [{
     key: 'finance', module: 'finance', name: 'Finance', description: 'Expenses, payments and profit and loss',
     suite: 'Finance', basePath: '/finance', pages: [
-      { path: '', label: 'Expenses', permission: 'finance.reports.view', component: ExpensesPage },
-      { path: '/expenses/:id', label: 'Expense', permission: 'finance.reports.view', component: ExpensePage, nav: false, parent: '' },
+      { path: '', label: 'Expenses', permission: 'finance.reports.view', component: ExpensesPage, newComponent: ExpensesNew },
+      { path: '/expenses/:id', label: 'Expense', permission: 'finance.reports.view', component: ExpensePage, newComponent: ExpenseDocNew, nav: false, parent: '' },
       { path: '/overview', label: 'Profit and loss', permission: 'finance.reports.view', component: ProfitOverviewPage },
-      { path: '/payments', label: 'Payments', permission: 'finance.reports.view', component: PaymentsPage },
-      { path: '/payments/:id', label: 'Payment', permission: 'finance.reports.view', component: PaymentPage, nav: false, parent: '/payments' },
+      { path: '/payments', label: 'Payments', permission: 'finance.reports.view', component: PaymentsPage, newComponent: PaymentsNew },
+      { path: '/payments/:id', label: 'Payment', permission: 'finance.reports.view', component: PaymentPage, newComponent: PaymentDocNew, nav: false, parent: '/payments' },
       { path: '/statements', label: 'Statement of account', permission: 'finance.statements.view', component: StatementsPage },
       { path: '/vat', label: 'VAT summary', permission: 'finance.reports.view', component: VatSummaryPage, newComponent: VatMonthNew },
       // Home tile targets (UX audit 20 Nov, phase 0)
       { path: '/owed', label: 'Money owed', permission: 'finance.reports.view', component: MoneyOwedPage },
       { path: '/product-sales', label: 'Sales by product', permission: 'finance.reports.view', component: ProductSalesPage },
-    ].filter((p) => !demoMode || DEMO_BOOKS.has(`finance${p.path}`)),
+    ].filter((p) => !demoMode || DEMO_BOOKS.has(`finance${p.path}`) || ('newComponent' in p && !!p.newComponent)),
   } satisfies AppDef]),
   // Accounting (documentation/plans/ACCOUNTING_PLAN.md section 6). Real API only. Owner and admin only. Set-up and the chart show
   // before accounting is on, so the company can prepare and switch on; the rest needs it on.
@@ -370,30 +385,31 @@ export const APPS: AppDef[] = [
       { path: '/income-statement', label: 'Income statement', permission: 'accounting.ledger.view', component: IncomeStatementPage },
       { path: '/balance-sheet', label: 'Balance sheet', permission: 'accounting.ledger.view', component: BalanceSheetPage },
       { path: '/statement-lines', label: 'Statement lines', permission: 'accounting.ledger.view', component: StatementLinesPage, nav: false, parent: '/income-statement' },
-      { path: '/entries', label: 'Journal', permission: 'accounting.ledger.view', component: EntriesPage },
-      { path: '/entries/:id', label: 'Journal entry', permission: 'accounting.ledger.view', component: EntryPage, nav: false, parent: '/entries' },
-      { path: '/journals', label: 'Manual journals', permission: 'accounting.ledger.view', component: JournalsPage },
+      { path: '/entries', label: 'Journal', permission: 'accounting.ledger.view', component: EntriesPage, newComponent: EntriesNew },
+      { path: '/entries/:id', label: 'Journal entry', permission: 'accounting.ledger.view', component: EntryPage, newComponent: EntryDocNew, nav: false, parent: '/entries' },
+      { path: '/journals', label: 'Manual journals', permission: 'accounting.ledger.view', component: JournalsPage, newComponent: JournalsNew },
       { path: '/journals/new', label: 'New manual journal', permission: 'accounting.journal.create', component: JournalEditPage, newComponent: JournalFormNew, nav: false, parent: '/journals' },
-      { path: '/journals/:id', label: 'Manual journal', permission: 'accounting.ledger.view', component: JournalPage, nav: false, parent: '/journals' },
+      { path: '/journals/:id', label: 'Manual journal', permission: 'accounting.ledger.view', component: JournalPage, newComponent: JournalDocNew, nav: false, parent: '/journals' },
       { path: '/journals/:id/edit', label: 'Change draft', permission: 'accounting.journal.create', component: JournalEditPage, newComponent: JournalFormNew, nav: false, parent: '/journals' },
       { path: '/setup', label: 'Accounting setup', permission: 'accounting.ledger.view', component: AccountingSetupPage, beforeEnabled: true },
-      { path: '/accounts', label: 'Chart of accounts', permission: 'accounting.ledger.view', component: ChartPage, beforeEnabled: true },
-      { path: '/accounts/:id', label: 'Account', permission: 'accounting.ledger.view', component: AccountLinesPage, nav: false, parent: '/accounts' },
+      { path: '/accounts', label: 'Chart of accounts', permission: 'accounting.ledger.view', component: ChartPage, newComponent: AccountsNew, beforeEnabled: true },
+      { path: '/accounts/:id', label: 'Account', permission: 'accounting.ledger.view', component: AccountLinesPage, newComponent: AccountDocNew, nav: false, parent: '/accounts' },
       // Decision D8 (9 Nov 2026): the stock value check has its own page; only the owner or head accountant can post from it.
       { path: '/stock-value', label: 'Stock value', permission: 'accounting.ledger.view', component: StockValuePage },
-    ].filter((p) => !demoMode || DEMO_BOOKS.has(`accounting${p.path}`)),
+    ].filter((p) => !demoMode || DEMO_BOOKS.has(`accounting${p.path}`) || ('newComponent' in p && !!p.newComponent)),
   } satisfies AppDef]),
-  // Treasury (documentation/plans/TREASURY_PLAN.md §6). Real API only. Owner and admin only; needs accounting on.
-  ...(demoMode ? [] : [{
+  // Treasury (documentation/plans/TREASURY_PLAN.md §6). Real API only. Owner and admin only; needs accounting on. In the new UI's sample
+  // build (Design Lab 2) only its page-kit screens, with their sample rows.
+  ...(demoMode && !newUi ? [] : [{
     key: 'treasury', module: 'treasury', name: 'Treasury', description: 'Cash boxes, bank accounts and transfers, by branch',
     suite: 'Finance', basePath: '/treasury', pages: [
-      { path: '', label: 'Cash and banks', permission: 'treasury.accounts.view', component: TreasuryPage },
-      { path: '/accounts/:id', label: 'Treasury account', permission: 'treasury.accounts.view', component: TreasuryAccountPage, nav: false, parent: '' },
-      { path: '/transfers', label: 'Transfers', permission: 'treasury.accounts.view', component: TransfersPage },
+      { path: '', label: 'Cash and banks', permission: 'treasury.accounts.view', component: TreasuryPage, newComponent: TreasuryNew },
+      { path: '/accounts/:id', label: 'Treasury account', permission: 'treasury.accounts.view', component: TreasuryAccountPage, newComponent: TreasuryAccountDocNew, nav: false, parent: '' },
+      { path: '/transfers', label: 'Transfers', permission: 'treasury.accounts.view', component: TransfersPage, newComponent: TreasuryTransfersNew },
       // Bank statements (sql/067; BANK_STATEMENT_IMPORT_PLAN.md).
-      { path: '/statements', label: 'Bank statements', permission: 'treasury.statements.view', component: BankStatementsPage },
-      { path: '/statements/:id', label: 'Bank statement', permission: 'treasury.statements.view', component: BankStatementPage, nav: false, parent: '/statements' },
-    ],
+      { path: '/statements', label: 'Bank statements', permission: 'treasury.statements.view', component: BankStatementsPage, newComponent: StatementsNew },
+      { path: '/statements/:id', label: 'Bank statement', permission: 'treasury.statements.view', component: BankStatementPage, newComponent: StatementDocNew, nav: false, parent: '/statements' },
+    ].filter((p) => !demoMode || p.newComponent),
   } satisfies AppDef]),
   // People (sql/102; HR_APP_INTEGRATION_PLAN.md): the staff directory from the HR & payroll app. Real API only. Every member reads it.
   ...(demoMode ? [] : [{

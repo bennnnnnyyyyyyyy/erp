@@ -52,7 +52,7 @@ const DEMO_MODULES: Omit<ModuleStatus, 'enabled'>[] = [
 const ALL_DEMO_MODULES = [...MODULES.filter((m) => !DEMO_MODULES.some((d) => d.key === m.key)), ...DEMO_MODULES];
 const enabledModules = new Set<string>([...MODULES.filter((m) => m.core).map((m) => m.key), 'inventory', 'purchasing', 'sales', 'reports']);
 // New UI only (24 Nov): sample books for the accounting screens Grant signs off (lib/demoAccounting.ts). The old UI's demo is unchanged.
-if (newUi) for (const k of ['accounting', 'finance']) enabledModules.add(k);
+if (newUi) for (const k of ['accounting', 'finance', 'treasury']) enabledModules.add(k); // treasury: its page-kit screens with sample rows (1 Dec 2026)
 
 let auditId = 0;
 const audit: (AuditEntry & { before: unknown; after: unknown })[] = [];

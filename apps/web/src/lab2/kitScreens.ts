@@ -91,4 +91,21 @@ export const KIT_SCREENS: Lab2Screen[] = [
   list('itemgroups', 'Item groups (Stock)', '/inventory/item-groups'),
   list('batches', 'Batches and expiry (Stock)', '/inventory/batches'),
   list('ledger', 'Stock ledger (Stock)', '/inventory/ledger'),
+  // Money
+  list('expenses', 'Expenses (Money)', '/finance'),
+  doc('expense', 'Expense (Money)', '/finance/expenses', '/finance/expenses/e2'),
+  list('payments', 'Payments (Money)', '/finance/payments'),
+  doc('payment', 'Payment (Money)', '/finance/payments', '/finance/payments/p1'),
+  list('treasury', 'Cash and banks (Money)', '/treasury'),
+  doc('treasuryaccount', 'Treasury account (Money)', '/treasury/accounts', '/treasury/accounts/ta1'),
+  list('treasurytransfers', 'Transfers between accounts (Money)', '/treasury/transfers'),
+  list('statements', 'Bank statements (Money)', '/treasury/statements'),
+  doc('statement', 'Bank statement (Money)', '/treasury/statements', '/treasury/statements/bs1'),
+  // Accounting
+  list('entries', 'Journal (Accounting)', '/accounting/entries'),
+  doc('entry', 'Journal entry, posted (Accounting)', '/accounting/entries', '/accounting/entries/je1'),
+  list('journals', 'Manual journals (Accounting)', '/accounting/journals'),
+  doc('journaldoc', 'Manual journal (Accounting)', '/accounting/journals', '/accounting/journals/mj1'),
+  list('accounts', 'Chart of accounts (Accounting)', '/accounting/accounts'),
+  doc('account', 'Account (Accounting)', '/accounting/accounts', '/accounting/accounts/1101'),
 ];

@@ -11,6 +11,27 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Every page in 5+ versions, part 4: Money and Accounting lists and documents (track-c, feat/bellvox-look)
+
+**Objective.** Continue Ben's order (every page in A–E): Money (finance, treasury) and Accounting.
+
+**Actions Completed.**
+- `modules/kit/pagesMoney.ts` (new): expenses, payments, cash and banks, transfers between accounts, bank statements (lists); an
+  expense, a payment, a treasury account, a bank statement (documents).
+- `modules/kit/pagesAccounting.ts` (new): the journal, manual journals, the chart of accounts (lists); a posted entry, a manual
+  journal, an account (documents).
+- `registry.tsx`: their `newComponent`; finance and accounting show pages with a kit screen in the Lab build; treasury joins the
+  new UI's sample build with only its kit screens. `lib/demo.ts`: treasury switched on in the new UI's sample (old UI unchanged).
+- `lab2/kitScreens.ts`: 15 more Lab screens (walk now 60). Arabic for all new texts and names.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 443 pass.
+- Headless check on the local Lab, each screen A–E in English and Arabic at 1360 and 390 px: the kit with rows, nothing too wide,
+  no page errors. (Treasury first failed with "Page not found": the module was off in the sample; fixed.)
+- Not pushed; Ben pushes.
+
 ## 2026-12-01 — Every page in 5+ versions, part 3: Inventory lists and documents (track-c, feat/bellvox-look)
 
 **Objective.** Continue Ben's order (every page in A–E): Inventory.
