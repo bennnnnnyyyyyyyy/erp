@@ -18,7 +18,7 @@ import './frame.css';
 //   E  Site map: a slim bar with "All pages", which opens every section's pages at once; a breadcrumb shows where you are.
 //   F  Dock: the sections float in a dock at the bottom of the screen; one opens its pages above the dock.
 // On a phone D, E and F use the drawer (the phone menu is its own question).
-export type FrameVersion = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+export type FrameVersion = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
 
 const HOME_ICON = (
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
@@ -221,7 +221,7 @@ function MenuItem({ l, path, folded, pins, onPins }: { l: SectionLink; path: str
   );
 }
 
-function LeftMenu({ sections, current, path, folded, onFold }: { sections: Section[]; current: SectionKey; path: string; folded: boolean; onFold: () => void }) {
+function LeftMenu({ sections, current, path, folded, onFold, onExpand, foldLabel }: { sections: Section[]; current: SectionKey; path: string; folded: boolean; onFold: () => void; onExpand?: () => void; foldLabel?: string }) {
   const links = useMemo(() => allLinks(sections), [sections]);
   const byPath = (p: string) => links.find((l) => l.to === p);
   const [openKey, setOpenKey] = useState<SectionKey | null>(current);
@@ -231,7 +231,7 @@ function LeftMenu({ sections, current, path, folded, onFold }: { sections: Secti
   const pinned = pins.map(byPath).filter((l): l is SectionLink => !!l);
   return (
     <nav className={folded ? 'fr-left folded' : 'fr-left'} aria-label={tr('Menu')} {...fpart('frame', 'left')}>
-      <button type="button" {...fpart('frame', 'left.fold')} className="fr-fold" onClick={onFold} aria-label={folded ? tr('Open the menu') : tr('Fold the menu')}>{folded ? '»' : '«'}</button>
+      <button type="button" {...fpart('frame', 'left.fold')} className="fr-fold" onClick={onFold} aria-label={foldLabel ?? (folded ? tr('Open the menu') : tr('Fold the menu'))} title={foldLabel}>{foldLabel ? (folded ? '»' : foldLabel) : folded ? '»' : '«'}</button>
       <Link to="/" className={path === '/' || path === '' ? 'fr-li active' : 'fr-li'}>
         <span className="fr-li-icon">{HOME_ICON}</span><span className="fr-li-text">{tr('Home')}</span>
       </Link>
@@ -245,8 +245,8 @@ function LeftMenu({ sections, current, path, folded, onFold }: { sections: Secti
         {!folded && <p className="fr-lhead">{tr('Sections')}</p>}
         {sections.filter((s) => s.key !== 'home').map((s) => (
           <div key={s.key} className="fr-lsec">
-            <button type="button" className={current === s.key ? 'fr-lsec-btn active' : 'fr-lsec-btn'} aria-expanded={openKey === s.key} title={folded ? tr(s.label) : undefined}
-              onClick={() => (folded ? navigate(s.first) : setOpenKey(openKey === s.key ? null : s.key))}>
+            <button type="button" className={current === s.key ? 'fr-lsec-btn active' : 'fr-lsec-btn'} data-sec={s.key} aria-expanded={openKey === s.key} title={folded ? tr(s.label) : undefined}
+              onClick={() => (folded ? (onExpand ? (onExpand(), setOpenKey(s.key)) : navigate(s.first)) : setOpenKey(openKey === s.key ? null : s.key))}>
               <span className="fr-li-icon"><SectionIcon k={s.key} /></span>
               <span className="fr-li-text">{tr(s.label)}</span>
               {!folded && <span className="fr-caret" aria-hidden="true">{openKey === s.key ? '▾' : '▸'}</span>}
@@ -523,6 +523,37 @@ function SwipeRows({ sections, current, path }: { sections: Section[]; current: 
 }
 
 
+/* G (Ben's note on the menu, 30 Nov 2026: "C, and expands to B on demand (hover or click)", "with more life"): C's big search and an
+   icon rail that opens into B's full menu (Home, Pinned, Recent, sections) when you rest the mouse on it or click it. The pin keeps it
+   open (kept on this computer). Warm dark rail, each section with its own colour; no red text (the colour rule). */
+const G_PIN = 'erp.menu.g.pinned';
+function RailToMenu({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
+  const [pinned, setPinned] = useState(() => { try { return localStorage.getItem(G_PIN) === '1'; } catch { return false; } });
+  const [over, setOver] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const ref = useRef<HTMLDivElement>(null);
+  const phone = useMedia('(max-width: 760px)');
+  const open = pinned || over || phone;
+  const later = (fn: () => void, ms: number) => { window.clearTimeout(timer.current); timer.current = window.setTimeout(fn, ms); };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => { if (!pinned) setOver(false); }, [path, pinned]);
+  useDismiss(over && !pinned, () => setOver(false), ref);
+  const pin = () => { const v = !pinned; setPinned(v); setOver(false); try { localStorage.setItem(G_PIN, v ? '1' : '0'); } catch { /* private mode */ } };
+  return (
+    <div ref={ref} className={`fr-g-wrap${open ? ' open' : ''}${over && !pinned ? ' over' : ''}`}
+      onMouseEnter={() => { if (!pinned && !phone) later(() => setOver(true), 180); }}
+      onMouseLeave={() => { if (!pinned && !phone) later(() => setOver(false), 260); }}>
+      <LeftMenu sections={sections} current={current} path={path} folded={!open} onFold={pin} onExpand={() => setOver(true)}
+        foldLabel={pinned ? tr('Let the menu fold') : tr('Keep the menu open')} />
+    </div>
+  );
+}
+function useMedia(q: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => { const m = window.matchMedia(q); const f = () => setOn(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, [q]);
+  return on;
+}
+
 export function Frame({ version, sections, current, path, end, children }: FrameProps) {
   const [drawer, setDrawer] = useState(false);
   const [folded, setFolded] = useState(false);
@@ -534,10 +565,11 @@ export function Frame({ version, sections, current, path, end, children }: Frame
   useEffect(() => setDrawer(false), [path]);
   return (
     <div className={`fr fr-${version.toLowerCase()} fr-phone-${phone.toLowerCase()}${drawer ? ' fr-drawer-open' : ''}${folded ? ' fr-folded' : ''}`}>
-      <AppBar sections={sections} end={end} big={version === 'C' || version === 'D'} onMenu={() => (phone === 'F' && window.matchMedia('(max-width: 760px)').matches ? setGrid((g) => !g) : setDrawer((d) => !d))} menuOpen={drawer || grid} />
+      <AppBar sections={sections} end={end} big={version === 'C' || version === 'D' || version === 'G'} onMenu={() => (phone === 'F' && window.matchMedia('(max-width: 760px)').matches ? setGrid((g) => !g) : setDrawer((d) => !d))} menuOpen={drawer || grid} />
       {version === 'A' && <AreasTop sections={sections} current={current} path={path} onPick={() => setDrawer(false)} />}
       {version === 'B' && <LeftMenu sections={sections} current={current} path={path} folded={folded} onFold={() => setFolded((f) => !f)} />}
       {version === 'C' && <Rail sections={sections} current={current} path={path} />}
+      {version === 'G' && <RailToMenu sections={sections} current={current} path={path} />}
       {version === 'D' && <NavPane sections={sections} current={current} path={path} />}
       {version === 'E' && <SiteMap sections={sections} current={current} path={path} open={mapOpen} setOpen={setMapOpen} />}
       {version === 'F' && <Dock sections={sections} current={current} path={path} />}

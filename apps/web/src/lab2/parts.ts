@@ -96,6 +96,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'D', label: 'D: Search first + Dynamics navigation pane' },
       { value: 'E', label: 'E: Site map and breadcrumb' },
       { value: 'F', label: 'F: Dock at the bottom' },
+      { value: 'G', label: 'G: C that opens into B (Ben’s note), more life' },
     ],
     files: ['components/frame/Frame.tsx'],
     parts: [

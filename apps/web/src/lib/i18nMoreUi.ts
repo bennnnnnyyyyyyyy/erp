@@ -316,6 +316,9 @@ export const MORE_UI_AR: Record<string, string> = {
   '{n} accounts': '{n} حساب',
   'No account matches.': 'لا يوجد حساب مطابق.',
   'Each bar is an account’s closing balance; the longest bar is the biggest balance. Dr is a debit balance, Cr a credit balance.': 'كل شريط هو الرصيد الختامي لحساب؛ أطول شريط هو أكبر رصيد. «مدين» رصيد مدين و«دائن» رصيد دائن.',
+  // Menu G (Ben's note, 30 Nov 2026)
+  'Let the menu fold': 'اترك القائمة تنطوي',
+  'Keep the menu open': 'أبقِ القائمة مفتوحة',
   // VAT month D, E, F (30 Nov 2026)
   'The documents are in': 'المستندات مسجلة',
   '{n} documents in this month; check the notes above.': '{n} مستند في هذا الشهر؛ راجع الملاحظات أعلاه.',

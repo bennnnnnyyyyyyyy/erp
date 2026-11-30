@@ -244,3 +244,49 @@
   .fr-pgrid-ic svg { inline-size: 24px; block-size: 24px; }
   .fr-pgrid-app.active .fr-pgrid-ic { background: var(--primary); color: #fff; border-color: var(--primary); }
 }
+
+/* G (Ben, 30 Nov 2026): C's search and an icon rail that opens into B's full menu on hover or click; the pin keeps it open.
+   More life: a warm dark rail, a colour per section (icons and the active marker), a smooth slide. No red text (the colour rule). */
+.fr-g { grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: 64px 1fr; }
+.fr-g .fr-bar { min-height: 64px; }
+.fr-g .fr-main { grid-column: 2; grid-row: 2; }
+.fr-g [data-sec='sell'] { --sec: #5cc2ad; }
+.fr-g [data-sec='buy'] { --sec: #7aa7f0; }
+.fr-g [data-sec='stock'] { --sec: #f0b456; }
+.fr-g [data-sec='money'] { --sec: #b394f0; }
+.fr-g [data-sec='settings'] { --sec: #c9c3ba; }
+.fr-g [data-sec='reports'], .fr-g [data-sec='insights'] { --sec: #f08fb0; }
+@media (min-width: 761px) {
+  .fr-g:has(.fr-g-wrap.open:not(.over)) { grid-template-columns: 264px minmax(0, 1fr); }
+  .fr-g-wrap { grid-row: 2; grid-column: 1; position: sticky; inset-block-start: 64px; block-size: calc(100vh - 64px); z-index: 36; }
+  .fr-g .fr-left { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 100%; block-size: auto; box-sizing: border-box;
+    background: linear-gradient(180deg, #1f1b18 0%, #2a231e 60%, #33291f 100%); border: 0; color: #f2efe9;
+    transition: inline-size 0.22s var(--ease), box-shadow 0.22s var(--ease); }
+  .fr-g-wrap.over .fr-left { inline-size: 272px; box-shadow: 0 18px 44px -12px rgb(0 0 0 / 0.55); }
+  .fr-g .fr-left.folded { padding-inline: 0.5rem; }
+  .fr-g .fr-left.folded .fr-li, .fr-g .fr-left.folded .fr-lsec-btn { inline-size: 56px; justify-content: center; }
+}
+.fr-g .fr-li, .fr-g .fr-lsec-btn { color: #f2efe9; }
+.fr-g .fr-li:hover, .fr-g .fr-lsec-btn:hover { background: rgb(255 255 255 / 0.08); }
+.fr-g .fr-li.active { background: rgb(255 255 255 / 0.14); color: #ffffff; }
+.fr-g .fr-lsec-btn.active { background: rgb(255 255 255 / 0.06); box-shadow: inset 3px 0 0 var(--sec, #f2efe9); }
+[dir='rtl'] .fr-g .fr-lsec-btn.active { box-shadow: inset -3px 0 0 var(--sec, #f2efe9); }
+.fr-g .fr-lhead, .fr-g .fr-lsub { color: #a8a29a; }
+.fr-g .fr-li-icon svg, .fr-g .fr-li.active .fr-li-icon svg { color: #d8d2c8; }
+.fr-g .fr-lsec-btn .fr-li-icon { inline-size: 32px; block-size: 32px; border-radius: 10px; background: color-mix(in srgb, var(--sec, #f2efe9) 20%, transparent); }
+.fr-g .fr-lsec-btn .fr-li-icon svg { color: var(--sec, #f2efe9); inline-size: 19px; block-size: 19px; }
+.fr-g .fr-lsec-btn:hover .fr-li-icon { background: color-mix(in srgb, var(--sec, #f2efe9) 32%, transparent); }
+.fr-g .fr-fold { color: #d8d2c8; font-size: 0.78rem; }
+.fr-g .fr-left:not(.folded) .fr-fold { border: 1px solid rgb(255 255 255 / 0.18); border-radius: 999px; padding: 0.2rem 0.7rem; }
+.fr-g .fr-left:not(.folded) .fr-lsec-btn { inline-size: 100%; }
+.fr-g .fr-fold:hover { background: rgb(255 255 255 / 0.1); }
+.fr-g .fr-pin { color: #8c857c; }
+.fr-g .fr-pin.on { color: #f0b456; }
+.fr-g .fr-li:focus-visible, .fr-g .fr-lsec-btn:focus-visible, .fr-g .fr-fold:focus-visible { outline: 2px solid #f2efe9; }
+@media (max-width: 760px) {
+  .fr-g { grid-template-columns: minmax(0, 1fr); grid-template-rows: 56px auto minmax(0, 1fr); }
+  .fr-g .fr-main { grid-column: 1; grid-row: 3; }
+  .fr-g .fr-left { background: linear-gradient(180deg, #1f1b18 0%, #2a231e 60%, #33291f 100%); border: 0; }
+  .fr-g .fr-fold { display: none; } /* on a phone the menu is a drawer: nothing to keep open */
+}
+@media (prefers-reduced-motion: reduce) { .fr-g .fr-left { transition: none; } }

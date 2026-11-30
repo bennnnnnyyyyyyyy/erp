@@ -11,6 +11,28 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Menu version G from Ben's notes (track-c, feat/bellvox-look)
+
+**Objective.** Ben's two notes on the menu (Lab 2, "Note on this screen", version B): "C, and expands to B on demand (hover or click)"
+and "after taking the B and C recommendation make a new page with more life, it's a bit bland".
+
+**Actions Completed.**
+- `components/frame/Frame.tsx`: version G (`RailToMenu`). C's big search and an icon rail that opens into B's full menu (Home,
+  Pinned, Recent, sections with their pages) after a short rest of the mouse, or on a click on a section (that section opens). It
+  folds again when the mouse leaves or on a click outside. "Keep the menu open" pins it (kept on this computer); the page then gets
+  narrower instead of being covered. On a phone it is B's drawer.
+- `frame.css`: more life without red text: a warm dark rail, a colour per section (icon tile and a marker on the active section), a
+  smooth slide (none with reduced motion).
+- G added to `ShellNew.tsx`, `lab2/parts.ts`; Arabic for the two new labels.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 318 pass.
+- Headless check on the local Lab: hover opens, leaving folds, a click on Stock opens Stock, the pin widens the menu column (264 px);
+  English and Arabic at 1360 px and the phone drawer at 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — VAT month versions D, E, F; the VAT month is now a Lab 2 screen (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the VAT month (Grant's accounting screen; Ben decides, Grant advises).
