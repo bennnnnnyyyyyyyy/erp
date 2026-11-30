@@ -16,6 +16,7 @@ import { TourHost } from '../modules/help/TourHost';
 import { TableLabels } from './TableLabels';
 import { useSession } from '../session';
 import { FirstRunLanguage } from './LanguageChooser';
+import { LicenceBanner } from './LicenceBanner';
 import { LowStockPopup } from './LowStockPopup';
 import { NextStepBar } from './NextStepBar';
 import { NotificationBell } from './NotificationBell';
@@ -144,6 +145,8 @@ export function ShellNew({ onSwitchOrg, onSignOut }: { onSwitchOrg: () => void; 
       <a href="#main" className="skip-link">{t('Skip to content')}</a>
       <Frame version={frame} sections={sections} current={sectionOf(route?.app.key, sections)} path={path || '/'} end={end}>
         <main className="content" id="main" tabIndex={-1}>
+          {/* Licence banners (on-premises only; nothing in the cloud), as in the old shell (main, PR #136). */}
+          <LicenceBanner />
           {atHome ? (
             <Home apps={apps} />
           ) : Page ? (

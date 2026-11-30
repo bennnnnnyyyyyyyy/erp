@@ -11,6 +11,25 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Main merged into feat/bellvox-look (PRs #133-#137) and two follow-ups in the new UI (track-c)
+
+**Objective.** erp-master: the new UI gets the inputs-fix work from main (company basics, phones abroad, item groups, Items to restock,
+QR pictures, calmer chart, licence, brand kit).
+
+**Actions Completed.**
+- Merge `94bf997` (18 commits). Conflicts: `registry.tsx` (kept both: `newComponent`/`newOnly` and main's `visible`; the Stock report
+  and Items to restock pages; the page filter checks both `newOnly` and `visible`) and this file (both sets of entries kept).
+- `ShellNew.tsx`: the licence banners (`LicenceBanner`), as in the old shell.
+- `HomeNew.tsx`: the low stock to-do and the "Items low" count open Items to restock (`/inventory/restock`), like main's other low stock
+  links.
+
+**Database / System Result.** None (sql/117-119 are already live from main). Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors in web, api and shared. Tests: web 312, api 851 (7 skipped), shared 131 (1 skipped); all pass.
+- Sample build: Home A, C and Items to restock checked in English and Arabic at 1360 and 390 px.
+- Not pushed; Ben pushes. Never merged into main.
+
 ## 2026-11-30 — Ben's Lab 2 comments: red only for bad things, Home figures and actions, general notes (track-c, feat/bellvox-look)
 
 **Objective.** Ben's comments in Design Lab 2 (Home A, part "Figures") and his checklist #14 via erp-master: red text only for bad things;

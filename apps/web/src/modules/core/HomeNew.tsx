@@ -88,7 +88,7 @@ function useHomeData(apps: AppDef[]) {
     if (has('inventory') && s.decisions.submitted > 0)
       todos.push({ key: 'approve', tone: 'bad', text: count(s.decisions.submitted, '{n} stock request waits for approval', '{n} stock requests wait for approval'), to: '/inventory/requests', action: tr('Review') });
     if (s.overdueMinor > 0) todos.push({ key: 'overdue', tone: 'watch', text: trf('Customers are late paying {amount}', { amount: m(s.overdueMinor) }), to: '/finance/owed', action: tr('See who') });
-    if (has('inventory') && s.itemsLow > 0) todos.push({ key: 'low', tone: 'watch', text: count(s.itemsLow, '{n} item is at or below its reorder level', '{n} items are at or below their reorder level'), to: '/inventory/reorder-levels', action: tr('Order') });
+    if (has('inventory') && s.itemsLow > 0) todos.push({ key: 'low', tone: 'watch', text: count(s.itemsLow, '{n} item is at or below its reorder level', '{n} items are at or below their reorder level'), to: '/inventory/restock', action: tr('Order') });
     if (has('inventory') && s.expiry.expired.batches > 0) todos.push({ key: 'expired', tone: 'watch', text: count(s.expiry.expired.batches, '{n} batch has expired', '{n} batches have expired'), to: '/inventory/batches', action: tr('Open') });
     if (has('inventory') && s.decisions.approvedNotIssued > 0) todos.push({ key: 'issue', tone: 'watch', text: count(s.decisions.approvedNotIssued, '{n} approved request is not sent out yet', '{n} approved requests are not sent out yet'), to: '/inventory/requests', action: tr('Send out') });
   }
@@ -255,7 +255,7 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
     // Count tiles grouped by section; each opens the list behind it.
     const tiles: { group: string; items: { label: string; n: string; to: string }[] }[] = d.s
       ? [
-          { group: tr('Stock'), items: [{ label: tr('Requests to approve'), n: String(d.s.decisions.submitted), to: '/inventory/requests' }, { label: tr('Approved, not sent out'), n: String(d.s.decisions.approvedNotIssued), to: '/inventory/requests' }, { label: tr('Items low'), n: String(d.s.itemsLow), to: '/inventory/reorder-levels' }, { label: tr('Expired batches'), n: String(d.s.expiry.expired.batches), to: '/inventory/batches' }] },
+          { group: tr('Stock'), items: [{ label: tr('Requests to approve'), n: String(d.s.decisions.submitted), to: '/inventory/requests' }, { label: tr('Approved, not sent out'), n: String(d.s.decisions.approvedNotIssued), to: '/inventory/requests' }, { label: tr('Items low'), n: String(d.s.itemsLow), to: '/inventory/restock' }, { label: tr('Expired batches'), n: String(d.s.expiry.expired.batches), to: '/inventory/batches' }] },
           { group: tr('Money'), items: [{ label: tr('Late customer money'), n: formatWhole(d.s.overdueMinor, d.s.currency), to: '/finance/owed' }, { label: tr('Expiring in 30 days'), n: String(d.s.expiry.in30.batches), to: '/inventory/batches' }] },
         ]
       : [];
