@@ -153,4 +153,20 @@ export const MORE_UI_AR: Record<string, string> = {
   'Add an item': 'أضف صنفًا',
   'Type an item name or code, then pick it': 'اكتب اسم الصنف أو كوده ثم اختره',
   'No items yet. Type above to add the first one.': 'لا توجد أصناف بعد. اكتب أعلاه لإضافة أول صنف.',
+  // report D (matrix), E (what to do), F (paper report)
+  'Stock that needs action': 'مخزون يحتاج إجراء',
+  '{available} {unit} left in {warehouse}; reorder level {level}.': 'تبقى {available} {unit} في {warehouse}؛ حد إعادة الطلب {level}.',
+  'Move from {warehouse} ({n} there)': 'انقل من {warehouse} ({n} هناك)',
+  'Order more': 'اطلب المزيد',
+  '* At or below the reorder level.': '* عند حد إعادة الطلب أو أقل.',
+  // report A-C texts that had no Arabic yet
+  'Stock on hand by warehouse': 'المخزون المتوفر حسب المستودع',
+  'Nothing matches these filters.': 'لا شيء يطابق هذه التصفية.',
+  'Nothing is below its reorder level.': 'لا شيء تحت حد إعادة الطلب.',
+  'All items': 'كل الأصناف',
+  'Updated {time}': 'تم التحديث {time}',
+  'You hold {items} items in {wh} warehouses: {onHand} units on hand, of which {reserved} are set aside for requests.': 'لديك {items} أصناف في {wh} مستودعات: {onHand} وحدة متوفرة، منها {reserved} محجوزة للطلبات.',
+  '{n} lines are at or below their reorder level ({out} of them empty).': '{n} سطور عند حد إعادة الطلب أو أقل ({out} منها فارغة).',
+  Everything: 'الكل',
+  '{n} lines · {onHand} on hand · {available} available': '{n} سطور · {onHand} متوفر · {available} متاح',
 };

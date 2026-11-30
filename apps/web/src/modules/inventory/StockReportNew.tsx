@@ -7,6 +7,7 @@ import { useLabChoice } from '../../lib/labChoice';
 import { Link } from '../../lib/router';
 import { useLoad } from '../../lib/useLoad';
 import { useCatalog } from '../trade/common';
+import { StockReportMore } from './StockReportMore';
 import '../sales/pagekit.css';
 
 // New UI (plan of 23 Nov 2026): the report page in three versions, shown on stock on hand by warehouse (Design Lab "Report page").
@@ -14,7 +15,10 @@ import '../sales/pagekit.css';
 //   A  Dynamics report: filters on top, "updated at", a figures strip, then folding groups per warehouse with subtotals.
 //   B  Read first: what the numbers say in plain sentences, then what needs attention, then the full table.
 //   C  Chart first: one bar per item (available and reserved, the reorder level marked), the table folded below.
-const VERSIONS = ['A', 'B', 'C'] as const;
+//   D, E, F (30 Nov 2026, "3 more options"): matrix of items and warehouses, what to do, paper report (StockReportMore.tsx).
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+/** Design Lab 2: fixed part names (lab2/parts.ts). */
+const part = (id: string) => ({ 'data-part': `report.${id}` });
 type Filter = 'all' | 'low' | 'out';
 
 export function StockReportNew() {
@@ -46,7 +50,7 @@ export function StockReportNew() {
   const fmt = (n: number) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 3 }).format(n);
   const unit = (id: string) => cat.uomOf(id);
   const filters = (
-    <div className="pk-bar" role="toolbar" aria-label={tr('Filters')}>
+    <div className="pk-bar" role="toolbar" aria-label={tr('Filters')} {...part('filters')}>
       <label className="rp-chip"><span>{tr('Warehouse')}</span>
         <select value={wh} onChange={(e) => setWh(e.target.value)}><option value="all">{tr('All warehouses')}</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
       </label>
@@ -59,6 +63,7 @@ export function StockReportNew() {
     </div>
   );
   const table = (rs: StockRow[]) => (
+    <div className="pk-table-wrap">
     <table className="pk-table">
       <thead><tr><th scope="col">{tr('Item')}</th><th scope="col">{tr('Warehouse')}</th><th scope="col" className="pk-num">{tr('On hand')}</th><th scope="col" className="pk-num">{tr('Reserved')}</th><th scope="col" className="pk-num">{tr('Available')}</th></tr></thead>
       <tbody>
@@ -74,9 +79,10 @@ export function StockReportNew() {
         {rs.length === 0 && <tr><td colSpan={5} className="pk-empty">{tr('Nothing matches these filters.')}</td></tr>}
       </tbody>
     </table>
+    </div>
   );
   const strip = (
-    <div className="pk-strip">
+    <div className="pk-strip" {...part('figures')}>
       <div><span>{tr('Items')}</span><strong>{itemsCount}</strong></div>
       <div><span>{tr('On hand')}</span><strong>{fmt(sum(rows, 'onHand'))}</strong></div>
       <div><span>{tr('Reserved')}</span><strong>{fmt(sum(rows, 'reserved'))}</strong></div>
@@ -84,12 +90,18 @@ export function StockReportNew() {
     </div>
   );
 
+  if (version === 'D' || version === 'E' || version === 'F') {
+    const whText = wh === 'all' ? tr('All warehouses') : cat.warehouseName(wh);
+    const showText = filter === 'all' ? tr('All items') : filter === 'low' ? tr('Low on stock') : tr('Out of stock');
+    return <StockReportMore version={version} rows={rows} all={stock.data} items={items} warehouses={warehouses} isLow={isLow} fmt={fmt} unit={unit}
+      filters={filters} filterText={`${whText} · ${showText}`} part={part} />;
+  }
   if (version === 'B') {
     return (
       <section className="page pk pk-wide">
         <div className="pk-head"><div><p className="pk-kind">{tr('Report')}</p><h1>{tr('Stock on hand')}</h1></div></div>
         {filters}
-        <div className="rp-read">
+        <div className="rp-read" {...part('summary')}>
           <p>{trf('You hold {items} items in {wh} warehouses: {onHand} units on hand, of which {reserved} are set aside for requests.', { items: itemsCount, wh: wh === 'all' ? warehouses.length : 1, onHand: fmt(sum(rows, 'onHand')), reserved: fmt(sum(rows, 'reserved')) })}</p>
           <p>{low.length ? trf('{n} lines are at or below their reorder level ({out} of them empty).', { n: low.length, out: out.length }) : tr('Nothing is below its reorder level.')}</p>
         </div>
@@ -106,7 +118,7 @@ export function StockReportNew() {
         <div className="pk-head"><div><p className="pk-kind">{tr('Report')}</p><h1>{tr('Stock on hand')}</h1></div></div>
         {filters}
         <div className="rp-legend"><span className="rp-key rp-key-av" />{tr('Available')}<span className="rp-key rp-key-res" />{tr('Reserved')}<span className="rp-key rp-key-lvl" />{tr('Reorder level')}</div>
-        <ul className="rp-bars">
+        <ul className="rp-bars" {...part('chart')}>
           {rows.map((r) => {
             const lvl = item(r.itemId)?.reorderLevel;
             return (
@@ -133,7 +145,7 @@ export function StockReportNew() {
       {filters}
       {strip}
       {groups.map((g) => (
-        <details key={g.w.id} className="pk-fold rp-group" open>
+        <details key={g.w.id} className="pk-fold rp-group" open {...part('groups')}>
           <summary><span>{g.w.name}</span><span className="pk-muted">{trf('{n} lines · {onHand} on hand · {available} available', { n: g.rs.length, onHand: fmt(sum(g.rs, 'onHand')), available: fmt(sum(g.rs, 'available')) })}</span></summary>
           {table(g.rs)}
         </details>

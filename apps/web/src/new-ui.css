@@ -151,3 +151,6 @@ html.nu .confirm-row { background: none; border: 0; border-block: 1px solid var(
 
 /* Pressed state of the main red buttons (brand kit: #C01727). */
 html.nu .pk-act-main:active:not(:disabled), html.nu .si-go:active:not(:disabled), html.nu .si1-go:active:not(:disabled), html.nu .si1-ebtn:active:not(:disabled), html.nu .si1-send:active { background: var(--primary-active); }
+
+/* A link styled as the main red button keeps white text (the link colour rule above would make it red on red). */
+html.nu a.pk-act-main, html.nu a.pk-act-main:hover { color: var(--primary-foreground); text-decoration: none; }

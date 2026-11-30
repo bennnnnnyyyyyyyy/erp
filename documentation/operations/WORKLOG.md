@@ -11,6 +11,30 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Report page in Lab 2, with versions D, E, F; red link buttons readable (track-c, feat/bellvox-look)
+
+**Objective.** The walk's next screen: the report page (Stock report). It was a card in Lab 2.
+
+**Actions Completed.**
+- `StockReportNew.tsx`: named parts on A–C.
+- `StockReportMore.tsx`, three new layouts:
+  - D: a matrix of items by warehouse, with low and empty cells tinted;
+  - E: what to do, i.e. only the lines below their reorder level, each with "Order more" and, when another warehouse has enough,
+    "Move from …";
+  - F: a paper report (heading, the filters used, totals, the table, Print).
+- Lab 2 screen `report` (`/inventory/report`). Arabic for the new texts and for 9 report A–C texts that had none.
+- Fixes found by the checks:
+  - the report table had no scroll wrapper, so A and B were wider than a phone;
+  - a link styled as the main red button showed red text on red (the new UI's link colour won). `new-ui.css` now keeps it white,
+    everywhere.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 294 pass.
+- Headless check: A–F in English and Arabic at 1360 and 390 px; nothing too wide after the fix; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Form page in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** The walk's next screen: the form page (a new sales order). It was a card in Lab 2.
