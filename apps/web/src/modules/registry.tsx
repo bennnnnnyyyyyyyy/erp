@@ -71,6 +71,11 @@ const CustomerInvoices = lazyNamed(() => import('./sales/CustomerInvoices'), 'Cu
 const InvoicePrintPage = lazyNamed(() => import('./sales/print/InvoicePrintPage'), 'InvoicePrintPage');
 const DocumentSettings = lazyNamed(() => import('./core/settings/DocumentSettings'), 'DocumentSettings');
 const PricesPage = lazyNamed(() => import('./sales/Prices'), 'PricesPage');
+// New UI: pages built with the page kits (modules/kit; every page in 5+ versions in Design Lab 2, 1 Dec 2026).
+const CustomersNew = lazyNamed(() => import('./kit/pagesSales'), 'CustomersNew');
+const SalesInvoicesNew = lazyNamed(() => import('./kit/pagesSales'), 'SalesInvoicesNew');
+const PricesNew = lazyNamed(() => import('./kit/pagesSales'), 'PricesNew');
+const OnlineOrdersNew = lazyNamed(() => import('./kit/pagesSales'), 'OnlineOrdersNew');
 const ExpensesPage = lazyNamed(() => import('./finance/Finance'), 'ExpensesPage');
 const PaymentsPage = lazyNamed(() => import('./finance/Finance'), 'PaymentsPage');
 const MoneyOwedPage = lazyNamed(() => import('./finance/HomeDetail'), 'MoneyOwedPage');
@@ -243,8 +248,12 @@ const DEMO_SALES_APP: AppDef = {
     { path: '/orders', label: 'Sales orders', component: SalesOrders, newComponent: SalesOrdersNew, nav: false, parent: '' },
     { path: '/orders/new', label: 'New sales order', component: NewSalesOrder, newComponent: NewSalesOrder, nav: false, parent: '' },
     { path: '/orders/:id', label: 'Sales order', component: SalesOrderPage, newComponent: SalesOrderNew, nav: false, parent: '' },
-    { path: '/customers', label: 'Customers', component: Customers },
+    { path: '/customers', label: 'Customers', component: Customers, newComponent: CustomersNew },
     { path: '/customers/:id', label: 'Customer', component: CustomerNew, nav: false, parent: '/customers', newOnly: true },
+    // Design Lab 2 (new UI only, sample rows): the other sales pages in the page kits, so every page can be judged (1 Dec 2026).
+    { path: '/invoices', label: 'Sales invoices', component: SalesInvoicesNew, newComponent: SalesInvoicesNew, newOnly: true },
+    { path: '/prices', label: 'Prices', component: PricesNew, newComponent: PricesNew, newOnly: true },
+    { path: '/online-orders', label: 'Online orders', component: OnlineOrdersNew, newComponent: OnlineOrdersNew, newOnly: true },
     ...EMPTY_PREVIEW,
     // Sample print data only (lib/demoPrint.ts), for the layout picture tests (e2e/print.e2e.ts). Not in the menu.
     { path: '/print/:type/:id', label: 'Print or send', component: InvoicePrintPage, nav: false, parent: '' },
@@ -259,16 +268,16 @@ const SALES_APP: AppDef = {
     { path: '/orders', label: 'Sales orders', permission: 'sales.orders.read', component: SalesOrders, newComponent: SalesOrdersNew, nav: false, parent: '' },
     { path: '/orders/new', label: 'New sales order', permission: 'sales.orders.create', component: NewSalesOrder, newComponent: NewSalesOrder, nav: false, parent: '' },
     { path: '/orders/:id', label: 'Sales order', permission: 'sales.orders.read', component: SalesOrderPage, newComponent: SalesOrderNew, nav: false, parent: '' },
-    { path: '/customers', label: 'Customers', permission: 'sales.customers.read', component: Customers },
+    { path: '/customers', label: 'Customers', permission: 'sales.customers.read', component: Customers, newComponent: CustomersNew },
     { path: '/customers/:id', label: 'Customer', permission: 'sales.customers.read', component: CustomerNew, nav: false, parent: '/customers', newOnly: true },
     ...EMPTY_PREVIEW,
     // sql/115: the phone page of the phone scanner (opened from the QR on the computer's order form). Not in the menu.
     { path: '/scan/:code', label: 'Phone scanner', permission: 'core.scanner.use', component: PhoneScanPage, nav: false, parent: '' },
     // Customer groups, price lists and the markup (sql/097).
-    { path: '/prices', label: 'Prices', permission: 'sales.prices.read', component: PricesPage },
+    { path: '/prices', label: 'Prices', permission: 'sales.prices.read', component: PricesPage, newComponent: PricesNew },
     // Moved from Settings (Ben, 9 Nov 2026): Settings connects an integration, the apps use it. Same permission as its API route.
-    { path: '/online-orders', label: 'Online orders', permission: 'core.integrations.view', component: OnlineOrders },
-    { path: '/invoices', label: 'Sales invoices', permission: 'sales.invoices.read', component: CustomerInvoices },
+    { path: '/online-orders', label: 'Online orders', permission: 'core.integrations.view', component: OnlineOrders, newComponent: OnlineOrdersNew },
+    { path: '/invoices', label: 'Sales invoices', permission: 'sales.invoices.read', component: CustomerInvoices, newComponent: SalesInvoicesNew },
     { path: '/invoices/:id', label: 'Sales invoice', permission: 'sales.invoices.read', component: CustomerInvoicePage, nav: false, parent: '/invoices' },
     // Invoice printing (sql/103): a draft, an invoice or a note on A4; print, PDF, send.
     { path: '/print/:type/:id', label: 'Print or send', permission: 'sales.invoices.read', component: InvoicePrintPage, nav: false, parent: '/invoices' },

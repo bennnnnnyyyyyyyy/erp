@@ -1,0 +1,49 @@
+/* The page kits (modules/kit): list, document, report and settings versions shared by every page. New UI only. Ink, never red text
+   except bad states (colour rule, 30 Nov 2026). Logical properties only (Arabic). */
+.kit-count { font-size: 0.6em; font-weight: 400; }
+.kit-search { flex: 0 1 18rem; min-inline-size: 0; box-sizing: border-box; padding: 0.45rem 0.9rem; border: 1px solid var(--input); border-radius: var(--radius-pill, 999px); background: var(--card); color: var(--foreground); font: inherit; }
+.kit-sample { margin: 0.25rem 0 0.75rem; }
+.kit-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-block: 0.75rem; border-block-end: 1px solid var(--border); }
+.kit-tabs button { all: unset; cursor: pointer; padding: 0.45rem 0.8rem; border-block-end: 2px solid transparent; font-size: 0.92rem; }
+.kit-tabs button[aria-selected='true'] { border-block-end-color: var(--foreground); font-weight: 600; }
+.kit-tabs button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.kit-pill { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--muted); color: var(--foreground); white-space: nowrap; }
+.kit-pill.good { background: color-mix(in srgb, var(--success-foreground) 14%, transparent); color: var(--success-foreground); }
+.kit-pill.bad { background: color-mix(in srgb, var(--destructive-foreground) 12%, transparent); color: var(--destructive-foreground); }
+.kit-pill.watch { background: color-mix(in srgb, var(--warning-foreground, #b45309) 14%, transparent); color: var(--warning-foreground, #b45309); }
+.kit-with-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); gap: 1.25rem; align-items: start; }
+.kit-details { position: sticky; inset-block-start: 1rem; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius, 12px); background: var(--card); }
+.kit-details dl { margin: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.kit-details dt { font-size: 0.78rem; color: var(--muted-foreground); }
+.kit-details dd { margin: 0; font-variant-numeric: tabular-nums; }
+.kit-details-name { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.kit-details .pk-act { align-self: flex-start; }
+.kit-split { display: grid; grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.kit-list, .kit-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-block-start: 1px solid var(--border); }
+.kit-list button, .kit-rows button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 0.15rem; inline-size: 100%; padding: 0.6rem 0.5rem; border-block-end: 1px solid var(--border); }
+.kit-list button:hover, .kit-rows button:hover:not(:disabled) { background: var(--accent); }
+.kit-list button.on { background: var(--accent); box-shadow: inset 3px 0 0 var(--foreground); }
+.kit-list button:focus-visible, .kit-rows button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.kit-rows button:disabled { cursor: default; }
+.kit-list-name { font-weight: 600; }
+.kit-groups { display: flex; flex-direction: column; gap: 1.25rem; }
+.kit-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem; }
+.kit-card { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--radius, 12px); background: var(--card); }
+.kit-card:hover:not(:disabled) { border-color: var(--foreground); }
+.kit-card:disabled { cursor: default; }
+.kit-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.kit-card-top { display: flex; justify-content: space-between; align-items: start; gap: 0.5rem; }
+.kit-card-big { font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kit-card-more { font-size: 0.82rem; }
+.kit-dense td, .kit-dense th { padding-block: 0.3rem; font-size: 0.88rem; }
+.kit-sort { all: unset; cursor: pointer; font-weight: inherit; }
+.kit-sort:focus-visible { outline: 2px solid var(--ring); }
+.kit-colfilter { inline-size: 100%; min-inline-size: 4rem; box-sizing: border-box; padding: 0.2rem 0.4rem; border: 1px solid var(--input); border-radius: 6px; font: inherit; font-size: 0.82rem; font-weight: 400; background: var(--card); color: var(--foreground); }
+.kit-dense tfoot th, .kit-dense tfoot td { border-block-start: 2px solid var(--foreground); }
+@media (max-width: 860px) {
+  .kit-with-details, .kit-split { grid-template-columns: minmax(0, 1fr); }
+  .kit-details { position: static; }
+}
+@media (max-width: 640px) {
+  .kit-search { flex: 1 1 100%; }
+}

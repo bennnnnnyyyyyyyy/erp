@@ -195,6 +195,11 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .peek-row{display:flex;align-items:center;gap:6px;padding:8px 10px}
 .peek-pos{font-weight:700;font-size:13px;min-inline-size:44px;text-align:center}
 .peek-save{flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.edgetab{all:unset;cursor:pointer;position:fixed;z-index:2147483001;inset-block:0;inset-inline-end:0;inline-size:32px;display:flex;align-items:center;justify-content:center;
+  background:#141414;color:#f4f4f2;font-size:12.5px;font-weight:600;letter-spacing:.03em;box-shadow:-4px 0 14px rgb(0 0 0/.15)}
+.edgetab.start{inset-inline-end:auto;inset-inline-start:0}
+.edgetab span{writing-mode:vertical-rl;white-space:nowrap}
+.edgetab:hover{background:#2a2a2a}.edgetab:focus-visible{outline:2px solid #f0b456;outline-offset:-3px}
 @media (max-width:760px){
   .edit.sheet{inset-block:auto 0;inset-inline:0;inline-size:100vw;border:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgb(0 0 0/.18)}
   .edit.sheet.peek{block-size:auto}
@@ -203,11 +208,6 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
   .edgetab{inset-block:auto 0;inset-inline:auto 12px;inline-size:auto;block-size:34px;padding:0 14px;border-radius:12px 12px 0 0}
   .edgetab span{writing-mode:horizontal-tb}
 }
-.edgetab{all:unset;cursor:pointer;position:fixed;z-index:2147483001;inset-block:0;inset-inline-end:0;inline-size:32px;display:flex;align-items:center;justify-content:center;
-  background:#141414;color:#f4f4f2;font-size:12.5px;font-weight:600;letter-spacing:.03em;box-shadow:-4px 0 14px rgb(0 0 0/.15)}
-.edgetab.start{inset-inline-end:auto;inset-inline-start:0}
-.edgetab span{writing-mode:vertical-rl;white-space:nowrap}
-.edgetab:hover{background:#2a2a2a}.edgetab:focus-visible{outline:2px solid #f0b456;outline-offset:-3px}
 .edit-btn[aria-pressed=true]{background:#f4f4f2;color:#141414;border-color:#f4f4f2}
 @media (max-width:760px){.edit{inset-block:auto var(--barh,56px);block-size:62vh;width:100vw;inset-inline:0;border-inline:0;border-block-start:1px solid #ddd}}
 `;

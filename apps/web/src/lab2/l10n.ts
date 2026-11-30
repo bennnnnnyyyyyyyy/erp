@@ -12,6 +12,7 @@ const AR: Record<string, string> = {
   '← Back': '→ السابق',
   'Next →': 'التالي ←',
   '{i} of {n} · {p} picked': '{i} من {n} · تم اختيار {p}',
+  '{i} of {n}': '{i} من {n}',
   'Go to a screen': 'انتقل إلى شاشة',
   'Screen on this page': 'الشاشة في هذه الصفحة',
   'Version': 'النسخة',

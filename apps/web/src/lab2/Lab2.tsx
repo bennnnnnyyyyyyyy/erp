@@ -297,7 +297,7 @@ function Lab2() {
   const fold = () => { setPanel(false); setPicked(null); setListHover(null); };
   const edgeTab = (
     <button type="button" className={`edgetab ${side}`} onClick={() => setPanel(true)} title={L('Open the Design Lab (Ctrl+Shift+D)')} aria-label={L('Open the Design Lab (Ctrl+Shift+D)')}>
-      <span>{L('Design Lab')} · {at >= 0 ? `${at + 1}/${WALK_SCREENS.length}` : `${WALK_SCREENS.length}`}</span>
+      <span>{L('Design Lab')} · <bdi>{at >= 0 ? L('{i} of {n}', { i: at + 1, n: WALK_SCREENS.length }) : WALK_SCREENS.length}</bdi></span>
     </button>
   );
   const shell = (body: ReactNode) => (
@@ -461,7 +461,7 @@ function Lab2() {
         <aside className="edit sheet peek" aria-label={L('Design Lab')}>
           <div className="peek-row">
             <button type="button" className="btn small" disabled={at <= 0} aria-label={L('← Back')} onClick={() => go(WALK_SCREENS[at - 1])}>{lang === 'ar' ? '→' : '←'}</button>
-            <span className="peek-pos">{at >= 0 ? `${at + 1} / ${WALK_SCREENS.length}` : '–'}</span>
+            <bdi className="peek-pos">{at >= 0 ? L('{i} of {n}', { i: at + 1, n: WALK_SCREENS.length }) : '–'}</bdi>
             <button type="button" className="btn small main" disabled={at >= WALK_SCREENS.length - 1} aria-label={L('Next →')} onClick={() => go(at < 0 ? WALK_SCREENS[0] : WALK_SCREENS[at + 1])}>{lang === 'ar' ? '←' : '→'}</button>
             {me ? <button type="button" className="btn small main peek-save" onClick={() => void savePick()}>{saveLabel}</button> : <span className="muted peek-save">{L('Choose your name above to save.')}</span>}
             <button type="button" className="btn small" onClick={() => setSheet('half')}>{L('More ▴')}</button>

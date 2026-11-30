@@ -320,6 +320,16 @@ export const MORE_UI_AR: Record<string, string> = {
   'Country, money and time': 'البلد والعملة والوقت',
   'Time zone: {zone}, the usual one for that country.': 'المنطقة الزمنية: {zone}، المعتادة لذلك البلد.',
   'Time zone: {zone}.': 'المنطقة الزمنية: {zone}.',
+  // Page kits (modules/kit, 1 Dec 2026)
+  'Sample rows (demo).': 'صفوف تجريبية (عرض).',
+  'Choose a row to see its details here.': 'اختر صفًا لترى تفاصيله هنا.',
+  'Total of {n} rows': 'إجمالي {n} صف',
+  'Payment terms (days)': 'مدة السداد (أيام)',
+  'Valid from': 'ساري من',
+  'Valid to': 'ساري حتى',
+  'Prices include VAT': 'الأسعار تشمل الضريبة',
+  'Needs review': 'يحتاج مراجعة',
+  'Price list': 'قائمة الأسعار',
   // Menu G (Ben's note, 30 Nov 2026)
   'Let the menu fold': 'اترك القائمة تنطوي',
   'Keep the menu open': 'أبقِ القائمة مفتوحة',

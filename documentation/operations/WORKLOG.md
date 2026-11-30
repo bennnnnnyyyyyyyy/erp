@@ -11,6 +11,32 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Every page in 5+ versions, part 1: the list kit and the Sales lists (track-c, feat/bellvox-look)
+
+**Objective.** Ben via erp-master (30 Nov, night): management only cares about the new UI; every page of the app gets at least 5
+versions (A–E) in Design Lab 2, built once per page type. List of pages: `.temp/2026-11-30-all-pages-versions.md` (102 addresses,
+77 pages to do).
+
+**Actions Completed.**
+- `modules/kit/ListKit.tsx` + `kit.css` (new): the list kit, versions A–E (Dynamics list with a details pane; list and details side by
+  side; grouped; cards; dense grid with column filters, sorting and a totals line). Each page gives its config (title, data, columns,
+  states); `listScreen(cfg)` makes its new-UI component. In the sample build, a page whose data the sample server lacks shows its own
+  sample rows, marked "Sample rows (demo)".
+- `modules/kit/pagesSales.ts`: Customers, Sales invoices, Prices, Online orders (same API as the old pages). `registry.tsx`: their
+  `newComponent`; the sample build's sales app gets the three missing pages as new-UI-only, so the Lab can show them.
+- `lab2/kitScreens.ts` (new): a Lab 2 screen per kit page (its own pick, comments, mixes and tweaks), added to the walk after the 21.
+- Arabic: kit texts in `i18nMoreUi.ts`, Lab names in `l10nNames.ts`; `modules/kit/kit.test.ts` checks every kit and page text.
+- Lab panel: the counters read "4 of 21" / "4 من 21" (no slash that RTL reverses); the folded tab sits at the bottom edge on phones.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 338 pass.
+- Headless check on the local Lab, each page A–E in English and Arabic at 1360 and 390 px: the kit is on the page with rows, nothing
+  too wide, no page errors.
+- The old UI is unchanged (new components only; new-UI-only pages in the sample build).
+- Not pushed; Ben pushes.
+
 ## 2026-12-01 — Create company A asks where the company works; Lab panel as a phone bottom sheet; Lab names in Arabic (track-c, feat/bellvox-look)
 
 **Objective.** Queue item from the main merge (inputs-fix #133: "Where does your company work?"), and erp-master's two follow-ups on

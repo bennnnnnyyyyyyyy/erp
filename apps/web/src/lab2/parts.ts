@@ -4,6 +4,7 @@
 // every name listed here is on its screen and that the screen has no unlisted name.
 // Renaming a part: add the old name to `moved` so its comments follow. Removing one: its comments show under "Parts that no longer exist".
 
+import { KIT_SCREENS } from './kitScreens';
 import { L, N } from './l10n';
 
 export type Lab2Part = { id: string; label: string };
@@ -672,6 +673,8 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'ranked', label: 'Ranked list' },
     ],
   },
+  // Pages built with the page kits (every page in 5+ versions, 1 Dec 2026).
+  ...KIT_SCREENS,
 ];
 
 /** The Lab screens on this address: the page's own screen first, then the menu screens that are part of every page. */

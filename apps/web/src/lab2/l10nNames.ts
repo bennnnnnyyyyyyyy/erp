@@ -350,4 +350,17 @@ export const NAMES_AR: Record<string, string> = {
   'What was understood': 'ما تم فهمه',
   'Where the company works': 'أين تعمل الشركة',
   'Workspaces': 'مساحات العمل',
+  // Page kits (1 Dec 2026)
+  'Customers (Sell)': 'العملاء (البيع)',
+  'Sales invoices (Sell)': 'فواتير المبيعات (البيع)',
+  'Prices (Sell)': 'الأسعار (البيع)',
+  'Online orders (Sell)': 'الطلبات الإلكترونية (البيع)',
+  'A: Dynamics list with a details pane': 'A: قائمة Dynamics مع جزء التفاصيل',
+  'B: List and details side by side': 'B: القائمة والتفاصيل جنبًا إلى جنب',
+  'C: Grouped': 'C: مجمّعة',
+  'D: Cards': 'D: بطاقات',
+  'Sample rows note': 'ملاحظة الصفوف التجريبية',
+  'Details pane': 'جزء التفاصيل',
+  'Groups': 'المجموعات',
+  'Cards': 'البطاقات',
 };
