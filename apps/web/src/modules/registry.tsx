@@ -36,6 +36,7 @@ const ReorderLevelsPage = lazyNamed(() => import('./inventory/Inventory'), 'Reor
 const RequestPage = lazyNamed(() => import('./inventory/Inventory'), 'RequestPage');
 const RequestsList = lazyNamed(() => import('./inventory/Inventory'), 'RequestsList');
 const StockPage = lazyNamed(() => import('./inventory/Inventory'), 'StockPage');
+const RestockPage = lazyNamed(() => import('./inventory/RestockPage'), 'RestockPage');
 const NewPurchaseOrder = lazyNamed(() => import('./purchasing/PurchasingDemo'), 'NewPurchaseOrder');
 const PurchaseOrderPage = lazyNamed(() => import('./purchasing/PurchasingDemo'), 'PurchaseOrderPage');
 const PurchaseOrders = lazyNamed(() => import('./purchasing/PurchasingDemo'), 'PurchaseOrders');
@@ -147,6 +148,8 @@ const INVENTORY_APP: AppDef = {
     { path: '', label: 'Overview', permission: READ, component: InventoryOverview },
     { path: '/receive', label: 'Receive goods', permission: READ, component: ReceiveGoods },
     { path: '/stock', label: 'Stock on hand', permission: READ, component: StockPage },
+    // What to buy now (Ben, 30 Nov 2026): every low stock link opens this, not the reorder settings.
+    { path: '/restock', label: 'Items to restock', permission: READ, component: RestockPage },
     { path: '/items/:id', label: 'Item', permission: READ, component: ItemPage, nav: false, parent: '/stock' },
     { path: '/requests', label: 'Requests', permission: READ, component: RequestsList },
     { path: '/requests/new', label: 'Send goods out', permission: 'inventory.request.create', component: NewRequest },

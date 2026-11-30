@@ -39,6 +39,7 @@ export const NAV_AR: Record<string, string> = {
 
   // pages
   'Stock on hand': 'المخزون الحالي',
+  'Items to restock': 'أصناف تحتاج إعادة طلب',
   'Reorder levels': 'حدود إعادة الطلب',
   'Item groups': 'مجموعات الأصناف',
   'Inventory settings': 'إعدادات المخزون',
