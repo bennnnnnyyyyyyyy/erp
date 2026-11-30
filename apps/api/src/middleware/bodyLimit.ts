@@ -35,10 +35,18 @@ export const BIGGER_BODIES: readonly { method: string; path: RegExp; max: number
   {
     method: 'POST',
     path: /^\/v1\/treasury\/statements\/accounts\/[^/]+\/imports\/?$/,
-    max: 2 * MB,
-    why: 'a bank statement of up to 5,000 lines',
+    max: 5 * MB,
+    why: 'a bank statement of up to 5,000 lines, each up to about 1 KB (a 500-character description, reference, fingerprint)',
   },
+  // A manual or opening journal: up to 500 lines, each with a memo of up to 500 characters (about 400 KB at the very most).
+  { method: 'POST', path: /^\/v1\/accounting\/journals\/?$/, max: 1 * MB, why: 'a journal of up to 500 lines with long memos' },
+  { method: 'PUT', path: /^\/v1\/accounting\/journals\/[^/]+\/?$/, max: 1 * MB, why: 'a journal of up to 500 lines with long memos' },
 ];
+// Checked to fit in the default (30 Nov 2026), largest real body each: sales and purchase orders, invoices, bills, credit and debit
+// notes, transfers and stock requests (no row cap; about 90-130 bytes a line, so about 2,000 lines fit), a count's item list (39 bytes
+// an item, about 6,500), report definitions (at most 20,000 characters), report recipients (50), the price list's item ids (200),
+// the licence file (30 KB). One row per request: file import (items, customers, suppliers), price list entries, item party codes,
+// counted quantities, batches.
 
 /** The limit for one request: 0 for reads (no body), the listed size, or the default. */
 export function bodyLimitFor(method: string, path: string): number {

@@ -19,8 +19,11 @@ input and speed audit). Per-column list filters: not now (later, new UI only); n
 **Actions Completed.** `apps/api/src/middleware/bodyLimit.ts`: `requestBodyLimit` runs on every `/v1` request right after the per-IP
 rate limit and before sign-in, so nothing large is read or held first. Default 256 KB for every change request (POST, PUT, PATCH,
 DELETE); reads have no body. Bigger, each with its reason in `BIGGER_BODIES`: attachments and bill scans 10 MB, voice notes 5 MB,
-document settings (logo and letterhead pictures) 3 MB, bank statement import (up to 5,000 lines) 2 MB. The routes' own limits stay as
-a second line. Too large: 413 `too_large`, "This is too large to send. Make it smaller, or send it in parts" (Arabic added). Webhooks
+document settings (logo and letterhead pictures) 3 MB, bank statement import (up to 5,000 lines of up to about 1 KB) 5 MB, manual
+and opening journals (up to 500 lines with 500-character memos, about 400 KB at most) 1 MB. The routes' own limits stay as a second
+line. Checked to fit the default, largest real body each (erp-master's check): orders, invoices, bills, notes, transfers and requests
+(about 2,000 lines fit), a count's item list (about 6,500 items), report definitions (20,000 characters), recipients (50), price list
+item ids (200), the licence file; file import, price list entries, party codes, counted quantities and batches send one row a request. Too large: 413 `too_large`, "This is too large to send. Make it smaller, or send it in parts" (Arabic added). Webhooks
 keep their own limits. Test `apps/api/test/body_limit_routes.test.ts` (over the default, streamed without a length, normal bodies,
 the bigger routes and their ceilings).
 
