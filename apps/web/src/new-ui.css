@@ -15,16 +15,19 @@
 @font-face { font-family: 'Marhey'; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/fonts/marhey-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-/* Light: paper page, white cards, ink text, Bellvox red for the main button and for links. */
+/* Light: paper page, white cards, ink text, Bellvox red for the main button and for links.
+   Official Bellvox colours (Ben, 30 Nov 2026; documentation/plans/BELLVOX_BRAND_KIT.md on docs/brand-kit): background #F2EFE9, red #C9222E,
+   hover #C51827, pressed #C01727. White text on the three reds passes AA (5.6-6.2:1); black on them fails, so text on red is white. */
 html.nu {
-  --bv-paper: #f6f6f4;
+  --bv-paper: #f2efe9;
   --bv-white: #ffffff;
   --bv-ink: #0b0b0b;
   --bv-ink-2: #2a2a2a;
   --bv-gray: #5f5f5f;
   --bv-line: #e2e2df;
   --bv-red: #c9222e;
-  --bv-red-dark: #a51b25;
+  --bv-red-dark: #c51827;
+  --bv-red-pressed: #c01727;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-card: 18px;
   --radius-pill: 999px;
@@ -38,6 +41,8 @@ html.nu {
   --primary: var(--bv-red);
   --primary-foreground: #ffffff;
   --primary-hover: var(--bv-red-dark);
+  --primary-active: var(--bv-red-pressed);
+  --bg: var(--background);
   /* Red used as text (links, the active menu item). Same red in light mode; a lighter red in dark mode, so it stays readable. */
   --primary-text: var(--bv-red);
   /* A soft red wash behind the active menu item and the app icons. */
@@ -48,8 +53,9 @@ html.nu {
   --muted-foreground: var(--bv-gray);
   --accent: #f0f0ed;
   --accent-foreground: var(--bv-ink);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.45 0.2 27);
+  /* Errors: a dark oxblood, clearly apart from the brand red (7.8:1 on the page). */
+  --destructive: #8f1d14;
+  --destructive-foreground: #8f1d14;
   --border: var(--bv-line);
   --input: #cfcfcb;
   --ring: var(--bv-red);
@@ -73,16 +79,19 @@ html.nu {
   --font-accent-ar: 'Marhey', 'Rubik', sans-serif;
 }
 /* Dark: the same tokens turned over (ink page, paper text, the same red for buttons; a lighter red for text). */
+/* Dark (not in the brand kit yet; derived): a warm near-black from the paper's hue. Text 15.4:1, red links 5.7:1, white on red 5.6:1. */
 html.nu.dark {
-  --background: var(--bv-ink);
+  --background: #1a1816;
   --foreground: var(--bv-paper);
-  --card: #161616;
+  --card: #23201d;
   --card-foreground: var(--bv-paper);
-  --popover: #1b1b1b;
+  --popover: #26231f;
   --popover-foreground: var(--bv-paper);
   --primary: var(--bv-red);
   --primary-foreground: #ffffff;
-  --primary-hover: #b51e29;
+  --primary-hover: var(--bv-red-dark);
+  --primary-active: var(--bv-red-pressed);
+  --bg: var(--background);
   --primary-text: #f0646d;
   --primary-soft: rgb(201 34 46 / 0.2);
   --secondary: #222222;
@@ -91,8 +100,9 @@ html.nu.dark {
   --muted-foreground: #a8a8a3;
   --accent: #232323;
   --accent-foreground: var(--bv-paper);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.75 0.15 22);
+  /* Errors in dark: a pale coral text (9.6:1), apart from the red links; a deep red behind white text. */
+  --destructive: #b3261e;
+  --destructive-foreground: #ffb4a8;
   --border: var(--bv-ink-2);
   --input: #3d3d3d;
   --ring: #f0646d;
@@ -138,3 +148,6 @@ html.nu .confirm-row { background: none; border: 0; border-block: 1px solid var(
 .product-logo-mark { display: none; height: 24px; width: auto; }
 .product-logo-suffix { font-weight: 600; font-size: 0.8rem; letter-spacing: 0.08em; color: var(--muted-foreground); padding-block-start: 0.2rem; }
 .company-logo { display: block; height: 26px; width: auto; max-width: 96px; object-fit: contain; border-radius: 6px; }
+
+/* Pressed state of the main red buttons (brand kit: #C01727). */
+html.nu .pk-act-main:active:not(:disabled), html.nu .si-go:active:not(:disabled), html.nu .si1-go:active:not(:disabled), html.nu .si1-ebtn:active:not(:disabled), html.nu .si1-send:active { background: var(--primary-active); }

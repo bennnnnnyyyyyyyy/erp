@@ -5,6 +5,7 @@ import { tr, trf, useI18n } from '../lib/i18n';
 import { authErrorMessage } from '../lib/authErrors';
 import { demoMode } from '../lib/demo';
 import { useLabChoice } from '../lib/labChoice';
+import { SignInMore } from './SignInMore';
 import './signin.css';
 
 // Sign in, create an account, reset the password. New UI, three versions (Design Lab "Sign in"; Ben reset his votes on 30 Nov 2026 and
@@ -12,6 +13,7 @@ import './signin.css';
 //   A  Split: a dark brand panel on the start side, the form on the end side (email and password together).
 //   B  One step at a time: a full page with one big question per step (email, then password). No card, no box.
 //   C  Red stage: a bilingual welcome on the brand red, a card with Sign in / Create account tabs.
+//   D, E, F (30 Nov 2026, "3 more options"): chat, account card, bottom sheet (SignInMore.tsx).
 
 type Mode = 'sign-in' | 'sign-up' | 'forgot';
 
@@ -27,7 +29,7 @@ function LanguageSwitch() {
 }
 
 export function SignInNew() {
-  const version = useLabChoice('signin', ['A', 'B', 'C'] as const, 'B');
+  const version = useLabChoice('signin', ['A', 'B', 'C', 'D', 'E', 'F'] as const, 'B');
   const part = (id: string) => ({ 'data-part': `signin.${id}` });
   const [mode, setMode] = useState<Mode>('sign-in');
   const [step, setStep] = useState<1 | 2>(1);
@@ -171,6 +173,13 @@ export function SignInNew() {
         : <button type="button" className="si-link" onClick={() => switchMode('sign-in')}>{tr('Back to sign in')}</button>}
     </p>
   );
+
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return (
+      <SignInMore version={version} k={{ mode, switchMode, step, setStep, email, setEmail, password, setPassword, again, setAgain, shown, setShown, busy, field, next,
+        submitOne, question, action, oneForm, oneTitle, messages, logo, language: <LanguageSwitch />, part }} />
+    );
+  }
 
   if (version === 'A') {
     return (

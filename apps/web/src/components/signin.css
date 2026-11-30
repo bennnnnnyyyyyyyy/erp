@@ -121,3 +121,51 @@ html:lang(ar) .si-stage h1 { letter-spacing: 0; line-height: 1.25; }
   .si1-brand ul, .si1-small { display: none; }
   .si1-brand h2 { font-size: 1.35rem; margin: 0; }
 }
+
+/* D: chat. Messages down the page, the answer box at the bottom. */
+.si1-d { display: grid; grid-template-rows: auto 1fr auto auto; min-height: 100vh; background: var(--background); }
+.si1-dtop { inline-size: min(44rem, 100%); margin-inline: auto; padding: 1.25rem 1rem 0; box-sizing: border-box; }
+.si1-d .si-logo img { filter: none; }
+.si1-d .si-logo span { color: var(--muted-foreground); }
+.si1-chat { inline-size: min(44rem, 100%); margin-inline: auto; padding: 2rem 1rem; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.6rem; }
+.si1-bot, .si1-me { margin: 0; max-inline-size: 80%; padding: 0.75rem 1rem; border-radius: 1.1rem; font-size: 1.05rem; line-height: 1.4; }
+.si1-bot { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-end-start-radius: 0.3rem; }
+.si1-me { align-self: flex-end; background: var(--primary); color: var(--primary-foreground, #fff); border-end-end-radius: 0.3rem; }
+.si1-me .si-link { color: inherit; text-decoration: underline; }
+.si1-compose { inline-size: min(44rem, 100%); margin-inline: auto; padding: 0.75rem 1rem; box-sizing: border-box; display: flex; gap: 0.5rem; align-items: flex-start; }
+.si1-compose > input, .si1-compose-pass input { font: inherit; font-size: 1rem; padding: 0.8rem 1rem; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--card); color: var(--foreground); inline-size: 100%; box-sizing: border-box; }
+.si1-compose-pass { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
+.si1-send { all: unset; cursor: pointer; flex: none; inline-size: 3rem; block-size: 3rem; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 1.2rem; }
+.si1-send:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+[dir='rtl'] .si1-send { transform: scaleX(-1); }
+.si1-dfoot { padding: 0 1rem 1.5rem; }
+/* E: account card on a quiet page. */
+.si1-e { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem 1rem; background: color-mix(in srgb, var(--foreground) 4%, var(--background)); }
+.si1-ecard { inline-size: min(27rem, 100%); box-sizing: border-box; background: var(--card); border-radius: 0.5rem; box-shadow: 0 2px 10px rgb(0 0 0 / 0.12); padding: 2.25rem 2.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.si1-ecard h1 { margin: 0.5rem 0 0; font-size: 1.5rem; font-weight: 600; }
+.si1-eline, .si1-epass input { font: inherit; font-size: 1rem; border: 0; border-block-end: 1px solid var(--muted-foreground); background: transparent; color: var(--foreground); padding: 0.5rem 0; inline-size: 100%; border-radius: 0; }
+.si1-eline:focus, .si1-epass input:focus { outline: none; border-block-end: 2px solid var(--primary); }
+.si1-epass { display: flex; flex-direction: column; gap: 0.75rem; }
+.si1-eback { all: unset; cursor: pointer; font-size: 0.9rem; color: var(--muted-foreground); }
+[dir='rtl'] .si1-eback span { display: inline-block; transform: scaleX(-1); }
+.si1-eopts { margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; color: var(--muted-foreground); }
+.si1-eact { display: flex; justify-content: flex-end; }
+.si1-ebtn { all: unset; cursor: pointer; padding: 0.55rem 2rem; background: var(--primary); color: #fff; font-weight: 600; border-radius: 0.25rem; }
+.si1-ebtn:disabled { opacity: 0.6; }
+.si1-ebtn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.si1-elang { margin: 0; }
+/* F: the brand fills the page; the form rises from the bottom. */
+.si1-f { display: flex; flex-direction: column; background: linear-gradient(160deg, #c9222e 0%, #6d0d15 70%, #2a0507 100%); color: #fff; }
+.si1-fbrand { flex: 1; padding: 1.25rem 1.25rem 2rem; display: flex; flex-direction: column; gap: 1rem; inline-size: min(40rem, 100%); margin-inline: auto; box-sizing: border-box; }
+.si1-f .si-logo img { filter: brightness(0) invert(1); }
+.si1-f .si-logo span { color: #fff; }
+.si1-fbrand h2 { margin: auto 0 0; font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.1; max-inline-size: 14ch; }
+.si1-fbrand p { margin: 0; color: rgb(255 255 255 / 0.8); }
+.si1-sheet { background: var(--card); color: var(--foreground); border-start-start-radius: 1.5rem; border-start-end-radius: 1.5rem; padding: 0.75rem 1.5rem 1.75rem;
+  inline-size: min(32rem, 100%); margin-inline: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; box-shadow: 0 -10px 40px rgb(0 0 0 / 0.25); }
+.si1-grab { align-self: center; inline-size: 2.5rem; block-size: 0.3rem; border-radius: 1rem; background: var(--border); }
+.si1-sheet h1 { margin: 0; font-size: 1.4rem; }
+.si1-fnote { text-align: center; color: var(--muted-foreground); margin: 0; }
+.si1-f .si-lang { background: rgb(255 255 255 / 0.16); }
+.si1-f .si-lang button { color: #fff; }
+.si1-f .si-lang button[aria-pressed='true'] { color: #141414; }

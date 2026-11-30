@@ -19,4 +19,8 @@ export const SIGNIN_AR: Record<string, string> = {
   'Arabic and English, side by side.': 'العربية والإنجليزية جنبًا إلى جنب.',
   'Built for Egyptian companies: VAT and e-invoices.': 'مصمم للشركات المصرية: ضريبة القيمة المضافة والفاتورة الإلكترونية.',
   'Stock, sales, money and approvals, in Arabic and English.': 'المخزون والمبيعات والأموال والموافقات، بالعربية والإنجليزية.',
+  // sign-in versions D (chat), E (account card), F (bottom sheet)
+  'Hello, this is {name}.': 'أهلًا، معك {name}.',
+  'Enter your password': 'أدخل كلمة المرور',
+  '{name} keeps your company’s data in its own space.': 'يحفظ {name} بيانات شركتك في مساحتها الخاصة.',
 };

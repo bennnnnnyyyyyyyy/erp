@@ -11,6 +11,33 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Official Bellvox colours in the new UI; sign-in versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** Ben's official colours (brand kit, `docs/brand-kit` f25ee86), and "3 more options on everything", starting with sign-in.
+
+**Actions Completed.**
+- `new-ui.css`, light theme:
+  - background #F2EFE9; red #C9222E; hover #C51827; pressed #C01727;
+  - new tokens `--primary-active` and `--bg`;
+  - errors: oxblood #8F1D14, clearly apart from the brand red.
+- `new-ui.css`, dark theme (not in the kit; derived):
+  - warm near-black #1A1816 and matching cards;
+  - error text #FFB4A8 and error buttons #B3261E.
+- Contrast checked:
+  - white on the three reds: 5.6–6.2:1;
+  - light: ink on the page 17.2:1, red links 4.9:1, errors 7.8:1;
+  - dark: text 15.4:1, red links 5.7:1, errors 9.6:1.
+- The main red buttons use the pressed colour when pressed.
+- Sign-in D (chat), E (account card), F (bottom sheet) in `components/SignInMore.tsx`. They use the same state and Supabase calls as A–C
+  (`SignInNew.tsx` passes them in). Arabic for 3 new texts. Part names as on A–C. Lab versions A–F.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 273 pass.
+- Headless check: D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Design Lab 2 walk, with likes and dislikes per version (track-c, feat/bellvox-look)
 
 **Objective.** Ben: the Lab should introduce him from the sign-up page, then walk screen by screen like the team page did, and ask what he

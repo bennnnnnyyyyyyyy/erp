@@ -117,6 +117,9 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { value: 'A', label: 'A: Split' },
       { value: 'B', label: 'B: One step at a time' },
       { value: 'C', label: 'C: Red stage' },
+      { value: 'D', label: 'D: Chat, one question at a time' },
+      { value: 'E', label: 'E: Account card' },
+      { value: 'F', label: 'F: Bottom sheet' },
     ],
     files: ['components/SignInNew.tsx'],
     parts: [
