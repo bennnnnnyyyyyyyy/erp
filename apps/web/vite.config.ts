@@ -36,6 +36,9 @@ export default defineConfig(({ mode }) => {
       // The new UI (src/lib/uiMode.ts): always in the dev server; in a build only when NEW_UI=1 is set for that one build (previews).
       // The live build leaves it empty, so it runs the old UI only.
       'import.meta.env.VITE_NEW_UI': JSON.stringify(process.env.NEW_UI === '1' ? '1' : ''),
+      // Design Lab 2 (src/lab2): only in the hosted Lab build, made with LAB2=1 together with --mode demo and NEW_UI=1. Every other build
+      // leaves it empty, so the branch in main.tsx is constant-false and the Lab 2 code is dropped from the bundle.
+      'import.meta.env.VITE_LAB2': JSON.stringify(process.env.LAB2 === '1' && mode === 'demo' ? '1' : ''),
     },
   };
 });

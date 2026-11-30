@@ -1,0 +1,40 @@
+// Design Lab 2: talks to the Lab's own small API (/lab2api/*), which the hosted Lab serves next to this build and keeps in the team
+// page's store. Nothing here touches the ERP API or real data. People's names come from the API, never from this code.
+
+export type Lab2Pin = { x: number; y: number };
+export type Lab2Comment = {
+  id: string;
+  person: string;
+  screen: string;
+  part: string;
+  ver: string;
+  text: string;
+  at: string;
+  pin?: Lab2Pin;
+  hint?: string;
+  replyTo?: string;
+  del?: boolean;
+  resolved?: boolean;
+};
+export type Lab2Spec = { screen: string; base: string; parts: Record<string, string>; tweaks: Record<string, unknown>; saved: string; rev: number; by: string };
+export type Lab2Feed = {
+  people: string[];
+  /** The one person whose pick decides (Ben, 30 Nov 2026). */
+  decider: string;
+  comments: Lab2Comment[];
+  specs: Record<string, Lab2Spec>;
+  advice: Record<string, Record<string, { base: string; saved: string }>>;
+};
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  const r = await fetch(`/lab2api/${path}`, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return (await r.json()) as T;
+}
+
+export const loadFeed = () => call<Lab2Feed>('feed');
+export const addComment = (c: { person: string; screen: string; part: string; ver: string; text: string; pin?: Lab2Pin; hint?: string; replyTo?: string }) =>
+  call<{ feed: Lab2Feed }>('comment', { action: 'add', ...c });
+export const deleteComment = (person: string, id: string) => call<{ feed: Lab2Feed }>('comment', { action: 'delete', person, id });
+export const resolveComment = (person: string, id: string, value: boolean) => call<{ feed: Lab2Feed }>('comment', { action: 'resolve', person, id, value });
+export const saveSpec = (person: string, screen: string, question: string, base: string) => call<{ feed: Lab2Feed }>('spec', { person, screen, question, base });

@@ -30,22 +30,24 @@ export function ReportLibraryNew() {
   const all = groups.flatMap((g) => g.rows);
   const [areaKey, setAreaKey] = useState<string>('all');
   const [picked, setPicked] = useState<string | null>(null);
+  // Design Lab 2: fixed part names (lab2/parts.ts), so comments and choices stick to a part across rebuilds.
+  const part = (id: string) => ({ 'data-part': `rlib.${id}` });
   const kindLabel = (k: Row['kind']) => (k === 'ready' ? tr('Ready-made') : k === 'mine' ? tr('My reports') : k === 'company' ? tr('Company reports') : tr('Screen'));
 
   const head = (
     <div className="pk-head">
-      <div><p className="pk-kind">{tr('Reports & Insights')}</p><h1>{tr('Report library')}</h1></div>
-      {lib.canBuild ? <Link to="/reports/new" className="pk-act pk-act-main rl-new">+ {tr('New report')}</Link> : null}
+      <div {...part('title')}><p className="pk-kind">{tr('Reports & Insights')}</p><h1>{tr('Report library')}</h1></div>
+      {lib.canBuild ? <Link to="/reports/new" {...part('new')} className="pk-act pk-act-main rl-new">+ {tr('New report')}</Link> : null}
     </div>
   );
   const search = (big = false) => (
-    <input type="search" className={big ? 'st-search' : 'pk-search'} value={lib.search} onChange={(e) => lib.setSearch(e.target.value)}
+    <input type="search" {...part('search')} className={big ? 'st-search' : 'pk-search'} value={lib.search} onChange={(e) => lib.setSearch(e.target.value)}
       placeholder={tr('For example: VAT, stock, owed')} aria-label={tr('Find a report')} />
   );
   // Dead ends (Ben, 25 Nov): an empty list says why and offers the step that fills it.
   const empty = !lib.anyAtAll
     ? (
-      <div className="pk-empty">
+      <div className="pk-empty" {...part('empty')}>
         <p>{tr('No reports are open to you yet. Ask an admin for access.')}</p>
         <p className="pk-muted">{tr('A report shows when you can open the page its data comes from. An owner or admin gives access in Settings → Users.')}</p>
       </div>
@@ -54,7 +56,7 @@ export function ReportLibraryNew() {
       ? <p className="pk-empty">{tr('No report matches your search.')} <button type="button" className="pk-link" onClick={() => lib.setSearch('')}>{tr('Clear the search')}</button></p>
       : null;
   const noneSaved = lib.canBuild && !lib.q && lib.mine.length === 0
-    ? <p className="pk-muted rl-hint">{tr('You have no saved reports yet. Open a report, change it, and press Save: it shows here under "My reports".')}</p>
+    ? <p className="pk-muted rl-hint" {...part('hint')}>{tr('You have no saved reports yet. Open a report, change it, and press Save: it shows here under "My reports".')}</p>
     : null;
 
   if (version === 'B') {
@@ -64,7 +66,7 @@ export function ReportLibraryNew() {
         {search(true)}
         {empty}{noneSaved}
         {groups.map((g) => (
-          <section key={g.key} className="rl-group">
+          <section key={g.key} className="rl-group" {...part(`group.${g.key}`)}>
             <h2 className="pk-h2">{tr(g.label)} <span className="pk-group-n">{g.rows.length}</span></h2>
             <ul className="rl-rows">
               {g.rows.map((r) => (
@@ -87,11 +89,11 @@ export function ReportLibraryNew() {
     return (
       <section className="page pk pk-wide rl rl-c">
         {head}
-        <div className="pk-bar">{search()}<span className="pk-bar-gap" /><span className="pk-muted">{trf('{n} reports', { n: all.length })}</span></div>
+        <div className="pk-bar">{search()}<span className="pk-bar-gap" /><span className="pk-muted" {...part('count')}>{trf('{n} reports', { n: all.length })}</span></div>
         {empty}{noneSaved}
-        <div className="rl-cols">
+        <div className="rl-cols" {...part('list')}>
           {groups.map((g) => (
-            <section key={g.key} className="rl-col">
+            <section key={g.key} className="rl-col" {...part(`group.${g.key}`)}>
               <h2>{tr(g.label)}</h2>
               <ul>
                 {g.rows.map((r) => (
@@ -101,7 +103,7 @@ export function ReportLibraryNew() {
             </section>
           ))}
         </div>
-        <p className="pk-muted rl-legend"><span className="rl-dot">•</span> {tr('Ready-made: opens in the report builder, where you can change it and save your own copy.')}</p>
+        <p className="pk-muted rl-legend" {...part('legend')}><span className="rl-dot">•</span> {tr('Ready-made: opens in the report builder, where you can change it and save your own copy.')}</p>
       </section>
     );
   }
@@ -113,10 +115,10 @@ export function ReportLibraryNew() {
   return (
     <section className="page pk pk-wide rl rl-a">
       {head}
-      <div className="pk-bar">{search()}<span className="pk-bar-gap" /><span className="pk-muted">{trf('{n} reports', { n: rows.length })}</span></div>
+      <div className="pk-bar">{search()}<span className="pk-bar-gap" /><span className="pk-muted" {...part('count')}>{trf('{n} reports', { n: rows.length })}</span></div>
       {empty}{noneSaved}
       <div className="rl-explorer">
-        <nav className="rl-areas" aria-label={tr('Areas')}>
+        <nav className="rl-areas" aria-label={tr('Areas')} {...part('areas')}>
           <button type="button" className={`st-row${areaKey === 'all' ? ' active' : ''}`} onClick={() => { setAreaKey('all'); setPicked(null); }}>
             <span className="st-name">{tr('All reports')}</span><span className="pk-group-n">{all.length}</span>
           </button>
@@ -126,7 +128,7 @@ export function ReportLibraryNew() {
             </button>
           ))}
         </nav>
-        <div className="pk-table-wrap">
+        <div className="pk-table-wrap" {...part('list')}>
           <table className="pk-table">
             <thead><tr><th scope="col">{tr('Report')}</th><th scope="col">{tr('What it answers')}</th>{areaKey === 'all' ? <th scope="col">{tr('Area')}</th> : null}</tr></thead>
             <tbody>
@@ -141,7 +143,7 @@ export function ReportLibraryNew() {
             </tbody>
           </table>
         </div>
-        <aside className="pk-side rl-side">
+        <aside className="pk-side rl-side" {...part('side')}>
           {sel ? (
             <>
               <p className="pk-label">{kindLabel(sel.kind)}</p>

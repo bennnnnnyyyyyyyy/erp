@@ -37,6 +37,11 @@ const CreateCompanyNew = lazy(() => import('./components/CreateCompanyNew').then
 // Open the app with ?nolab in the address (for example http://localhost:5173/?nolab) to load without the Lab, e.g. to compare speed.
 if ((import.meta.env.DEV || import.meta.env.VITE_DESIGN_LAB === '1') && !new URLSearchParams(location.search).has('nolab')) void import('./components/DesignLab').then((m) => m.mountDesignLab());
 
+// Design Lab 2 (src/lab2, Ben's go 30 Nov 2026): comments pinned on parts of the real screens, and Ben's pick per screen. Only in the
+// hosted Lab build (LAB2=1, sample data) or the dev server with ?lab2; ?nolab2 hides it (for screenshots).
+const lab2Params = new URLSearchParams(location.search);
+if ((import.meta.env.VITE_LAB2 === '1' || (import.meta.env.DEV && lab2Params.has('lab2'))) && !lab2Params.has('nolab2')) void import('./lab2/Lab2').then((m) => m.mountLab2());
+
 // New UI review (dev server and Design Lab previews only): open a screen that normally needs a sign-in, to compare its versions.
 // ?preview=create-company. In a normal or production build the condition is constant-false.
 const preview = import.meta.env.DEV || import.meta.env.VITE_DESIGN_LAB === '1' ? new URLSearchParams(location.search).get('preview') : null;

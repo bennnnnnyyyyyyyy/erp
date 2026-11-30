@@ -11,6 +11,46 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Design Lab 2, first slice: comments pinned on parts of the real report screens (track-c, feat/bellvox-look)
+
+**Objective.** Ben's go on the Design Lab 2 plan (`.temp/2026-11-30-design-lab-2-plan.md`, outside the repo). Ben decides every UI question
+alone; Grant and Chris comment and give advice. First slice: the three report screens (library, builder, forecast).
+
+**Actions Completed.**
+- `src/lab2/` (new UI sample build only):
+  - `Lab2.tsx`: a bar on the real screens with:
+    - version A/B/C and **Use** / **Comment** modes. In Comment, hovering outlines a named part; a click opens that part's comments and
+      pins the spot (stored relative to the part, from the start side, so it mirrors in Arabic);
+    - comments with replies, Done and Delete;
+    - "Save as my pick" (the decider) or "Advise" (others);
+    - phone widths 390/360 (the same page in a frame) and an Arabic/English switch.
+  - The Lab lives in a shadow root, so its styles never mix with the app's.
+- `src/lab2/parts.ts` lists every part of each screen. `parts.test.ts` checks the names on the screens match the list.
+- Fixed part names (`data-part="rbuild.sentence"` and so on) on every version of `reports/BuilderNew.tsx`, `LibraryNew.tsx` and
+  `ForecastNew.tsx`. Table columns are named per column (`rbuild.table.col.<key>`). No change to what the screens do.
+- `main.tsx` + `vite.config.ts`: Lab 2 loads only in a build made with `LAB2=1 --mode demo`, or in the dev server with `?lab2`.
+  - Every other build leaves `VITE_LAB2` empty, so the code is dropped.
+  - Checked: a normal build has no Lab 2 code; the screens' part names are in their chunks, which the live app never loads.
+- People's names and the Lab's API (`/lab2api/feed|comment|spec`) are outside the repo (`.temp/lab-site`, Cloudflare Pages project
+  `bellvox-lab`). It uses the team page's store; Ben's pick is also written to his team page answer.
+
+**Database / System Result.** No database change. New Cloudflare Pages project `bellvox-lab` (https://bellvox-lab.pages.dev, sample data
+only) deployed from this branch's sample build. The team page (`bellvox-decisions`) now marks every question "Needs Ben's pick" and shows
+the Lab 2 comments on the three report questions.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 255 pass, including the new parts test. Biome: `src/lab2` clean.
+- Headless check on a local copy:
+  - pins and comments on parts, including a table column;
+  - Ben's pick saved, and others' advice;
+  - Use mode still navigates;
+  - all 3 versions of the 3 screens;
+  - the phone frame at 390 px is not too wide;
+  - Arabic: pins mirror;
+  - no page errors.
+- Live: read-only load of the 3 screens; nothing written.
+- Not done yet (next slices): mixing parts across versions, the five tweaks, the other 17 screens. Not pushed; Ben pushes.
+
 ## 2026-11-30 — Merge main into feat/bellvox-look (35 commits, PRs #124-#132) (track-c)
 
 **Objective.** Ben's go for Design Lab 2: merge main first, so the Lab 2 work starts from today's screens.

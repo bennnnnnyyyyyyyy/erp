@@ -87,9 +87,12 @@ export function ReportBuilderNew() {
     setPanel({ kind: 'filter', index: filters.length });
   };
 
+  // Design Lab 2: every part has a fixed name, so a comment or a choice sticks to it across rebuilds (lab2/parts.ts lists them).
+  const part = (id: string) => ({ 'data-part': `rbuild.${id}` });
+
   // ---- pieces every version uses ----
   const dataPick = (
-    <label className="rbn-data">
+    <label className="rbn-data" {...part('data')}>
       <span>{tr('Data')}</span>
       <select value={def.source} onChange={(e) => { b.pickSource(e.target.value); setPanel(null); }}>
         {b.sources.data.map((s) => <option key={s.key} value={s.key}>{tr(sourceLabel(s.key))}</option>)}
@@ -97,7 +100,7 @@ export function ReportBuilderNew() {
     </label>
   );
   const sentence = (cls: string) => (
-    <div className={`rbn-sentence ${cls}`}>
+    <div className={`rbn-sentence ${cls}`} {...part('sentence')}>
       <span>{tr('Show')}</span>
       <select aria-label={tr('What to show')} value={b.measure} onChange={(e) => b.set(withMeasure(def, e.target.value, source))}>
         {[...b.measures, ...(b.measures.includes(b.measure) ? [] : [b.measure])].map((k) => <option key={k} value={k}>{measureLabel(k)}</option>)}
@@ -137,7 +140,7 @@ export function ReportBuilderNew() {
     </div>
   );
   const dates = showDates ? (
-    <div className="rbn-dates">
+    <div className="rbn-dates" {...part('dates')}>
       <DateInput aria-label={tr('From')} value={def.period?.from ?? ''} onChange={(e) => b.patch({ period: { from: e.target.value, to: def.period?.to ?? e.target.value } })} />
       <span aria-hidden="true">–</span>
       <DateInput aria-label={tr('To')} value={def.period?.to ?? ''} onChange={(e) => b.patch({ period: { from: def.period?.from ?? e.target.value, to: e.target.value } })} />
@@ -215,7 +218,7 @@ export function ReportBuilderNew() {
   );
 
   const chips = (
-    <div className="rbn-chips">
+    <div className="rbn-chips" {...part('chips')}>
       {filters.map((f, i) => (
         <span key={i} className="rbn-chip" data-on={panel?.kind === 'filter' && panel.index === i}>
           <button type="button" onClick={() => toggle({ kind: 'filter', index: i })}>{filterText(f, b.typeOf(f.column), b.session.org)}</button>
@@ -242,7 +245,7 @@ export function ReportBuilderNew() {
     </div>
   );
   const openEditor = panel ? (
-    <div className="rbn-editor">
+    <div className="rbn-editor" {...part('editor')}>
       {panel.kind === 'filter' ? <><span className="pk-muted">{tr('Only include lines where')}</span>{filterEditor(panel.index)}</> : null}
       {panel.kind === 'also' ? alsoEditor : null}
       {panel.kind === 'split2' ? split2Editor : null}
@@ -252,7 +255,7 @@ export function ReportBuilderNew() {
   ) : null;
 
   const chartChoice = grouped && def.totals?.[0] ? (
-    <div className="rbn-seg" role="group" aria-label={tr('Chart')}>
+    <div className="rbn-seg" role="group" aria-label={tr('Chart')} {...part('chart-type')}>
       {REPORT_CHART_TYPES.map((c) => (
         <button key={c} type="button" aria-pressed={def.chart?.type === c}
           onClick={() => b.patch({ chart: { type: c, x: groups[0] as string, y: totalKey(def.totals?.[0] as NonNullable<ReportDefinition['totals']>[number]) } })}>
@@ -266,14 +269,14 @@ export function ReportBuilderNew() {
   const tooMany = (b.result?.rows.length ?? 0) > PDF_MAX_ROWS;
   const actions = (
     <>
-      {b.canCreate && <button type="button" className="pk-act pk-act-main" disabled={b.busy !== null} onClick={() => (saveOpen ? setSaveOpen(false) : openSave())}>{b.meta.id && b.canEditSaved ? tr('Save changes') : tr('Save')}</button>}
-      <button type="button" className="pk-act" disabled={!b.result || b.busy !== null} onClick={b.exportExcel}>{tr('Excel')}</button>
-      <button type="button" className="pk-act" disabled={!b.result || b.busy !== null || tooMany} title={tooMany ? trf('A PDF holds up to {n} rows: use Excel for more.', { n: PDF_MAX_ROWS }) : undefined} onClick={() => void b.exportPdf(sheet.current)}>
+      {b.canCreate && <button type="button" {...part('actions.save')} className="pk-act pk-act-main" disabled={b.busy !== null} onClick={() => (saveOpen ? setSaveOpen(false) : openSave())}>{b.meta.id && b.canEditSaved ? tr('Save changes') : tr('Save')}</button>}
+      <button type="button" {...part('actions.excel')} className="pk-act" disabled={!b.result || b.busy !== null} onClick={b.exportExcel}>{tr('Excel')}</button>
+      <button type="button" {...part('actions.pdf')} className="pk-act" disabled={!b.result || b.busy !== null || tooMany} title={tooMany ? trf('A PDF holds up to {n} rows: use Excel for more.', { n: PDF_MAX_ROWS }) : undefined} onClick={() => void b.exportPdf(sheet.current)}>
         {b.busy === 'pdf' ? tr('Working…') : tr('PDF')}
       </button>
-      <button type="button" className="pk-act" disabled={!b.result} onClick={() => window.print()}>{tr('Print')}</button>
+      <button type="button" {...part('actions.print')} className="pk-act" disabled={!b.result} onClick={() => window.print()}>{tr('Print')}</button>
       {b.canAlert && (
-        <button type="button" className="pk-act" disabled={b.busy !== null || !!b.alertBlock} title={b.alertBlock ? tr(b.alertBlock) : undefined} onClick={() => setAlertOpen((o) => !o)}>{tr('Alert me when')}</button>
+        <button type="button" {...part('actions.alert')} className="pk-act" disabled={b.busy !== null || !!b.alertBlock} title={b.alertBlock ? tr(b.alertBlock) : undefined} onClick={() => setAlertOpen((o) => !o)}>{tr('Alert me when')}</button>
       )}
       {b.meta.id && b.canEditSaved && (
         <ConfirmButton label={tr('Delete')} confirmLabel={tr('Yes, delete')} question={trf('Delete the report "{name}"?', { name: b.meta.name })} disabled={b.busy !== null} onConfirm={b.remove} />
@@ -286,7 +289,7 @@ export function ReportBuilderNew() {
   const alertWhy = b.canAlert && b.alertBlock && b.meta.id ? <p className="pk-muted rbn-note">{tr(b.alertBlock)}</p> : null;
 
   const saveForm = (
-    <fieldset className="rbn-save">
+    <fieldset className="rbn-save" {...part('save-form')}>
       <legend>{tr('Save the report')}</legend>
       <label className="rbn-field">
         <span>{tr('Name')}</span>
@@ -334,7 +337,7 @@ export function ReportBuilderNew() {
   const curIdx = r?.columns.findIndex((c) => c.type === 'currency') ?? -1;
   const label = (raw: unknown, key: string) => cellText((raw ?? null) as string | number | null, r?.columns.find((c) => c.key === key)?.type ?? 'text', key, b.session.org?.defaultCurrency ?? null, b.session.org);
   const why = r && r.rows.length === 0 ? (
-    <div className="rbn-why">
+    <div className="rbn-why" {...part('empty')}>
       <p>{tr('No rows match.')}</p>
       {filters.length > 0 && <p>{tr('Your "Only include" choices leave nothing.')} <button type="button" className="pk-link" onClick={() => b.patch({ filters: [] })}>{tr('Remove them')}</button></p>}
       {def.period && b.period !== 'last_12_months' && <p>{tr('Nothing was recorded in this period.')} <button type="button" className="pk-link" onClick={b.widen}>{tr('Look at the last 12 months')}</button></p>}
@@ -344,9 +347,9 @@ export function ReportBuilderNew() {
   const table = r ? (
     <>
       {r.rows.length > 0 && (
-        <div className="pk-table-wrap">
+        <div className="pk-table-wrap" {...part('table')}>
           <table className="pk-table">
-            <thead><tr>{r.columns.map((c) => <th key={c.key} scope="col" className={c.type === 'money' || c.type === 'number' ? 'pk-num' : undefined}>{c.type === 'currency' ? tr('Currency') : headerLabel(c.key, r)}</th>)}</tr></thead>
+            <thead><tr>{r.columns.map((c) => <th key={c.key} scope="col" {...part(`table.col.${c.key}`)} className={c.type === 'money' || c.type === 'number' ? 'pk-num' : undefined}>{c.type === 'currency' ? tr('Currency') : headerLabel(c.key, r)}</th>)}</tr></thead>
             <tbody>
               {r.rows.map((row, i) => (
                 <tr key={i}>
@@ -366,7 +369,7 @@ export function ReportBuilderNew() {
     </>
   ) : null;
   const totalsTable = r && r.totals.length > 0 && r.totalRows.length > 0 && r.rows.length > 0 ? (
-    <div className="pk-table-wrap">
+    <div className="pk-table-wrap" {...part('totals')}>
       <table className="pk-table rbn-totals">
         <thead><tr><th scope="col">{tr('Totals')}</th>{r.totals.map((t) => <th key={t.key} scope="col" className="pk-num">{headerLabel(t.key, r)}</th>)}</tr></thead>
         <tbody>
@@ -380,8 +383,8 @@ export function ReportBuilderNew() {
       </table>
     </div>
   ) : null;
-  const periodLine = def.period ? <p className="pk-muted">{trf('{from} to {to}', { from: formatDay(def.period.from, b.session.org), to: formatDay(def.period.to, b.session.org) })}</p> : null;
-  const chart = r && def.chart && grouped && r.rows.length > 0 ? <ReportChart result={r} type={def.chart.type} x={def.chart.x} y={def.chart.y} label={label} /> : null;
+  const periodLine = def.period ? <p className="pk-muted" {...part('period')}>{trf('{from} to {to}', { from: formatDay(def.period.from, b.session.org), to: formatDay(def.period.to, b.session.org) })}</p> : null;
+  const chart = r && def.chart && grouped && r.rows.length > 0 ? <div {...part('chart')}><ReportChart result={r} type={def.chart.type} x={def.chart.x} y={def.chart.y} label={label} /></div> : null;
   const sheetOf = (top: ReactNode, inner: ReactNode) => (
     <div ref={sheet} className="rbn-sheet" aria-busy={b.running}>
       <h2 className="rbn-print-title">{b.meta.name || tr(sourceLabel(def.source))}</h2>
@@ -394,8 +397,8 @@ export function ReportBuilderNew() {
   if (version === 'B') {
     return (
       <section className="page pk pk-wide rbn rbn-b">
-        <p className="no-print">{back}</p>
-        <div className="pk-head"><div><p className="pk-kind">{tr('Report')}</p><h1>{title}</h1></div><div className="rbn-actions no-print">{actions}</div></div>
+        <p className="no-print" {...part('back')}>{back}</p>
+        <div className="pk-head"><div {...part('title')}><p className="pk-kind">{tr('Report')}</p><h1>{title}</h1></div><div className="rbn-actions no-print" {...part('actions')}>{actions}</div></div>
         {b.meta.description && <p className="pk-muted">{b.meta.description}</p>}
         <div className="no-print">{dataPick}{sentence('rbn-sentence-b')}{dates}</div>
         {notes}{alertWhy}{alertPanel}
@@ -403,9 +406,9 @@ export function ReportBuilderNew() {
           <div className="rbn-main">
             {r ? sheetOf(<>{periodLine}{chart}</>, <>{totalsTable}{table}</>) : <Loading />}
           </div>
-          <aside className="rbn-pane no-print" aria-label={tr('Refine')}>
+          <aside className="rbn-pane no-print" aria-label={tr('Refine')} {...part('refine')}>
             <h2 className="rbn-pane-h">{tr('Refine')}</h2>
-            <section>
+            <section {...part('refine.filters')}>
               <h3>{tr('Only include')}</h3>
               {filters.length === 0 && <p className="pk-muted">{tr('Every line is included.')}</p>}
               {filters.map((_, i) => (
@@ -416,9 +419,9 @@ export function ReportBuilderNew() {
               ))}
               {filters.length < REPORT_LIMITS.filters && <button type="button" className="pk-link" onClick={addFilter}>{tr('+ Only include…')}</button>}
             </section>
-            <section><h3>{tr('Also show')}</h3>{alsoEditor}</section>
-            <section><h3>{tr('Split again')}</h3>{split2Editor}</section>
-            <section><h3>{tr('Order and rows')}</h3>{moreEditor}</section>
+            <section {...part('refine.also')}><h3>{tr('Also show')}</h3>{alsoEditor}</section>
+            <section {...part('refine.split2')}><h3>{tr('Split again')}</h3>{split2Editor}</section>
+            <section {...part('refine.order')}><h3>{tr('Order and rows')}</h3>{moreEditor}</section>
             {chartChoice && <section><h3>{tr('Chart')}</h3>{chartChoice}</section>}
             {b.canCreate && saveOpen && <section>{saveForm}</section>}
           </aside>
@@ -430,7 +433,7 @@ export function ReportBuilderNew() {
   // ---- C: answer first ----
   if (version === 'C') {
     const figures = r && r.totals.length > 0 && r.rows.length > 0 ? (
-      <div className="pk-strip rbn-figures">
+      <div className="pk-strip rbn-figures" {...part('figures')}>
         {r.totalRows.flatMap((line) => line.values.map((v, i) => (
           <div key={`${line.currency}-${i}`}>
             <span>{headerLabel(r.totals[i]?.key ?? '', r)}{line.currency ? ` · ${line.currency}` : ''}</span>
@@ -441,7 +444,7 @@ export function ReportBuilderNew() {
     ) : null;
     return (
       <section className="page pk pk-wide rbn rbn-c">
-        <p className="no-print rbn-c-top">{back}<span className="pk-bar-gap" />{dataPick}</p>
+        <p className="no-print rbn-c-top" {...part('back')}>{back}<span className="pk-bar-gap" />{dataPick}</p>
         {(b.meta.id || b.meta.templateKey) && <p className="pk-kind">{b.meta.name}</p>}
         <div className="rbn-c-title no-print" role="heading" aria-level={1}>{sentence('rbn-sentence-c')}</div>
         {dates}
@@ -450,7 +453,7 @@ export function ReportBuilderNew() {
         {r ? sheetOf(<>{periodLine}{figures}{chartChoice ? <div className="no-print">{chartChoice}</div> : null}{chart}</>, table) : <Loading />}
         {b.canCreate && saveOpen && saveForm}
         {alertPanel}
-        <div className="rbn-footer no-print">{actions}</div>
+        <div className="rbn-footer no-print" {...part('actions')}>{actions}</div>
       </section>
     );
   }
@@ -458,9 +461,9 @@ export function ReportBuilderNew() {
   // ---- A: sentence and command bar (Dynamics) ----
   return (
     <section className="page pk pk-wide rbn rbn-a">
-      <p className="no-print">{back}</p>
-      <div className="pk-head"><div><p className="pk-kind">{tr('Report')}</p><h1>{title}</h1></div></div>
-      <div className="pk-bar rbn-bar no-print" role="toolbar" aria-label={tr('Actions')}>{actions}</div>
+      <p className="no-print" {...part('back')}>{back}</p>
+      <div className="pk-head"><div {...part('title')}><p className="pk-kind">{tr('Report')}</p><h1>{title}</h1></div></div>
+      <div className="pk-bar rbn-bar no-print" role="toolbar" aria-label={tr('Actions')} {...part('actions')}>{actions}</div>
       {b.meta.description && <p className="pk-muted">{b.meta.description}</p>}
       {b.canCreate && saveOpen && saveForm}
       {alertPanel}

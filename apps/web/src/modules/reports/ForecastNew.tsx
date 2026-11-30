@@ -22,30 +22,32 @@ export function SalesForecastNew() {
   const session = useSession();
   const { by, horizon, data, change, items, exportExcel } = useSalesForecast();
   const f = data.data;
+  // Design Lab 2: fixed part names (lab2/parts.ts), so comments and choices stick to a part across rebuilds.
+  const part = (id: string) => ({ 'data-part': `rfc.${id}` });
 
   const choices = (
-    <div className="pk-bar" role="toolbar" aria-label={tr('Filters')}>
-      <label className="rp-chip"><span>{tr('By')}</span>
+    <div className="pk-bar" role="toolbar" aria-label={tr('Filters')} {...part('choices')}>
+      <label className="rp-chip" {...part('choices.by')}><span>{tr('By')}</span>
         <select value={by} onChange={(e) => change(e.target.value as SalesForecastBy, horizon)}>
           <option value="item">{tr('Product')}</option><option value="customer">{tr('Customer')}</option>
         </select>
       </label>
-      <label className="rp-chip"><span>{tr('Forecast for')}</span>
+      <label className="rp-chip" {...part('choices.horizon')}><span>{tr('Forecast for')}</span>
         <select value={horizon} onChange={(e) => change(by, Number(e.target.value) as SalesForecastHorizon)}>
           {SALES_FORECAST_HORIZONS.map((h) => <option key={h} value={h}>{trf('the next {n} days', { n: h })}</option>)}
         </select>
       </label>
       <span className="pk-bar-gap" />
       {f ? <span className="pk-muted">{trf('Worked out on {date}.', { date: formatDay(f.asOf, session.org) })}</span> : null}
-      <button type="button" className="pk-act" disabled={!f || f.rows.length === 0} onClick={exportExcel}>{tr('Excel')}</button>
-      <button type="button" className="pk-act" disabled={!f} onClick={() => window.print()}>{tr('Print')}</button>
+      <button type="button" {...part('actions.excel')} className="pk-act" disabled={!f || f.rows.length === 0} onClick={exportExcel}>{tr('Excel')}</button>
+      <button type="button" {...part('actions.print')} className="pk-act" disabled={!f} onClick={() => window.print()}>{tr('Print')}</button>
     </div>
   );
   // Dead ends (Ben, 25 Nov): Back returns where you came from (the library, a report, the bell); opened from outside, it opens the library.
   const head = (
     <>
-      <p className="no-print"><BackLink to="/reports" label={`← ${tr('Report library')}`} backLabel={tr('← Back')} /></p>
-      <div className="pk-head"><div><p className="pk-kind">{tr('Report')}</p><h1>{tr('Sales forecast')}</h1></div></div>
+      <p className="no-print" {...part('back')}><BackLink to="/reports" label={`← ${tr('Report library')}`} backLabel={tr('← Back')} /></p>
+      <div className="pk-head"><div {...part('title')}><p className="pk-kind">{tr('Report')}</p><h1>{tr('Sales forecast')}</h1></div></div>
     </>
   );
   // An empty forecast says why and links to the invoices that fill it, when the person may open them.
@@ -56,7 +58,7 @@ export function SalesForecastNew() {
     </>
   );
   const how = (
-    <details className="pk-fold">
+    <details className="pk-fold" {...part('how')}>
       <summary>{tr('How this is worked out')}</summary>
       <ul className="rf-how">
         <li>{tr('Sales are the issued invoices of the last 90 days, without VAT, minus approved credit notes.')}</li>
@@ -78,7 +80,7 @@ export function SalesForecastNew() {
   const thin = f.rows.filter((r) => r.confidence === 'thin');
   const trendCell = (r: SalesForecastRow) => <span className={`rf-trend ${r.trend}`}><span aria-hidden="true">{TREND_MARK[r.trend]}</span> {tr(TREND[r.trend])}</span>;
   const table = (
-    <div className="pk-table-wrap">
+    <div className="pk-table-wrap" {...part('table')}>
       <table className="pk-table">
         <thead><tr>
           <th scope="col">{tr(items ? 'Product' : 'Customer')}</th>
@@ -109,7 +111,7 @@ export function SalesForecastNew() {
     return (
       <section className="page pk pk-wide rf">
         {head}{choices}
-        <div className="rp-read">
+        <div className="rp-read" {...part('summary')}>
           {[...totals].map(([cur, t]) => (
             <p key={cur}>{trf('In the next {n} days you are likely to sell about {next}. In the last 30 days you sold {last}.', { n: f.horizon, next: money(t.next, cur), last: money(t.last, cur) })}</p>
           ))}
@@ -131,8 +133,8 @@ export function SalesForecastNew() {
     return (
       <section className="page pk pk-wide rf">
         {head}{choices}
-        <div className="rp-legend"><span className="rp-key rf-key-last" />{tr('Last 30 days')}<span className="rp-key rf-key-next" />{trf('Forecast, per 30 days of the next {n}', { n: f.horizon })}</div>
-        <ul className="rp-bars rf-bars">
+        <div className="rp-legend" {...part('legend')}><span className="rp-key rf-key-last" />{tr('Last 30 days')}<span className="rp-key rf-key-next" />{trf('Forecast, per 30 days of the next {n}', { n: f.horizon })}</div>
+        <ul className="rp-bars rf-bars" {...part('bars')}>
           {f.rows.map((r) => {
             const v = first(r);
             const last = v?.last30Minor ?? 0;
@@ -159,7 +161,7 @@ export function SalesForecastNew() {
   return (
     <section className="page pk pk-wide rf">
       {head}{choices}
-      <div className="pk-strip">
+      <div className="pk-strip" {...part('figures')}>
         {[...totals].map(([cur, t]) => (
           <div key={cur}><span>{trf('Forecast: next {n} days', { n: f.horizon })} · {cur}</span><strong>{money(t.next, cur)}</strong></div>
         ))}

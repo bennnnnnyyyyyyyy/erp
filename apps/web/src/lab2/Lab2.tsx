@@ -1,0 +1,334 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, resolveComment, saveSpec } from './api';
+import { LAB2_CSS } from './lab2Css';
+import { LAB2_SCREENS, type Lab2Screen, currentPart, partLabel, screenForPath } from './parts';
+
+// Design Lab 2 (plan: .temp/2026-11-30-design-lab-2-plan.md; Ben's go 30 Nov 2026). A bar on the real screens of the sample build:
+//   Use      the screen works as normal.
+//   Comment  hovering outlines the part under the mouse; a click opens that part's comments and pins the spot you clicked.
+// Version choice per screen; Ben's "Save as my pick" is stored as the screen's spec (others' choices are advice). Phone widths open the
+// same page in a frame of that width; the language switch reloads in Arabic or English. Only in a build made with LAB2=1 (vite.config.ts),
+// never in the live app. Everything is inside a shadow root, so the Lab's styles and the app's styles never mix.
+// First slice: the three report screens. Mixing parts and the tweaks (show/hide, spacing, order, label, variant) come next.
+
+const ME = 'lab2.me';
+const verKey = (k: string) => `lab2.v.${k}`;
+const framed = new URLSearchParams(location.search).has('lab2frame');
+type Mode = 'use' | 'comment';
+type Picked = { part: string; pin: Lab2Pin | null; hint: string };
+
+const rtl = () => document.documentElement.dir === 'rtl';
+const partEl = (part: string) => document.querySelector<HTMLElement>(`[data-part="${CSS.escape(part)}"]`);
+const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const readVer = (s: Lab2Screen) => document.documentElement.getAttribute(`data-d-${s.key}`) ?? s.versions[0]?.value ?? 'A';
+function setVer(s: Lab2Screen, v: string) {
+  document.documentElement.setAttribute(`data-d-${s.key}`, v);
+  try { localStorage.setItem(verKey(s.key), v); } catch { /* private mode */ }
+}
+
+/** Where on the part the click was, from the start side (so a pin mirrors correctly in Arabic), in % of the part's box. */
+function pinOf(el: HTMLElement, x: number, y: number): Lab2Pin {
+  const r = el.getBoundingClientRect();
+  const fromStart = rtl() ? r.right - x : x - r.left;
+  const pct = (n: number, d: number) => Math.round(Math.min(100, Math.max(0, (n / Math.max(1, d)) * 100)) * 10) / 10;
+  return { x: pct(fromStart, r.width), y: pct(y - r.top, r.height) };
+}
+function pinPoint(el: HTMLElement, pin: Lab2Pin): { left: number; top: number } | null {
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return null;
+  const dx = (pin.x / 100) * r.width;
+  return { left: rtl() ? r.right - dx : r.left + dx, top: r.top + (pin.y / 100) * r.height };
+}
+
+function Lab2() {
+  const [path, setPath] = useState(location.pathname);
+  const screen = screenForPath(path);
+  const [feed, setFeed] = useState<Lab2Feed | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [me, setMe] = useState(() => localStorage.getItem(ME) ?? '');
+  const [mode, setMode] = useState<Mode>('use');
+  const [ver, setVerState] = useState('A');
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [panel, setPanel] = useState(false);
+  const [hover, setHover] = useState<{ part: string; rect: DOMRect } | null>(null);
+  const [frame, setFrame] = useState<number | null>(null);
+  const [tick, setTick] = useState(0);
+  const [msg, setMsg] = useState('');
+
+  // The app's router changes the address without reloading: follow it.
+  useEffect(() => {
+    const t = setInterval(() => { if (location.pathname !== path) { setPath(location.pathname); setPicked(null); } }, 250);
+    return () => clearInterval(t);
+  }, [path]);
+
+  const refresh = useCallback(() => loadFeed().then((f) => { setFeed(f); setOffline(false); }, () => setOffline(true)), []);
+  useEffect(() => {
+    void refresh();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 20000);
+    return () => clearInterval(t);
+  }, [refresh]);
+
+  // The version shown: what you chose last on this computer, else Ben's saved pick, else A.
+  const spec = screen ? feed?.specs[screen.key] : undefined;
+  useEffect(() => {
+    if (!screen) return;
+    const stored = localStorage.getItem(verKey(screen.key));
+    const v = stored ?? spec?.base ?? screen.versions[0]?.value ?? 'A';
+    if (readVer(screen) !== v) setVer(screen, v);
+    setVerState(v);
+  }, [screen, spec?.base]);
+
+  // Pins follow the page: re-measure on scroll, resize and a slow tick (lists load, panels open).
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    window.addEventListener('scroll', bump, true);
+    window.addEventListener('resize', bump);
+    const t = setInterval(bump, 500);
+    return () => { window.removeEventListener('scroll', bump, true); window.removeEventListener('resize', bump); clearInterval(t); };
+  }, []);
+
+  // Comment mode: the page does not react to clicks; a click picks the part instead.
+  useEffect(() => {
+    if (mode !== 'comment') { setHover(null); return; }
+    const inLab = (e: Event) => e.composedPath().some((n) => n instanceof HTMLElement && n.id === 'lab2-root');
+    const partOf = (e: Event) => (e.target instanceof Element ? e.target.closest<HTMLElement>('[data-part]') : null);
+    const move = (e: MouseEvent) => {
+      if (inLab(e)) return;
+      const el = partOf(e);
+      setHover(el ? { part: el.dataset.part as string, rect: el.getBoundingClientRect() } : null);
+    };
+    const block = (e: Event) => { if (!inLab(e)) { e.preventDefault(); e.stopPropagation(); } };
+    const click = (e: MouseEvent) => {
+      if (inLab(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const el = partOf(e);
+      if (!el) { setMsg('That spot is not a named part yet. Click inside an outlined part.'); return; }
+      const hint = (e.target instanceof HTMLElement ? (e.target.getAttribute('aria-label') ?? e.target.textContent ?? '') : '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      setPicked({ part: el.dataset.part as string, pin: pinOf(el, e.clientX, e.clientY), hint });
+      setPanel(true);
+      setMsg('');
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMode('use'); };
+    document.addEventListener('mousemove', move, true);
+    for (const t of ['mousedown', 'pointerdown', 'mouseup', 'dblclick', 'submit']) document.addEventListener(t, block, true);
+    document.addEventListener('click', click, true);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('mousemove', move, true);
+      for (const t of ['mousedown', 'pointerdown', 'mouseup', 'dblclick', 'submit']) document.removeEventListener(t, block, true);
+      document.removeEventListener('click', click, true);
+      document.removeEventListener('keydown', key, true);
+    };
+  }, [mode]);
+
+  const comments = useMemo(
+    () => (screen && feed ? feed.comments.filter((c) => c.screen === screen.key && !c.del).map((c) => ({ ...c, part: currentPart(screen, c.part) })) : []),
+    [feed, screen],
+  );
+  const roots = comments.filter((c) => !c.replyTo);
+  const pins = roots.filter((c) => c.pin && c.ver === ver && !c.resolved);
+
+  if (!screen) {
+    return (
+      <section className={`bar${framed ? ' framed' : ''}`} aria-label="Design Lab 2">
+        <b className="brand">Design Lab 2</b>
+        <span className="muted">This page is not in Lab 2 yet. Open:</span>
+        {LAB2_SCREENS.map((s) => <a key={s.key} className="link" href={s.open}>{s.label}</a>)}
+      </section>
+    );
+  }
+
+  const isDecider = !!feed && me === feed.decider;
+  const choose = (v: string) => { setVer(screen, v); setVerState(v); setPicked(null); };
+  const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+  const switchLang = () => {
+    try { localStorage.setItem('erp.lang', lang === 'ar' ? 'en' : 'ar'); localStorage.setItem('erp.lang.asked', '1'); } catch { /* ignore */ }
+    location.reload();
+  };
+  const savePick = async () => {
+    if (!me) { setMsg('Choose your name first.'); return; }
+    try {
+      const r = await saveSpec(me, screen.key, screen.question, ver);
+      setFeed(r.feed);
+      setMsg(isDecider ? `Saved: ${ver} is your pick for the ${screen.label.toLowerCase()}.` : `Saved as your advice: ${ver}.`);
+    } catch { setMsg('Not saved: no connection. Try again.'); }
+  };
+  const myAdvice = feed?.advice[me]?.[screen.key];
+  void tick; // re-render for pin positions
+
+  return (
+    <>
+      {mode === 'comment' && hover ? (
+        <div className="hover" style={{ left: hover.rect.left - 2, top: hover.rect.top - 2, width: hover.rect.width + 4, height: hover.rect.height + 4 }}>
+          <span>{partLabel(screen, hover.part)}</span>
+        </div>
+      ) : null}
+      {pins.map((c) => {
+        const el = partEl(c.part);
+        const pt = el && c.pin ? pinPoint(el, c.pin) : null;
+        if (!pt) return null;
+        const n = roots.indexOf(c) + 1;
+        return (
+          <button key={c.id} type="button" className={`pin${picked?.part === c.part ? ' on' : ''}`} style={{ left: pt.left - 12, top: pt.top - 12 }}
+            title={`${c.person}: ${c.text}`} aria-label={`Comment ${n} by ${c.person}`}
+            onClick={() => { setPicked({ part: c.part, pin: null, hint: '' }); setPanel(true); }}>{n}</button>
+        );
+      })}
+
+      <section className={`bar${framed ? ' framed' : ''}`} aria-label="Design Lab 2">
+        <b className="brand">Lab 2</b>
+        <span className="screen">{screen.label}</span>
+        <fieldset className="seg" aria-label="Version">
+          {screen.versions.map((v) => (
+            <button key={v.value} type="button" aria-pressed={ver === v.value} title={v.label} onClick={() => choose(v.value)}>
+              {v.value}{spec?.base === v.value ? ' ✓' : ''}
+            </button>
+          ))}
+        </fieldset>
+        <fieldset className="seg" aria-label="Mode">
+          <button type="button" aria-pressed={mode === 'use'} onClick={() => setMode('use')}>Use</button>
+          <button type="button" aria-pressed={mode === 'comment'} onClick={() => { setMode('comment'); setMsg('Click any part to comment on it. Esc goes back to Use.'); }}>Comment</button>
+        </fieldset>
+        <button type="button" className="btn" onClick={() => setPanel((p) => !p)} aria-expanded={panel}>Comments ({roots.length})</button>
+        {!framed && (
+          <fieldset className="seg" aria-label="Width">
+            <button type="button" onClick={() => setFrame(390)}>Phone 390</button>
+            <button type="button" onClick={() => setFrame(360)}>360</button>
+          </fieldset>
+        )}
+        {!framed && <button type="button" className="btn" onClick={switchLang}>{lang === 'ar' ? 'English' : 'عربي'}</button>}
+        <span className="grow" />
+        {feed ? (
+          <select aria-label="Your name" value={me} onChange={(e) => { setMe(e.target.value); localStorage.setItem(ME, e.target.value); }}>
+            <option value="">Your name…</option>
+            {feed.people.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        ) : null}
+        {feed && me ? (
+          <button type="button" className="btn main" onClick={() => void savePick()}>
+            {isDecider ? (spec?.base === ver ? `✓ ${ver} is your pick` : `Save ${ver} as my pick`) : myAdvice?.base === ver ? `✓ You advised ${ver}` : `Advise ${ver}`}
+          </button>
+        ) : null}
+        {spec ? <span className="muted">{feed?.decider} picked {spec.base} · {fmt(spec.saved)}</span> : <span className="muted">{feed ? `Needs ${feed.decider}’s pick` : ''}</span>}
+        {offline ? <span className="warn">Comments are not connected on this address.</span> : null}
+        {msg ? <span className="msg" role="status">{msg}</span> : null}
+      </section>
+
+      {panel ? (
+        <Panel screen={screen} ver={ver} me={me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
+          setFeed={setFeed} onClose={() => { setPanel(false); setPicked(null); }} />
+      ) : null}
+
+      {frame ? (
+        <div className="frame" role="dialog" aria-label={`Phone width ${frame}`}>
+          <div className="frame-top">
+            <b>Phone width {frame} px</b>
+            <span className="muted">The same page; comments and pins work here too.</span>
+            <button type="button" className="btn" onClick={() => setFrame(null)}>Close</button>
+          </div>
+          <iframe title={`Phone ${frame}`} src={`${location.pathname}${location.search ? `${location.search}&` : '?'}lab2frame=1`} style={{ width: frame }} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Panel(props: {
+  screen: Lab2Screen; ver: string; me: string; feed: Lab2Feed | null; comments: Lab2Comment[];
+  picked: Picked | null; setPicked: (p: Picked | null) => void; setFeed: (f: Lab2Feed) => void; onClose: () => void;
+}) {
+  const { screen, ver, me, feed, comments, picked, setPicked, setFeed, onClose } = props;
+  const [text, setText] = useState('');
+  const [reply, setReply] = useState<string | null>(null);
+  const [err, setErr] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (picked) box.current?.focus(); }, [picked]);
+
+  const roots = comments.filter((c) => !c.replyTo);
+  const shown = picked ? roots.filter((c) => c.part === picked.part) : roots;
+  const repliesOf = (id: string) => comments.filter((c) => c.replyTo === id);
+  const onPage = (part: string) => !!partEl(part);
+  const post = async () => {
+    const t = text.trim();
+    if (!t) return;
+    if (!me) { setErr('Choose your name in the bar first.'); return; }
+    const parent = reply ? comments.find((c) => c.id === reply) : null;
+    const part = parent?.part ?? picked?.part;
+    if (!part) { setErr('Pick a part first: switch to Comment and click it.'); return; }
+    try {
+      const r = await addComment({ person: me, screen: screen.key, part, ver: parent?.ver ?? ver, text: t, ...(parent ? { replyTo: parent.id } : picked?.pin ? { pin: picked.pin } : {}), ...(picked?.hint && !parent ? { hint: picked.hint } : {}) });
+      setFeed(r.feed);
+      setText('');
+      setReply(null);
+      setErr('');
+      if (!parent && picked) setPicked({ ...picked, pin: null });
+    } catch { setErr('Not sent: no connection. Your text is still here; try again.'); }
+  };
+  const act = async (f: () => Promise<{ feed: Lab2Feed }>) => { try { setFeed((await f()).feed); } catch { setErr('No connection. Try again.'); } };
+
+  return (
+    <aside className="panel" aria-label="Comments">
+      <div className="panel-head">
+        <div>
+          <b>{picked ? partLabel(screen, picked.part) : `${screen.label}: all comments`}</b>
+          {picked?.hint ? <span className="muted"> · “{picked.hint}”</span> : null}
+        </div>
+        <button type="button" className="btn" onClick={onClose}>Close</button>
+      </div>
+      {picked ? <button type="button" className="link" onClick={() => setPicked(null)}>← All comments on this screen</button> : null}
+      {!feed ? <p className="muted">Comments are not connected on this address.</p> : null}
+      {feed && shown.length === 0 ? <p className="muted">{picked ? 'No comments on this part yet.' : 'No comments on this screen yet. Switch to Comment and click a part.'}</p> : null}
+      <ol className="thread">
+        {shown.map((c) => (
+          <li key={c.id} className={c.resolved ? 'done' : undefined}>
+            <div className="meta">
+              <b>{c.person}</b> <span className="muted">· version {c.ver} · {fmt(c.at)}</span>
+              {!picked ? <button type="button" className="link" onClick={() => setPicked({ part: c.part, pin: null, hint: '' })}>{partLabel(screen, c.part)}{onPage(c.part) ? '' : ' (not on this version)'}</button> : null}
+            </div>
+            {c.hint ? <div className="muted">On “{c.hint}”</div> : null}
+            <p>{c.text}</p>
+            {repliesOf(c.id).map((x) => (
+              <div key={x.id} className="reply"><b>{x.person}</b> <span className="muted">{fmt(x.at)}</span><p>{x.text}</p>
+                {x.person === me ? <button type="button" className="link" onClick={() => void act(() => deleteComment(me, x.id))}>Delete</button> : null}</div>
+            ))}
+            <div className="acts">
+              <button type="button" className="link" onClick={() => { setReply(c.id); box.current?.focus(); }}>Reply</button>
+              {me ? <button type="button" className="link" onClick={() => void act(() => resolveComment(me, c.id, !c.resolved))}>{c.resolved ? 'Open again' : 'Done'}</button> : null}
+              {c.person === me ? <button type="button" className="link" onClick={() => void act(() => deleteComment(me, c.id))}>Delete</button> : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {feed && (picked || reply) ? (
+        <div className="write">
+          {reply ? <p className="muted">Replying to {comments.find((c) => c.id === reply)?.person}. <button type="button" className="link" onClick={() => setReply(null)}>Cancel</button></p>
+            : picked?.pin ? <p className="muted">Pinned where you clicked, on version {ver}.</p> : <p className="muted">On this part, version {ver}.</p>}
+          <textarea ref={box} value={text} maxLength={2000} rows={3} placeholder="What should change here?" onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void post(); }} />
+          <div className="acts"><button type="button" className="btn main" disabled={!text.trim()} onClick={() => void post()}>Post</button><span className="muted">Ctrl+Enter</span></div>
+        </div>
+      ) : null}
+      {err ? <p className="warn" role="alert">{err}</p> : null}
+    </aside>
+  );
+}
+
+export function mountLab2() {
+  // Apply the versions chosen earlier on this computer before the first screen renders.
+  for (const s of LAB2_SCREENS) {
+    const v = localStorage.getItem(verKey(s.key));
+    if (v) document.documentElement.setAttribute(`data-d-${s.key}`, v);
+  }
+  const host = document.createElement('div');
+  host.id = 'lab2-root';
+  document.body.appendChild(host);
+  document.body.style.paddingBlockEnd = framed ? '96px' : '64px';
+  const shadow = host.attachShadow({ mode: 'open' });
+  const style = document.createElement('style');
+  style.textContent = LAB2_CSS;
+  const mount = document.createElement('div');
+  shadow.append(style, mount);
+  createRoot(mount).render(<Lab2 />);
+}
