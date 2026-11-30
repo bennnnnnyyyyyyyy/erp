@@ -13,7 +13,9 @@ export const emptyDraft = (base: string): Draft => ({ base, parts: {}, tweaks: {
 
 // ------------------------------------------------------------------------------------------- probing the other versions
 
-type Probe = Map<string, string>; // full part name -> outerHTML
+/** full part name -> its finished HTML, and the classes of its ancestors in that version (for styles scoped to the version, such as .hm-b). */
+type Probe = Map<string, { html: string; cls: string[] }>;
+const ancestorClasses = (el: Element) => { const out = new Set<string>(); for (let a = el.parentElement; a && a.tagName !== 'BODY'; a = a.parentElement) for (const c of a.classList) out.add(c); return out; };
 const probes = new Map<string, Promise<Probe>>();
 const probeKey = (screen: Lab2Screen, v: string) => `${screen.key}|${v}|${document.documentElement.lang}|${document.documentElement.clientWidth}|${location.pathname}`;
 
@@ -41,7 +43,7 @@ export function probe(screen: Lab2Screen, v: string): Promise<Probe> {
         for (const p of screen.parts) {
           const full = `${screen.key}.${p.id}`;
           const el = doc.querySelector<HTMLElement>(`[data-part="${CSS.escape(full)}"]`);
-          if (el) out.set(full, el.outerHTML);
+          if (el) out.set(full, { html: el.outerHTML, cls: [...ancestorClasses(el)] });
         }
         // The other version may need styles this page has not loaded yet (lazy page chunks).
         for (const l of doc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
@@ -95,7 +97,8 @@ export function itemsOf(el: HTMLElement): HTMLElement[] {
   }
   return [];
 }
-export const itemText = (el: HTMLElement) => (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 48) || '(no text)';
+/** An item's name for the Order list: its first line only ("Customers owe you", not the amounts under it). */
+export const itemText = (el: HTMLElement) => ((el.innerText || el.getAttribute('aria-label') || '').split(/\n/).map((x) => x.trim()).find(Boolean) ?? '').slice(0, 40) || '(no text)';
 
 /** The heading or label of a part (for the label knob), if it has one. */
 export function labelOf(el: HTMLElement): HTMLElement | null {
@@ -116,14 +119,15 @@ export function applyDraft(screen: Lab2Screen, d: Draft, editing: boolean) {
     // Mixing
     const want = from && from !== d.base ? from : null;
     let clone = CLONE(full);
-    if (clone && (!want || clone.dataset.labFrom !== want || !orig || clone.previousElementSibling !== orig)) { clone.remove(); clone = null; }
+    const wrapOf = (c: HTMLElement) => (c.parentElement?.hasAttribute('data-lab-wrap') ? c.parentElement : c);
+    if (clone && (!want || clone.dataset.labFrom !== want || !orig || wrapOf(clone).previousElementSibling !== orig)) { wrapOf(clone).remove(); clone = null; }
     if (orig) orig.toggleAttribute('data-lab-hide-orig', false);
     if (orig && want) {
-      const html = cachedPart(screen, want, full);
-      if (html) {
+      const src = cachedPart(screen, want, full);
+      if (src) {
         if (!clone) {
           const box = document.createElement('div');
-          box.innerHTML = html;
+          box.innerHTML = src.html;
           const c = box.firstElementChild as HTMLElement | null;
           if (c) {
             c.setAttribute('data-lab-clone', full);
@@ -131,7 +135,18 @@ export function applyDraft(screen: Lab2Screen, d: Draft, editing: boolean) {
             for (const inner of c.querySelectorAll('[data-lab-hidden],[data-lab-space],[data-lab-variant],[data-lab-label]')) {
               for (const a of ['data-lab-hidden', 'data-lab-space', 'data-lab-variant', 'data-lab-label']) inner.removeAttribute(a);
             }
-            orig.after(c);
+            // Styles scoped to the other version (".hm-b .hm-box") need its page classes: an invisible wrapper (display: contents)
+            // carries the classes that version has and this page does not, so the copy keeps its own padding and layout.
+            const here = ancestorClasses(orig);
+            const extra = src.cls.filter((k) => !here.has(k));
+            if (extra.length) {
+              const wrap = document.createElement('div');
+              wrap.setAttribute('data-lab-wrap', full);
+              wrap.className = extra.join(' ');
+              wrap.style.display = 'contents';
+              wrap.appendChild(c);
+              orig.after(wrap);
+            } else orig.after(c);
             clone = c;
           }
         }
@@ -162,14 +177,14 @@ export function applyDraft(screen: Lab2Screen, d: Draft, editing: boolean) {
 
 /** Takes the draft off the page (another screen is chosen). */
 export function clearDraft() {
-  for (const c of document.querySelectorAll('[data-lab-clone]')) c.remove();
+  for (const c of document.querySelectorAll('[data-lab-wrap], [data-lab-clone]')) c.remove();
   for (const a of ['data-lab-hide-orig', 'data-lab-hidden', 'data-lab-space', 'data-lab-variant', 'data-lab-label']) for (const e of document.querySelectorAll(`[${a}]`)) e.removeAttribute(a);
 }
 
 const ready = new Map<string, Probe>();
 /** Remembers finished probes so applyDraft can use them without waiting. */
 export async function warm(screen: Lab2Screen, v: string) { ready.set(probeKey(screen, v), await probe(screen, v)); }
-function cachedPart(screen: Lab2Screen, v: string, full: string): string | null {
+function cachedPart(screen: Lab2Screen, v: string, full: string): { html: string; cls: string[] } | null {
   const p = ready.get(probeKey(screen, v));
   if (!p) { void warm(screen, v); return null; }
   return p.get(full) ?? null;
@@ -177,7 +192,7 @@ function cachedPart(screen: Lab2Screen, v: string, full: string): string | null 
 
 export const ASSEMBLE_CSS = `
 [data-lab-hide-orig],[data-lab-hidden]{display:none!important}
-html[data-lab-editing] [data-lab-clone]{outline:1px dashed #8a6fd1;outline-offset:3px}
+html[data-lab-editing] [data-lab-clone]{outline:1px dashed #8a6fd1;outline-offset:8px}
 [data-lab-space=tight]{row-gap:.3rem!important;column-gap:.5rem!important}
 [data-lab-space=tight] :is(ul,ol,div,section,nav,dl,tbody){row-gap:.3rem!important}
 [data-lab-space=tight] :is(li,td,th,.hm-fig,.hm-todo,.hm-qbtn,.fr-li,.fr-lsec-btn,.pk-card,.hm-rlink){padding-block:.25rem!important}

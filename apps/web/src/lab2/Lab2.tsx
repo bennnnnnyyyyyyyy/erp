@@ -27,6 +27,8 @@ type Armed = Picked & { x: number; y: number };
 
 const here = () => location.pathname + location.search;
 const rtl = () => document.documentElement.dir === 'rtl';
+/** The outline is drawn this far outside the part, so it never touches the part's own text (a part may have no padding of its own). */
+const GAP = 8;
 const partEl = (part: string) => shownPart(part); // the copy from another version when the part is mixed (assemble.ts)
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const readVer = (s: Lab2Screen) => document.documentElement.getAttribute(`data-d-${s.key}`) ?? s.versions[0]?.value ?? 'A';
@@ -290,7 +292,12 @@ function Lab2() {
       setMsg(isDecider ? `Saved: ${what} is your pick for the ${screen.label.toLowerCase()}.` : `Saved as your advice: ${what}.`);
     } catch { setMsg('Not saved: no connection. Try again.'); }
   };
-  const myAdvice = feed?.advice[me]?.[screen.key];
+  // One save, one label (Ben misclicks two buttons): the bar's button hides while the panel (with its own) is open; both save the draft.
+  const nEdits = Object.keys(dr.draft.parts).length + Object.keys(dr.draft.tweaks).length;
+  const savedDraft = spec ? { base: spec.base, parts: spec.parts ?? {}, tweaks: spec.tweaks ?? {} } : null;
+  const unsaved = !savedDraft || JSON.stringify(savedDraft) !== JSON.stringify(dr.draft);
+  const editsText = nEdits ? ` (${nEdits} edit${nEdits === 1 ? '' : 's'})` : '';
+  const saveLabel = isDecider ? (unsaved ? `Save as my pick${editsText}` : '✓ This is your pick') : `Save as my advice${editsText}`;
   void tick; // re-render for pin positions
 
   return (
@@ -302,11 +309,11 @@ function Lab2() {
           if (!x) return null;
           const r = partEl(x.p)?.getBoundingClientRect();
           if (!r) return null;
-          return <div key={x.cls} className={x.cls} style={{ left: r.left - 2, top: r.top - 2, width: r.width + 4, height: r.height + 4 }}><span>{partLabel(screen, x.p)}</span></div>;
+          return <div key={x.cls} className={x.cls} style={{ left: r.left - GAP, top: r.top - GAP, width: r.width + 2 * GAP, height: r.height + 2 * GAP }}><span>{partLabel(screen, x.p)}</span></div>;
         });
       })()}
       {mode === 'comment' && hover ? (
-        <div className="hover" style={{ left: hover.rect.left - 2, top: hover.rect.top - 2, width: hover.rect.width + 4, height: hover.rect.height + 4 }}>
+        <div className="hover" style={{ left: hover.rect.left - GAP, top: hover.rect.top - GAP, width: hover.rect.width + 2 * GAP, height: hover.rect.height + 2 * GAP }}>
           <span>{partLabel(screen, hover.part)}</span>
         </div>
       ) : null}
@@ -318,7 +325,7 @@ function Lab2() {
         const left = Math.max(8, Math.min(armed.x - 20, window.innerWidth - 260));
         return (
           <>
-            <div className="hover armed" style={{ left: r.left - 2, top: r.top - 2, width: r.width + 4, height: r.height + 4 }}>
+            <div className="hover armed" style={{ left: r.left - GAP, top: r.top - GAP, width: r.width + 2 * GAP, height: r.height + 2 * GAP }}>
               <span>{partLabel(screen, armed.part)}</span>
             </div>
             <div className="arm" role="dialog" aria-label="Comment on this part?" style={{ left, top }}>
@@ -385,9 +392,9 @@ function Lab2() {
             {feed.people.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         ) : null}
-        {feed && me && !(panel && (tab === 'versions' || tab === 'history')) ? (
+        {feed && me && !panel ? (
           <button type="button" className="btn main" onClick={() => void savePick()}>
-            {(() => { const n = Object.keys(dr.draft.parts).length + Object.keys(dr.draft.tweaks).length; const what = `${ver}${n ? ` + ${n} edit${n === 1 ? '' : 's'}` : ''}`; return isDecider ? `Save ${what} as my pick` : myAdvice?.base === ver && !n ? `✓ You advised ${ver}` : `Advise ${what}`; })()}
+            {saveLabel}
           </button>
         ) : null}
         {spec ? <span className="muted">{feed?.decider} picked {spec.base} · {fmt(spec.saved)}</span> : <span className="muted">{feed ? `Needs ${feed.decider}’s pick` : ''}</span>}
@@ -401,7 +408,7 @@ function Lab2() {
       {panel && !frame ? (
         <EditPanel screen={screen} pickBase={spec?.base ?? null} decider={feed?.decider ?? 'Ben'} isDecider={isDecider} me={me}
           tab={tab} setTab={setTab} side={side} setSide={setSide} onClose={() => { setPanel(false); setPicked(null); setListHover(null); }}
-          choose={choose} savePick={() => void savePick()} dr={dr} saved={spec ? { base: spec.base, parts: spec.parts ?? {}, tweaks: spec.tweaks ?? {} } : null}
+          choose={choose} savePick={() => void savePick()} saveLabel={saveLabel} dr={dr} saved={savedDraft}
           comments={comments} selected={selected} select={(p) => { setSelected(p); const el = p ? partEl(p) : null; el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }}
           hoverPart={setListHover} partOnPage={(p) => !!partEl(p)}
           openNotes={(p) => { setPicked(p ? { part: p, pin: null, hint: '' } : null); setTab('notes'); }}

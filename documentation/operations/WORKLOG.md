@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Lab 2 panel fixes after erp-master's check of the Home A pictures (track-c, feat/bellvox-look)
+
+**Objective.** Four points from erp-master on the first pictures of the panel's editing.
+
+**Actions Completed.**
+- Order: checked, it did apply. On screen, before the swap: Sales this month > Customers owe you; after: Customers owe you > Sales
+  this month (English and Arabic). A "before" picture was added next to the "after" one.
+- Padding of a part taken from another version: it is now wrapped (display: contents) in the classes that only the other version's
+  page has (for example `hm-b`), so styles scoped to that version still reach it. B's figures box has no padding of its own (the
+  seamless rule), so the text touched the outline: the outlines are now drawn 8 px outside the part.
+- The Order list shows only each item's name, one line each, with the arrows on the same line.
+- One save: the bar's save button hides while the panel is open; both have the same label ("Save as my pick (3 edits)").
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 318 pass. Home A test in English and Arabic at 1360 px: order, padding wrapper, one save button, label,
+  Undo/Redo; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Design Lab 2 steps 2 and 3: mixing parts and the five tweaks, in the side panel (track-c, feat/bellvox-look)
 
 **Objective.** Ben (via erp-master): "you still didn't give me edits in the tab". His go for Lab steps 2 and 3 inside the panel: select

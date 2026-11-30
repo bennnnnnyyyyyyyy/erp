@@ -63,7 +63,7 @@ const changed = (d: Draft) => Object.keys(d.parts).length + Object.keys(d.tweaks
 export function EditPanel(props: {
   screen: Lab2Screen; pickBase: string | null; decider: string; isDecider: boolean; me: string;
   tab: EditTab; setTab: (t: EditTab) => void; side: 'end' | 'start'; setSide: (s: 'end' | 'start') => void; onClose: () => void;
-  choose: (v: string) => void; savePick: () => void; dr: DraftApi; saved: Draft | null;
+  choose: (v: string) => void; savePick: () => void; saveLabel: string; dr: DraftApi; saved: Draft | null;
   comments: Lab2Comment[]; selected: string | null; select: (part: string | null) => void; hoverPart: (part: string | null) => void;
   openNotes: (part: string | null) => void;
   views: ReactNode; notes: ReactNode; partOnPage: (part: string) => boolean;
@@ -75,7 +75,7 @@ export function EditPanel(props: {
   const tabs: [EditTab, string][] = [['versions', 'Versions'], ['parts', `Parts${changed(dr.draft) ? ` (${changed(dr.draft)} edited)` : ''}`], ['notes', `Notes (${roots.filter((c) => !c.resolved).length})`], ['history', 'History']];
   const draft = props.saved ? JSON.stringify(props.saved) !== JSON.stringify(dr.draft) : changed(dr.draft) > 0;
   const saveBtn = props.me ? (
-    <button type="button" className="btn main" onClick={props.savePick}>{props.isDecider ? (draft || pickBase !== ver ? 'Save as my pick' : '✓ This is your pick') : 'Save as my advice'}</button>
+    <button type="button" className="btn main" onClick={props.savePick}>{props.saveLabel}</button>
   ) : <span className="muted">Choose your name in the bar to save.</span>;
   return (
     <aside className={`edit ${props.side}`} aria-label="Lab 2 panel">
