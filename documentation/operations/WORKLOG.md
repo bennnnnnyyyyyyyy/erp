@@ -11,6 +11,32 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — VAT month versions D, E, F; the VAT month is now a Lab 2 screen (track-c, feat/bellvox-look)
+
+**Objective.** "3 more options on everything": the VAT month (Grant's accounting screen; Ben decides, Grant advises).
+
+**Actions Completed.**
+- `modules/finance/VatMonthMore.tsx`, three new layouts:
+  - D: a checklist of four steps (documents in, books match the documents, close, pay by the due date), each ticked or flagged,
+    with the close or pay buttons under the step you are on;
+  - E: where the VAT comes from (output VAT − input VAT = the result, as bars; a bar per section; a click shows that section's
+    documents);
+  - F: documents first (the month's documents open, a chip per section, the totals and the buttons in a bar below).
+  They use the same data, rules and buttons as A–C (`useVatSummary`, `useVatMonth`, `Actions`).
+- Part names on A–C in `VatMonthNew.tsx`; the Lab screen `vatmonth` in `lab2/parts.ts` (question `vatpage`; it was a card before).
+  The documents block can start open (`Documents open`).
+- Fixed in B: on a phone the return and its side panel were wider than the screen (`.ac-return` now `minmax(0, 1fr)`).
+- Arabic in `lib/i18nMoreUi.ts`; the file is in `MORE_UI_FILES`.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 318 pass.
+- Headless check of the sample build: A–F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not checked: closing and paying from D–F against a month that has ended (the sample month is still open); the buttons are the same
+  `Actions` block as A–C.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Trial balance versions D, E, F; the trial balance is now a Lab 2 screen (track-c, feat/bellvox-look)
 
 **Objective.** "3 more options on everything": the trial balance (Grant's accounting screen; Ben decides, Grant advises).

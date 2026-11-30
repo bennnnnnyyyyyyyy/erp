@@ -11,6 +11,7 @@ import { useSession } from '../../session';
 import { AccountSelect } from '../accounting/common';
 import { DOC_LINK, DOC_TYPE, PURCHASE_KIND, SALES_KIND, VAT_WARNING, monthOf, useVatSummary } from './VatSummary';
 import { useVatMonth } from './VatReturnPanel';
+import { VatMonthMore } from './VatMonthMore';
 import '../sales/pagekit.css';
 import '../accounting/acc.css';
 
@@ -21,7 +22,11 @@ import '../accounting/acc.css';
 //   B  Like the return: numbered boxes in the order of a VAT return, actions beside it. Box names are ours until the accountant
 //      gives Form 10's headings.
 //   C  Twelve months: every month of the year in one list with its VAT and status; open a month for its detail and actions.
-const VERSIONS = ['A', 'B', 'C'] as const;
+//   D, E, F (30 Nov 2026, "3 more options"): a checklist, where the VAT comes from, documents first (VatMonthMore.tsx).
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+type OneMonth = 'A' | 'B' | 'D' | 'E' | 'F';
+// Design Lab 2: fixed part names (lab2/parts.ts), so comments stick to a part across rebuilds.
+const part = (id: string) => ({ 'data-part': `vatmonth.${id}` });
 
 const shiftMonth = (from: string, by: number) => {
   const [y, m] = from.split('-').map(Number) as [number, number];
@@ -80,13 +85,13 @@ function Actions({ vm, big }: { vm: ReturnType<typeof useVatMonth>; big?: boolea
   return null;
 }
 
-function VatOneMonth({ version }: { version: 'A' | 'B' }) {
+function VatOneMonth({ version }: { version: OneMonth }) {
   const vs = useVatSummary();
   // keyed by month: the closing figures (useVatMonth) load once per month
   return <MonthBody key={vs.shown.from} vs={vs} version={version} />;
 }
 
-function MonthBody({ vs, version }: { vs: ReturnType<typeof useVatSummary>; version: 'A' | 'B' }) {
+function MonthBody({ vs, version }: { vs: ReturnType<typeof useVatSummary>; version: OneMonth }) {
   const session = useSession();
   const vm = useVatMonth(vs.shown.from);
   const status = useStatus(vm);
@@ -122,6 +127,10 @@ function MonthBody({ vs, version }: { vs: ReturnType<typeof useVatSummary>; vers
   ) : null;
   const messages = <>{warnings}{diffNote}{credit}{vm.message ? <p className={vm.message.ok ? 'notice' : 'error notice'}>{vm.message.text}</p> : null}{vs.message ? <p className="pk-muted">{vs.message}</p> : null}</>;
   const dueLabel = s.dueMinor >= 0 ? tr('VAT due') : tr('VAT credit to carry forward');
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return <VatMonthMore version={version} vs={vs} vm={vm} status={status} picker={picker} tools={tools} messages={messages}
+      actions={vs.canClose ? <Actions vm={vm} /> : null} documents={<Documents vs={vs} open={version === 'F'} />} part={part} />;
+  }
 
   if (version === 'B') {
     let n = 0;
@@ -136,11 +145,11 @@ function MonthBody({ vs, version }: { vs: ReturnType<typeof useVatSummary>; vers
     return (
       <section className="page pk pk-wide ac">
         <p className="pk-kind">{tr('VAT return')}</p>
-        {picker}
-        {tools}
-        {messages}
+        <div {...part('title')}>{picker}</div>
+        <div {...part('tools')}>{tools}</div>
+        <div {...part('messages')}>{messages}</div>
         <div className="ac-return">
-          <div className="ac-form">
+          <div className="ac-form" {...part('boxes')}>
             <p className="pk-muted">{trf('{from} to {to}, in {currency}.', { from: formatDay(s.from, session.org), to: formatDay(s.to, session.org), currency: s.currency })} {tr('Box names are ours until the accountant gives the return\'s headings.')}</p>
             <div className="pk-table-wrap"><table className="pk-table">
               <thead><tr><th scope="col">{tr('Box')}</th><th scope="col">{tr('Section')}</th><th scope="col" className="pk-num">{tr('Before VAT')}</th><th scope="col" className="pk-num">{tr('VAT')}</th></tr></thead>
@@ -156,14 +165,14 @@ function MonthBody({ vs, version }: { vs: ReturnType<typeof useVatSummary>; vers
               </tbody>
             </table></div>
           </div>
-          <aside className="pk-side ac-return-side">
+          <aside className="pk-side ac-return-side" {...part('side')}>
             <p className="pk-label">{tr('Status')}</p>
             <p className="pk-strong">{status.text}</p>
             {v ? <dl className="pk-dl"><div><dt>{tr('Return due by')}</dt><dd>{formatDay(v.returnDueOn, session.org)}</dd></div><div><dt>{tr('Output VAT in the books')}</dt><dd>{money(v.ledgerOutputMinor)}</dd></div><div><dt>{tr('Input VAT in the books')}</dt><dd>{money(v.ledgerInputMinor)}</dd></div></dl> : null}
             {vs.canClose ? <Actions vm={vm} big /> : null}
           </aside>
         </div>
-        <Documents vs={vs} />
+        <div {...part('documents')}><Documents vs={vs} /></div>
       </section>
     );
   }
@@ -173,18 +182,18 @@ function MonthBody({ vs, version }: { vs: ReturnType<typeof useVatSummary>; vers
   return (
     <section className="page pk pk-wide ac">
       <p className="pk-kind">{tr('VAT month')}</p>
-      {picker}
-      <ol className="pk-steps">{steps.map((t, i) => <li key={t} className={i < status.step ? 'done' : i === status.step ? 'current' : ''}>{t}</li>)}</ol>
-      {tools}
-      {messages}
-      <div className="pk-strip">
+      <div {...part('title')}>{picker}</div>
+      <ol className="pk-steps" {...part('steps')}>{steps.map((t, i) => <li key={t} className={i < status.step ? 'done' : i === status.step ? 'current' : ''}>{t}</li>)}</ol>
+      <div {...part('tools')}>{tools}</div>
+      <div {...part('messages')}>{messages}</div>
+      <div className="pk-strip" {...part('figures')}>
         <div><span>{tr('Output VAT')}</span><strong>{money(s.outputTaxMinor)}</strong></div>
         <div><span>{tr('Input VAT deducted')}</span><strong>{s.inputTaxMinor > 0 ? '−' : ''}{money(s.inputTaxMinor)}</strong></div>
         <div><span>{dueLabel}</span><strong className={s.dueMinor < 0 ? 'ac-ok' : undefined}>{money(Math.abs(s.dueMinor))}</strong></div>
         {v ? <div><span>{tr('Return due by')}</span><strong>{formatDay(v.returnDueOn, session.org)}</strong></div> : null}
       </div>
-      {vs.canClose ? <Actions vm={vm} /> : null}
-      <section className="pk-section">
+      {vs.canClose ? <div {...part('actions')}><Actions vm={vm} /></div> : null}
+      <section className="pk-section" {...part('sales')}>
         <h2>{tr('Sales (output VAT)')}</h2>
         <div className="pk-table-wrap"><table className="pk-table">
           <thead><tr><th scope="col">{tr('Section')}</th><th scope="col" className="pk-num">{tr('Invoices')}</th><th scope="col" className="pk-num">{tr('Credit and debit notes')}</th><th scope="col" className="pk-num">{tr('Before VAT')}</th><th scope="col" className="pk-num">{tr('VAT')}</th></tr></thead>
@@ -198,7 +207,7 @@ function MonthBody({ vs, version }: { vs: ReturnType<typeof useVatSummary>; vers
           </tbody>
         </table></div>
       </section>
-      <section className="pk-section">
+      <section className="pk-section" {...part('purchases')}>
         <h2>{tr('Purchases (input VAT)')}</h2>
         <div className="pk-table-wrap"><table className="pk-table">
           <thead><tr><th scope="col">{tr('Section')}</th><th scope="col" className="pk-num">{tr('Before VAT')}</th><th scope="col" className="pk-num">{tr('VAT deducted')}</th><th scope="col" className="pk-num">{tr('VAT not deductible (in the cost)')}</th></tr></thead>
@@ -211,15 +220,15 @@ function MonthBody({ vs, version }: { vs: ReturnType<typeof useVatSummary>; vers
           </tbody>
         </table></div>
       </section>
-      <Documents vs={vs} />
+      <div {...part('documents')}><Documents vs={vs} /></div>
     </section>
   );
 }
 
-function Documents({ vs }: { vs: ReturnType<typeof useVatSummary> }) {
+function Documents({ vs, open }: { vs: ReturnType<typeof useVatSummary>; open?: boolean }) {
   const session = useSession();
   return (
-    <details className="pk-fold">
+    <details className="pk-fold" open={open}>
       <summary>{trf('Documents ({n})', { n: vs.docs.length })}{vs.section ? <button type="button" className="pk-more ac-showall" onClick={(e) => { e.preventDefault(); vs.setSection(null); }}>{tr('Show all')}</button> : null}</summary>
       <div className="pk-table-wrap"><table className="pk-table">
         <thead><tr><th scope="col">{tr('Date')}</th><th scope="col">{tr('Document')}</th><th scope="col">{tr('Type')}</th><th scope="col" className="pk-num">{tr('Before VAT')}</th><th scope="col" className="pk-num">{tr('VAT')}</th></tr></thead>
@@ -253,7 +262,7 @@ function VatYear() {
         <button type="button" className="pk-act" onClick={() => setY(y + 1)} disabled={y >= year} aria-label={tr('Next year')}><span className="ac-flip">›</span></button>
       </div>
       <p className="pk-muted">{tr('Every month of the year, its VAT from the books and where it stands. Open a month to close it or pay it.')}</p>
-      <div className="pk-table-wrap"><table className="pk-table ac-year">
+      <div className="pk-table-wrap" {...part('year')}><table className="pk-table ac-year">
         <thead><tr><th scope="col">{tr('Month')}</th><th scope="col" className="pk-num">{tr('Output VAT')}</th><th scope="col" className="pk-num">{tr('Input VAT')}</th><th scope="col" className="pk-num">{tr('Due or credit')}</th><th scope="col">{tr('Status')}</th><th scope="col"><span className="pk-visually-hidden">{tr('Actions')}</span></th></tr></thead>
         <tbody>{[...months].reverse().map((m) => <YearRow key={m} month={m} open={openM === m} onToggle={() => setOpenM(openM === m ? null : m)} />)}</tbody>
       </table></div>

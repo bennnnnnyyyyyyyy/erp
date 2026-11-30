@@ -104,7 +104,7 @@
 
 @media (max-width: 900px) {
   .ac-general, .ac-general-c { grid-template-columns: 1fr 1fr; }
-  .ac-sides, .ac-return { grid-template-columns: 1fr; }
+  .ac-sides, .ac-return { grid-template-columns: minmax(0, 1fr); } /* minmax: a wide table scrolls in its box instead of widening the page */
   .ac-side + .ac-side { border-inline-start: 0; border-block-start: 1px solid var(--border); padding-inline: 0; }
   .ac-side { padding-inline: 0; }
   .ac-sentence { grid-template-columns: 1fr; }
@@ -174,4 +174,36 @@
 @media (max-width: 640px) {
   .tb-bar-row { grid-template-columns: minmax(0, 1fr) auto; }
   .tb-bar-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* VAT month D, E, F (finance/VatMonthMore.tsx). The bars reuse the trial balance F bars (.tb-bar-*). */
+.vm-check { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-direction: column; }
+.vm-step { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.75rem; padding: 0.85rem 0; border-block-end: 1px solid var(--border); }
+.vm-step-n { display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%; border: 1px solid var(--border); font-weight: 700; font-size: 0.9rem; }
+.vm-step.done .vm-step-n { background: var(--success-foreground); border-color: var(--success-foreground); color: var(--background); }
+.vm-step.now .vm-step-n { background: var(--foreground); border-color: var(--foreground); color: var(--background); }
+.vm-step.bad .vm-step-n { background: var(--destructive-foreground); border-color: var(--destructive-foreground); color: var(--background); }
+.vm-step-t { margin: 0; font-weight: 600; }
+.vm-step.bad .vm-step-t { color: var(--destructive-foreground); }
+.vm-step.todo .vm-step-t, .vm-step.todo .vm-step-x { color: var(--muted-foreground); }
+.vm-step-x { margin: 0.15rem 0 0; }
+.vm-step .ac-vat-act { margin-block-start: 0.75rem; }
+.vm-src { display: flex; flex-direction: column; margin-block: 1rem; border-block: 1px solid var(--border); }
+.vm-src-row { display: grid; grid-template-columns: minmax(0, 16rem) minmax(4rem, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.5rem 0; }
+.vm-src-row.strong { font-weight: 600; }
+.vm-src-row + .vm-src-row { border-block-start: 1px solid var(--border); }
+.vm-src-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem; }
+.vm-src-list { list-style: none; margin: 0; padding: 0; }
+.tb-bar-row.on .tb-bar-name { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.vm-chips { margin-block: 1rem 0.5rem; }
+.vm-docs .pk-fold > summary { pointer-events: none; }
+.vm-sumbar { position: sticky; inset-block-end: var(--lab-bar, 0); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem;
+  margin-block-start: 1rem; padding: 0.85rem 1rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.vm-sumbar dl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0; }
+.vm-sumbar dt { font-size: 0.8rem; color: var(--muted-foreground); }
+.vm-sumbar dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .vm-src-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .vm-src-row .tb-bar-track { grid-column: 1 / -1; grid-row: 2; }
+  .vm-sumbar { position: static; }
 }
