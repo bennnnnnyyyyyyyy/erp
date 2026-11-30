@@ -11,6 +11,27 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Document page in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** The walk's next screen: the document page (shown on a sales order). It was a card in Lab 2.
+
+**Actions Completed.**
+- `SalesNew.tsx`: named parts on document A–C.
+- `SalesDocMore.tsx`, three new layouts:
+  - D: a timeline, with the next step and its buttons at the current point;
+  - E: tabs under a fixed header that holds the main action;
+  - F: stacked sections with the buttons in a bar at the bottom.
+  They use the same order, actions, lines, shipments and history as A–C.
+- Lab 2 screen `doc` (`/sales/orders/o1` in the sample build). Arabic for the new texts.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 285 pass.
+- Headless check: A, D, E, F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- One load-order error, from the two files importing each other, was found and fixed before release.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — List page in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** The walk's next screen: the list page (shown on Sales orders). It was a card in Lab 2; now it is the real screen with

@@ -295,3 +295,31 @@
 .sl-feed-line { color: var(--foreground); text-decoration: none; font-size: 1.02rem; }
 .sl-feed-line:hover { color: var(--primary-text); }
 .sl-feed-meta { grid-column: 2; font-size: 0.8rem; color: var(--muted-foreground); }
+
+/* Document D (timeline), E (tabs under a fixed header), F (stacked, bottom bar): SalesDocMore.tsx. */
+.sd-time { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-direction: column; }
+.sd-time li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.9rem; position: relative; padding-block-end: 1.25rem; }
+.sd-time li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: calc(1rem - 1px); inset-block: 2rem 0; border-inline-start: 2px solid var(--border); }
+.sd-time li.done:not(:last-child)::before { border-color: var(--primary); }
+.sd-dot { inline-size: 2rem; block-size: 2rem; border-radius: 50%; border: 2px solid var(--input); display: grid; place-items: center; font-weight: 700; background: var(--card); }
+.sd-time li.done .sd-dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+.sd-time li.now .sd-dot { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.sd-body { display: flex; flex-direction: column; gap: 0.3rem; padding-block-start: 0.3rem; }
+.sd-now { margin-block-start: 0.4rem; padding: 0.9rem 1rem; border: 1px solid var(--primary); border-radius: 12px; background: var(--primary-soft); display: flex; flex-direction: column; gap: 0.6rem; }
+.sd-now p { margin: 0; }
+.sd-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.sd-lines { margin-block: 0.5rem 1rem; }
+.sd-head { position: sticky; inset-block-start: 56px; z-index: 5; background: var(--card); display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; padding-block: 0.75rem; border-block-end: 1px solid var(--border); margin-block-end: 0.75rem; }
+.sd-head-main { display: flex; align-items: center; gap: 0.75rem; font-size: 1.15rem; flex-wrap: wrap; }
+.sd-head-total { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted-foreground); }
+.sd-head-total strong { font-size: 1.15rem; color: var(--foreground); }
+.sd-head .sd-acts { margin-inline-start: auto; }
+.sd-over { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; margin-block-start: 1rem; }
+@media (max-width: 760px) { .sd-over { grid-template-columns: minmax(0, 1fr); } }
+.sd-stack { max-width: 44rem; display: flex; flex-direction: column; gap: 0.75rem; padding-block-end: 6rem; }
+.sd-card { border: 1px solid var(--border); border-radius: var(--radius-card); padding: 1rem 1.1rem; background: var(--card); min-width: 0; }
+.sd-card p { margin: 0; }
+.sd-card-top { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+.sd-card-top h1 { margin: 0; }
+.sd-big { font-size: 1.5rem; font-weight: 700; }
+.sd-bottom { position: sticky; inset-block-end: 0; z-index: 6; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; padding: 0.75rem 1rem; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(10px); border-block-start: 1px solid var(--border); margin-inline: -1rem; }

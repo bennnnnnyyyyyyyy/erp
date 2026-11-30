@@ -131,4 +131,6 @@ export const MORE_UI_AR: Record<string, string> = {
   'Total ordered': 'إجمالي المطلوب',
   View: 'العرض',
   '{n} lines · {total}': '{n} سطور · {total}',
+  // document D (timeline), E (tabs), F (stacked)
+  'Delivery and history': 'التسليم والسجل',
 };

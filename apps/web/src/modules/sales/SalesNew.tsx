@@ -16,6 +16,7 @@ import { usePaged } from '../../lib/usePaged';
 import { useSession } from '../../session';
 import { Pill, useCatalog } from '../trade/common';
 import { Shipments } from './Shipments';
+import { SalesDocMore } from './SalesDocMore';
 import { SalesListMore } from './SalesListMore';
 import './pagekit.css';
 
@@ -29,6 +30,7 @@ import './pagekit.css';
 //   Order A  Dynamics document: action bar, General section, lines, totals under the lines, a side panel with the customer.
 //         B  Paper: the order drawn like the printed document, the actions in a column beside it.
 //         C  Next step first: the progress and one big "what to do now" card, then the lines.
+//         D, E, F (30 Nov 2026, "3 more options"): timeline, tabs under a fixed header, stacked sections with a bottom bar (SalesDocMore.tsx).
 const money = (minor: number, currency = 'EGP') => formatMoney({ amountMinor: minor, currency });
 const STATUS: Record<SOStatus, string> = { open: 'New order', stock_requested: 'Waiting for approval', approved: 'Approved, ready to ship', delivered: 'Delivered', cancelled: 'Cancelled' };
 const ORDER: SOStatus[] = ['open', 'stock_requested', 'approved', 'delivered', 'cancelled'];
@@ -37,6 +39,7 @@ const LIST_VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 /** Design Lab 2: fixed part names (lab2/parts.ts). This file holds three Lab screens, so each name says its screen. */
 export const fpart = (screen: 'list' | 'doc' | 'record', id: string) => ({ 'data-part': `${screen}.${id}` });
 export { STATUS, ORDER, money };
+export type { Party };
 type View = 'all' | 'active' | 'waiting' | 'delivered';
 const VIEWS: { key: View; label: string; test: (s: SOStatus) => boolean }[] = [
   { key: 'all', label: 'All orders', test: () => true },
@@ -202,7 +205,7 @@ export function SalesOrdersNew() {
 }
 
 /* ======================= DOCUMENT ======================= */
-const STEPS: { key: SOStatus[]; label: string }[] = [
+export const STEPS: { key: SOStatus[]; label: string }[] = [
   { key: ['open'], label: 'Order taken' },
   { key: ['stock_requested'], label: 'Stock requested' },
   { key: ['approved'], label: 'Approved' },
@@ -210,7 +213,7 @@ const STEPS: { key: SOStatus[]; label: string }[] = [
 ];
 
 export function SalesOrderNew() {
-  const version = useLabChoice('doc', VERSIONS, 'A');
+  const version = useLabChoice('doc', LIST_VERSIONS, 'A');
   const id = useParam('id');
   const session = useSession();
   const cat = useCatalog();
@@ -264,7 +267,7 @@ export function SalesOrderNew() {
       : o.status === 'delivered' ? tr('Delivered. Invoice the customer.')
       : tr('This order was cancelled.');
   const lines = (
-    <div className="pk-table-wrap">
+    <div className="pk-table-wrap" {...fpart('doc', 'lines')}>
       <table className="pk-table">
         <thead><tr><th scope="col">{tr('Item')}</th><th scope="col" className="pk-num">{tr('Quantity')}</th><th scope="col" className="pk-num">{tr('Unit price')}</th><th scope="col" className="pk-num">{tr('Line total')}</th></tr></thead>
         <tbody>
@@ -282,7 +285,7 @@ export function SalesOrderNew() {
     </div>
   );
   const steps = (
-    <ol className="pk-steps" aria-label={tr('Order progress')}>
+    <ol className="pk-steps" aria-label={tr('Order progress')} {...fpart('doc', 'progress')}>
       {STEPS.map((s, i) => (
         <li key={s.label} className={o.status === 'cancelled' ? '' : i < at || o.status === 'delivered' ? 'done' : i === at ? 'current' : ''}>{tr(s.label)}</li>
       ))}
@@ -296,6 +299,10 @@ export function SalesOrderNew() {
     </>
   );
 
+  if (version === 'D' || version === 'E' || version === 'F') {
+    return <SalesDocMore version={version} o={o} c={c} warehouse={cat.warehouseName(o.warehouseId)} org={session.org} actions={actions} nextStep={nextStep}
+      lines={lines} message={message} tail={tail} totalLabel={totalLabel} at={at} />;
+  }
   if (version === 'B') {
     return (
       <section className="page pk pk-wide">
@@ -312,7 +319,7 @@ export function SalesOrderNew() {
             </div>
             {lines}
           </article>
-          <aside className="pk-paper-side">
+          <aside className="pk-paper-side" {...fpart('doc', 'next')}>
             <p className="pk-label">{tr('Next step')}</p>
             <p>{nextStep}</p>
             <div className="pk-stack">{actions}</div>
@@ -330,7 +337,7 @@ export function SalesOrderNew() {
         <Link to="/sales" className="back-link">← {tr('Sales orders')}</Link>
         <div className="pk-head"><h1><code>{o.number}</code> · {c?.name}</h1><Pill status={o.status} label={tr(STATUS[o.status])} /></div>
         {steps}
-        <div className="pk-next">
+        <div className="pk-next" {...fpart('doc', 'next')}>
           <div><p className="pk-label">{tr('What to do now')}</p><p className="pk-next-text">{nextStep}</p></div>
           <div className="pk-next-actions">{actions}</div>
         </div>
@@ -349,14 +356,14 @@ export function SalesOrderNew() {
         <div><p className="pk-kind">{tr('Sales order')}</p><h1><code>{o.number}</code> · {c?.name}</h1></div>
         <Pill status={o.status} label={tr(STATUS[o.status])} />
       </div>
-      <div className="pk-bar" role="toolbar" aria-label={tr('Actions')}>
+      <div className="pk-bar" role="toolbar" aria-label={tr('Actions')} {...fpart('doc', 'actions')}>
         <button type="button" className="pk-act" onClick={() => navigate('/sales')}>← {tr('Back')}</button>
         {actions}
       </div>
       {message}
       <div className="pk-with-side">
         <div className="pk-doc">
-          <section className="pk-section">
+          <section className="pk-section" {...fpart('doc', 'general')}>
             <h2>{tr('General')}<button type="button" className="pk-link" onClick={() => setMore((m) => !m)}>{more ? tr('Show less') : tr('Show more')}</button></h2>
             <dl className="pk-grid">
               <div><dt>{tr('Customer')}</dt><dd>{c?.name}</dd></div>
@@ -370,7 +377,7 @@ export function SalesOrderNew() {
           <section className="pk-section"><h2>{tr('Lines')}</h2>{lines}</section>
           {steps}
         </div>
-        <aside className="pk-side">
+        <aside className="pk-side" {...fpart('doc', 'customer')}>
           <p className="pk-side-title">{tr('Customer')}</p>
           <dl className="pk-dl">
             <div><dt>{tr('Name')}</dt><dd>{c?.name}</dd></div>
