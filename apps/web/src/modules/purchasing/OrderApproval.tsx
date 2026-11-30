@@ -7,6 +7,7 @@ import type { PurchaseOrder } from '../../lib/demoTrade';
 import { formatDateTime } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
 import { useDateGuard } from '../../lib/dateGuard';
+import { todayIn } from '../../lib/dates';
 import { parseAmount } from '../../lib/numbers';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
@@ -121,7 +122,12 @@ export function OrderConfirmation({ order, canConfirm, late, onDone }: {
       )}
       {open && canConfirm && editing && (
         <div className="form-row">
-          <label>{tr('Promised delivery date')}<DateInput value={date} onChange={(e) => setDate(e.target.value)} onBad={dates.watch('promised')} /></label>
+          <label>
+            {tr('Promised delivery date')}
+            <DateInput value={date} onChange={(e) => setDate(e.target.value)} onBad={dates.watch('promised')} />
+            {/* Input and speed audit: a promised date before today is allowed (records a late supplier) but said at once. */}
+            {date && date < todayIn() ? <span className="field-error">{tr('This date is already past: the order will show as late at once.')}</span> : null}
+          </label>
           <label>{tr("Supplier's reference (optional)")}<input value={ref} maxLength={60} onChange={(e) => setRef(e.target.value)} /></label>
           <Button size="sm" disabled={busy || !date || dates.blocked} onClick={save}>{tr('Save')}</Button>
           <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>{tr('Cancel')}</Button>
