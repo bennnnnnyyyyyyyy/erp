@@ -21,3 +21,15 @@
 .ck-bar { position: sticky; inset-block-end: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; background: var(--card); border-block-start: 1px solid var(--border); font-size: 0.9rem; color: var(--muted-foreground); }
 .ck-send { min-height: 48px; font-size: 1rem; padding-inline: 1.5rem; }
 .ck-items li:has(> select) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "avail qty"; }
+
+/* D (same again), E (big tiles), F (codes): 30 Nov 2026. */
+.ck-again { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.ck-again-btn { all: unset; cursor: pointer; box-sizing: border-box; inline-size: 100%; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--card); min-height: 56px; }
+.ck-again-btn:hover, .ck-again-btn:focus-visible { border-color: var(--primary); outline: none; }
+.ck-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.6rem; }
+.ck-tile { all: unset; cursor: pointer; position: relative; box-sizing: border-box; min-height: 96px; padding: 0.9rem; border: 2px solid var(--border); border-radius: 16px; background: var(--card); display: flex; flex-direction: column; justify-content: space-between; gap: 0.3rem; font-size: 1.05rem; }
+.ck-tile span { font-size: 0.8rem; color: var(--muted-foreground); }
+.ck-tile.on { border-color: var(--primary); background: var(--primary-soft); }
+.ck-tile:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.ck-tile-n { position: absolute; inset-block-start: 0.5rem; inset-inline-end: 0.5rem; min-inline-size: 1.8rem; block-size: 1.8rem; border-radius: 999px; background: var(--primary); color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 700; }
+.ck-code { font-family: ui-monospace, Consolas, monospace; font-size: 1.3rem; letter-spacing: 0.04em; }

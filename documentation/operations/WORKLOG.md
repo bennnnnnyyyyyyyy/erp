@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Send goods out in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
+
+**Objective.** The walk's next screen: send goods out (the warehouse clerk's phone form). It was a card in Lab 2.
+
+**Actions Completed.**
+- `RequestNew.tsx`: named parts on A–C, and three new layouts:
+  - D: send the same again (the person's recent requests; one tap copies the warehouse, items and reason);
+  - E: big item tiles;
+  - F: type or scan item codes (code or barcode; Enter adds one, again adds one more).
+  They use the same `useNewRequest`; a manager still approves before the goods leave.
+- Lab 2 screen `clerk` (`/inventory/requests/new`).
+- Arabic for the new texts and for 11 A–C texts that had none (the one-tap reasons, the step questions).
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 300 pass.
+- Headless check: A–F in English and Arabic at 1360 and 390 px; nothing too wide; no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-11-30 — Settings in Lab 2, with versions D, E, F (track-c, feat/bellvox-look)
 
 **Objective.** The walk's next screen: settings (the "All settings" page). It was a card in Lab 2.

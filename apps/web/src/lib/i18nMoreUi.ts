@@ -223,4 +223,21 @@ export const MORE_UI_AR: Record<string, string> = {
   'Connect WhatsApp, the e-invoice portal, a store, payments.': 'اربط واتساب وبوابة الفاتورة الإلكترونية ومتجرًا والمدفوعات.',
   'Every change and decision, who made it and when. Nobody can change it.': 'كل تغيير وقرار، ومن قام به ومتى. لا يمكن لأحد تغييره.',
   'Documents and data': 'المستندات والبيانات',
+  // send goods out D (same again), E (big tiles), F (codes)
+  'Send the same again': 'أرسل نفس الطلب مرة أخرى',
+  'Your recent requests will show here, to send again with one tap.': 'ستظهر طلباتك الأخيرة هنا لإرسالها مرة أخرى بنقرة واحدة.',
+  'Type or scan an item code, then Enter': 'اكتب كود الصنف أو امسحه ثم اضغط Enter',
+  'Added {name}.': 'تمت إضافة {name}.',
+  // send goods out A-C texts that had no Arabic yet
+  'Customer order': 'طلب عميل',
+  'Internal use': 'استخدام داخلي',
+  Damaged: 'تالف',
+  'Transfer to a branch': 'تحويل إلى فرع',
+  'Or type the reason': 'أو اكتب السبب',
+  'Your manager approves before the goods leave. The quantities are kept for you until they decide.': 'يوافق مديرك قبل خروج البضاعة. تُحجز الكميات لك حتى يقرر.',
+  Why: 'السبب',
+  'From which warehouse?': 'من أي مستودع؟',
+  'What goes out?': 'ما الذي سيخرج؟',
+  'Why?': 'لماذا؟',
+  'Choose an item to add…': 'اختر صنفًا لإضافته…',
 };
