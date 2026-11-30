@@ -11,6 +11,23 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — Every remaining free-text box counts while typing (no migration)
+
+**Objective.** The last open input item (Ben, 25 Nov: "checking only when Save is pressed is not enough"): the free-text boxes not yet
+on the shared `TextField` showed no limit while typing.
+
+**Actions Completed.** About 50 boxes in 33 files (journals, fiscal year, alert rules and teams, expense categories, payment notes,
+adjustments, batches, counts, requests, transfers, item groups, items and warehouses, purchase orders, bills, scanned bills, supplier
+notes, report builder and alerts, credit/debit notes, customer groups and price lists, tasks, bank statements, AI try-out, my name,
+report links, VAT rates, company name, notes on records) now use `TextField` with the limit the API or the database enforces (the
+default from `FIELD_MAX` where the server has none). One box allowed more than the database: "The text contains" in bank statement
+rules (100 on screen, 80 in sql/068); now 80. `TextField` takes `minLength` and `autoComplete`. Codes, amounts, dates, searches and
+read-only boxes are left as they were.
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; web tests 242; biome ci 0 errors.
+
 ## 2026-11-30 — Input and speed audit, the items left over (no migration)
 
 **Objective.** Ben: "start working" on what was still open from the input and speed audit (`.temp/2026-11-25-input-speed-audit.md`).

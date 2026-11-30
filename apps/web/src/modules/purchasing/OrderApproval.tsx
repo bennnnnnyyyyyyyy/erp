@@ -1,6 +1,6 @@
 import { DateInput } from '../../components/DateInput';
 import { useState } from 'react';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Button } from '../../components/ui/button';
 import { api } from '../../lib/api';
 import type { PurchaseOrder } from '../../lib/demoTrade';
@@ -66,7 +66,7 @@ export function OrderApproval({ order, canDecide, mine, onDone }: {
       )}
       {canDecide && (!mine || session.mayApproveOwn !== false) && rejecting && (
         <div className="form-row">
-          <label>{tr('Reason')}<input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></label>
+          <TextField label={tr('Reason')} max={500} value={reason} onChange={setReason} />
           <Button variant="destructive" disabled={busy || !reason.trim()} onClick={() => decide('rejected')}>{tr('Reject and cancel')}</Button>
           <Button variant="ghost" onClick={() => setRejecting(false)}>{tr('Cancel')}</Button>
         </div>
@@ -128,7 +128,7 @@ export function OrderConfirmation({ order, canConfirm, late, onDone }: {
             {/* Input and speed audit: a promised date before today is allowed (records a late supplier) but said at once. */}
             {date && date < todayIn() ? <span className="field-error">{tr('This date is already past: the order will show as late at once.')}</span> : null}
           </label>
-          <label>{tr("Supplier's reference (optional)")}<input value={ref} maxLength={60} onChange={(e) => setRef(e.target.value)} /></label>
+          <TextField label={tr("Supplier's reference (optional)")} max={60} value={ref} onChange={setRef} />
           <Button size="sm" disabled={busy || !date || dates.blocked} onClick={save}>{tr('Save')}</Button>
           <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>{tr('Cancel')}</Button>
         </div>

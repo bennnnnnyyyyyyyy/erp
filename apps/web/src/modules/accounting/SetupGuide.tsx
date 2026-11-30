@@ -1,6 +1,7 @@
 import { DateInput } from '../../components/DateInput';
 import { useState } from 'react';
 import type { FiscalYear, SwitchOnPreview, SwitchOnResult } from '@erp/shared';
+import { TextField } from '../../components/Fields';
 import { ConfirmButton, FormToggle } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
@@ -89,7 +90,7 @@ export function AccountingSetupPage() {
             {canManage ? (
               <FormToggle label={tr('Add another fiscal year')}>
                 <div className="form-row">
-                  <label>{tr('Name')}<input value={more.name} onChange={(e) => setMore({ ...more, name: e.target.value })} /></label>
+                  <TextField label={tr('Name')} max={40} value={more.name} onChange={(v) => setMore({ ...more, name: v })} />
                   <label>{tr('Starts')}<DateInput value={more.startsOn} onChange={(e) => setMore({ ...more, startsOn: e.target.value })} onBad={dates.watch('startsOn')} /></label>
                   <label>{tr('Ends')}<DateInput value={more.endsOn} onChange={(e) => setMore({ ...more, endsOn: e.target.value })} onBad={dates.watch('endsOn')} /></label>
                   <Button variant="outline" disabled={busy || !more.name.trim() || !more.startsOn || !more.endsOn || more.endsOn < more.startsOn || dates.blocked} onClick={() => run(async () => {

@@ -4,7 +4,7 @@ import { todayIn } from '../../lib/dates';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
 import { ReceiveBatchForm } from './ReceiveBatchForm';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { api } from '../../lib/api';
 import { parseAmount } from '../../lib/numbers';
 import { useLoad } from '../../lib/useLoad';
@@ -95,7 +95,7 @@ export function BatchesPage() {
       <ul>{conditions.data.map((c) => <li key={c.id}>{c.name}{range(c)}</li>)}{!conditions.data.length && <li className="muted">{tr('None yet.')}</li>}</ul>
       {canManage && (
         <div className="form-row">
-          <label>{tr('Name')}<input value={cond.name} onChange={(e) => setCond({ ...cond, name: e.target.value })} /></label>
+          <TextField label={tr('Name')} max={80} value={cond.name} onChange={(name) => setCond({ ...cond, name })} />
           <AmountField label={tr('From °C')} min={-100} max={100} value={cond.min} onChange={(min) => setCond({ ...cond, min })} />
           <AmountField label={tr('To °C')} min={-100} max={100} value={cond.max} onChange={(max) => setCond({ ...cond, max })} />
           <Button variant="outline" disabled={busy || !cond.name.trim() || !fieldOk.amount(cond.min, TEMP) || !fieldOk.amount(cond.max, TEMP)} onClick={() => run(async () => {

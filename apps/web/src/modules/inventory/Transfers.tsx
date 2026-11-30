@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { localName, unitLabel } from '../../lib/names';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Notes } from '../../components/Notes';
 import { RecordHistory } from '../../components/RecordHistory';
 import { Button } from '../../components/ui/button';
 import { Loading } from '../../components/Loading';
-import { hasPermission, type AuditEntry } from '@erp/shared';
+import { FIELD_MAX, hasPermission, type AuditEntry } from '@erp/shared';
 import { ListView, type Column } from '../../components/views/ListView';
 import { api } from '../../lib/api';
 import { demoMode } from '../../lib/demo';
@@ -182,7 +182,7 @@ export function NewTransfer() {
           </div>
         ))}
         <div><Button variant="outline" type="button" onClick={() => setLines((ls) => [...ls, { itemId: '', qty: '1' }])}>{tr('Add another item')}</Button></div>
-        <label>{tr('Reason')}<input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder={tr('Restock the branch, move to the cold room…')} /></label>
+        <TextField label={tr('Reason')} max={500} value={reason} onChange={setReason} placeholder={tr('Restock the branch, move to the cold room…')} />
         <div className="form-actions"><Button type="submit" disabled={busy || same || lines.some((l) => !fieldOk.amount(l.qty, { above: true, decimals: 3 }))}>{busy ? tr('Submitting…') : tr('Submit transfer')}</Button></div>
       </form>
     </section>
@@ -281,7 +281,7 @@ export function TransferPage() {
           <strong>{tr('Manager decision')}</strong>
           {!demoMode && !mayDecide(session, t.requesterId) ? <p className="muted small">{tr(OWN_REQUEST_TEXT)}</p> : (
             <>
-              <label>{tr('Comment (optional)')}<input value={comment} onChange={(e) => setComment(e.target.value)} /></label>
+              <TextField label={tr('Comment (optional)')} max={FIELD_MAX.notes} value={comment} onChange={setComment} />
               <div className="form-actions">
                 <Button type="submit" disabled={busy} onClick={() => act('approve', 'Approval recorded.')}>{tr('Approve')}</Button>
                 <Button variant="outline" type="submit" disabled={busy} onClick={() => act('reject', 'Rejected. The reserved stock was released.')}>{tr('Reject')}</Button>

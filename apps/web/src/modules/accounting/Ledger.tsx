@@ -12,7 +12,7 @@ import {
   type TrialBalanceRow,
 } from '@erp/shared';
 import { ClickRow } from '../../components/ClickRow';
-import { AmountField, fieldOk } from '../../components/Fields';
+import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
 import { Notes } from '../../components/Notes';
@@ -280,7 +280,7 @@ export function JournalEditPage() {
           </label>
         </div>
         {f.kind === 'opening' ? <p className="muted small">{tr('Opening balances are dated the first day of a fiscal year. Put the difference on the opening balances account.')}</p> : null}
-        <label>{tr('Description')} *<input required value={f.memo} maxLength={500} onChange={(e) => set({ memo: e.target.value })} /></label>
+        <TextField label={<>{tr('Description')} *</>} required max={500} value={f.memo} onChange={(v) => set({ memo: v })} />
         <div className="table-wrap"><table><thead><tr>
           <th scope="col">{tr('Account')}</th><th scope="col" className="right">{tr('Debit')}</th><th scope="col" className="right">{tr('Credit')}</th><th scope="col">{tr('Customer or supplier (optional)')}</th><th scope="col">{tr('Note')}</th><th scope="col"><span className="sr-only">{tr('Actions')}</span></th>
         </tr></thead><tbody>
@@ -296,7 +296,7 @@ export function JournalEditPage() {
                   {suppliers.data!.length ? <optgroup label={tr('Suppliers')}>{suppliers.data!.map((s) => <option key={s.id} value={`supplier:${s.id}`}>{s.name}</option>)}</optgroup> : null}
                 </select>
               </td>
-              <td><input value={l.memo} onChange={(e) => setLine(i, { memo: e.target.value })} aria-label={tr('Note')} /></td>
+              <td><TextField label={<span className="sr-only">{tr('Note')}</span>} max={500} value={l.memo} onChange={(v) => setLine(i, { memo: v })} /></td>
               <td>{f.lines.length > 2 ? <Button size="sm" variant="ghost" onClick={() => set({ lines: f.lines.filter((_, k) => k !== i) })}>{tr('Remove')}</Button> : null}</td>
             </tr>
           ))}
@@ -376,7 +376,7 @@ export function JournalPage() {
       {canApprove ? (
         <div className="form-card stack">
           <h2>{tr('Decide')}</h2>
-          <label>{tr('Comment (optional)')}<input value={comment} maxLength={500} onChange={(e) => setComment(e.target.value)} /></label>
+          <TextField label={tr('Comment (optional)')} max={500} value={comment} onChange={setComment} />
           <div className="form-row">
             <ConfirmButton label={tr('Approve and post')} confirmLabel={tr('Yes, post')} disabled={busy}
               question={trf('Post {amount} now? A posted entry cannot be changed, only reversed.', { amount: money(j.totalMinor, j.currency) })}
@@ -398,7 +398,7 @@ export function JournalPage() {
           <p className="muted small">{tr('A posted journal is never changed. Reversing posts the opposite entry on the date you choose. Owner or head accountant, once.')}</p>
           <div className="form-row">
             <label>{tr('Date')}<DateInput value={reverse.date} onChange={(e) => setReverse({ ...reverse, date: e.target.value })} max={todayIn()} onBad={dates.watch('reverseDate')} /></label>
-            <label>{tr('Reason')}<input value={reverse.memo} maxLength={500} onChange={(e) => setReverse({ ...reverse, memo: e.target.value })} /></label>
+            <TextField label={tr('Reason')} max={500} value={reverse.memo} onChange={(v) => setReverse({ ...reverse, memo: v })} />
             <ConfirmButton label={tr('Reverse')} confirmLabel={tr('Yes, reverse')} question={tr('Post a reversing entry?')} disabled={busy || !reverse.memo.trim() || !reverse.date || dates.blocked}
               onConfirm={() => run(async () => {
                 await api(`/v1/accounting/journals/${j.id}/reverse`, { method: 'POST', body: JSON.stringify(reverse) });

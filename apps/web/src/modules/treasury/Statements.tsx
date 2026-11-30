@@ -10,6 +10,7 @@ import {
   type StatementRowError,
   type TreasuryAccount,
 } from '@erp/shared';
+import { TextField } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
@@ -194,7 +195,7 @@ export function BankStatementPage() {
                   ))}
                   {l.status === 'open' && canReconcile && (ignoring === l.id ? (
                     <div className="form-row">
-                      <label>{tr('Why ignore it?')}<input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+                      <TextField label={tr('Why ignore it?')} max={300} value={reason} onChange={setReason} />
                       <Button size="sm" variant="outline" disabled={busy || !reason.trim()} onClick={() => run(async () => {
                         await api(`/v1/treasury/statements/lines/${l.id}/ignore`, { method: 'POST', body: JSON.stringify({ reason }) });
                         setIgnoring(null);

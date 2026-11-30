@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from './ui/button';
+import { TextField } from './Fields';
 import { supabase } from '../lib/supabase';
 
 import { tr } from '../lib/i18n';
@@ -59,10 +60,7 @@ export function CreateCompany({ onCreated, onCancel, first }: { onCreated: (orgI
       <form className="card stack" onSubmit={submit}>
         <h1>{first ? tr('Set up your company') : tr('Create another company')}</h1>
         <p className="muted small">{tr('You become the owner and every module is enabled. All of this can be changed later in Settings.')}</p>
-        <label>
-          {tr('Company name')}
-          <input required minLength={2} maxLength={120} autoComplete="organization" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('e.g. Nile Cosmetics')} />
-        </label>
+        <TextField label={tr('Company name')} required minLength={2} max={120} autoComplete="organization" value={name} onChange={setName} placeholder={tr('e.g. Nile Cosmetics')} />
         <CountrySelect
           value={region}
           onChange={setRegion}

@@ -4,6 +4,7 @@ import { REPORT_LINK_KINDS } from '@erp/shared';
 import { ConfirmButton } from '../../../components/FormToggle';
 import { Loading } from '../../../components/Loading';
 import { Button } from '../../../components/ui/button';
+import { TextField } from '../../../components/Fields';
 import { api } from '../../../lib/api';
 import { formatDateTime } from '../../../lib/format';
 import { tr, trf } from '../../../lib/i18n';
@@ -76,10 +77,7 @@ export function ReportLinks({ canManage }: { canManage: boolean }) {
               ))}
             </select>
           </label>
-          <label>
-            {tr('Label (optional)')}
-            <input value={label} maxLength={100} onChange={(e) => setLabel(e.target.value)} />
-          </label>
+          <TextField label={tr('Label (optional)')} max={100} value={label} onChange={setLabel} />
           <label>
             {tr('Expires after (days, optional)')}
             <input type="number" min={1} max={3650} step={1} value={days} onChange={(e) => setDays(e.target.value)} />

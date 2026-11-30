@@ -19,7 +19,7 @@ import {
   type SavedReport,
 } from '@erp/shared';
 import { DateInput } from '../../components/DateInput';
-import { AmountField } from '../../components/Fields';
+import { AmountField, TextField } from '../../components/Fields';
 import { MoreMenu, type MoreItem } from '../../components/MoreMenu';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
@@ -564,10 +564,7 @@ export function ReportBuilderPage() {
         <fieldset className="report-panel no-print">
           <legend>{tr('Save the report')}</legend>
           <div className="report-row">
-            <label>
-              {tr('Name')}
-              <input value={meta.name} maxLength={100} onChange={(e) => setMeta({ ...meta, name: e.target.value })} />
-            </label>
+            <TextField label={tr('Name')} max={100} value={meta.name} onChange={(name) => setMeta({ ...meta, name })} />
             <label>
               {tr('Who sees it')}
               <select value={meta.visibility} onChange={(e) => setMeta({ ...meta, visibility: e.target.value as ReportVisibility })}>
@@ -576,10 +573,7 @@ export function ReportBuilderPage() {
               </select>
             </label>
           </div>
-          <label>
-            {tr('Description (optional)')}
-            <input value={meta.description} maxLength={500} onChange={(e) => setMeta({ ...meta, description: e.target.value })} />
-          </label>
+          <TextField label={tr('Description (optional)')} max={500} value={meta.description} onChange={(description) => setMeta({ ...meta, description })} />
           <div className="report-actions">
             {meta.id && canEditSaved && <Button disabled={busy !== null || !meta.name.trim()} onClick={() => save(false)}>{tr('Save changes')}</Button>}
             <Button variant={meta.id && canEditSaved ? 'outline' : 'default'} disabled={busy !== null || !meta.name.trim()} onClick={() => save(true)}>
