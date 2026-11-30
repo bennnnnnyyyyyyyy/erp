@@ -11,6 +11,23 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-11-30 — A size limit on every request to the API (no migration)
+
+**Objective.** Ben's answer 3a (30 Nov, via erp-master): yes to a size limit per request ("no size limit on the app's API" in the
+input and speed audit). Per-column list filters: not now (later, new UI only); not built.
+
+**Actions Completed.** `apps/api/src/middleware/bodyLimit.ts`: `requestBodyLimit` runs on every `/v1` request right after the per-IP
+rate limit and before sign-in, so nothing large is read or held first. Default 256 KB for every change request (POST, PUT, PATCH,
+DELETE); reads have no body. Bigger, each with its reason in `BIGGER_BODIES`: attachments and bill scans 10 MB, voice notes 5 MB,
+document settings (logo and letterhead pictures) 3 MB, bank statement import (up to 5,000 lines) 2 MB. The routes' own limits stay as
+a second line. Too large: 413 `too_large`, "This is too large to send. Make it smaller, or send it in parts" (Arabic added). Webhooks
+keep their own limits. Test `apps/api/test/body_limit_routes.test.ts` (over the default, streamed without a length, normal bodies,
+the bigger routes and their ceilings).
+
+**Database / System Result.** None.
+
+**Safety Status.** typecheck clean; API tests 873 (47 files), web 242; biome ci 0 errors.
+
 ## 2026-11-30 — Every remaining free-text box counts while typing (no migration)
 
 **Objective.** The last open input item (Ben, 25 Nov: "checking only when Save is pressed is not enough"): the free-text boxes not yet
