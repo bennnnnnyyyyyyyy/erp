@@ -105,7 +105,7 @@ export function InventoryOverview() {
       <h2 className="related">{tr('What do you want to do?')}</h2>
       <ActionCards cards={overviewActions(can, session.modules.includes('purchasing'))} label={tr('What do you want to do?')} />
       <div className="stats">
-        {stat(0, tr('Low on stock'), low.length, low.length ? tr('at or below their reorder level') : tr('nothing below its reorder level'), '/inventory/reorder-levels', low.length > 0)}
+        {stat(0, tr('Low on stock'), low.length, low.length ? tr('at or below their reorder level') : tr('nothing below its reorder level'), '/inventory/restock', low.length > 0)}
         {stat(1, tr('Waiting for approval'), waiting, waiting ? tr('requests, transfers and counts') : tr('nothing pending'), '/inventory/requests', waiting > 0)}
         {!demoMode && can('inventory.batches.read') && stat(2, tr('Expiring in 30 days'), expiring.data.length, tr('batches'), '/inventory/batches', expiring.data.length > 0)}
         {can('inventory.transfers.read') && stat(3, tr('In transit'), inTransit.length, tr('transfers on the way'), '/inventory/transfers', false)}

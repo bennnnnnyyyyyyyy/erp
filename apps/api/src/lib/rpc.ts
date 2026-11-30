@@ -164,6 +164,12 @@ export async function callRpcRows<T>(
   }
 }
 
+/** Database details that are shown as the whole message, in plain words, instead of "That value is not valid: <detail>". */
+const PLAIN_DETAILS: Record<string, string> = {
+  // sql/095, sql/098: a typed code without a group under the group code rule.
+  'an item group is required under the group code rule': 'Choose an item group: this company gives item codes by group',
+};
+
 /** Calls a database function as the signed-in user and turns our reason codes into HTTP errors. */
 export async function callRpc<T>(client: SupabaseClient, fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await client.rpc(fn, args);
@@ -187,6 +193,9 @@ export async function callRpc<T>(client: SupabaseClient, fn: string, args: Recor
             .trim()
         : '';
       if (reason.code === 'account_role_missing') detail = detail.replace(/_/g, ' ');
+      // A few details read as the whole message, in plain words (Ben's live test, 30 Nov 2026).
+      const plain = PLAIN_DETAILS[detail];
+      if (plain) throw new HttpError(reason.status, plain, reason.code);
       const repeats = detail && reason.message.toLowerCase().includes(detail.toLowerCase().replace(/\.$/, ''));
       throw new HttpError(reason.status, detail && !repeats ? `${reason.message}: ${detail}` : reason.message, reason.code);
     }

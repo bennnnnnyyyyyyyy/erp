@@ -14,7 +14,11 @@ import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import type { DemoItem, DemoWarehouse } from '../../lib/demoInventory';
 import { tr, trf } from '../../lib/i18n';
-import { GroupSelect, useItemGroups, type CodeRule } from './ItemGroups';
+import { GroupSelect, leafGroupCount, useItemGroups, type CodeRule } from './ItemGroups';
+import { Link } from '../../lib/router';
+
+/** The plain reason an item needs a group (Ben, 30 Nov 2026). The API says the same (inventory/items.ts). */
+const GROUP_NEEDED = 'Choose an item group: this company gives item codes by group.';
 
 export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: DemoWarehouse[]; onClose: () => void; onDone: () => void }) {
   const [form, setForm] = useState({ sku: '', name: '', nameAr: '', uom: 'piece', openingQty: '0', warehouseId: warehouses[0]?.id ?? '', cost: '', barcode: '' });
@@ -59,6 +63,10 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
     // as "no cost" or 0 without a word (input and speed audit, 25 Nov 2026).
     const qty = form.openingQty.trim() === '' ? 0 : parseAmount(form.openingQty);
     const cost = form.cost.trim() === '' ? null : parseAmount(form.cost);
+    if (byGroup && !groupId) {
+      setError(tr(GROUP_NEEDED));
+      return;
+    }
     if (!Number.isFinite(qty) || qty < 0 || (cost !== null && (!Number.isFinite(cost) || cost < 0))) {
       setError(tr('Enter a number of 0 or more.'));
       return;
@@ -91,9 +99,16 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
         ) : null}
         {groups.data?.length || byGroup ? (
           <label>
-            {tr('Item group')}
-            <GroupSelect leafOnly groups={groups.data ?? []} value={groupId} separator={codeRule.data?.separator} emptyLabel={byGroup ? tr('Choose a group') : tr('No group')} onChange={setGroupId} />
-            {byGroup ? <span className="hint muted">{tr('The code is built from the group. Items keep their code if they move later.')}</span> : null}
+            {byGroup ? tr('Item group (required)') : tr('Item group')}
+            <GroupSelect leafOnly required={byGroup} groups={groups.data ?? []} value={groupId} separator={codeRule.data?.separator} emptyLabel={byGroup ? tr('Choose a group') : tr('No group')} onChange={setGroupId} />
+            {/* Ben's live test, 30 Nov 2026: a new code and cost 10 failed with "an item group is required under the group code rule". */}
+            {byGroup && !groupId && leafGroupCount(groups.data ?? []) > 0 ? <span className="field-error">{tr(GROUP_NEEDED)}</span> : null}
+            {byGroup && groups.data && leafGroupCount(groups.data) === 0 ? (
+              <span className="field-error" role="alert">
+                {tr('This company gives item codes by group, and it has no item group yet.')} <Link to="/inventory/item-groups">{tr('Add an item group')}</Link>
+              </span>
+            ) : null}
+            {byGroup && groupId ? <span className="hint muted">{tr('The code is built from the group. Items keep their code if they move later.')}</span> : null}
           </label>
         ) : null}
         <div className="form-row">
@@ -123,7 +138,7 @@ export function AddItemModal({ warehouses, onClose, onDone }: { warehouses: Demo
         {canTrack && <p className="muted small">{tr('Switch this on for items that expire. You then enter the batch number and the expiry date under Receive goods, Batch. Opening stock goes into an UNBATCHED lot that is issued last.')}</p>}
         <p className="muted small">{tr('The item is added as soon as you press Add item. Opening stock, if any, goes into the warehouse straight away.')}</p>
         {error && <p className="error">{error}</p>}
-        <div className="form-actions">{trackFailed ? <Button type="button" onClick={onDone}>{tr('Close')}</Button> : <Button type="submit" disabled={!fieldOk.amount(form.openingQty, { decimals: 3 }) || !fieldOk.amount(form.cost)}>{tr('Add item')}</Button>}</div>
+        <div className="form-actions">{trackFailed ? <Button type="button" onClick={onDone}>{tr('Close')}</Button> : <Button type="submit" disabled={(byGroup && !groupId) || !fieldOk.amount(form.openingQty, { decimals: 3 }) || !fieldOk.amount(form.cost)}>{tr('Add item')}</Button>}</div>
       </form>
     </Modal>
   );

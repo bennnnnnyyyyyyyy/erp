@@ -9,6 +9,7 @@ import {
   guessImportMapping,
   IMPORT_FIELDS,
   type ImportField,
+  type ImportGroups,
   type ImportKind,
   type ImportMapping,
   type ImportRow,
@@ -20,6 +21,18 @@ import {
 import { readStatementFile, StatementFileError } from '../../../lib/statementFiles';
 import { useLoad } from '../../../lib/useLoad';
 import { useSession } from '../../../session';
+import { flattenGroups, type CodeRule, type ItemGroup } from '../../inventory/ItemGroups';
+
+/** The company's item groups and whether every item needs one (the group code rule, sql/098); none before sql/095 or without access. */
+async function loadImportGroups(): Promise<ImportGroups> {
+  const [groups, rule] = await Promise.all([
+    api<ItemGroup[]>('/v1/inventory/item-groups').catch(() => [] as ItemGroup[]),
+    api<CodeRule>('/v1/inventory/item-code-rule').catch(() => null),
+  ]);
+  const flat = flattenGroups(groups, rule?.separator).filter((g) => g.active);
+  const parents = new Set(flat.filter((g) => g.parentId).map((g) => g.parentId as string));
+  return { required: rule?.rule === 'group', list: flat.map((g) => ({ id: g.id, fullCode: g.fullCode, name: g.name, nameAr: g.nameAr ?? '', leaf: !parents.has(g.id) })) };
+}
 
 // Settings > Import from a file (Sheets option A). A person saves their sheet as CSV or Excel and uploads it here: the file is read in
 // the browser, the columns are matched, the rows are checked, and then each row is sent to the same API route the normal screen uses
@@ -58,7 +71,12 @@ export function ImportFromFile() {
   const active = kind && kinds.includes(kind) ? kind : (kinds[0] ?? null);
   const wh = warehouseId || warehouses.data?.[0]?.id || '';
 
-  const built = useMemo(() => (active && rows && mapping ? buildImportRows(active, rows, mapping, wh) : []), [active, rows, mapping, wh]);
+  // Items: under the group code rule each row needs an item group (a column with the group's code or name; Ben, 30 Nov 2026).
+  const itemGroups = useLoad(() => (session.modules.includes('inventory') ? loadImportGroups() : Promise.resolve<ImportGroups>({ required: false, list: [] })));
+  const built = useMemo(
+    () => (active && rows && mapping ? buildImportRows(active, rows, mapping, wh, active === 'items' ? (itemGroups.data ?? undefined) : undefined) : []),
+    [active, rows, mapping, wh, itemGroups.data],
+  );
 
   if (!warehouses.data) return <section className="page"><Loading error={warehouses.error} /></section>;
   if (!active) return <section className="page"><h1>{tr('Import from a file')}</h1><p className="muted">{tr('You do not have permission to import anything.')}</p></section>;
