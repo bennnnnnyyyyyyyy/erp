@@ -50,8 +50,21 @@ export function Strip({ go, person, setPerson, tone = 'light' }: { go: Go; perso
 
 const JOBS = ['job1', 'job2', 'job3', 'job4', 'job5'] as const;
 
+type Feed = { comments: { screen: string; ver: string; del?: boolean; resolved?: boolean; replyTo?: string }[]; specs: Record<string, { base: string }> };
+/** The Lab's comments and picks (read only), for the counts and Ben's pick on this page. Empty outside the hosted Lab. */
+function useFeed(): Feed | null {
+  const [f, setF] = useState<Feed | null>(null);
+  useEffect(() => { void fetch('/lab2api/feed').then((r) => (r.ok ? r.json() : null)).then((x) => setF(x as Feed | null)).catch(() => setF(null)); }, []);
+  return f;
+}
+/** How far each direction's jobs are built (all five are clickable prototypes, 1 Dec 2026). */
+const BUILT: Record<string, 'built' | 'doing' | 'todo'> = { a: 'built', b: 'built', c: 'built' };
+
 function Choose({ go }: { go: Go }) {
   const { w } = useWords();
+  const feed = useFeed();
+  const picked = feed?.specs?.directions?.base?.toLowerCase() ?? null;
+  const notes = (screen: string, ver: string) => (feed?.comments ?? []).filter((c) => c.screen === screen && c.ver.toLowerCase() === ver && !c.del && !c.replyTo).length;
   const ways = [
     { key: 'a', title: w('dirA'), sub: w('dirAsub') },
     { key: 'b', title: w('dirB'), sub: w('dirBsub') },
@@ -63,18 +76,23 @@ function Choose({ go }: { go: Go }) {
       <p className="dx-choose-lead">{w('pickNote')}</p>
       <ol className="dx-ways">
         {ways.map((x) => (
-          <li key={x.key} className={`dx-way dx-way-${x.key}`}>
+          <li key={x.key} className={`dx-way dx-way-${x.key}${picked === x.key ? ' dx-picked' : ''}`}>
+            {picked === x.key ? <p className="dx-pick-tag">✓ {w('picked')}</p> : null}
             <button type="button" className="dx-way-main" onClick={() => go(`/directions/${x.key}`)}>
               <span className="dx-way-title">{x.title}</span>
               <span className="dx-way-sub">{x.sub}</span>
             </button>
             <p className="dx-way-jobs-h">{w('tryJobs')}</p>
             <ul className="dx-way-jobs">
-              {JOBS.map((j, i) => <li key={j}><button type="button" onClick={() => go(`/directions/${x.key}/${j}`)}><b>{i + 1}</b> {w(j)}</button></li>)}
+              {JOBS.map((j, i) => {
+                const n = notes(`dir${j}`, x.key);
+                return <li key={j}><button type="button" onClick={() => go(`/directions/${x.key}/${j}`)}><b>{i + 1}</b> <span className="dx-job-name">{w(j)}</span><span className={`dx-state dx-${BUILT[x.key]}`}>{w(BUILT[x.key] === 'built' ? 'stBuilt' : BUILT[x.key] === 'doing' ? 'stDoing' : 'stTodo')}</span>{n ? <span className="dx-notes">💬 {n}</span> : null}</button></li>;
+              })}
             </ul>
           </li>
         ))}
       </ol>
+      <p className="dx-archive"><a href="/?lab2screen=home">{w('archive')}</a> <span>{w('archiveNote')}</span></p>
     </main>
   );
 }

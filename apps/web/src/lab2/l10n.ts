@@ -3,6 +3,10 @@
 // Part and version names come from lab2/parts.ts and stay in English for now.
 
 const AR: Record<string, string> = {
+  'Parked · read-only': 'موقوف · للقراءة فقط',
+  'Back to the Directions': 'العودة إلى الاتجاهات',
+  'Parked: the old screens are read-only. Picks are made on the Directions now.': 'موقوف: الشاشات القديمة للقراءة فقط. الاختيار الآن على الاتجاهات.',
+  'Archive: old screen versions': 'الأرشيف: نسخ الشاشات القديمة',
   'Live: built': 'مباشر: مبني',
   'Picked, being built': 'مختار، قيد البناء',
   'Lab only for now': 'في المختبر فقط حاليًا',

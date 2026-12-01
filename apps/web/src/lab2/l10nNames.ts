@@ -472,4 +472,9 @@ export const NAMES_AR: Record<string, string> = {
   'Direction A': 'الاتجاه A',
   'Direction B': 'الاتجاه B',
   'Direction C': 'الاتجاه C',
+  'Job 1: Morning check': 'المهمة 1: نظرة الصباح',
+  'Job 2: Sell and send the invoice': 'المهمة 2: بيع وإرسال الفاتورة',
+  'Job 3: Ask for stock, get it approved, send it out': 'المهمة 3: طلب بضاعة واعتمادها وصرفها',
+  'Job 4: Receive goods from a supplier': 'المهمة 4: استلام بضاعة من مورد',
+  'Job 5: Get paid or pay a bill': 'المهمة 5: تحصيل مبلغ أو دفع فاتورة',
 };

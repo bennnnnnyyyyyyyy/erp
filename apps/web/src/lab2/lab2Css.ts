@@ -234,4 +234,5 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .live-badge.live{background:#dcfce7;color:#14532d}
 .live-badge.building{background:#fef3c7;color:#78350f}
 .live-badge.lab{background:#efefec;color:#3f3f3f}
+.parked{display:inline-flex;gap:8px;align-items:center;margin-inline-start:6px}.parked a{color:inherit;font-weight:600}
 `;

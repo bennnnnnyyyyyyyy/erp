@@ -31,7 +31,20 @@ export type Lab2Screen = {
   parts: Lab2Part[];
   /** Old part name -> new part name. */
   moved?: Record<string, string>;
+  /** The version is part of the address (the Directions' jobs, 1 Dec 2026): the panel follows the address, and a version opens it. */
+  pathVer?: { from: (path: string) => string | null; to: (v: string) => string };
 };
+
+/** The three Directions (Ben's GO, 1 Dec 2026): each job's versions are the directions, and the direction is in the address. */
+const DIRECTION_VERSIONS = [
+  { value: 'A', label: 'A: Just tell me what to do' },
+  { value: 'B', label: 'B: Ask it' },
+  { value: 'C', label: 'C: My work, simply' },
+];
+const dirPath = (job: string): NonNullable<Lab2Screen['pathVer']> => ({
+  from: (path) => /^\/directions\/([abc])(?:\/|$)/.exec(path)?.[1]?.toUpperCase() ?? null,
+  to: (v) => `/directions/${v.toLowerCase()}/${job}`,
+});
 
 export const LAB2_SCREENS: Lab2Screen[] = [
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
@@ -58,6 +71,61 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'example', label: 'Example of the result' },
       { id: 'ask', label: '"What do you want to do?" box' },
     ],
+  },
+  {
+    key: 'dirjob1',
+    label: 'Job 1: Morning check',
+    question: 'dirjob1',
+    open: '/directions/a/job1',
+    match: /^\/directions\/[abc](\/job1)?\/?$/,
+    versions: DIRECTION_VERSIONS,
+    files: [],
+    parts: [],
+    pathVer: dirPath('job1'),
+  },
+  {
+    key: 'dirjob2',
+    label: 'Job 2: Sell and send the invoice',
+    question: 'dirjob2',
+    open: '/directions/a/job2',
+    match: /^\/directions\/[abc]\/job2\/?$/,
+    versions: DIRECTION_VERSIONS,
+    files: [],
+    parts: [],
+    pathVer: dirPath('job2'),
+  },
+  {
+    key: 'dirjob3',
+    label: 'Job 3: Ask for stock, get it approved, send it out',
+    question: 'dirjob3',
+    open: '/directions/a/job3',
+    match: /^\/directions\/[abc]\/job3\/?$/,
+    versions: DIRECTION_VERSIONS,
+    files: [],
+    parts: [],
+    pathVer: dirPath('job3'),
+  },
+  {
+    key: 'dirjob4',
+    label: 'Job 4: Receive goods from a supplier',
+    question: 'dirjob4',
+    open: '/directions/a/job4',
+    match: /^\/directions\/[abc]\/job4\/?$/,
+    versions: DIRECTION_VERSIONS,
+    files: [],
+    parts: [],
+    pathVer: dirPath('job4'),
+  },
+  {
+    key: 'dirjob5',
+    label: 'Job 5: Get paid or pay a bill',
+    question: 'dirjob5',
+    open: '/directions/a/job5',
+    match: /^\/directions\/[abc]\/job5\/?$/,
+    versions: DIRECTION_VERSIONS,
+    files: [],
+    parts: [],
+    pathVer: dirPath('job5'),
   },
   {
     key: 'directions',

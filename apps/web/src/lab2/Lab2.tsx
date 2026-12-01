@@ -155,6 +155,12 @@ function Lab2() {
   undoRef.current = dr.undo;
   redoRef.current = dr.redo;
   const base = dr.draft.base;
+  // A screen whose version is in the address (the Directions' jobs): the draft follows the address.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follow the address only
+  useEffect(() => {
+    const v = screen?.pathVer?.from(location.pathname);
+    if (v && v !== dr.draft.base) dr.change({ ...dr.draft, base: v }, `Opened version ${v}`);
+  }, [loc, screen?.key]);
   useEffect(() => {
     if (!screen) return;
     if (readVer(screen) !== base) setVer(screen, base);
@@ -362,11 +368,13 @@ function Lab2() {
   // Every version change is a draft step with Undo (Q4a); it becomes the pick only with "Save as my pick".
   const choose = (v: string) => {
     if (v === dr.draft.base) return;
+    if (screen?.pathVer) { history.pushState(null, '', screen.pathVer.to(v)); dispatchEvent(new PopStateEvent('popstate')); }
     const parts = Object.fromEntries(Object.entries(dr.draft.parts).filter(([, x]) => x !== v));
     dr.change({ ...dr.draft, base: v, parts }, `Built on version ${v}`);
     setPicked(null);
   };
   const savePick = async () => {
+    if (isParked(screen)) { setMsg(L('Parked: the old screens are read-only. Picks are made on the Directions now.')); return; }
     if (!me) { setMsg(L('Choose your name first.')); return; }
     try {
       const d = dr.draft;
@@ -380,7 +388,7 @@ function Lab2() {
   const savedDraft = spec ? { base: spec.base, parts: spec.parts ?? {}, tweaks: spec.tweaks ?? {} } : null;
   const unsaved = !savedDraft || JSON.stringify(savedDraft) !== JSON.stringify(dr.draft);
   const editsText = nEdits === 1 ? L(' (1 edit)') : nEdits ? L(' ({n} edits)', { n: nEdits }) : '';
-  const saveLabel = isDecider ? (unsaved ? `${L('Save as my pick')}${editsText}` : L('✓ This is your pick')) : `${L('Save as my advice')}${editsText}`;
+  const saveLabel = isParked(screen) ? L('Parked · read-only') : isDecider ? (unsaved ? `${L('Save as my pick')}${editsText}` : L('✓ This is your pick')) : `${L('Save as my advice')}${editsText}`;
   const title = (
     <>
       {screens.length > 1 ? (
@@ -389,7 +397,7 @@ function Lab2() {
           {screens.map((s) => <option key={s.key} value={s.key}>{N(s.label)}</option>)}
         </select></label>
       ) : <b>{N(screen.label)}</b>}
-      <LiveBadge s={screen} picked={!!spec} />
+      {isParked(screen) ? <span className="parked"><span className="live-badge lab">{L('Parked · read-only')}</span> <a href="/directions">{L('Back to the Directions')}</a></span> : null}
       <div className="edit-verrow">
         <fieldset className="seg" aria-label={L('Version')}>
           {screen.versions.map((v) => (
@@ -478,10 +486,10 @@ function Lab2() {
           openNotes={(p) => { setPicked(p ? { part: p, pin: null, hint: '' } : null); setTab('notes'); }}
           views={<Views screen={screen} question={(qs ?? []).find((q) => q.id === screen.question) ?? null} ver={ver} choose={choose} me={me} feed={feed} setFeed={setFeed}
             onClose={fold} />}
-          notes={<Panel screen={screen} ver={ver} me={me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
+          notes={<Panel screen={screen} ver={ver} me={isParked(screen) ? '' : me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
             setFeed={setFeed} onClose={fold} />}
-          undecided={WALK_SCREENS.filter((s) => !pickOf(feed, s.key, s.question)).length}
-          fast={<ChooseFast feed={feed} me={me} isDecider={isDecider} setFeed={setFeed} />} />
+          undecided={0}
+          fast={null} />
       ) : !frame ? edgeTab : null}
 
       {frame ? (
@@ -585,6 +593,8 @@ function Panel(props: {
 
 /** Where a screen stands on the live new UI (bellvox-app): original screens follow a pick at once; kit screens once built for real. */
 const KIT_KEYS = new Set(KIT_SCREENS.map((s) => s.key));
+/** The old screens' versions are parked (Ben, 1 Dec 2026): read-only, comments kept. Only the Directions take picks and comments. */
+export const isParked = (s: Lab2Screen | null | undefined) => !!s && !(s.key === 'directions' || s.key.startsWith('dirjob'));
 function liveState(s: Lab2Screen, picked: boolean): 'live' | 'building' | 'lab' {
   if (!KIT_KEYS.has(s.key) || KIT_LIVE.includes(s.key)) return 'live';
   return picked ? 'building' : 'lab';
@@ -662,8 +672,8 @@ export function mountLab2() {
   const host = document.createElement('div');
   // First visit (no intro started yet) at the Lab's front page: open Sign in, where the panel shows the intro (Ben, 1 Dec 2026).
   if (!framed && !localStorage.getItem(INTRO) && location.pathname === '/' && !q.has('lab2screen') && !q.has('preview') && !q.has('lab2')) {
-    const first = WALK_SCREENS[0];
-    if (first) { location.replace(screenUrl(first)); return; }
+    // Since 1 Dec 2026 (Ben): the Lab's front page is the Directions; the old screens are a parked archive.
+    location.replace('/directions'); return;
   }
   host.id = 'lab2-root';
   host.style.setProperty('--barh', '0px'); // no bottom bar any more: the panel runs the full height

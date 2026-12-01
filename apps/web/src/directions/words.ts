@@ -36,6 +36,13 @@ export const W = {
   loading: ['One moment…', 'لحظة…'],
   couldNot: ['That did not work: {why}', 'لم ينجح ذلك: {why}'],
 
+  picked: ["Ben's pick", 'اختيار بن'],
+  stBuilt: ['Ready to try', 'جاهز للتجربة'],
+  stDoing: ['Being built', 'قيد البناء'],
+  stTodo: ['Not started', 'لم يبدأ'],
+  archive: ['Archive: old screen versions', 'الأرشيف: نسخ الشاشات القديمة'],
+  archiveNote: ['Parked: read-only, comments kept.', 'موقوف: للقراءة فقط، والتعليقات محفوظة.'],
+
   // job 1: morning check
   goodMorning: ['Good morning, {name}', 'صباح الخير يا {name}'],
   okYes: ['You are OK.', 'وضعك جيد.'],

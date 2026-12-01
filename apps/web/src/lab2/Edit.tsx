@@ -73,13 +73,13 @@ export function EditPanel(props: {
   openNotes: (part: string | null) => void;
   views: ReactNode; notes: ReactNode; partOnPage: (part: string) => boolean;
   /** "Choose fast" (Ben, 1 Dec 2026): every screen without a pick, one click each. */
-  fast: ReactNode; undecided: number;
+  fast: ReactNode | null; undecided: number;
 }) {
   const { screen, pickBase, tab, setTab, dr } = props;
   const ver = dr.draft.base;
   const roots = props.comments.filter((c) => !c.replyTo);
   const countOf = (part: string) => roots.filter((c) => c.part === part && !c.resolved).length;
-  const tabs: [EditTab, string][] = [['fast', props.undecided ? L('Choose fast ({n})', { n: props.undecided }) : L('Choose fast')], ['versions', L('Versions')], ['parts', changed(dr.draft) ? L('Parts ({n} edited)', { n: changed(dr.draft) }) : L('Parts')], ['notes', L('Notes ({n})', { n: roots.filter((c) => !c.resolved).length })], ['history', L('History')]];
+  const tabs: [EditTab, string][] = [...(props.fast ? [['fast', props.undecided ? L('Choose fast ({n})', { n: props.undecided }) : L('Choose fast')] as [EditTab, string]] : []), ['versions', L('Versions')], ['parts', changed(dr.draft) ? L('Parts ({n} edited)', { n: changed(dr.draft) }) : L('Parts')], ['notes', L('Notes ({n})', { n: roots.filter((c) => !c.resolved).length })], ['history', L('History')]];
   const draft = props.saved ? JSON.stringify(props.saved) !== JSON.stringify(dr.draft) : changed(dr.draft) > 0;
   const saveBtn = props.me ? (
     <button type="button" className="btn main" onClick={props.savePick}>{props.saveLabel}</button>
@@ -105,7 +105,7 @@ export function EditPanel(props: {
         {saveBtn}
       </div>
       <div className="edit-body" role="tabpanel">
-        {tab === 'fast' ? props.fast : tab === 'versions' ? (
+        {tab === 'fast' && props.fast ? props.fast : tab === 'versions' || (tab === 'fast' && !props.fast) ? (
           <>
             <div className="edit-shots">
               {screen.versions.map((v) => (
