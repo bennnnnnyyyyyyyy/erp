@@ -11,6 +11,45 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Errors that say which state is needed, orders and invoices (sql/125 + test 122, NOT applied)
+
+**Objective.** Ben's option a (25 Nov 2026), batch 2. Batch 1 (sql/120) did the stock flows. Now the same for sales orders, sales
+invoices, invoice drafts and credit/debit notes: "That is not possible in the current state" (or "…: note is approved") becomes one
+sentence that says the state the document is in and what can happen next. Purchase orders and supplier notes had the same short
+refusals and the change was small and of the same kind, so they are in this batch too.
+
+**Actions Completed.**
+- `sql/125_sal_state_reasons.sql`: `sal__state_reason(doc, action, status)` (48 sentences; no app role may call it; a state with no
+  sentence gives a short detail such as "the order is open"). 19 functions copied with only their refusal details changed (each change
+  marked "sql/125"): sales orders `sal_request_stock`, `sal_cancel_order`, `sal_set_order_line_units`, `sal_create_shipment` (order
+  cancelled only); invoices `sal_void_invoice`, `sal_submit_note`; notes `sal_decide_note`, `sal_cancel_note`; drafts
+  `sal_save_invoice_draft`, `sal_issue_invoice_draft`, `sal_discard_invoice_draft`; purchase orders `pur_decide_order`,
+  `pur_cancel_order`, `pur_confirm_order`, `pur_receive_lines`, `pur_receive_order`, `pur_set_order_line_units`; supplier notes
+  `pur_decide_note`, `pur_cancel_note`. Before copying, each live body was compared with its latest migration (read-only, md5 with
+  line endings removed): 18 identical; `sal_request_stock` differs (live has the sql/124 hold-area check), so it is copied from live.
+  So sql/125 needs sql/124 first. Some states are worked out for the sentence only: an order whose stock request is issued is
+  "delivered"; a purchase order with something received is "part received"; an open purchase order uses its approval. Error codes
+  stay `INVALID_STATE`; the API already shows a whole-sentence detail as the whole message (`apps/api/src/lib/rpc.ts`, sql/120).
+- `packages/shared/src/stateReasons.ts`: `SALES_STATE_REASONS`, `salesStateReason`, and `allStateReasons` includes them.
+  `stateReasons.test.ts`: the sql/125 sentences and the TypeScript copy are the same, both ways.
+- `apps/web/src/lib/i18nErrors.ts`: Arabic for every new sentence (machine draft for Ben's review sheet; approval = اعتماد).
+- `sql/tests/122_sal_state_reasons.sql`: drives each flow into a wrong state (34 checks in all) and checks the code is unchanged and the
+  detail is the new sentence; the helper is refused to app roles; a state with no sentence gives the short detail.
+- Not changed, on purpose: refusals that are not about a document's state (Bosta or email not switched on, an open shipment, the
+  send limit, "only an issued invoice or an approved note can be sent/linked"), the table triggers that keep issued invoices, notes
+  and receipts unchanged, and `NOT_DELIVERED` / `NOT_APPROVED` (they already have plain messages).
+- `apps/web/src/lib/demoTrade.ts`: the sample build's order and purchase order refusals use the same sentences
+  (`salesStateReason`), as `demoInventory.ts` does since sql/120.
+
+**Database / System Result.** Not applied. Rolled-back dry run on live 1 Dec 2026 (migration 125 + test 122 in one transaction):
+"ALL TESTS PASSED (everything rolled back)"; afterwards live has no `sal__state_reason` (0) and no function uses it (read-only check).
+Needs Ben's "apply 125", after sql/124.
+
+**Safety Status.** PGlite (this branch plus sql/122-124 and tests 119-121 from their commits, since 125 needs 124): all migrations,
+125 rerun-safe, 120 SQL tests pass; one assertion broken on purpose made test 122 fail, then restored. On this branch alone (no
+sql/124) the tests that request stock fail on `hold_area`: merge after sql/124. Typecheck clean (shared, API, web); tests: shared
+150, API 1263, web 251; biome 0 errors. Until 125 is applied, live keeps the old messages.
+
 ## 2026-12-01 — Date presets in every period picker (Job 3; sql/121 + test 118 NOT applied)
 
 **Objective.** Roadmap §3.1 and the next-jobs brief: every period picker offers the same presets (Today, This week, This month, Last
