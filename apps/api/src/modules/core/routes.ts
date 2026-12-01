@@ -1,5 +1,7 @@
 import { Hono, type Context } from 'hono';
-import type { SessionInfo } from '@erp/shared';
+import type { LiveChanges, SessionInfo } from '@erp/shared';
+import { isMissingSchema } from '../../lib/errors';
+import { fiscalYearDates } from '../../lib/periodContext';
 import type { AppEnv } from '../../env';
 import { userDb } from '../../lib/db.user';
 import { callRpc } from '../../lib/rpc';
@@ -18,6 +20,7 @@ import { moduleRoutes } from './moduleRoutes';
 import { orgRoutes } from './org';
 import { reportLinkRoutes } from './reportLinkRoutes';
 import { docSettingsRoutes } from './docSettingsRoutes';
+import { templateRoutes } from './templateRoutes';
 import { licenceRoutes } from './licenceRoutes';
 import { readLicence } from '../../lib/licence';
 
@@ -35,6 +38,7 @@ coreRoutes.route('/scan-sessions', scanRoutes);
 coreRoutes.route('/fx', fxRoutes);
 coreRoutes.route('/report-links', reportLinkRoutes);
 coreRoutes.route('/doc-settings', docSettingsRoutes);
+coreRoutes.route('/templates', templateRoutes);
 coreRoutes.route('/ai', aiRoutes);
 
 // The person's own saved language (sql/038). A display preference, not essential: if it cannot be read (for example the migration is not
@@ -79,13 +83,36 @@ async function mayApproveOwn(c: Context<AppEnv>): Promise<boolean> {
   }
 }
 
+// Live updates (sql/123): the newest change number of the caller's company and the kinds of record changed since `since`. Any
+// member; the database answers for the signed-in company only and returns no row data. Before sql/123 it answers seq null, and the
+// app then does not poll.
+coreRoutes.get('/changes', requirePermission('core.org.read'), async (c) => {
+  const raw = c.req.query('since');
+  if (raw !== undefined && raw !== '' && !/^\d{1,15}$/.test(raw)) invalid('since is a change number');
+  try {
+    const got = await callRpc<{ seq: number; types: string[]; all: boolean }>(userDb(c), 'core_changes_since', {
+      p_since: raw ? Number(raw) : null,
+    });
+    return ok<LiveChanges>(c, { seq: Number(got.seq), types: got.types ?? [], all: got.all === true });
+  } catch (err) {
+    if (isMissingSchema(err)) return ok<LiveChanges>(c, { seq: null, types: [], all: false });
+    throw err;
+  }
+});
+
 coreRoutes.get('/session', async (c) => {
   const { user, tenant } = c.var;
   // The licence state for the banners (on-premises servers; sql/119). Not essential: on any error the session loads without it.
   const licence = readLicence(c)
     .then((l) => ({ state: l.state, expires: l.expires, graceUntil: l.graceUntil }))
     .catch(() => undefined);
-  const [saved, name, approveOwn, lic] = await Promise.all([savedLanguage(c), ownName(c), mayApproveOwn(c), licence]);
+  const [saved, name, approveOwn, lic, fiscalYears] = await Promise.all([
+    savedLanguage(c),
+    ownName(c),
+    mayApproveOwn(c),
+    licence,
+    fiscalYearDates(c),
+  ]);
   const session: SessionInfo = {
     userId: user.id,
     email: user.email,
@@ -104,6 +131,8 @@ coreRoutes.get('/session', async (c) => {
       ownerSelfApproval: tenant.ownerSelfApproval,
       workWeek: tenant.workWeek,
       phoneRegion: tenant.phoneRegion,
+      weekStart: tenant.weekStart,
+      fiscalYears,
     },
     role: tenant.role,
     permissions: tenant.permissions,

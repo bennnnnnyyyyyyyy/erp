@@ -1,3 +1,4 @@
+import type { PeriodPreset } from './periods';
 import type { ReportDefinition } from './reports';
 
 // Reports & Insights, step 3 (documentation/plans/REPORTS_INSIGHTS_PLAN.md): ready-made reports. Each one is an ordinary builder
@@ -5,7 +6,8 @@ import type { ReportDefinition } from './reports';
 // company. Opening one runs it; "Save" keeps the person's own copy (it remembers the template's key). The period is a choice
 // ("this month"), turned into dates when the template is opened. Names and descriptions are English; the Arabic is in the web app.
 
-export type ReportPeriodPreset = 'this_month' | 'last_month' | 'last_30' | 'last_90' | 'last_12_months' | 'this_year';
+/** A report's period choice: any preset of the period pickers (periods.ts) except "All time" (a report with no period is null). */
+export type ReportPeriodPreset = Exclude<PeriodPreset, 'all'>;
 export type ReportArea = 'sales' | 'buy' | 'stock' | 'money' | 'tax';
 
 export type ReportTemplate = {

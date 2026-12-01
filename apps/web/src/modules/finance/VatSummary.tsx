@@ -1,6 +1,6 @@
-import { DateInput } from '../../components/DateInput';
+import { PeriodPicker, usePeriod } from '../../components/PeriodPicker';
 import { useState } from 'react';
-import { formatMoney, type VatSummary } from '@erp/shared';
+import { formatMoney, type PeriodPreset, type VatSummary } from '@erp/shared';
 import { Loading } from '../../components/Loading';
 import { Button } from '../../components/ui/button';
 import { api, apiDownload } from '../../lib/api';
@@ -36,6 +36,9 @@ const DOC_LINK: Record<string, (id: string) => string | null> = {
 };
 const DOC_TYPE: Record<string, string> = { customer_invoice: 'Sales invoice', sales_note: 'Credit or debit note', supplier_invoice: 'Purchase invoice', expense: 'Expense' };
 
+/** The periods a VAT summary is read for: months, a quarter, a year. */
+const VAT_PRESETS: readonly PeriodPreset[] = ['this_month', 'last_month', 'this_quarter', 'this_year', 'last_year'];
+
 export function monthOf(day: string) {
   const [y, m] = day.split('-').map(Number) as [number, number];
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -46,7 +49,11 @@ export { WARNING as VAT_WARNING, SALES_KIND, PURCHASE_KIND, DOC_LINK, DOC_TYPE }
 /** The VAT summary's logic, shared by the old page and the new-UI "VAT month" versions (VatMonthNew). */
 export function useVatSummary() {
   const session = useSession();
-  const [range, setRange] = useState(() => monthOf(todayIn()));
+  // Whole periods: a VAT month is closed whole (part 4), so "This month" runs to the month's last day.
+  const [period, setPeriod] = usePeriod('vat_summary', 'this_month', { presets: VAT_PRESETS, whole: true });
+  const range = period.range ?? monthOf(todayIn());
+  // The new-UI versions set a range by hand: it becomes a custom period (no preset).
+  const setRange = (r: { from: string; to: string }) => setPeriod({ preset: null, range: r });
   const [shown, setShown] = useState(range);
   const [section, setSection] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -76,12 +83,12 @@ export function useVatSummary() {
     }
   };
   const canClose = wholeMonth && Boolean(s?.vatRegistered) && session.modules.includes('accounting') && hasPermission(session.permissions, 'accounting.ledger.view');
-  return { range, setRange, shown, setShown, section, setSection, message, setMessage, data, s, cur, money, key, docs, pick, wholeMonth, show, download, canClose };
+  return { period, setPeriod, range, setRange, shown, setShown, section, setSection, message, setMessage, data, s, cur, money, key, docs, pick, wholeMonth, show, download, canClose };
 }
 
 export function VatSummaryPage() {
   const session = useSession();
-  const { range, setRange, shown, setShown, section, setSection, message, setMessage, data, s, money, key, docs, pick, wholeMonth } = useVatSummary();
+  const { period, setPeriod, range, shown, setShown, section, setSection, message, setMessage, data, s, money, key, docs, pick, wholeMonth } = useVatSummary();
 
   return (
     <section className="page wide">
@@ -90,14 +97,7 @@ export function VatSummaryPage() {
         {tr('VAT on sales less the VAT you can deduct on purchases, for a period, laid out like the VAT return. Click a line to see its documents.')}
       </p>
       <div className="form-row">
-        <label>
-          {tr('From')}
-          <DateInput value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-        </label>
-        <label>
-          {tr('To')}
-          <DateInput value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
-        </label>
+        <PeriodPicker value={period} onChange={setPeriod} presets={VAT_PRESETS} whole />
         <Button variant="outline" disabled={!range.from || !range.to || range.to < range.from} onClick={() => { setShown(range); setSection(null); data.reload(); }}>
           {tr('Show')}
         </Button>

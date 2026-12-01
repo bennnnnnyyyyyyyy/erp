@@ -20,6 +20,9 @@ import { ConfirmButton } from '../../components/FormToggle';
 import { NewOrderForm, PartyList, Pill, useCatalog } from '../trade/common';
 
 import { tr, trf } from '../../lib/i18n';
+
+/** Live updates: order screens reload when an order, its stock request or its invoice changes (lib/liveChanges.ts). */
+const LIVE_ORDERS = ['sales_order', 'stock_request', 'sales_invoice', 'sales_invoice_draft'] as const;
 import { unitText } from '../../lib/lineUnits';
 // DEMO ONLY: sample sales screens (wave 2 in TECHNICAL_PLAN.md section 3.5). A sales order does not move
 // stock by itself: it raises a stock request, which still needs a manager's approval before it ships.
@@ -39,7 +42,7 @@ export function Customers() {
 
 export function SalesOrders() {
   const cat = useCatalog();
-  const orders = usePaged<SalesOrder>('/v1/sales/orders', 200);
+  const orders = usePaged<SalesOrder>('/v1/sales/orders', 200, undefined, LIVE_ORDERS);
   const customers = useLoad(() => api<Party[]>('/v1/sales/customers'));
   const session = useSession();
   const customer = (id: string) => customers.data?.find((c) => c.id === id)?.name ?? id;
@@ -134,7 +137,7 @@ export function SalesOrderPage() {
   const id = useParam('id');
   const session = useSession();
   const cat = useCatalog();
-  const order = useLoad(() => api<SalesOrder>(`/v1/sales/orders/${id}`));
+  const order = useLoad(() => api<SalesOrder>(`/v1/sales/orders/${id}`), { live: LIVE_ORDERS });
   const customers = useLoad(() => api<Party[]>('/v1/sales/customers'));
   // Walkthrough 19 Nov: the order said "Total 200.00" without saying whether VAT is in it. The typed prices are read by the company's
   // VAT setting when the order is invoiced, so the labels follow that setting.

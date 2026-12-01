@@ -1228,6 +1228,152 @@ the Lab 2 comments on the three report questions.
 - Tests: web 243, api 840 (7 skipped), shared 128 (1 skipped); all pass.
 - Not pushed; Ben pushes. Never to be merged into main.
 
+## 2026-12-01 — Word templates, API and screens (function only; sql/122 applied to live)
+
+**Objective.** Phase 1e, built to Ben's answers (plan `.temp/2026-11-30-word-templates-plan.md` §8): companies upload their own Word file for invoices and notes, and the ERP fills it. Q1 = C: Word download everywhere; PDF only where an on-prem converter (Gotenberg) is set up. Old UI: function only (Ben's rule, 1 Dec).
+
+**Actions Completed.**
+- Shared `packages/shared/src/wordTemplates.ts`: the placeholder list from the plan, and the values built from the print data (company date format, Western or Arabic-Indic digits, Arabic or English titles). Not yet: `{total_in_words}` (no words helper exists) and the company's own `{cf.*}` fields (custom fields are roadmap 3a).
+- API `lib/wordDocs.ts` (docxtemplater + pizzip):
+  - The check refuses a file that is not a .docx, is over 2 MB, or unpacks to over 40 MB. It also refuses macros or embedded programs, links to outside files or addresses (hyperlinks allowed), and broken placeholders. It lists the placeholders and the fonts that will be replaced.
+  - Filling escapes every value. The sample .docx uses every placeholder.
+- Routes: `/v1/core/templates` (list with `pdfAvailable`; sample; upload, which refuses unknown placeholders and returns font notes; make default or rename; remove; changes for owners and admins through the audited functions) and `GET /v1/sales/print/:type/:id/word?template=&as=docx|pdf`. The upload size limit is 3 MB. Env `GOTENBERG_URL` / `GOTENBERG_SECRET` are on-prem only.
+- Web: a plain "Word templates" card in Settings → Invoices and documents, and "Word template" with "Download Word" (and "Download PDF (Word)" where available) on the print page. Arabic. Tests: `word_docs.test.ts` (check, fill, escape, Arabic digits, refusals), `word_routes.test.ts`.
+
+**Database / System Result.** sql/122 applied to live 1 Dec by erp-master, after a rolled-back dry run re-run that day (after 121, 123 and 124). After: 5 checks ok; tests 119 and 092 pass on live.
+
+**Safety Status.**
+- Typecheck clean. Tests: shared 135, API 889, web 246; SQL tests on PGlite. Biome 0 errors.
+- Not seen in a browser: the sample build has no templates API. Not tried: a real company Word file (Ben's check, plan §6). The PDF route needs the on-prem `pdf` container, which is not in `scripts/onprem/docker-compose.yml` yet (next on-prem step).
+
+**Follow-ups (not started; erp-master 1 Dec).** `{total_in_words}` (needs an Arabic and English number-to-words helper); a send record for a Word download (`core_doc_sends.template_id` and layout `word` are ready, but `sal_record_doc_send` does not take a template yet); the on-prem `pdf` (Gotenberg) container with the free fonts in `scripts/onprem/docker-compose.yml`; the company's own `{cf.*}` fields when custom fields arrive (roadmap 3a); a check with a real company Word file (Ben).
+
+## 2026-12-01 — Word templates, the database part (sql/122 + test 119; applied 1 Dec, see the API entry)
+
+**Objective.** Phase 1e, Word templates for invoices and credit/debit notes, built to Ben's answers of 1 Dec (plan `.temp/2026-11-30-word-templates-plan.md` §8). erp-master: build the SQL part while the packages wait to be installed.
+
+**Actions Completed.** `sql/122_core_doc_templates.sql`: table `core_doc_templates` (file as base64, at most 2 MB; size and SHA-256 worked out by the database; placeholders; one default per type and language; soft delete), `core_doc_template_file()` (any member, own company), `core_add_doc_template` / `core_update_doc_template` / `core_remove_doc_template` (owners and admins, audited, at most 50), `core_doc_sends.template_id` and layout "word". `sql/tests/119_core_doc_templates.sql`; `sql/tests/092_column_grants.sql` lists `core_doc_templates.file` as hidden on purpose. `sql/README.md` row.
+
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration + tests 092 and 119 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `core_doc_templates` and no `template_id` column.
+
+**Safety Status.** All 116 SQL tests pass on PGlite; 122 reruns cleanly. No API or screen yet: they need `docxtemplater` (MIT) and `pizzip` (MIT or GPL-3.0, used under MIT) installed in the main checkout by Ben. 122 will be applied with the rest of the job, after Ben's "apply 122".
+
+## 2026-12-01 — Hold-area warehouses (sql/124 + test 121, applied to live)
+
+**Objective.** Ben, 1 Dec: a warehouse can be a "hold area" (quarantine, returns, damaged). Its stock is never offered for sales and does not count as available for orders or low stock. Demo Cosmetics Factory's "Quarantine" warehouse is the first. Old UI: the rule plus one plain switch (Ben's rule).
+
+**Actions Completed.**
+- `sql/124_inv_hold_warehouses.sql`: `inv_warehouses.hold_area` and `inv_set_warehouse_hold` (owners and admins, audited).
+- Seven functions are copied from their latest migrations. Each matched live by md5 on 1 Dec, and only the hold-area rule was added:
+  - `sal_create_order` (019) and `sal_request_stock` (020) refuse a hold area.
+  - `sal__ingest_shopify_order` (059): the warehouse pick skips hold areas.
+  - The following leave hold areas out of available stock: `inv__forecast_for` (064), `inv_low_stock_popup` (106), `alr__run_core` (086 body, the stock-below rule) and `insights_home` (112, the low count; stock value still counts every warehouse).
+- Not changed, on purpose: transfers out of or into a hold area, ordinary stock requests (write-offs), counts, adjustments, reports, valuation, and reservations already open. Possible follow-up: the forecast still counts write-offs from a hold area as usage.
+- Test `sql/tests/121_inv_hold_warehouses.sql`: the rules, the audit, roles, company isolation, and the Shopify pick.
+- API: the warehouse list returns `holdArea` (read without it before sql/124); `PUT /v1/inventory/warehouses/:id/hold`.
+- Web: a checkbox on Edit warehouse; sales orders never offer a hold area (purchases still may); the "move from" hint skips hold areas. Arabic; tests.
+
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration + test 121 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `hold_area` column and no `inv_set_warehouse_hold`. Non-destructive (one added column with a default, functions replaced): erp-master applies it. **Applied to live 1 Dec by erp-master:** 5 checks ok, test 121 passed on live.
+
+**Safety Status.**
+- All 118 SQL tests pass on PGlite, and 124 reruns cleanly. A deliberately broken copy of test 121 failed, so the test really runs.
+- API 1273 and web 255 tests pass; typecheck is clean.
+- To mark the factory's "Quarantine" warehouse after the apply: Stock, then Edit warehouse, then tick "Hold area".
+
+## 2026-12-01 — Live updates in the old UI (sql/123 + test 120, applied to live)
+
+**Objective.** Ben: "the app doesn't live update, a page refresh is required". Plan `.temp/2026-12-01-live-updates-plan.md`; Ben's answers: about 10 s is fine, and while editing show "This changed: reload". Old UI: function only (Ben's rule, 1 Dec).
+
+**Actions Completed.**
+- `sql/123_core_changes_since.sql`: `core_changes_since(p_since)`, read-only. It gives the newest audit number of the caller's company and the kinds of record (entity_type) changed since then (`all` above 500). No table or index. `sql/tests/120_core_changes_since.sql` covers isolation and the 500 limit.
+- API: `GET /v1/core/changes?since=N` (any member; answers seq null before sql/123). Test `apps/api/test/live_changes.test.ts`.
+- Web: `lib/liveChanges.ts`, one watcher per tab. It checks every 10 s while visible, at once on focus or reconnect, and when another tab of the browser saves (BroadcastChannel from `api()`). It stays off in the sample build and before sql/123.
+- `useLoad(load, { live, editing })` and `usePaged(..., live)` reload quietly, with no loading flash. While editing they set `changed`, which `components/ChangedNotice.tsx` shows as "This changed." with a Reload button. A list with more pages loaded is not reloaded.
+- Wired in: stock requests (list and detail, comment = editing), transfers (list, in transit, detail), stock counts (list and detail, entered quantities or a comment = editing), the stock page, sales orders (list and detail), and the bell (reloads on any change, besides its 15 s timer).
+- Arabic for the two texts; test `lib/liveChanges.test.ts`. New-UI plan §2.4 lines added.
+
+**Database / System Result.** sql/123 applied to live 1 Dec by erp-master after a rolled-back dry run. Its checks were ok, the function is present, and test 120 passed on live. sql/README.md row marked applied.
+
+**Safety Status.**
+- Typecheck clean (shared, API, web). Tests: shared 146, API 1268, web 252; SQL test 120 on PGlite (also checked that a broken copy fails). Biome 0 errors.
+- Not seen in a browser: the watcher needs the real API, and the sample build has it off. After the deploy, open a stock request in two browsers, approve it in one, and the other updates within about 10 s.
+- Polling load is one small query per open tab every 10 s, far under the 600 a minute per person limit.
+
+## 2026-12-01 — sql/121 applied to live (date presets)
+
+**Objective.** Apply sql/121 (week start setter, fiscal year dates for every member, saved reports keep their period choice), merged in #143.
+
+**Actions Completed.** erp-master applied `sql/121_core_periods.sql` to live with `supabase db query --linked -f` (project ggoerp), under Ben's standing yes of 1 Dec for safe migrations (dry run passed, nothing destructive). Then it ran test 118 on live. `sql/README.md` row marked applied (next-jobs).
+
+**Database / System Result.** Before: the md5 of `rpt__check` on live matched the body copied into 121. After: the migration's 3 verification checks were ok, and test 118 ended "ALL TESTS PASSED (everything rolled back)". The week start can now be saved, every member gets the fiscal years, and saved reports keep their period choice.
+
+**Safety Status.** Rolled-back dry runs on live passed before (1 Dec, twice). Ben checks the finance and accounting period pickers on the real app after the deploy.
+
+## 2026-12-01 — Date presets in every period picker (Job 3; sql/121 + test 118 NOT applied)
+
+**Objective.** Roadmap §3.1 and the next-jobs brief: every period picker offers the same presets (Today, This week, This month, Last
+month, Last 30 days, This year, All time, and under "More periods" Last 7 / 90 / 180 days, This quarter, Last 12 months, Last year),
+plus From–to. erp-master's decisions (1 Dec): common presets first, the rest under "More periods"; each person's last choice remembered
+per screen; the week start is a company setting (default from the country, Egypt Saturday); "This year", "Last year" and "This
+quarter" follow the fiscal year where accounting has one; a saved report keeps its choice, not its dates. The home tiles part of Job 3
+was split off by erp-master the same day (see Safety Status).
+
+**Actions Completed.**
+- `packages/shared/src/periods.ts` (+ test): the presets, `periodRange` (whole periods for VAT), `presetOfRange`, `yearAround` (fiscal
+  year, or the calendar year), "as at" dates, `defaultWeekStart` / `readWeekStart`. `reports.ts`: a period may carry `preset`;
+  `withCurrentPeriod`, `withoutPreset`. `ReportPeriodPreset` is now every preset except All time. Session: `org.weekStart`,
+  `org.fiscalYears` (`api.ts`).
+- API: `lib/periodContext.ts` (today in the company zone, fiscal years through `core_fiscal_year_dates`, falling back to the table
+  before sql/121); session sends week start and fiscal years; `PUT /v1/core/org/week-start` (owners and admins, 503 before sql/121);
+  reports: a run drops the choice, a saved report run works its choice out for today, a save before sql/121 retries without the choice
+  only on "not valid". Test `apps/api/test/periods.test.ts`.
+- Web: `components/PeriodPicker.tsx` (`PeriodPicker`, `AsAtPicker`, `usePeriod`, choice remembered in localStorage
+  `erp.period.<userId>.<screen>`). Used on the journal (default All time), trial balance, account lines, income statement, statement of
+  account and treasury account lines (no All time on screens that need both dates), balance sheet (as at: today, end of last month,
+  quarter or year) and VAT summary (months, quarter, year, whole periods). Report builder: the same lists, "More periods", saved reports
+  open on today's dates. Settings > General: `WeekStartCard`. Arabic in `lib/i18nPeriods.ts` (+ test).
+- `sql/121_core_periods.sql`: `core_set_week_start` (audited), `core_fiscal_year_dates()` (dates only, every member), `rpt__check` copied
+  from 109 (identical to live, md5 of the body) accepting `period.preset` from a fixed list. `sql/tests/118_core_periods.sql`.
+- Also on this branch: "submitted" in Arabic is now تم التقديم (Ben, 1 Dec; `i18nAudit.ts`, `i18nDecisions.ts`).
+
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration 121 + test 118 "ALL TESTS PASSED (everything
+rolled back)"; afterwards live has neither new function and `rpt__check` is unchanged. Waits for Ben's "apply 121".
+
+**Safety Status.** Typecheck (shared, API, web) clean; tests: shared 146, API 882, web 251 pass; all 116 SQL tests pass on PGlite and
+121 reruns cleanly; biome 0 errors. Screenshots (sample build) of the report builder: `.temp/2026-12-01-date-presets-shots/`. The
+accounting and finance screens are not in the sample build ("real API only"), so their pickers were not seen in a browser: check them on
+the real app after deploy. Until 121 is applied: the week start can not be saved (503), fiscal years reach only accounting readers, and a
+saved report is saved with its dates only. The home tiles and the shared home layout store (first planned as part of 121) are parked on
+branch `feat/home-tiles-parked` (commit 2abc016, not for merging) until Ben picks a new-UI direction.
+
+## 2026-12-01 — sql/120 applied to live (errors that say which state is needed, stock flows)
+
+**Objective.** Apply the merged sql/120 (PR #141) after Ben's go-ahead.
+
+**Actions Completed.** Ben typed "apply 120" in the next-jobs chat. Applied with `supabase db query --linked -f
+sql/120_inv_state_reasons.sql` (project ggoerp), then ran test 117 on live.
+
+**Database / System Result.** Live: the migration's verification lists all 14 stock-flow functions using the sentences;
+`inv__state_reason` exists (count 1); test 117 ends "ALL TESTS PASSED (everything rolled back)". `sql/README.md` row marked applied.
+
+**Safety Status.** Rolled-back dry run first (30 Nov). Error codes unchanged, so older API versions keep working; the API shows the new
+sentence only when the detail is a whole sentence.
+
+## 2026-12-01 — The new-UI site may call the API (bellvox-app)
+
+**Objective.** Ben chose to see his real company on the new-UI site (Cloudflare Pages project bellvox-app) with a real sign-in, so the
+API must accept that site, as it accepts the live app.
+
+**Actions Completed.** `apps/api/wrangler.toml`: `https://bellvox-app.pages.dev` added to `ALLOWED_ORIGINS` (third; the live app
+stays first, the default for links). Every origin check reads this one list: the browser check (CORS, `src/index.ts`), and the app
+address in invite and reset links (`core/memberRoutes.ts`) and in invoice links sent from the company (`sales/printing.ts`), which
+follow the calling app when it is on the list. No Referer checks exist. Test `apps/api/test/allowed_origins.test.ts` reads the
+deployed list: the live app first, bellvox-app present, the browser check lets it in and still refuses an unknown site.
+
+**Database / System Result.** None. Takes effect when the API is deployed (Ben ships).
+
+**Safety Status.** API tests and typecheck pass; biome 0 errors. bellvox-app reads and writes the live database, like the live app.
+
 ## 2026-11-30 — Errors that say which state is needed, stock flows (sql/120, not applied)
 
 **Objective.** Ben's option a (25 Nov 2026): "That is not possible in the current state" becomes a sentence that says the state the

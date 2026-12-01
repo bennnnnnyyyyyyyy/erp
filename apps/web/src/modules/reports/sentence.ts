@@ -1,8 +1,9 @@
-import type { ReportDefinition, ReportPeriodPreset, ReportSource, ReportTotal, ReportTotalFn } from '@erp/shared';
+import { COMMON_PERIOD_PRESETS, MORE_PERIOD_PRESETS, type PeriodContext, type ReportDefinition, type ReportPeriodPreset, type ReportSource, type ReportTotal, type ReportTotalFn } from '@erp/shared';
 import { presetPeriod } from './definition';
 
-/** The period choices the sentence offers, in order. */
-export const REPORT_PERIOD_PRESETS_SHOWN: ReportPeriodPreset[] = ['this_month', 'last_month', 'last_30', 'last_90', 'last_12_months', 'this_year'];
+/** The period choices the sentence offers: the common ones first, then "More periods" (the same lists as every period picker). */
+export const REPORT_PERIOD_PRESETS_SHOWN: ReportPeriodPreset[] = COMMON_PERIOD_PRESETS.filter((p): p is ReportPeriodPreset => p !== 'all');
+export const REPORT_PERIOD_PRESETS_MORE: ReportPeriodPreset[] = MORE_PERIOD_PRESETS.filter((p): p is ReportPeriodPreset => p !== 'all');
 
 // The report builder as one sentence (Ben's choice, 24 Nov 2026: option A): "Show [what] by [split] for [period]". These helpers turn
 // the sentence's choices into the same report definition as before (sql/109 is unchanged), and read a saved or ready-made report back
@@ -71,11 +72,12 @@ export function withSplit(d: ReportDefinition, split: string, s: ReportSource): 
   return fitChart({ ...d, columns, groupBy, totals }, grouped);
 }
 
-/** The period choice that matches the report's dates, or 'custom'. */
-export function periodChoice(d: ReportDefinition, today?: string): ReportPeriodPreset | 'custom' | 'any' {
+/** The report's period choice: the one it keeps, else the one that matches its dates (reports saved before Job 3), else 'custom'. */
+export function periodChoice(d: ReportDefinition, ctx?: PeriodContext | string): ReportPeriodPreset | 'custom' | 'any' {
   if (!d.period) return 'any';
-  const hit = REPORT_PERIOD_PRESETS_SHOWN.find((k) => {
-    const p = presetPeriod(k, today);
+  if (d.period.preset) return d.period.preset;
+  const hit = [...REPORT_PERIOD_PRESETS_SHOWN, ...REPORT_PERIOD_PRESETS_MORE].find((k) => {
+    const p = presetPeriod(k, ctx);
     return p.from === d.period?.from && p.to === d.period?.to;
   });
   return hit ?? 'custom';

@@ -12,8 +12,10 @@
   "dependencies": {
     "@erp/shared": "*",
     "@supabase/supabase-js": "^2.118.0",
-    "hono": "^4.13.14",
-    "jose": "^6.2.13"
+    "docxtemplater": "^3.71.1",
+    "hono": "^4.13.23",
+    "jose": "^6.2.13",
+    "pizzip": "^3.3.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261027.1",

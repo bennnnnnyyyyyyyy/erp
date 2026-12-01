@@ -43,6 +43,7 @@ export const REPORTS_AR: Record<string, string> = {
   Data: 'البيانات',
   'Period ({column})': 'الفترة ({column})',
   'Any date': 'أي تاريخ',
+  'The period choice is not known.': 'اختيار الفترة غير معروف.',
   'Group and total': 'التجميع والإجماليات',
   'Group by': 'تجميع حسب',
   'Then by': 'ثم حسب',

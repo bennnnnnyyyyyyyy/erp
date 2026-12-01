@@ -358,7 +358,8 @@ export function useOrderForm(props: OrderFormProps) {
   const [scanned, setScanned] = useState<string | null>(null);
   const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, n) => (n === i ? { ...l, ...patch } : l)));
   // Start on the first real warehouse (UX audit: it started on a placeholder, so an order for the first warehouse could not be saved).
-  const warehouses = cat.warehouses.data;
+  // Sales never use a hold area (quarantine, returns, damaged; sql/124); purchases may receive into one.
+  const warehouses = cat.warehouses.data?.filter((w) => props.partyField !== 'customerId' || !(w as { holdArea?: boolean }).holdArea);
   useEffect(() => {
     if (warehouses?.length && !warehouses.some((w) => w.id === warehouseId)) setWarehouseId(warehouses[0]?.id ?? '');
   }, [warehouses, warehouseId]);
@@ -462,7 +463,7 @@ export function useOrderForm(props: OrderFormProps) {
     }
   }
 
-  return { session, cat, parties, link, partyId, setPartyId, quickAdd, setQuickAdd, canQuickAdd, warehouseId, setWarehouseId, lines, setLines, error, setError, busy, setBusy, setLine, currency, partyCodes, vatOn, side, itemUnits, baseUnitOf, unitsOf, factorOf, defaultUnitOf, saved, money2, submit, scanning, setScanning, scanned, addScanned };
+  return { session, cat, parties, link, partyId, setPartyId, quickAdd, setQuickAdd, canQuickAdd, warehouses, warehouseId, setWarehouseId, lines, setLines, error, setError, busy, setBusy, setLine, currency, partyCodes, vatOn, side, itemUnits, baseUnitOf, unitsOf, factorOf, defaultUnitOf, saved, money2, submit, scanning, setScanning, scanned, addScanned };
 }
 
 // The old UI's order form (unchanged). The new UI shows its own layouts (lib/uiMode.ts), loaded only when the new UI is on.
@@ -472,7 +473,7 @@ export function NewOrderForm(props: OrderFormProps) {
 }
 
 function OldOrderForm(props: OrderFormProps) {
-  const { session, cat, parties, link, partyId, setPartyId, quickAdd, setQuickAdd, canQuickAdd, warehouseId, setWarehouseId, lines, setLines, error, setError, busy, setLine, currency, partyCodes, vatOn, baseUnitOf, unitsOf, factorOf, defaultUnitOf, saved, money2, submit, scanning, setScanning, scanned, addScanned } = useOrderForm(props);
+  const { session, cat, parties, link, partyId, setPartyId, quickAdd, setQuickAdd, canQuickAdd, warehouses, warehouseId, setWarehouseId, lines, setLines, error, setError, busy, setLine, currency, partyCodes, vatOn, baseUnitOf, unitsOf, factorOf, defaultUnitOf, saved, money2, submit, scanning, setScanning, scanned, addScanned } = useOrderForm(props);
   if (!cat.ready || !parties.data) return <section className="page"><Loading /></section>;
 
   return (
@@ -502,7 +503,7 @@ function OldOrderForm(props: OrderFormProps) {
           <label>
             {tr('Warehouse')}
             <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
-              {cat.warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              {warehouses?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
             {(cat.warehouses.data ?? []).length === 0 ? <span className="error small">{tr('Add a warehouse first.')} <Link to="/inventory/stock">{tr('Stock on hand')}</Link></span> : null}
           </label>

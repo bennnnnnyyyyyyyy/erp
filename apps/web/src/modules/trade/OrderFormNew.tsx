@@ -19,7 +19,7 @@ import './form.css';
 const part = (id: string) => ({ 'data-part': `form.${id}` });
 
 export function OrderFormNew(props: OrderFormProps) {
-  const { cat, parties, link, partyId, setPartyId, quickAdd, setQuickAdd, canQuickAdd, warehouseId, setWarehouseId, lines, setLines, error, setError, busy, setLine, currency, partyCodes, vatOn, baseUnitOf, unitsOf, factorOf, defaultUnitOf, saved, money2, submit, scanning, setScanning, scanned, addScanned } = useOrderForm(props);
+  const { cat, parties, link, partyId, setPartyId, quickAdd, setQuickAdd, canQuickAdd, warehouses, warehouseId, setWarehouseId, lines, setLines, error, setError, busy, setLine, currency, partyCodes, vatOn, baseUnitOf, unitsOf, factorOf, defaultUnitOf, saved, money2, submit, scanning, setScanning, scanned, addScanned } = useOrderForm(props);
   const layout = useLabChoice('form', ['A', 'B', 'C', 'D', 'E', 'F'] as const, 'A');
   const [step, setStep] = useState(0);
   const [pick, setPick] = useState('');
@@ -59,7 +59,7 @@ export function OrderFormNew(props: OrderFormProps) {
     <label className="fm-field">
       <span className="fm-label">{tr('Warehouse')}</span>
       <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
-        {cat.warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        {warehouses?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
       </select>
     </label>
   );

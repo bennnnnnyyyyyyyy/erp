@@ -1,6 +1,6 @@
 import { localName } from '../../lib/names';
 import { readOrderLink } from '../../lib/orderLink';
-import { lazy, Suspense, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useRef, useState, type FormEvent } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
 import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { Notes } from '../../components/Notes';
@@ -22,6 +22,10 @@ import { useSession } from '../../session';
 import { parseAmount } from '../../lib/numbers';
 import { ConfirmButton } from '../../components/FormToggle';
 import { tr, trf } from '../../lib/i18n';
+import { ChangedNotice } from '../../components/ChangedNotice';
+
+/** Live updates: request screens reload when a stock request changes (lib/liveChanges.ts). */
+const LIVE_REQUESTS = ['stock_request'] as const;
 import { qty, StatusPill, Steps, useCatalog } from './inventoryShared';
 import { newUi } from '../../lib/uiMode';
 
@@ -30,7 +34,7 @@ import { newUi } from '../../lib/uiMode';
 export function RequestsList() {
   const cat = useCatalog();
   const who = usePeople();
-  const requests = usePaged<DemoRequest>('/v1/inventory/requests', 200);
+  const requests = usePaged<DemoRequest>('/v1/inventory/requests', 200, undefined, LIVE_REQUESTS);
   const session = useSession();
   // ?status=submitted (the home card "Pending approvals") opens the list already filtered.
   const [filter, setFilter] = useState<'all' | 'submitted'>(() => (new URLSearchParams(window.location.search).get('status') === 'submitted' ? 'submitted' : 'all'));
@@ -203,8 +207,10 @@ export function RequestPage() {
   const id = useParam('id');
   const session = useSession();
   const cat = useCatalog();
-  const request = useLoad(() => api<DemoRequest>(`/v1/inventory/requests/${id}`));
+  const request = useLoad(() => api<DemoRequest>(`/v1/inventory/requests/${id}`), { live: LIVE_REQUESTS, editing: () => commentRef.current.trim() !== '' });
   const [comment, setComment] = useState('');
+  const commentRef = useRef(comment);
+  commentRef.current = comment;
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -237,6 +243,7 @@ export function RequestPage() {
   return (
     <section className="page">
       <BackLink to="/inventory/requests" label={tr('← Stock requests')} backLabel={tr('← Back')} />
+      <ChangedNotice loaded={request} />
       <div className="page-head">
         <h1 className="mono">{r.number}</h1>
         <StatusPill status={r.status} />

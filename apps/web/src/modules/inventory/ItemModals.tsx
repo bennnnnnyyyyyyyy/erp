@@ -240,8 +240,9 @@ export function AddWarehouseModal({ onClose, onDone }: { onClose: () => void; on
 }
 
 /** Fix a warehouse's name or short code (sql/074). Owners and admins; stock history is unaffected. */
-export function EditWarehouseModal({ warehouse, onClose, onDone }: { warehouse: { id: string; code?: string; name: string; nameAr?: string }; onClose: () => void; onDone: () => void }) {
+export function EditWarehouseModal({ warehouse, onClose, onDone }: { warehouse: { id: string; code?: string; name: string; nameAr?: string; holdArea?: boolean }; onClose: () => void; onDone: () => void }) {
   const [form, setForm] = useState({ code: warehouse.code ?? '', name: warehouse.name, nameAr: warehouse.nameAr ?? '' });
+  const [hold, setHold] = useState(warehouse.holdArea === true);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -253,6 +254,8 @@ export function EditWarehouseModal({ warehouse, onClose, onDone }: { warehouse: 
       const { nameAr, ...rest } = form;
       const body = nameAr.trim() !== (warehouse.nameAr ?? '').trim() ? { ...rest, nameAr } : rest;
       await api(`/v1/inventory/warehouses/${warehouse.id}`, { method: 'PUT', body: JSON.stringify(body) });
+      // Hold area (sql/124), only when it changed
+      if (hold !== (warehouse.holdArea === true)) await api(`/v1/inventory/warehouses/${warehouse.id}/hold`, { method: 'PUT', body: JSON.stringify({ hold }) });
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -267,6 +270,7 @@ export function EditWarehouseModal({ warehouse, onClose, onDone }: { warehouse: 
           <TextField label={tr('Name')} required max={FIELD_MAX.name} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} />
         </div>
         <TextField label={tr('Name in Arabic (optional)')} dir="rtl" max={FIELD_MAX.name} value={form.nameAr} onChange={(nameAr) => setForm((f) => ({ ...f, nameAr }))} />
+        <label className="flex items-center gap-2"><input type="checkbox" checked={hold} onChange={(e) => setHold(e.target.checked)} />{tr('Hold area (quarantine, returns, damaged): its stock is never sold')}</label>
         <p className="muted small">{tr('Changing the name or code does not change any stock or history.')}</p>
         {error && <p className="error">{error}</p>}
         <div className="form-actions"><Button type="submit">{tr('Save changes')}</Button></div>

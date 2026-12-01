@@ -16,6 +16,7 @@ declare
     'core_integrations.secret_id',                -- vault reference
     'msg_outbox.secret_body',                     -- message secret
     'msg_outbox.doc_params',                      -- sql/107: WhatsApp template values with the customer link; the delivery job only
+    'core_doc_templates.file',                    -- sql/122: the Word file; only through core_doc_template_file()
     -- HR app copies (sql/102): members see the directory only; these come through hr_directory for owners and admins
     'hr_employees.work_email', 'hr_employees.hired_on', 'hr_employees.left_on', 'hr_employees.user_id', 'hr_employees.link_source',
     'hr_employees.source_updated_at', 'hr_employees.last_seen_run',   -- sync bookkeeping

@@ -10,23 +10,38 @@ import { UUID_RE, idParam, orgOf, text } from './helpers';
 
 export function registerWarehouseRoutes(inventoryRoutes: Hono<AppEnv>) {
   inventoryRoutes.get('/warehouses', requirePermission('inventory.items.read'), async (c) => {
-    const { data, error } = await userDb(c)
-      .from('inv_warehouses')
-      .select('id, code, name, name_ar, branch_id')
-      .eq('org_id', orgOf(c))
-      .is('deleted_at', null)
-      .order('code');
-    if (error) throw error;
+    type Row = { id: string; code: string; name: string; name_ar: string | null; branch_id: string | null; hold_area?: boolean };
+    const read = (cols: string) =>
+      userDb(c).from('inv_warehouses').select(cols).eq('org_id', orgOf(c)).is('deleted_at', null).order('code');
+    // hold_area comes with sql/124; before it is applied the list is read without it (merged before the migration)
+    let res = await read('id, code, name, name_ar, branch_id, hold_area');
+    if (res.error && (res.error as { code?: string }).code === '42703') res = await read('id, code, name, name_ar, branch_id');
+    if (res.error) throw res.error;
     return ok(
       c,
-      (data ?? []).map((w: { id: string; code: string; name: string; name_ar: string | null; branch_id: string | null }) => ({
+      ((res.data ?? []) as unknown as Row[]).map((w) => ({
         id: w.id,
         code: w.code,
         name: w.name,
         nameAr: w.name_ar ?? '',
         branchId: w.branch_id,
+        holdArea: w.hold_area === true,
       })),
     );
+  });
+
+  // Mark a warehouse as a hold area (quarantine, returns, damaged; sql/124): its stock is never offered for sales. Owners and admins;
+  // the database checks again and audits.
+  inventoryRoutes.put('/warehouses/:id/hold', requirePermission('inventory.warehouses.manage'), async (c) => {
+    const hold = (await jsonBody(c)).hold;
+    if (typeof hold !== 'boolean') invalid('hold must be true or false');
+    try {
+      await callRpc<void>(userDb(c), 'inv_set_warehouse_hold', { p_warehouse_id: idParam(c), p_hold: hold });
+    } catch (err) {
+      if (isMissingSchema(err)) throw new HttpError(503, 'Hold areas need a database update (sql/124).', 'not_set_up');
+      throw err;
+    }
+    return ok(c, { id: idParam(c), holdArea: hold });
   });
 
   // Put a warehouse in a branch (sql/050). Owners and admins; the database checks again.
