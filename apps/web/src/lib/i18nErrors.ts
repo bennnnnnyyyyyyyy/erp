@@ -209,4 +209,75 @@ export const ERRORS_AR: Record<string, string> = {
     'لقد اعتمدت هذا الطلب بالفعل. وهو الآن بانتظار اعتماد معتمِد آخر.',
   'You have already approved this transfer. It now waits for another approver.':
     'لقد اعتمدت هذا التحويل بالفعل. وهو الآن بانتظار اعتماد معتمِد آخر.',
+
+  // Batch 2: sales orders, invoices, drafts, notes, purchase orders and supplier notes (sql/125, SALES_STATE_REASONS). Machine draft.
+  'Stock was already requested for this order. The request is waiting for a manager to approve it.':
+    'طُلب المخزون لهذا الأمر بالفعل. والطلب بانتظار اعتماد مدير.',
+  'Stock was already requested and approved for this order. It now waits for the warehouse to issue the goods.':
+    'طُلب المخزون لهذا الأمر واعتُمد بالفعل. وهو الآن بانتظار أن يصرف المستودع البضاعة.',
+  'This order is already delivered. Nothing more can be requested.': 'سُلّم هذا الأمر بالفعل. لا يمكن طلب المزيد.',
+  'Stock was already requested for this order.': 'طُلب المخزون لهذا الأمر بالفعل.',
+  'This order was cancelled, so no stock can be requested for it.': 'أُلغي هذا الأمر، لذا لا يمكن طلب مخزون له.',
+  'This order is already delivered, so it can no longer be cancelled.': 'سُلّم هذا الأمر بالفعل، لذا لم يعد من الممكن إلغاؤه.',
+  'This order is already cancelled.': 'أُلغي هذا الأمر بالفعل.',
+  'Stock was already requested for this order, so its units can no longer change.':
+    'طُلب المخزون لهذا الأمر بالفعل، لذا لم يعد من الممكن تغيير وحداته.',
+  'This order was cancelled, so its units can no longer change.': 'أُلغي هذا الأمر، لذا لم يعد من الممكن تغيير وحداته.',
+  'This order was cancelled, so it cannot be shipped.': 'أُلغي هذا الأمر، لذا لا يمكن شحنه.',
+  'This invoice is already void.': 'أُبطلت هذه الفاتورة بالفعل.',
+  'This invoice is void, so no credit or debit note can be made for it.':
+    'هذه الفاتورة مُبطلة، لذا لا يمكن إنشاء إشعار دائن أو مدين لها.',
+  'This draft is already issued as an invoice, so it can no longer change. To correct the invoice, make a credit or debit note.':
+    'صدرت هذه المسودة كفاتورة بالفعل، لذا لم يعد من الممكن تغييرها. لتصحيح الفاتورة، أنشئ إشعارًا دائنًا أو مدينًا.',
+  'This draft was discarded, so it can no longer change. Make a new draft.':
+    'تم تجاهل هذه المسودة، لذا لم يعد من الممكن تغييرها. أنشئ مسودة جديدة.',
+  'This draft is already issued as an invoice.': 'صدرت هذه المسودة كفاتورة بالفعل.',
+  'This draft was discarded, so it cannot be issued. Make a new draft.':
+    'تم تجاهل هذه المسودة، لذا لا يمكن إصدارها. أنشئ مسودة جديدة.',
+  'This draft is already issued as an invoice, so it can no longer be discarded. To cancel the invoice, void it.':
+    'صدرت هذه المسودة كفاتورة بالفعل، لذا لم يعد من الممكن تجاهلها. لإلغاء الفاتورة، أبطِلها.',
+  'This draft is already discarded.': 'تم تجاهل هذه المسودة بالفعل.',
+  'This note is already approved.': 'تم اعتماد هذا الإشعار بالفعل.',
+  'This note was already rejected. If it is still needed, make a new note.':
+    'رُفض هذا الإشعار بالفعل. إذا كان ما زال مطلوبًا، أنشئ إشعارًا جديدًا.',
+  'This note was cancelled. If it is still needed, make a new note.': 'أُلغي هذا الإشعار. إذا كان ما زال مطلوبًا، أنشئ إشعارًا جديدًا.',
+  'The invoice of this note is void, so the note cannot be approved. Reject it instead.':
+    'فاتورة هذا الإشعار مُبطلة، لذا لا يمكن اعتماد الإشعار. ارفضه بدلًا من ذلك.',
+  'This note is already approved, so it can no longer be cancelled.': 'تم اعتماد هذا الإشعار بالفعل، لذا لم يعد من الممكن إلغاؤه.',
+  'This note was rejected, so there is nothing to cancel.': 'رُفض هذا الإشعار، لذا لا يوجد ما يُلغى.',
+  'This note is already cancelled.': 'أُلغي هذا الإشعار بالفعل.',
+  'This purchase order is already approved. It now waits for the goods to arrive.':
+    'تم اعتماد أمر الشراء هذا بالفعل. وهو الآن بانتظار وصول البضاعة.',
+  'This purchase order does not need approval. It now waits for the goods to arrive.':
+    'أمر الشراء هذا لا يحتاج إلى اعتماد. وهو الآن بانتظار وصول البضاعة.',
+  'This purchase order was already rejected.': 'رُفض أمر الشراء هذا بالفعل.',
+  'This purchase order is already received. Nothing is left to decide.': 'استُلم أمر الشراء هذا بالفعل. لم يعد هناك ما يُقرَّر.',
+  'This purchase order was cancelled. Nothing is left to decide.': 'أُلغي أمر الشراء هذا. لم يعد هناك ما يُقرَّر.',
+  'This purchase order must be approved first. It is waiting for a manager to approve it.':
+    'يجب اعتماد أمر الشراء هذا أولًا. وهو بانتظار اعتماد مدير.',
+  'This purchase order was rejected, so it cannot be confirmed.': 'رُفض أمر الشراء هذا، لذا لا يمكن تأكيده.',
+  'This purchase order is already received, so it can no longer be confirmed.':
+    'استُلم أمر الشراء هذا بالفعل، لذا لم يعد من الممكن تأكيده.',
+  'This purchase order was cancelled, so it cannot be confirmed.': 'أُلغي أمر الشراء هذا، لذا لا يمكن تأكيده.',
+  'This purchase order is already received, so it can no longer be cancelled.':
+    'استُلم أمر الشراء هذا بالفعل، لذا لم يعد من الممكن إلغاؤه.',
+  'This purchase order is already cancelled.': 'أُلغي أمر الشراء هذا بالفعل.',
+  'Part of this purchase order was already received, so it can no longer be cancelled. Close it instead: receive it and say the rest will not come.':
+    'استُلم جزء من أمر الشراء هذا بالفعل، لذا لم يعد من الممكن إلغاؤه. أغلقه بدلًا من ذلك: استلمه وحدّد أن الباقي لن يصل.',
+  'This purchase order is already received and closed.': 'استُلم أمر الشراء هذا وأُغلق بالفعل.',
+  'This purchase order was cancelled, so nothing can be received.': 'أُلغي أمر الشراء هذا، لذا لا يمكن استلام شيء.',
+  'This purchase order is already received, so its units can no longer change.':
+    'استُلم أمر الشراء هذا بالفعل، لذا لم يعد من الممكن تغيير وحداته.',
+  'This purchase order was cancelled, so its units can no longer change.': 'أُلغي أمر الشراء هذا، لذا لم يعد من الممكن تغيير وحداته.',
+  'Goods were already received on this purchase order, so its units can no longer change.':
+    'استُلمت بضاعة على أمر الشراء هذا بالفعل، لذا لم يعد من الممكن تغيير وحداته.',
+  'This supplier note is already approved.': 'تم اعتماد إشعار المورد هذا بالفعل.',
+  'This supplier note was already rejected. If it is still needed, make a new note.':
+    'رُفض إشعار المورد هذا بالفعل. إذا كان ما زال مطلوبًا، أنشئ إشعارًا جديدًا.',
+  'This supplier note was cancelled. If it is still needed, make a new note.':
+    'أُلغي إشعار المورد هذا. إذا كان ما زال مطلوبًا، أنشئ إشعارًا جديدًا.',
+  'This supplier note is already approved, so it can no longer be cancelled.':
+    'تم اعتماد إشعار المورد هذا بالفعل، لذا لم يعد من الممكن إلغاؤه.',
+  'This supplier note was rejected, so there is nothing to cancel.': 'رُفض إشعار المورد هذا، لذا لا يوجد ما يُلغى.',
+  'This supplier note is already cancelled.': 'أُلغي إشعار المورد هذا بالفعل.',
 };

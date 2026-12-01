@@ -1,4 +1,4 @@
-import { checkPhone, PHONE_RULE_MESSAGE } from '@erp/shared';
+import { checkPhone, PHONE_RULE_MESSAGE, salesStateReason } from '@erp/shared';
 
 /** The sample company's phone region (sql/117): Egypt until it is changed in Settings or in the setup intro. */
 export const demoPhone = { region: 'EG' };
@@ -199,7 +199,7 @@ export function handleTrade(domain: 'purchasing' | 'sales', method: string, part
     if (method === 'GET') return po;
     if (!canWrite(actor)) throw forbid();
     if (action === 'receive') {
-      if (po.status !== 'ordered') throw new DemoRuleError(409, `${po.number} is already ${po.status}`, 'invalid_state');
+      if (po.status !== 'ordered') throw new DemoRuleError(409, salesStateReason('purchase_order', 'receive', po.status), 'invalid_state');
       receiveGoods(actor, po.warehouseId, po.lines, po.number);
       po.status = 'received';
       po.receivedAt = new Date().toISOString();
@@ -207,7 +207,7 @@ export function handleTrade(domain: 'purchasing' | 'sales', method: string, part
       return po;
     }
     if (action === 'cancel') {
-      if (po.status !== 'ordered') throw new DemoRuleError(409, `${po.number} is already ${po.status}`, 'invalid_state');
+      if (po.status !== 'ordered') throw new DemoRuleError(409, salesStateReason('purchase_order', 'cancel', po.status), 'invalid_state');
       po.status = 'cancelled';
       actor.log('purchasing.order.cancelled', 'purchase_order', po.id, `${po.number} cancelled by ${actor.name}`);
       return po;
@@ -232,7 +232,8 @@ export function handleTrade(domain: 'purchasing' | 'sales', method: string, part
   if (!canWrite(actor)) throw forbid();
   if (action === 'request-stock') {
     const current = view(so);
-    if (current.status !== 'open') throw new DemoRuleError(409, `${so.number} is already ${current.status.replace('_', ' ')}`, 'invalid_state');
+    if (current.status !== 'open')
+      throw new DemoRuleError(409, salesStateReason('order', 'request', current.status === 'stock_requested' ? 'requested' : current.status), 'invalid_state');
     const customer = parties.find((p) => p.id === so.customerId);
     const request = createRequest(actor, so.warehouseId, `${so.number} for ${customer?.name ?? 'customer'}`, so.lines, { type: 'sales_order', id: so.id, number: so.number });
     so.requestId = request.id;
@@ -241,7 +242,7 @@ export function handleTrade(domain: 'purchasing' | 'sales', method: string, part
   }
   if (action === 'cancel') {
     const current = view(so);
-    if (current.status === 'delivered') throw new DemoRuleError(409, `${so.number} is already delivered`, 'invalid_state');
+    if (current.status === 'delivered') throw new DemoRuleError(409, salesStateReason('order', 'cancel', 'delivered'), 'invalid_state');
     so.status = 'cancelled';
     actor.log('sales.order.cancelled', 'sales_order', so.id, `${so.number} cancelled by ${actor.name}`);
     return view(so);
