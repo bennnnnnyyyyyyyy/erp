@@ -42,6 +42,8 @@ if ((import.meta.env.DEV || import.meta.env.VITE_DESIGN_LAB === '1') && !new URL
 // hosted Lab build (LAB2=1, sample data) or the dev server with ?lab2; ?nolab2 hides it (for screenshots).
 const lab2Params = new URLSearchParams(location.search);
 if ((import.meta.env.VITE_LAB2 === '1' || (import.meta.env.DEV && lab2Params.has('lab2'))) && !lab2Params.has('nolab2')) void import('./lab2/Lab2').then((m) => m.mountLab2());
+// The live new UI (bellvox-app, APP_SPECS=1): no Lab, each screen as Ben decided it (lab2/applySpecs.ts). Constant-false in every other build.
+if (import.meta.env.VITE_APP_SPECS === '1') void import('./lab2/applySpecs').then((m) => m.runSpecs());
 
 // New UI review (dev server and Design Lab previews only): open a screen that normally needs a sign-in, to compare its versions.
 // ?preview=create-company or ?preview=sign-in (Design Lab 2 opens both). In a normal or production build the condition is constant-false.
