@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { useLabChoice } from '../../lib/labChoice';
+import { pick } from '../picks';
 import type { Data } from '../data';
 import { Icon, type IconName } from '../icons';
 import { type Go, money, useFmt } from '../Shell';
@@ -30,6 +31,8 @@ export type RecCfg<R> = {
   totals?: (r: R) => { sub: number; vat: number } | null;
   side?: (r: R, h: H) => { title: Key; body: ReactNode }[];
   note?: (r: R, h: H) => string | null;
+  /** Version D: this record's own design; only used when D is chosen (A's layout). */
+  D?: Partial<RecCfg<R>>;
 };
 
 export const Fields = ({ items }: { items: { label: string; value: ReactNode }[] }) => (
@@ -52,12 +55,14 @@ function Section({ title, children, open: start = true }: { title: string; child
   );
 }
 
-export function BxRecord<R>({ cfg, d, id, go, reload }: { cfg: RecCfg<R>; d: Data; id: string; go: Go; reload: () => void }) {
+export function BxRecord<R>({ cfg: base, d, id, go, reload }: { cfg: RecCfg<R>; d: Data; id: string; go: Go; reload: () => void }) {
   const { t, ar } = useT();
   const f = useFmt();
-  const h: H = { t, ar, f, d, go };
+  const h: H = { t, ar, f, d, go, reload };
   // B first: Ben picked B for the sales order (1 Dec 2026), so every area's record opens on B until he picks otherwise.
-  const version = useLabChoice(cfg.key, ['A', 'B', 'C'] as const, 'B');
+  const chosen = useLabChoice(base.key, ['A', 'B', 'C', 'D'] as const, pick(base.key));
+  const cfg: RecCfg<R> = chosen === 'D' && base.D ? { ...base, ...base.D, key: base.key } : base;
+  const version = chosen === 'D' ? 'A' : chosen;
   const part = (pid: string) => ({ 'data-part': `${cfg.key}.${pid}` });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [tab, setTab] = useState(0);
@@ -85,12 +90,13 @@ export function BxRecord<R>({ cfg, d, id, go, reload }: { cfg: RecCfg<R>; d: Dat
   const head = (
     <header className="bx-doc-head" {...part('title')}>
       <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t(cfg.area), to: cfg.areaTo }, ...(cfg.list === cfg.area ? [] : [{ label: t(cfg.list), to: cfg.listTo }]), { label: cfg.title(r, h) }]} />
-      <div className="bx-doc-title"><h1 className="bx-h1">{cfg.title(r, h)}</h1>{st ? <Badge tone={st.tone}>{st.label}</Badge> : null}</div>
+      {version === 'B' ? null : <div className="bx-doc-title"><h1 className="bx-h1">{cfg.title(r, h)}</h1>{st ? <Badge tone={st.tone}>{st.label}</Badge> : null}</div>}
     </header>
   );
+  const nextText = cfg.next?.(r, h);
   const cmd = (
     <div className="bx-cmd" role="toolbar" aria-label={t('more')} {...part('actions')}>
-      {primaryBtn}
+      {version === 'B' && (nextText || primaryBtn) ? null : primaryBtn}
       <button type="button" className="bx-btn bx-btn-ghost" onClick={() => window.print()}><Icon name="print" size={16} />{t('print')}</button>
       <button type="button" className="bx-btn bx-btn-ghost"><Icon name="send" size={16} />{t('sendEmail')}</button>
       <span className="bx-cmd-gap" />
@@ -112,14 +118,13 @@ export function BxRecord<R>({ cfg, d, id, go, reload }: { cfg: RecCfg<R>; d: Dat
   ) : null;
   const lines = cfg.lines ? <div {...part('lines')}>{cfg.lines(r, h)}{totals}</div> : null;
   const side = (cfg.side?.(r, h) ?? []).map((s) => <section key={s.title} className="bx-panel bx-sidebox"><h2 className="bx-h3">{t(s.title)}</h2>{s.body}</section>);
-  const nextText = cfg.next?.(r, h);
 
   let body: ReactNode;
   if (version === 'B') {
     body = (
       <div className="bx-doc-b">
         <article className="bx-paper" {...part('general')}>
-          <header className="bx-paper-head"><div><p className="bx-kicker">{t(cfg.kicker)}</p><p className="bx-paper-no">{cfg.title(r, h)}</p></div>{st ? <Badge tone={st.tone}>{st.label}</Badge> : null}</header>
+          <header className="bx-paper-head"><div><p className="bx-kicker">{t(cfg.kicker)}</p><h1 className="bx-paper-no">{cfg.title(r, h)}</h1></div>{st ? <Badge tone={st.tone}>{st.label}</Badge> : null}</header>
           {/* Ben (1 Dec 2026, on the customer B): "B with the expandability of A": every section folds, the first two open. */}
           <div className="bx-paper-sections">
             {sections.map((x, i) => <Section key={x.title} title={t(x.title)} open={x.open ?? i < 2}>{x.body}</Section>)}

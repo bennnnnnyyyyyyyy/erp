@@ -536,4 +536,6 @@ export const NAMES_AR: Record<string, string> = {
   'Reports': 'التقارير',
   'A report': 'تقرير',
   'A setting': 'إعداد',
+  'Page band': 'شريط الصفحة',
+  'D: Designed for this page': 'D: مصمم لهذه الصفحة',
 };

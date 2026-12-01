@@ -45,7 +45,7 @@ function Load({ render }: { render: (d: NonNullable<ReturnType<typeof useData>['
 /** The page for an address in one of these areas, or null when the address is not theirs. */
 export function areaPage(path: string, go: Go): ReactNode | null {
   for (const a of AREAS) {
-    if (path === a.base || path === `${a.base}/`) return <Load key={a.base} render={(d) => <BxList cfg={a.list} d={d} go={go} />} />;
+    if (path === a.base || path === `${a.base}/`) return <Load key={a.base} render={(d, reload) => <BxList cfg={a.list} d={d} go={go} reload={reload} />} />;
     if (a.rec && path.startsWith(`${a.base}/`)) { const id = path.slice(a.base.length + 1).replace(/\/$/, ''); return <Load key={path} render={(d, reload) => <BxRecord cfg={a.rec!} d={d} id={id} go={go} reload={reload} />} />; }
   }
   return null;

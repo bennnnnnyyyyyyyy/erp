@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — New ERP screens: Ben's picks as defaults, his comments, and page-specific versions D (track-c, feat/bellvox-look; no SQL)
+
+**Objective.** Ben voted in Lab v3 and said the pages all look the same, then: "keep what I chose; introduce new versions". Screens 33
+and 34 of the walk (Reports, A report) were "so shit".
+
+**Actions Completed.** `bx/picks.ts`: each screen opens on Ben's pick (others on B). His comment on stock request ("2 approve and twice
+the wording"): version B no longer repeats the primary button or the title, the next step no longer repeats the rules, the request
+title is its number. A new version D (A's frame with the page's own content), his picked A/B/C untouched: items (stock bar, price,
+cost, margin, quick filters, cards, last purchases and sales), stock on hand (warehouse x item matrix, warehouse cards with value and
+actions), customers (who owes most, ageing bars, credit used, last order and payment, Call / Remind, statement), suppliers (next
+payment, last delivery, price list), stock requests (approval queue with big Approve / Reject), purchase orders (expected deliveries,
+Receive in place), invoices (due chips, VAT, payment status), Reports (library with headline figures and trends) and report pages
+(months side by side, charts, shares, balance check). Shared list gained a page band, quick filters, cards and data-built columns
+(`bx/kit/BxList.tsx`, `bx/kit/viz.tsx`).
+
+**Database / System Result.** None. Lab released (bellvox-lab.pages.dev).
+
+**Safety Status.** Web `tsc` 0 errors; Lab tests 426 passed; D pages checked in a headless browser on the local Lab build (English,
+Arabic, 1360 and 390 px). Not done: root `npm test`. Batch expiry chips on stock on hand wait for batch data in the sample.
+
 ## 2026-12-01 — New ERP screens (bx): every area clickable, on shared list and record pages (track-c, feat/bellvox-look; no SQL)
 
 **Objective.** Ben's order through erp-master (1 Dec): replace the parked Directions with real ERP screens in the general direction of

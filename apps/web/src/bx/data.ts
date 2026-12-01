@@ -25,7 +25,7 @@ export type Supplier = { id: string; name: string; contact: string; phone: strin
 
 const DAY = 86_400_000;
 const ago = (d: number, h = 10) => new Date(Date.now() - d * DAY - h * 3_600_000).toISOString();
-const PRICE: Record<string, number> = { i1: 5500, i2: 3200, i3: 1200, i4: 24000, i5: 9500 };
+export const PRICE: Record<string, number> = { i1: 5500, i2: 3200, i3: 1200, i4: 24000, i5: 9500 };
 
 export const PAST_CUSTOMERS: Customer[] = [
   { id: 'x4', name: 'Delta Pharmacies', contact: 'Hany Lotfy', phone: '+20 40 333 1022', city: 'Tanta', address: '14 El-Geish St, Tanta' },

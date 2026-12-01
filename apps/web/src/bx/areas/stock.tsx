@@ -1,4 +1,8 @@
-import { act, type Count, type Data, type Item, itemOf, lowItems, type Move, onHand, PEOPLE, type Req, type StockRow, type Transfer, warehouseName } from '../data';
+import { act, COST, type Count, type Data, type Item, itemOf, lowItems, type Move, onHand, PEOPLE, PRICE, type Req, type StockRow, type Transfer, warehouseName } from '../data';
+import { useState } from 'react';
+import { Icon } from '../icons';
+import { Kpis, Named, StockBar } from '../kit/viz';
+import { money, whole } from '../Shell';
 import type { H, ListCfg, Tone } from '../kit/BxList';
 import { Facts, Fields, type RecCfg } from '../kit/BxRecord';
 import type { Key } from '../words';
@@ -19,9 +23,67 @@ const qtyLines = (lines: { itemId: string; qty: number }[], h: H) => (
 );
 const MOVE: Record<string, Key> = { receipt: 'mvIn', issue: 'mvOut', transfer_out: 'mvTransferOut', transfer_in: 'mvTransferIn' };
 
-// Items
+// Items: a product list with a grid / list switch, a stock bar per item (on hand against its reorder level), price, cost and margin;
+// quick filters; the side panel has the stock per warehouse and the last purchases and sales.
 const avail = (d: Data, id: string) => d.stock.filter((s) => s.itemId === id).reduce((n, s) => n + s.available, 0);
 const isLow = (d: Data, i: Item) => lowItems(d).some((x) => x.id === i.id);
+const isOut = (d: Data, i: Item) => onHand(d, i.id) <= 0;
+const marginPct = (id: string) => (PRICE[id] ? Math.round(((PRICE[id]! - (COST[id] ?? 0)) / PRICE[id]!) * 100) : null);
+const bar = (h: H, i: Item) => <StockBar have={onHand(h.d, i.id)} level={i.reorderLevel} label={h.t('stockBarLabel', { n: onHand(h.d, i.id), level: i.reorderLevel ?? '—' })} />;
+function lastMoves(h: H, i: Item) {
+  const buys = h.d.pos.filter((p) => p.status === 'received' && p.lines.some((l) => l.itemId === i.id)).slice(0, 3);
+  const sells = h.d.orders.filter((o) => o.status !== 'cancelled' && o.lines.some((l) => l.itemId === i.id)).slice(0, 3);
+  return (
+    <>
+      <p className="bx-mini-h">{h.t('lastPurchases')}</p>
+      <ul className="bx-mini-lines">{buys.length ? buys.map((p) => { const l = p.lines.find((x) => x.itemId === i.id)!; return <li key={p.id}><span>{p.number} · {h.f.short(p.createdAt)}</span><span className="bx-num">{l.qty} × {money(l.unitCostMinor)}</span></li>; }) : <li><span className="bx-muted">{h.t('none')}</span></li>}</ul>
+      <p className="bx-mini-h">{h.t('lastSales')}</p>
+      <ul className="bx-mini-lines">{sells.length ? sells.map((o) => { const l = o.lines.find((x) => x.itemId === i.id)!; return <li key={o.id}><span>{o.number} · {h.f.short(o.createdAt)}</span><span className="bx-num">{l.qty} × {money(l.unitPriceMinor)}</span></li>; }) : <li><span className="bx-muted">{h.t('none')}</span></li>}</ul>
+    </>
+  );
+}
+/** Version D (page-specific design, 1 Dec 2026); A, B and C stay as Ben picked them. */
+const itemsListD: ListCfg<Item> = {
+  key: 'bxitems', title: 'items', area: 'stock', areaTo: '/bx/stock/items',
+  rows: (d) => d.items, id: (i) => i.id, search: (i) => `${i.sku} ${i.name} ${i.nameAr}`,
+  cols: [
+    { k: 'name', label: 'item', get: (i, h) => <Named name={h.ar ? i.nameAr : i.name} sub={`${i.sku} · ${i.uom}`} />, sort: (i) => i.name },
+    { k: 'bar', label: 'stockLevel', get: (i, h) => bar(h, i), sort: (i, h) => onHand(h.d, i.id) - (i.reorderLevel ?? 0) },
+    { k: 'onhand', label: 'onHand', get: (i, h) => <span className={isOut(h.d, i) ? 'bx-cell-out' : isLow(h.d, i) ? 'bx-cell-low' : undefined}>{onHand(h.d, i.id)}</span>, sort: (i, h) => onHand(h.d, i.id), num: true },
+    { k: 'price', label: 'unitPrice', get: (i) => (PRICE[i.id] ? money(PRICE[i.id]!) : '—'), sort: (i) => PRICE[i.id] ?? 0, num: true },
+    { k: 'cost', label: 'unitCost', get: (i) => (COST[i.id] ? money(COST[i.id]!) : '—'), num: true, muted: true },
+    { k: 'margin', label: 'margin', get: (i) => (marginPct(i.id) === null ? '—' : `${marginPct(i.id)}%`), sort: (i) => marginPct(i.id) ?? 0, num: true },
+  ],
+  status: { get: (i, d) => (isOut(d, i) ? 'out' : isLow(d, i) ? 'low' : 'ok'), label: (s, h) => h.t(s === 'out' ? 'stOut' : s === 'low' ? 'stLow' : 'stEnough'), tone: (s) => (s === 'out' || s === 'low' ? 'bad' : 'ok'), order: ['out', 'low', 'ok'], active: ['out', 'low'] },
+  quick: [
+    { k: 'low', label: 'qLow', test: (i, d) => isLow(d, i) || isOut(d, i) },
+    { k: 'highMargin', label: 'qHighMargin', test: (i) => (marginPct(i.id) ?? 0) >= 35 },
+    { k: 'w2', label: 'qInBoth', test: (i, d) => d.stock.filter((s) => s.itemId === i.id && s.onHand > 0).length > 1 },
+  ],
+  band: (_rows, h) => {
+    const value = h.d.items.reduce((s, i) => s + onHand(h.d, i.id) * (COST[i.id] ?? 0), 0);
+    return <Kpis items={[{ label: h.t('itemsCount'), value: h.d.items.length }, { label: h.t('stockValue'), value: whole(value) }, { label: h.t('stLow'), value: h.d.items.filter((i) => isLow(h.d, i) && !isOut(h.d, i)).length, tone: 'warn' }, { label: h.t('stOut'), value: h.d.items.filter((i) => isOut(h.d, i)).length, tone: 'bad' }]} />;
+  },
+  card: (i, h) => (
+    <>
+      <Named name={h.ar ? i.nameAr : i.name} sub={i.sku} />
+      {bar(h, i)}
+      <span className="bx-row-top"><span className="bx-muted">{h.t('onHand')}: <b>{onHand(h.d, i.id)} {i.uom}</b></span><b>{PRICE[i.id] ? money(PRICE[i.id]!) : ''}</b></span>
+    </>
+  ),
+  facts: (i, h) => (
+    <>
+      <header className="bx-fact-head"><Named name={h.ar ? i.nameAr : i.name} sub={i.sku} />{isOut(h.d, i) ? badge('bad', h.t('stOut')) : isLow(h.d, i) ? badge('bad', h.t('stLow')) : badge('ok', h.t('stEnough'))}</header>
+      {bar(h, i)}
+      <p className="bx-mini-h">{h.t('byWarehouse')}</p>
+      <ul className="bx-mini-lines">{h.d.stock.filter((s) => s.itemId === i.id).map((s) => <li key={s.warehouseId}><span>{warehouseName(h.d, s.warehouseId)}</span><span className="bx-num">{s.onHand}</span></li>)}</ul>
+      {lastMoves(h, i)}
+    </>
+  ),
+  open: (i) => `/bx/stock/items/${i.id}`,
+  actions: [{ label: 'newItem', icon: 'plus', primary: true, to: '/bx/soon/items' }],
+};
+
 export const itemsList: ListCfg<Item> = {
   key: 'bxitems', title: 'items', area: 'stock', areaTo: '/bx/stock/items',
   rows: (d) => d.items, id: (i) => i.id, search: (i) => `${i.sku} ${i.name} ${i.nameAr}`,
@@ -43,6 +105,7 @@ export const itemsList: ListCfg<Item> = {
   ),
   open: (i) => `/bx/stock/items/${i.id}`,
   actions: [{ label: 'newItem', icon: 'plus', primary: true, to: '/bx/soon/items' }],
+  D: itemsListD,
 };
 
 export const itemRecord: RecCfg<Item> = {
@@ -64,8 +127,55 @@ export const itemRecord: RecCfg<Item> = {
   side: (i, h) => [{ title: 'stockFacts', body: <Facts items={[{ label: h.t('onHand'), value: onHand(h.d, i.id), bad: isLow(h.d, i) }, { label: h.t('availableCol'), value: avail(h.d, i.id) }]} /> }],
 };
 
-// Stock on hand: one row per item and warehouse; a row opens its item.
+
+// Stock on hand: a warehouse x item matrix (low and out highlighted, with the value per warehouse), and a card per warehouse with its
+// value and what to do there (transfer, ask for stock). Batch expiry is not in the sample data yet.
 type OnHand = StockRow & { id: string };
+const qtyIn = (d: Data, itemId: string, wh: string) => d.stock.find((s) => s.itemId === itemId && s.warehouseId === wh)?.onHand ?? 0;
+/** Version D (page-specific design, 1 Dec 2026); A, B and C stay as Ben picked them. */
+const onHandListD: ListCfg<Item> = {
+  key: 'bxonhand', title: 'stockOnHand', area: 'stock', areaTo: '/bx/stock/items',
+  rows: (d) => d.items, id: (i) => i.id, search: (i) => `${i.sku} ${i.name} ${i.nameAr}`,
+  cols: (d) => [
+    { k: 'item', label: 'item', get: (i: Item, h: H) => <Named name={h.ar ? i.nameAr : i.name} sub={i.sku} />, sort: (i: Item) => i.name },
+    ...d.warehouses.map((w) => ({ k: w.id, label: 'warehouseCol' as Key, text: w.name, num: true, sort: (i: Item, h: H) => qtyIn(h.d, i.id, w.id),
+      get: (i: Item, h: H) => { const n = qtyIn(h.d, i.id, w.id); return <span className={n <= 0 ? 'bx-cell-out' : i.reorderLevel !== null && n <= i.reorderLevel / 2 ? 'bx-cell-low' : undefined}>{n}</span>; } })),
+    { k: 'total', label: 'onHand', get: (i: Item, h: H) => <b>{onHand(h.d, i.id)}</b>, sort: (i: Item, h: H) => onHand(h.d, i.id), num: true },
+    { k: 'value', label: 'stockValue', get: (i: Item, h: H) => whole(onHand(h.d, i.id) * (COST[i.id] ?? 0)), sort: (i: Item, h: H) => onHand(h.d, i.id) * (COST[i.id] ?? 0), num: true },
+  ],
+  status: { get: (i, d) => (isOut(d, i) ? 'out' : isLow(d, i) ? 'low' : 'ok'), label: (s, h) => h.t(s === 'out' ? 'stOut' : s === 'low' ? 'stLow' : 'stInStock'), tone: (s) => (s === 'ok' ? 'ok' : 'bad'), order: ['out', 'low', 'ok'], active: ['out', 'low'] },
+  band: (_rows, h) => (
+    <div className="bx-whcards">{h.d.warehouses.map((w) => {
+      const rows = h.d.stock.filter((s) => s.warehouseId === w.id);
+      const value = rows.reduce((s, r) => s + r.onHand * (COST[r.itemId] ?? 0), 0);
+      const low = h.d.items.filter((i) => { const n = qtyIn(h.d, i.id, w.id); return n <= 0 || (i.reorderLevel !== null && n <= i.reorderLevel / 2); });
+      return (
+        <section key={w.id} className="bx-whcard">
+          <h3>{w.name}</h3>
+          <Facts items={[{ label: h.t('stockValue'), value: whole(value) }, { label: h.t('itemsInStock'), value: rows.filter((r) => r.onHand > 0).length }, { label: h.t('lowHere'), value: low.length, bad: low.length > 0 }]} />
+          <div className="bx-whcard-acts">
+            <button type="button" className="bx-btn" onClick={() => h.go('/bx/soon/newTransfer')}><Icon name="truck" size={16} />{h.t('moveStock')}</button>
+            <button type="button" className="bx-btn bx-btn-ghost" onClick={() => h.go('/bx/soon/newRequest')}><Icon name="box" size={16} />{h.t('askStock')}</button>
+          </div>
+        </section>
+      );
+    })}</div>
+  ),
+  facts: (i, h) => (
+    <>
+      <header className="bx-fact-head"><Named name={h.ar ? i.nameAr : i.name} sub={i.sku} /></header>
+      {bar(h, i)}
+      <ul className="bx-mini-lines">{h.d.stock.filter((s) => s.itemId === i.id).map((s) => <li key={s.warehouseId}><span>{warehouseName(h.d, s.warehouseId)}</span><span className="bx-num">{s.onHand} <span className="bx-muted">({s.available} {h.t('free')})</span></span></li>)}</ul>
+      <div className="bx-fact-acts">
+        <button type="button" className="bx-btn" onClick={() => h.go('/bx/soon/newTransfer')}><Icon name="truck" size={16} />{h.t('moveStock')}</button>
+        <button type="button" className="bx-btn bx-btn-ghost" onClick={() => h.go('/bx/soon/newRequest')}><Icon name="box" size={16} />{h.t('askStock')}</button>
+      </div>
+    </>
+  ),
+  open: (i) => `/bx/stock/items/${i.id}`,
+  actions: [{ label: 'countStock', icon: 'check', primary: true, to: '/bx/stock/counts' }],
+};
+
 export const onHandList: ListCfg<OnHand> = {
   key: 'bxonhand', title: 'stockOnHand', area: 'stock', areaTo: '/bx/stock/items',
   rows: (d) => d.stock.map((s) => ({ ...s, id: `${s.itemId}-${s.warehouseId}` })), id: (s) => s.id, search: (s, h) => `${itemOf(h.d, s.itemId)?.sku} ${iname(h, s.itemId)} ${warehouseName(h.d, s.warehouseId)}`,
@@ -85,11 +195,57 @@ export const onHandList: ListCfg<OnHand> = {
   ),
   open: (s) => `/bx/stock/items/${s.itemId}`,
   actions: [{ label: 'countStock', icon: 'check', primary: true, to: '/bx/stock/counts' }],
+  // D has its own rows (one per item, a column per warehouse): it replaces rows, id, columns, status and side panel together.
+  D: onHandListD as unknown as Partial<ListCfg<OnHand>>,
 };
-
 // Stock requests (outgoing): approve or reject in place, then issue.
 const RQ: Record<string, [Key, Tone]> = { submitted: ['rqWaiting', 'warn'], approved: ['rqApproved', 'ok'], issued: ['rqIssued', 'done'], rejected: ['rqRejected', 'bad'], cancelled: ['st_cancelled', 'off'] };
 const rqLabel = (s: string, h: H) => h.t(RQ[s]?.[0] ?? 'st_cancelled');
+function RequestQueue({ h }: { h: H }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const q = h.d.reqs.filter((r) => r.status === 'submitted' || r.status === 'approved');
+  const run = (p: Promise<unknown>) => void p.then(() => { setMsg(null); h.reload(); }, (e) => setMsg(h.t('failed', { why: e instanceof Error ? e.message : String(e) })));
+  return q.length ? (
+    <>{msg ? <p className="bx-note bx-note-bad" role="status">{msg}</p> : null}<div className="bx-queue">{q.map((r) => (
+      <article key={r.id} className={`bx-qcard${r.status === 'approved' ? ' ready' : ''}`}>
+        <header><b>{r.number}</b>{badge(RQ[r.status]![1], rqLabel(r.status, h))}</header>
+        <p><b>{r.requesterName}</b> · {warehouseName(h.d, r.warehouseId)} · <span className="bx-muted">{h.f.short(r.createdAt)}</span></p>
+        <p>{h.t('why')}: {r.reason}</p>
+        <ul>{r.lines.map((l, i) => <li key={`${l.itemId}${i}`}>{l.qty} {itemOf(h.d, l.itemId)?.uom} · {iname(h, l.itemId)} <span className="bx-muted">({h.t('onHandShort', { n: onHand(h.d, l.itemId, r.warehouseId) })})</span></li>)}</ul>
+        <div className="bx-qcard-acts">{r.status === 'submitted' ? (
+          <><button type="button" className="bx-btn bx-btn-yes" onClick={() => run(act.decide(r.id, 'approve'))}><Icon name="check" size={18} />{h.t('approve')}</button>
+          <button type="button" className="bx-btn bx-btn-no" onClick={() => run(act.decide(r.id, 'reject'))}><Icon name="x" size={18} />{h.t('reject')}</button></>
+        ) : <button type="button" className="bx-btn bx-btn-primary" onClick={() => run(act.issue(r.id))}><Icon name="truck" size={18} />{h.t('issueGoods')}</button>}</div>
+      </article>
+    ))}</div></>
+  ) : <p className="bx-muted">{h.t('queueEmpty')}</p>;
+}
+
+/** Version D (page-specific design, 1 Dec 2026); A, B and C stay as Ben picked them. */
+const requestsListD: ListCfg<Req> = {
+  key: 'bxrequests', title: 'requests', area: 'stock', areaTo: '/bx/stock/items',
+  rows: (d) => [...d.reqs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), id: (r) => r.id, search: (r) => `${r.number} ${r.reason} ${r.requesterName}`,
+  cols: [
+    { k: 'number', label: 'number', get: (r) => r.number, sort: (r) => r.number },
+    { k: 'reason', label: 'reason', get: (r) => r.reason },
+    { k: 'by', label: 'askedBy', get: (r) => r.requesterName, muted: true },
+    { k: 'wh', label: 'warehouseCol', get: (r, h) => warehouseName(h.d, r.warehouseId), muted: true },
+    { k: 'date', label: 'date', get: (r, h) => h.f.date(r.createdAt), sort: (r) => r.createdAt },
+  ],
+  status: { get: (r) => r.status, label: rqLabel, tone: (s) => RQ[s]?.[1] ?? 'off', order: ['submitted', 'approved', 'issued', 'rejected', 'cancelled'], active: ['submitted', 'approved'] },
+  facts: (r, h) => (
+    <>
+      <header className="bx-fact-head"><div><p className="bx-kicker">{r.requesterName}</p><h2 className="bx-h2">{r.number}</h2></div></header>
+      <Facts items={[{ label: h.t('status'), value: rqLabel(r.status, h) }, { label: h.t('reason'), value: r.reason }, { label: h.t('warehouseCol'), value: warehouseName(h.d, r.warehouseId) }]} />
+      <ul className="bx-mini-lines">{r.lines.map((l, i) => <li key={`${l.itemId}${i}`}><span>{iname(h, l.itemId)}</span><span className="bx-num">{l.qty}</span></li>)}</ul>
+    </>
+  ),
+  open: (r) => `/bx/stock/requests/${r.id}`,
+  actions: [{ label: 'askStock', icon: 'plus', primary: true, to: '/bx/soon/newRequest' }],
+  // The page's job is deciding: a queue of what waits, with who asked, what and why, and big Approve / Reject in place.
+  band: (_rows, h) => <RequestQueue h={h} />,
+};
+
 export const requestsList: ListCfg<Req> = {
   key: 'bxrequests', title: 'requests', area: 'stock', areaTo: '/bx/stock/items',
   rows: (d) => [...d.reqs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), id: (r) => r.id, search: (r) => `${r.number} ${r.reason} ${r.requesterName}`,
@@ -110,11 +266,12 @@ export const requestsList: ListCfg<Req> = {
   ),
   open: (r) => `/bx/stock/requests/${r.id}`,
   actions: [{ label: 'askStock', icon: 'plus', primary: true, to: '/bx/soon/newRequest' }],
+  D: requestsListD,
 };
 export const requestRecord: RecCfg<Req> = {
   key: 'bxrequest', area: 'stock', areaTo: '/bx/stock/items', list: 'requests', listTo: '/bx/stock/requests',
   find: (d, id) => d.reqs.find((r) => r.id === id), all: (d) => [...d.reqs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), id: (r) => r.id,
-  kicker: 'request', title: (r) => `${r.number} · ${r.reason}`,
+  kicker: 'request', title: (r) => r.number,
   status: (r, h) => ({ label: rqLabel(r.status, h), tone: RQ[r.status]?.[1] ?? 'off' }),
   next: (r, h) => h.t(r.status === 'submitted' ? 'nextRqDecide' : r.status === 'approved' ? 'nextRqIssue' : 'nextNothing'),
   primary: (r, h) => (r.status === 'submitted' ? { label: 'approve', icon: 'check', yes: true, run: () => act.decide(r.id, 'approve'), done: h.t('rqApprovedDone', { n: r.number }) } : r.status === 'approved' ? { label: 'issueGoods', icon: 'truck', run: () => act.issue(r.id), done: h.t('rqIssuedDone', { n: r.number }) } : null),

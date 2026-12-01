@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { useLabChoice } from '../../lib/labChoice';
+import { pick } from '../picks';
 import type { Data } from '../data';
 import { Icon, type IconName } from '../icons';
 import { type Go, money, useFmt } from '../Shell';
@@ -15,29 +16,48 @@ import { type Key, useT } from '../words';
 // Each area gives a config (bx/areas/*.tsx): its rows, columns, status, facts and where a row opens.
 
 export type Tone = 'info' | 'warn' | 'ok' | 'done' | 'off' | 'bad';
-export type H = { t: ReturnType<typeof useT>['t']; ar: boolean; f: ReturnType<typeof useFmt>; d: Data; go: Go };
+export type H = { t: ReturnType<typeof useT>['t']; ar: boolean; f: ReturnType<typeof useFmt>; d: Data; go: Go; /** Load the data again after an action taken in place. */ reload: () => void };
+export type Col<R> = { k: string; label: Key; get: (r: R, h: H) => ReactNode; sort?: (r: R, h: H) => string | number; num?: boolean; muted?: boolean; /** Plain text for a column whose label is not a word key (a warehouse name). */ text?: string };
 export type ListCfg<R> = {
   key: string; title: Key; area: Key; areaTo?: string;
   rows: (d: Data) => R[]; id: (r: R) => string; search: (r: R, h: H) => string;
-  cols: { k: string; label: Key; get: (r: R, h: H) => ReactNode; sort?: (r: R, h: H) => string | number; num?: boolean; muted?: boolean }[];
+  /** The columns; a function when they depend on the data (one column per warehouse). */
+  cols: Col<R>[] | ((d: Data) => Col<R>[]);
   status?: { get: (r: R, d: Data) => string; label: (s: string, h: H) => string; tone: (s: string) => Tone; order: string[]; /** Statuses that still need someone: they stand out in B. */ active?: string[] };
   /** The money column summed in the totals row (minor units). */
   total?: (r: R) => number;
   facts?: (r: R, h: H) => ReactNode;
   open?: (r: R) => string;
   actions?: { label: Key; icon: IconName; primary?: boolean; to?: string }[];
+  /** The page's own band above the list (figures, a queue, a chart): what makes this page more than a table. */
+  band?: (rows: R[], h: H) => ReactNode;
+  /** Quick filter chips in the command bar. */
+  quick?: { k: string; label: Key; test: (r: R, d: Data) => boolean }[];
+  /** A card per row: when given, the page offers a grid / list switch. */
+  card?: (r: R, h: H) => ReactNode;
+  /** Open on the cards rather than the table. */
+  gridFirst?: boolean;
+  /** Version D: this page's own design (Ben, 1 Dec 2026: "keep what I chose; introduce new versions"). Only used when D is chosen. */
+  D?: Partial<ListCfg<R>>;
 };
 
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   return <span className={`bx-badge bx-badge-${tone}`}>{children}</span>;
 }
 
-export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) {
+export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Data; go: Go; reload: () => void }) {
   const { t, ar } = useT();
   const f = useFmt();
-  const h: H = { t, ar, f, d, go };
+  const h: H = { t, ar, f, d, go, reload };
+  const [qk, setQk] = useState('');
+  const [gridSet, setGrid] = useState<boolean | null>(null);
   // B first: Ben picked B for the sales orders list (1 Dec 2026), so every area's list opens on B until he picks otherwise.
-  const version = useLabChoice(cfg.key, ['A', 'B', 'C'] as const, 'B');
+  const chosen = useLabChoice(base.key, ['A', 'B', 'C', 'D'] as const, pick(base.key));
+  // D is A's layout with the page's own content; a page without a D shows A.
+  const cfg: ListCfg<R> = chosen === 'D' && base.D ? { ...base, ...base.D, key: base.key } : base;
+  const version = chosen === 'D' ? 'A' : chosen;
+  const cols = typeof cfg.cols === 'function' ? cfg.cols(d) : cfg.cols;
+  const grid = gridSet ?? !!cfg.gridFirst;
   const part = (id: string) => ({ 'data-part': `${cfg.key}.${id}` });
   const all = useMemo(() => cfg.rows(d), [cfg, d]);
   // A Home tile can open the list on one status (?view=ordered).
@@ -49,13 +69,13 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
   const [closed, setClosed] = useState<string[]>([]);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const list = all.filter((r) => (!st || cfg.status?.get(r, d) === st) && (!s || cfg.search(r, h).toLowerCase().includes(s)));
-    const col = sort ? cfg.cols.find((c) => c.k === sort.k) : null;
+    const list = all.filter((r) => (!st || cfg.status?.get(r, d) === st) && (!qk || !!cfg.quick?.find((x) => x.k === qk)?.test(r, d)) && (!s || cfg.search(r, h).toLowerCase().includes(s)));
+    const col = sort ? cols.find((c) => c.k === sort.k) : null;
     if (!col) return list;
     const key = (r: R) => (col.sort ? col.sort(r, h) : String(col.get(r, h) ?? ''));
     return [...list].sort((a, b) => { const x = key(a); const y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * (sort!.asc ? 1 : -1); });
     // biome-ignore lint/correctness/useExhaustiveDependencies: h is rebuilt each render from the same inputs
-  }, [all, st, q, sort, cfg]);
+  }, [all, st, q, qk, sort, cfg]);
   const picked = rows.find((r) => cfg.id(r) === sel) ?? (version === 'B' ? rows[0] : undefined) ?? null;
   const total = cfg.total ? rows.reduce((s, r) => s + cfg.total!(r), 0) : null;
   const open = (r: R) => { if (cfg.open) go(cfg.open(r)); };
@@ -83,12 +103,14 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
       {(cfg.actions ?? []).map((a) => <button key={a.label} type="button" className={a.primary ? 'bx-btn bx-btn-primary' : 'bx-btn bx-btn-ghost'} onClick={() => a.to && go(a.to)}><Icon name={a.icon} size={16} />{t(a.label)}</button>)}
       <button type="button" className="bx-btn bx-btn-ghost" onClick={() => window.print()}><Icon name="print" size={16} />{t('print')}</button>
       <button type="button" className="bx-btn bx-btn-ghost"><Icon name="download" size={16} />{t('export')}</button>
+      {cfg.quick ? <span className="bx-quick" role="group" aria-label={t('filters')}>{cfg.quick.map((x) => <button key={x.k} type="button" className="bx-chip" aria-pressed={qk === x.k} onClick={() => setQk(qk === x.k ? '' : x.k)}>{t(x.label)} <b>{all.filter((r) => x.test(r, d)).length}</b></button>)}</span> : null}
       <span className="bx-cmd-gap" />
+      {cfg.card ? <span className="bx-seg" role="group" aria-label={t('view')}><button type="button" aria-pressed={!grid} onClick={() => setGrid(false)} aria-label={t('viewList')} title={t('viewList')}><Icon name="list" size={16} /></button><button type="button" aria-pressed={grid} onClick={() => setGrid(true)} aria-label={t('viewGrid')} title={t('viewGrid')}><Icon name="grid" size={16} /></button></span> : null}
       <label className="bx-search bx-search-in"><Icon name="search" size={16} /><input type="search" value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} placeholder={t('searchAny')} aria-label={t('searchAny')} /></label>
       {version === 'A' && cfg.status ? <button type="button" className="bx-btn bx-btn-ghost" aria-pressed={pane} onClick={() => setPane(!pane)}><Icon name="filter" size={16} />{pane ? t('hideFilters') : t('showFilters')}</button> : null}
     </div>
   );
-  const cell = (c: ListCfg<R>['cols'][number], r: R, i: number) => {
+  const cell = (c: Col<R>, r: R, i: number) => {
     const v = c.get(r, h);
     const inner = i === 0 && cfg.open ? <a href={cfg.open(r)} onClick={(e) => { e.preventDefault(); e.stopPropagation(); open(r); }}>{v}</a> : v;
     return <td key={c.k} className={[c.num ? 'bx-num' : '', c.muted ? 'bx-muted' : ''].join(' ').trim() || undefined}>{inner}</td>;
@@ -97,9 +119,9 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
     <table className="bx-table bx-table-rows">
       {withHead ? (
         <thead><tr>
-          {cfg.cols.map((c) => (
+          {cols.map((c) => (
             <th key={c.k} scope="col" className={c.num ? 'bx-num' : undefined} aria-sort={sort?.k === c.k ? (sort.asc ? 'ascending' : 'descending') : 'none'}>
-              <button type="button" className="bx-th-btn" onClick={() => setSort({ k: c.k, asc: sort?.k === c.k ? !sort.asc : true })} aria-label={t('sortBy', { col: t(c.label) })}>{t(c.label)}{sort?.k === c.k ? <span aria-hidden="true">{sort.asc ? ' ▲' : ' ▼'}</span> : null}</button>
+              <button type="button" className="bx-th-btn" onClick={() => setSort({ k: c.k, asc: sort?.k === c.k ? !sort.asc : true })} aria-label={t('sortBy', { col: c.text ?? t(c.label) })}>{c.text ?? t(c.label)}{sort?.k === c.k ? <span aria-hidden="true">{sort.asc ? ' ▲' : ' ▼'}</span> : null}</button>
             </th>
           ))}
           {cfg.status ? <th scope="col">{t('status')}</th> : null}
@@ -108,12 +130,12 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
       <tbody>
         {list.map((r) => (
           <tr key={cfg.id(r)} className={withSel && picked && cfg.id(r) === cfg.id(picked) ? 'sel' : undefined} onClick={() => (cfg.facts && withSel ? setSel(cfg.id(r)) : open(r))}>
-            {cfg.cols.map((c, i) => cell(c, r, i))}
+            {cols.map((c, i) => cell(c, r, i))}
             {cfg.status ? <td>{statusBadge(r)}</td> : null}
           </tr>
         ))}
       </tbody>
-      {withHead && total !== null ? <tfoot><tr><td colSpan={cfg.cols.length - 1}>{(list.length === 1 ? t('rowOne') : t('rowsN', { n: list.length }))}</td><td className="bx-num">{money(total)}</td>{cfg.status ? <td /> : null}</tr></tfoot> : null}
+      {withHead && total !== null ? <tfoot><tr><td colSpan={cols.length - 1}>{(list.length === 1 ? t('rowOne') : t('rowsN', { n: list.length }))}</td><td className="bx-num">{money(total)}</td>{cfg.status ? <td /> : null}</tr></tfoot> : null}
     </table>
   );
   const factsBox = (r: R) => (
@@ -125,7 +147,7 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
 
   let body: ReactNode;
   if (version === 'B' && cfg.facts) {
-    const nameCol = cfg.cols[0]!; const sub = cfg.cols[1];
+    const nameCol = cols[0]!; const sub = cols[1];
     body = (
       <div className="bx-twopane">
         <ul className="bx-rowlist" aria-label={t(cfg.title)} {...part('table')}>
@@ -182,7 +204,7 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
             </div>
           </aside>
         ) : null}
-        <div className="bx-panel bx-tablewrap" {...part('table')}>{table(rows)}{!rows.length ? <p className="bx-empty">{t('noMatch')}</p> : null}</div>
+        <div className={grid ? 'bx-cardgrid-wrap' : 'bx-panel bx-tablewrap'} {...part('table')}>{grid && cfg.card ? <div className="bx-cardgrid">{rows.map((r) => <button key={cfg.id(r)} type="button" className={`bx-card${picked && cfg.id(r) === cfg.id(picked) ? ' sel' : ''}`} onClick={() => (cfg.facts ? setSel(cfg.id(r)) : open(r))}>{cfg.card!(r, h)}</button>)}</div> : table(rows)}{!rows.length ? <p className="bx-empty">{t('noMatch')}</p> : null}</div>
         {picked && cfg.facts ? (
           <aside className="bx-panel bx-factbox" aria-label={t('details')} {...part('side')}>
             <button type="button" className="bx-icon-btn bx-fact-x" onClick={() => setSel(null)} aria-label={t('closePanel')}><Icon name="x" size={16} /></button>
@@ -192,7 +214,8 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
       </div>
     );
   }
-  return <div className={`bx-page bx-wide bx-kl bx-kl-${version.toLowerCase()}`}>{head}{cmd}{body}</div>;
+  const band = cfg.band ? <section className="bx-band" {...part('band')}>{cfg.band(rows, h)}</section> : null;
+  return <div className={`bx-page bx-wide bx-kl bx-kl-${version.toLowerCase()}${chosen === 'D' ? ' bx-kl-d' : ''} bx-page-${cfg.key}`}>{head}{cmd}{band}{body}</div>;
 }
 
-export const LIST_PARTS = ['title', 'actions', 'filters', 'table', 'side', 'views'] as const;
+export const LIST_PARTS = ['title', 'actions', 'band', 'filters', 'table', 'side', 'views'] as const;

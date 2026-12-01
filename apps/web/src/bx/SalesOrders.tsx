@@ -29,7 +29,7 @@ export function SalesOrders({ go }: { go: Go }) {
 function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const { t, ar } = useT();
   const f = useFmt();
-  const version = useLabChoice('bxorders', VERSIONS, 'A');
+  const version = useLabChoice('bxorders', VERSIONS, 'B');
   const part = (id: string) => ({ 'data-part': `bxorders.${id}` });
   const startView = (new URLSearchParams(location.search).get('view') as View | null) ?? 'all';
   const [view, setView] = useState<View>(VIEW_STATUS[startView] !== undefined ? startView : 'all');

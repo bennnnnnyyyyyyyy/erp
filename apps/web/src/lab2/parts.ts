@@ -49,14 +49,17 @@ const dirPath = (job: string): NonNullable<Lab2Screen['pathVer']> => ({
 /** The new ERP screens' shared list and record pages (bx kit): three versions each, the same parts for every area. */
 const BX_LIST_VERSIONS = [{ value: 'A', label: 'A: List with filters and a side panel' }, { value: 'B', label: 'B: List beside the details' }, { value: 'C', label: 'C: Grouped by status' }];
 const BX_REC_VERSIONS = [{ value: 'A', label: 'A: Sections and a side panel' }, { value: 'B', label: 'B: Paper and a next-step card' }, { value: 'C', label: 'C: Summary and tabs' }];
-const BX_LIST_PARTS = [{ id: 'title', label: 'Title and view' }, { id: 'actions', label: 'Command bar' }, { id: 'filters', label: 'Filter pane' }, { id: 'table', label: 'The rows' }, { id: 'side', label: 'Side panel' }, { id: 'views', label: 'Status chips' }];
+const BX_LIST_PARTS = [{ id: 'title', label: 'Title and view' }, { id: 'actions', label: 'Command bar' }, { id: 'band', label: 'Page band' }, { id: 'filters', label: 'Filter pane' }, { id: 'table', label: 'The rows' }, { id: 'side', label: 'Side panel' }, { id: 'views', label: 'Status chips' }];
 const BX_REC_PARTS = [{ id: 'title', label: 'Title' }, { id: 'actions', label: 'Command bar' }, { id: 'next', label: 'Next step' }, { id: 'general', label: 'General' }, { id: 'lines', label: 'Lines' }, { id: 'totals', label: 'Totals' }, { id: 'side', label: 'Side panel' }];
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\/]/g, (m) => `\\${m}`);
+/** Screens with a version D: the page's own design, beside the versions Ben picked from (1 Dec 2026). */
+const WITH_D = new Set(['bxitems', 'bxonhand', 'bxrequests', 'bxcustomers', 'bxinvoices', 'bxinvoice', 'bxpos', 'bxpo', 'bxsuppliers', 'bxsupplier', 'bxreports', 'bxreport']);
+const withD = (key: string, v: { value: string; label: string }[]) => (WITH_D.has(key) ? [...v, { value: 'D', label: 'D: Designed for this page' }] : v);
 function bxList(key: string, label: string, base: string): Lab2Screen {
-  return { key, label, question: key, open: base, match: new RegExp(`^${esc(base)}/?$`), versions: BX_LIST_VERSIONS, files: ['bx/kit/BxList.tsx'], parts: BX_LIST_PARTS };
+  return { key, label, question: key, open: base, match: new RegExp(`^${esc(base)}/?$`), versions: withD(key, BX_LIST_VERSIONS), files: ['bx/kit/BxList.tsx'], parts: BX_LIST_PARTS };
 }
 function bxRecord(key: string, label: string, base: string, sample: string): Lab2Screen {
-  return { key, label, question: key, open: `${base}/${sample}`, match: new RegExp(`^${esc(base)}/(?!new/?$)[^/]+/?$`), versions: BX_REC_VERSIONS, files: ['bx/kit/BxRecord.tsx'], parts: BX_REC_PARTS };
+  return { key, label, question: key, open: `${base}/${sample}`, match: new RegExp(`^${esc(base)}/(?!new/?$)[^/]+/?$`), versions: withD(key, BX_REC_VERSIONS), files: ['bx/kit/BxRecord.tsx'], parts: BX_REC_PARTS };
 }
 
 export const LAB2_SCREENS: Lab2Screen[] = [

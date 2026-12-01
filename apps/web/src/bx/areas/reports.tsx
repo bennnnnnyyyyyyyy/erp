@@ -1,8 +1,9 @@
 import type { TrialBalanceRow } from '@erp/shared';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { COST, CUSTOMER_FACTS, type Data, itemOf, onHand } from '../data';
 import type { H, ListCfg, Tone } from '../kit/BxList';
 import { Facts, type RecCfg } from '../kit/BxRecord';
+import { Bars, Kpis, ShareBars, Spark } from '../kit/viz';
 import { whole } from '../Shell';
 import { withVat } from '../ui';
 import type { Key } from '../words';
@@ -44,7 +45,149 @@ function figures(rep: Report, d: Data) {
     assetsT: assets.reduce((s, r) => s + r.closingMinor, 0), liabsT: -liabs.reduce((s, r) => s + r.closingMinor, 0), eqT: -eq.reduce((s, r) => s + r.closingMinor, 0) };
 }
 
+
+// Version D (Ben, 1 Dec 2026, on screens 33 and 34: "so shit"): a report library with each report's headline figure and trend, and
+// report pages built for the report: months side by side, shares of the total, charts beside the numbers, checks that the figures
+// add up. The versions he can pick from (A, B, C) stay as they were.
+const pct = (part: number, of: number) => (of ? `${Math.round((part / of) * 100)}%` : '—');
+const ageOf = (c: { balanceMinor: number; overdueMinor: number; daysLate: number }) => { const b = c.daysLate > 90 ? 3 : c.daysLate > 60 ? 2 : c.daysLate > 30 ? 1 : 0; const out = [c.balanceMinor - c.overdueMinor, 0, 0, 0]; out[b]! += c.overdueMinor; return out; };
+function headline(r: Report, h: H): { value: string; sub: string; trend?: number[] } {
+  const x = figures(r, h.d);
+  const months = h.d.months;
+  switch (r.id) {
+    case 'income': return { value: whole(x.profit), sub: h.t('profitYear'), trend: months.map((m) => m.sales - m.cogs) };
+    case 'balance': return { value: whole(x.assetsT), sub: h.t('totalAssets') };
+    case 'aged': return { value: whole(Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.overdueMinor, 0)), sub: h.t('stOverdue') };
+    case 'vat': return { value: whole(h.d.vatMonths.reduce((s, v) => s + v.ledgerDueMinor, 0)), sub: h.t('vatDueCol'), trend: [...h.d.vatMonths].reverse().map((v) => v.ledgerDueMinor) };
+    case 'stockvalue': return { value: whole(x.stockValue), sub: h.t('stockValue') };
+    case 'bycustomer': return { value: whole(x.sold.reduce((s, o) => s + withVat(o), 0)), sub: h.t('salesWithVat'), trend: months.map((m) => m.sales) };
+    default: return { value: whole(x.sold.reduce((s, o) => s + o.totalMinor, 0)), sub: h.t('salesBeforeVat'), trend: months.map((m) => m.sales) };
+  }
+}
+const reportsListD: ListCfg<Report> = {
+  key: 'bxreports', title: 'reports', area: 'reports', rows: () => REPORTS, id: (r) => r.id, search: (r, h) => `${h.t(r.title)} ${h.t(r.about)}`,
+  cols: [
+    { k: 'title', label: 'report', get: (r, h) => <span className="bx-named"><span><b>{h.t(r.title)}</b><small>{h.t(r.about)}</small></span></span>, sort: (r, h) => h.t(r.title) },
+    { k: 'fig', label: 'now', get: (r, h) => headline(r, h).value, num: true },
+    { k: 'trend', label: 'trend', get: (r, h) => <span style={{ display: 'inline-block', inlineSize: 120 }}><Spark values={headline(r, h).trend ?? []} /></span> },
+  ],
+  gridFirst: true,
+  card: (r, h) => { const x = headline(r, h); return (
+    <>
+      <span className="bx-row-top"><b>{h.t(r.title)}</b><span className={`bx-badge bx-badge-${GROUP[r.group]![1]}`}>{h.t(GROUP[r.group]![0])}</span></span>
+      <span className="bx-muted bx-small">{x.sub}</span>
+      <span className="bx-repcard-fig">{x.value}</span>
+      {x.trend ? <Spark values={x.trend} /> : null}
+      <span className="bx-muted bx-small">{h.t(r.about)}</span>
+    </>
+  ); },
+  band: (_rows, h) => { const fig = figures(REPORTS[0]!, h.d); const now = h.d.months[h.d.months.length - 1]; return <Kpis items={[{ label: h.t('salesThisMonth'), value: whole(now?.sales ?? 0), onClick: () => h.go('/bx/reports/income') }, { label: h.t('profitYear'), value: whole(fig.profit), onClick: () => h.go('/bx/reports/income') }, { label: h.t('stOverdue'), value: whole(Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.overdueMinor, 0)), tone: 'bad', onClick: () => h.go('/bx/reports/aged') }, { label: h.t('stockValue'), value: whole(fig.stockValue), onClick: () => h.go('/bx/reports/stockvalue') }]} />; },
+  open: (r) => `/bx/reports/${r.id}`,
+  actions: [{ label: 'buildReport', icon: 'plus', primary: true, to: '/bx/soon/buildReport' }],
+};
+
+/** Income by month: sales, cost of goods, gross profit and margin side by side for the last 3 or 6 months, with the chart. */
+function IncomeByMonth({ h }: { h: H }) {
+  const n0 = (m: number) => (Math.round(m / 100) || 0).toLocaleString('en-US');
+  const [n, setN] = useState(6);
+  const ms = h.d.months.slice(-n);
+  const tot = (f: (m: { sales: number; cogs: number }) => number) => ms.reduce((s, m) => s + f(m), 0);
+  const row = (label: string, f: (m: { sales: number; cogs: number }) => number, cls?: string, pctOf?: boolean) => (
+    <tr className={cls}><td>{label}</td>{ms.map((m) => <td key={m.month} className="bx-num">{n0(f(m))}{pctOf ? <div className="bx-pct">{pct(f(m), m.sales)}</div> : null}</td>)}<td className="bx-num"><b>{n0(tot(f))}</b>{pctOf ? <div className="bx-pct">{pct(tot(f), tot((m) => m.sales))}</div> : null}</td></tr>
+  );
+  return (
+    <>
+      <div className="bx-seg" role="group" aria-label={h.t('period')}>{[3, 6].map((k) => <button key={k} type="button" aria-pressed={n === k} onClick={() => setN(k)}>{h.t('lastNMonths', { n: k })}</button>)}</div>
+      <Bars labels={ms.map((m) => h.f.month(m.month))} series={[{ name: h.t('kRevenue'), values: ms.map((m) => m.sales), tone: 'a' }, { name: h.t('costOfGoods'), values: ms.map((m) => m.cogs), tone: 'b' }, { name: h.t('grossProfit'), values: ms.map((m) => m.sales - m.cogs), tone: 'c' }]} />
+      <div className="bx-tablewrap"><table className="bx-table bx-statement-m">
+        <thead><tr><th scope="col">EGP</th>{ms.map((m) => <th key={m.month} scope="col" className="bx-num">{h.f.month(m.month)}</th>)}<th scope="col" className="bx-num">{h.t('total')}</th></tr></thead>
+        <tbody>{row(h.t('kRevenue'), (m) => m.sales)}{row(h.t('costOfGoods'), (m) => m.cogs)}{row(h.t('grossProfit'), (m) => m.sales - m.cogs, 'bx-sub', true)}</tbody>
+      </table></div>
+    </>
+  );
+}
+const reportRecordD: Partial<RecCfg<Report>> = {
+  // The report takes the whole width; what it shows is in the summary strip.
+  side: () => [],
+  summary: (r, h) => { const x = headline(r, h); return [{ label: 'now', value: x.value }, { label: 'whatItShows', value: h.t(r.about) }]; },
+  sections: (r, h) => {
+    const x = figures(r, h.d);
+    if (r.id === 'income') {
+      const cogs = x.expense.filter((a) => a.code.startsWith('51')).reduce((s, a) => s + a.closingMinor, 0);
+      const opex = x.exp - cogs;
+      return [
+        { title: 'byMonth', body: <IncomeByMonth h={h} /> },
+        { title: 'yearToDate', body: (
+          <table className="bx-table bx-statement-m"><tbody>
+            <tr><td>{h.t('kRevenue')}</td><td className="bx-num">{whole(x.rev)}</td><td className="bx-num bx-pct">100%</td></tr>
+            <tr><td>{h.t('costOfGoods')}</td><td className="bx-num">{whole(cogs)}</td><td className="bx-num bx-pct">{pct(cogs, x.rev)}</td></tr>
+            <tr className="bx-sub"><td>{h.t('grossProfit')}</td><td className="bx-num">{whole(x.rev - cogs)}</td><td className="bx-num bx-pct">{pct(x.rev - cogs, x.rev)}</td></tr>
+            {x.expense.filter((a) => !a.code.startsWith('51')).map((a) => <tr key={a.code}><td>{a.code} {acc(h, a)}</td><td className="bx-num">{whole(a.closingMinor)}</td><td className="bx-num bx-pct">{pct(a.closingMinor, x.rev)}</td></tr>)}
+            <tr className="bx-sub"><td>{h.t('netProfit')}</td><td className="bx-num">{whole(x.rev - cogs - opex)}</td><td className="bx-num bx-pct">{pct(x.rev - cogs - opex, x.rev)}</td></tr>
+          </tbody></table>
+        ) },
+      ];
+    }
+    if (r.id === 'balance') {
+      const right = x.liabsT + x.eqT + x.profit;
+      return [
+        { title: 'rBalance', body: (
+          <div className="bx-two">
+            <Block rows={x.assets.map((a) => ({ k: a.code, label: `${a.code} ${acc(h, a)}`, minor: a.closingMinor }))} total={x.assetsT} totalLabel={h.t('totalAssets')} />
+            <Block rows={[...x.liabs.map((a) => ({ k: a.code, label: `${a.code} ${acc(h, a)}` as ReactNode, minor: -a.closingMinor })), ...x.eq.map((a) => ({ k: a.code, label: `${a.code} ${acc(h, a)}` as ReactNode, minor: -a.closingMinor })), { k: 'p', label: h.t('profitSoFar'), minor: x.profit }]} total={right} totalLabel={h.t('totalLiabEquity')} />
+          </div>
+        ) },
+        { title: 'checks', body: <p className={`bx-check ${x.assetsT === right ? 'ok' : 'bad'}`}>{x.assetsT === right ? `✓ ${h.t('balancesOk')}` : `! ${h.t('balancesOff', { diff: whole(x.assetsT - right) })}`}</p> },
+      ];
+    }
+    if (r.id === 'aged') {
+      const rows = Object.entries(CUSTOMER_FACTS).map(([id, c]) => ({ id, name: h.d.customers.find((k) => k.id === id)?.name ?? id, a: ageOf(c), c })).sort((p, q) => q.c.overdueMinor - p.c.overdueMinor);
+      const col = (i: number) => rows.reduce((s, x2) => s + x2.a[i]!, 0);
+      return [
+        { title: 'rAged', body: (
+          <div className="bx-tablewrap"><table className="bx-table bx-statement-m">
+            <thead><tr><th scope="col">{h.t('customer')}</th>{['0–30', '31–60', '61–90', '90+'].map((l) => <th key={l} scope="col" className="bx-num">{l}</th>)}<th scope="col" className="bx-num">{h.t('total')}</th></tr></thead>
+            <tbody>{rows.map((x2) => <tr key={x2.id} onClick={() => h.go(`/bx/sales/customers/${x2.id}`)}><td>{x2.name}</td>{x2.a.map((v, i) => <td key={i} className={`bx-num${i > 0 && v ? ' bx-bad' : ''}`}>{v ? whole(v) : '—'}</td>)}<td className="bx-num"><b>{whole(x2.c.balanceMinor)}</b></td></tr>)}</tbody>
+            <tfoot><tr><td>{h.t('total')}</td>{[0, 1, 2, 3].map((i) => <td key={i} className="bx-num">{whole(col(i))}</td>)}<td className="bx-num">{whole(rows.reduce((s, x2) => s + x2.c.balanceMinor, 0))}</td></tr></tfoot>
+          </table></div>
+        ) },
+        { title: 'stOverdue', body: <ShareBars fmt={whole} rows={rows.filter((x2) => x2.c.overdueMinor).map((x2) => ({ k: x2.id, label: x2.name, value: x2.c.overdueMinor, onClick: () => h.go(`/bx/sales/customers/${x2.id}`) }))} /> },
+      ];
+    }
+    if (r.id === 'vat') {
+      const vm = [...h.d.vatMonths].reverse();
+      return [{ title: 'rVat', body: (
+        <>
+          <Bars labels={vm.map((v) => h.f.month(v.month))} series={[{ name: h.t('vatOnSales'), values: vm.map((v) => v.ledgerOutputMinor), tone: 'a' }, { name: h.t('vatOnBuys'), values: vm.map((v) => v.ledgerInputMinor), tone: 'b' }]} />
+          <div className="bx-tablewrap"><table className="bx-table bx-statement-m"><thead><tr><th scope="col">{h.t('month')}</th><th scope="col" className="bx-num">{h.t('vatOnSales')}</th><th scope="col" className="bx-num">{h.t('vatOnBuys')}</th><th scope="col" className="bx-num">{h.t('vatDueCol')}</th></tr></thead>
+            <tbody>{vm.map((v) => <tr key={v.month} onClick={() => h.go(`/bx/acc/vat/${v.month}`)}><td>{h.f.month(v.month)}</td><td className="bx-num">{whole(v.ledgerOutputMinor)}</td><td className="bx-num">{whole(v.ledgerInputMinor)}</td><td className={`bx-num${v.ledgerDueMinor < 0 ? ' bx-good' : ''}`}><b>{whole(v.ledgerDueMinor)}</b></td></tr>)}</tbody></table></div>
+        </>
+      ) }];
+    }
+    if (r.id === 'stockvalue') return [
+      { title: 'byItem', body: <ShareBars fmt={whole} rows={h.d.items.map((i) => ({ k: i.id, label: `${h.ar ? i.nameAr : i.name} · ${onHand(h.d, i.id)} ${i.uom}`, value: onHand(h.d, i.id) * (COST[i.id] ?? 0), onClick: () => h.go(`/bx/stock/items/${i.id}`) })).sort((a, b) => b.value - a.value)} /> },
+      { title: 'byWarehouse', body: <ShareBars fmt={whole} rows={h.d.warehouses.map((w) => ({ k: w.id, label: w.name, value: h.d.stock.filter((s2) => s2.warehouseId === w.id).reduce((s2, r2) => s2 + r2.onHand * (COST[r2.itemId] ?? 0), 0) }))} /> },
+    ];
+    if (r.id === 'bycustomer') {
+      const by = new Map<string, { v: number; n: number }>(); for (const o of x.sold) { const e = by.get(o.customerId) ?? { v: 0, n: 0 }; e.v += withVat(o); e.n += 1; by.set(o.customerId, e); }
+      const rows = [...by].sort((a, b) => b[1].v - a[1].v);
+      return [
+        { title: 'rByCustomer', body: <ShareBars fmt={whole} rows={rows.map(([id, e]) => ({ k: id, label: h.d.customers.find((c) => c.id === id)?.name ?? id, value: e.v, onClick: () => h.go(`/bx/sales/customers/${id}`) }))} /> },
+        { title: 'details', body: <table className="bx-table bx-statement-m"><thead><tr><th scope="col">{h.t('customer')}</th><th scope="col" className="bx-num">{h.t('ordersCount')}</th><th scope="col" className="bx-num">{h.t('avgOrder')}</th><th scope="col" className="bx-num">{h.t('salesWithVat')}</th></tr></thead><tbody>{rows.map(([id, e]) => <tr key={id}><td>{h.d.customers.find((c) => c.id === id)?.name ?? id}</td><td className="bx-num">{e.n}</td><td className="bx-num">{whole(e.v / e.n)}</td><td className="bx-num"><b>{whole(e.v)}</b></td></tr>)}</tbody></table> },
+      ];
+    }
+    const by = new Map<string, { v: number; q: number; c: number }>(); for (const o of x.sold) for (const l of o.lines) { const e = by.get(l.itemId) ?? { v: 0, q: 0, c: 0 }; e.v += l.qty * l.unitPriceMinor; e.q += l.qty; e.c += l.qty * (COST[l.itemId] ?? 0); by.set(l.itemId, e); }
+    const rows = [...by].sort((a, b) => b[1].v - a[1].v);
+    const nm = (id: string) => (h.ar ? itemOf(h.d, id)?.nameAr : itemOf(h.d, id)?.name) ?? id;
+    return [
+      { title: 'rByItem', body: <ShareBars fmt={whole} rows={rows.map(([id, e]) => ({ k: id, label: nm(id), value: e.v, onClick: () => h.go(`/bx/stock/items/${id}`) }))} /> },
+      { title: 'details', body: <table className="bx-table bx-statement-m"><thead><tr><th scope="col">{h.t('item')}</th><th scope="col" className="bx-num">{h.t('qty')}</th><th scope="col" className="bx-num">{h.t('salesBeforeVat')}</th><th scope="col" className="bx-num">{h.t('grossProfit')}</th><th scope="col" className="bx-num">{h.t('margin')}</th></tr></thead><tbody>{rows.map(([id, e]) => <tr key={id}><td>{nm(id)}</td><td className="bx-num">{e.q}</td><td className="bx-num">{whole(e.v)}</td><td className="bx-num">{whole(e.v - e.c)}</td><td className="bx-num">{pct(e.v - e.c, e.v)}</td></tr>)}</tbody></table> },
+    ];
+  },
+};
+
 export const reportsList: ListCfg<Report> = {
+  D: reportsListD,
   key: 'bxreports', title: 'reports', area: 'reports', areaTo: '/bx/reports',
   rows: () => REPORTS, id: (r) => r.id, search: (r, h) => `${h.t(r.title)} ${h.t(r.about)}`,
   cols: [
@@ -63,6 +206,7 @@ export const reportsList: ListCfg<Report> = {
 };
 
 export const reportRecord: RecCfg<Report> = {
+  D: reportRecordD,
   key: 'bxreport', area: 'reports', areaTo: '/bx/reports', list: 'reports', listTo: '/bx/reports',
   find: (_d, id) => REPORTS.find((r) => r.id === id), all: () => REPORTS, id: (r) => r.id,
   kicker: 'report', title: (r, h) => h.t(r.title),

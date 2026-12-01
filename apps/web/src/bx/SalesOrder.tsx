@@ -43,7 +43,7 @@ function Section({ title, children, open: start = true, part }: { title: string;
 function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => void }) {
   const { t, ar } = useT();
   const f = useFmt();
-  const version = useLabChoice('bxorder', VERSIONS, 'A');
+  const version = useLabChoice('bxorder', VERSIONS, 'B');
   const part = (id: string) => ({ 'data-part': `bxorder.${id}` });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [ask, setAsk] = useState(false);
