@@ -1653,4 +1653,7 @@ export const SCREENS_AR: Record<string, string> = {
   "not a barcode": "ليس باركود",
   "too many scans at once": "عدد كبير من المسحات في وقت واحد",
   "Unknown form": "نموذج غير معروف",
+  // live updates (components/ChangedNotice.tsx): the record changed while the person was editing it
+  "This changed.": "تغيّر هذا.",
+  "Reload": "إعادة التحميل",
 };

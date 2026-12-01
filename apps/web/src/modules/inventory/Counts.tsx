@@ -1,5 +1,5 @@
 import { localName } from '../../lib/names';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
 import { FIELD_MAX, hasPermission } from '@erp/shared';
 import { AmountField, TextField, fieldOk } from '../../components/Fields';
@@ -17,6 +17,10 @@ import { usePeople } from '../../lib/people';
 import { BackLink, Link, navigate, useParam } from '../../lib/router';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
+import { ChangedNotice } from '../../components/ChangedNotice';
+
+/** Live updates: count screens reload when a stock count changes (lib/liveChanges.ts). */
+const LIVE_COUNTS = ['stock_count'] as const;
 import { useCatalog } from './Inventory';
 
 // Stock counts (sql/042; the database and API existed, these screens did not: MVP check, 10 Nov 2026). A count for a whole
@@ -61,7 +65,7 @@ export function CountsList() {
   const cat = useCatalog();
   const who = usePeople();
   const session = useSession();
-  const counts = useLoad(() => api<Count[]>('/v1/inventory/counts'));
+  const counts = useLoad(() => api<Count[]>('/v1/inventory/counts'), { live: LIVE_COUNTS });
   const canStart = hasPermission(session.permissions, 'inventory.adjustments.create');
   const [warehouseId, setWarehouseId] = useState('');
   const [note, setNote] = useState('');
@@ -173,9 +177,12 @@ export function CountPage() {
   const who = usePeople();
   const session = useSession();
   const cat = useCatalog();
-  const loaded = useLoad(() => api<Count>(`/v1/inventory/counts/${id}`));
+  const loaded = useLoad(() => api<Count>(`/v1/inventory/counts/${id}`), { live: LIVE_COUNTS, editing: () => editingRef.current });
   const [count, setCount] = useState<Count | null>(null);
   const [comment, setComment] = useState('');
+  // editing: quantities entered here (the local copy differs from the loaded one) or a comment typed
+  const editingRef = useRef(false);
+  editingRef.current = comment.trim() !== '' || (count !== null && count !== loaded.data);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -211,6 +218,7 @@ export function CountPage() {
   return (
     <section className="page wide">
       <BackLink to="/inventory/counts" label={tr('← Stock counts')} backLabel={tr('← Back')} />
+      <ChangedNotice loaded={loaded} />
       <div className="page-head">
         <h1 className="mono">{count.number}</h1>
         <StatusPill status={count.status} />

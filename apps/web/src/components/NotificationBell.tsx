@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { subscribeChanges } from '../lib/liveChanges';
 import { hasPermission } from '@erp/shared';
 import { api } from '../lib/api';
 import { readableMessage } from '../lib/auditText';
@@ -71,7 +72,12 @@ export function NotificationBell({ canOpen }: { canOpen?: (path: string) => bool
     if (!enabled) return;
     load();
     const timer = setInterval(load, 15000);
-    return () => clearInterval(timer);
+    // Live updates: any change in the company (a request to approve, a reply) refreshes the bell at once (lib/liveChanges.ts).
+    const stopLive = subscribeChanges('any', load);
+    return () => {
+      clearInterval(timer);
+      stopLive();
+    };
   }, [enabled, load]);
 
   useEffect(() => {

@@ -11,6 +11,25 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Live updates in the old UI (sql/123 + test 120, applied to live)
+
+**Objective.** Ben: "the app doesn't live update, a page refresh is required". Plan `.temp/2026-12-01-live-updates-plan.md`; Ben's answers: about 10 s is fine, and while editing show "This changed: reload". Old UI: function only (Ben's rule, 1 Dec).
+
+**Actions Completed.**
+- `sql/123_core_changes_since.sql`: `core_changes_since(p_since)`, read-only. It gives the newest audit number of the caller's company and the kinds of record (entity_type) changed since then (`all` above 500). No table or index. `sql/tests/120_core_changes_since.sql` covers isolation and the 500 limit.
+- API: `GET /v1/core/changes?since=N` (any member; answers seq null before sql/123). Test `apps/api/test/live_changes.test.ts`.
+- Web: `lib/liveChanges.ts`, one watcher per tab. It checks every 10 s while visible, at once on focus or reconnect, and when another tab of the browser saves (BroadcastChannel from `api()`). It stays off in the sample build and before sql/123.
+- `useLoad(load, { live, editing })` and `usePaged(..., live)` reload quietly, with no loading flash. While editing they set `changed`, which `components/ChangedNotice.tsx` shows as "This changed." with a Reload button. A list with more pages loaded is not reloaded.
+- Wired in: stock requests (list and detail, comment = editing), transfers (list, in transit, detail), stock counts (list and detail, entered quantities or a comment = editing), the stock page, sales orders (list and detail), and the bell (reloads on any change, besides its 15 s timer).
+- Arabic for the two texts; test `lib/liveChanges.test.ts`. New-UI plan §2.4 lines added.
+
+**Database / System Result.** sql/123 applied to live 1 Dec by erp-master after a rolled-back dry run. Its checks were ok, the function is present, and test 120 passed on live. sql/README.md row marked applied.
+
+**Safety Status.**
+- Typecheck clean (shared, API, web). Tests: shared 146, API 1268, web 252; SQL test 120 on PGlite (also checked that a broken copy fails). Biome 0 errors.
+- Not seen in a browser: the watcher needs the real API, and the sample build has it off. After the deploy, open a stock request in two browsers, approve it in one, and the other updates within about 10 s.
+- Polling load is one small query per open tab every 10 s, far under the 600 a minute per person limit.
+
 ## 2026-12-01 — sql/121 applied to live (date presets)
 
 **Objective.** Apply sql/121 (week start setter, fiscal year dates for every member, saved reports keep their period choice), merged in #143.
