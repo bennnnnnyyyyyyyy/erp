@@ -39,6 +39,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const monthStart = (d: Date, back = 0) => new Date(d.getFullYear(), d.getMonth() - back, 1);
 const monthEnd = (d: Date, back = 0) => new Date(d.getFullYear(), d.getMonth() - back + 1, 0);
+/** One or many: the English text for 1 and for any other number (the Arabic table has its own forms for both). */
+const cnt = (n: number, one: string, many: string, vals: Record<string, string | number> = {}) => trf(n === 1 ? one : many, { n, ...vals });
 const pct = (a: number, b: number) => (b ? Math.round(((a - b) / Math.abs(b)) * 100) : null);
 
 /** Sample rows for what the sample build has no due dates for (marked "sample" where shown). */
@@ -124,6 +126,7 @@ function Change({ n, unit = '%' }: { n: number | null; unit?: string }) {
 /** Approve and Reject right on the Home page, for each request waiting. The database still checks who may decide (D1). */
 function Decisions({ o, big }: { o: Owner; big?: boolean }) {
   const cat = useCatalog();
+  const { lang } = useI18n(); // Approve in Arabic: اعتماد, the app's word since #140 (the shared table still has موافقة for the old UI)
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const decide = async (r: Req, action: 'approve' | 'reject') => {
@@ -147,7 +150,7 @@ function Decisions({ o, big }: { o: Owner; big?: boolean }) {
             </Link>
             {o.canDecide ? (
               <span className="ho-decide-acts">
-                <button type="button" className="ho-btn ho-btn-go" disabled={busy === r.id} onClick={() => void decide(r, 'approve')}>{tr('Approve')}</button>
+                <button type="button" className="ho-btn ho-btn-go" disabled={busy === r.id} onClick={() => void decide(r, 'approve')}>{lang === 'ar' ? 'اعتماد' : tr('Approve')}</button>
                 <button type="button" className="ho-btn ho-btn-no" disabled={busy === r.id} onClick={() => void decide(r, 'reject')}>{tr('Reject')}</button>
               </span>
             ) : null}
@@ -164,7 +167,7 @@ function Late({ o }: { o: Owner }) {
   return (
     <ul className="ho-rows">
       {o.late.map((x) => (
-        <li key={x.id}><Link to="/finance/owed">{x.name}</Link><span className="ho-bad"><bdi>{formatWhole(x.amountMinor, o.cur)}</bdi> · {trf('{n} days late', { n: x.days })}</span></li>
+        <li key={x.id}><Link to="/finance/owed">{x.name}</Link><span className="ho-bad"><bdi>{formatWhole(x.amountMinor, o.cur)}</bdi> · {cnt(x.days, '{n} day late', '{n} days late')}</span></li>
       ))}
     </ul>
   );
@@ -259,11 +262,11 @@ export function HomeOwner({ version, head, quick, reports, part }: { version: 'H
       <article className="ho-brief">
         <p className="ho-lead"><b className={toneCls(o.okTone)}>{s1}</b> {trf('You have {cash} in the bank and in hand. Once open invoices and bills are paid, that becomes {exp}.', { cash: m(o.cash), exp: m(o.expected) })}</p>
         <p>{trf('Sales this month are {sales}', { sales: m(o.salesNow) })}{o.salesChange !== null ? <> (<Change n={o.salesChange} /> {tr('on last month')})</> : null}. {trf('Gross profit is {gp}, a {m}% margin.', { gp: m(o.gpNow), m: o.marginNow ?? 0 })}</p>
-        <p>{o.waiting.length ? trf('{n} decisions wait for you:', { n: o.waiting.length }) : tr('Nothing waits for your decision.')}</p>
+        <p>{o.waiting.length ? cnt(o.waiting.length, '{n} decision waits for you:', '{n} decisions wait for you:') : tr('Nothing waits for your decision.')}</p>
         <div {...part('decide')}><Decisions o={o} big /></div>
-        {o.late.length ? <p>{trf('{name} is {days} days late with {amount}.', { name: o.late[0]!.name, days: o.late[0]!.days, amount: m(o.late[0]!.amountMinor) })}</p> : null}
+        {o.late.length ? <p>{trf(o.late[0]!.days === 1 ? '{name} is {days} day late with {amount}.' : '{name} is {days} days late with {amount}.', { name: o.late[0]!.name, days: o.late[0]!.days, amount: m(o.late[0]!.amountMinor) })}</p> : null}
         {o.vatDue ? <p>{trf('The VAT return for last month is {amount}, due by {date}.', { amount: m(o.vatDue), date: formatDay(o.vatDate, session.org) })}</p> : null}
-        {o.runningOut.length ? <p>{trf('{n} items will run out soon; {item} sells best.', { n: o.runningOut.length, item: o.runningOut[0]!.name })} <Link to="/inventory/restock">{tr('Order now')}</Link></p> : null}
+        {o.runningOut.length ? <p>{cnt(o.runningOut.length, '{n} item will run out soon; {item} sells best.', '{n} items will run out soon; {item} sells best.', { item: o.runningOut[0]!.name })} <Link to="/inventory/restock">{tr('Order now')}</Link></p> : null}
         {details}{quick}{reports}
       </article>
     );

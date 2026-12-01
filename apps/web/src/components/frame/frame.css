@@ -297,3 +297,18 @@
 .fr-rail-wide { position: absolute; inset-block: 0; inset-inline-start: 0; z-index: 46; }
 .fr-rail-wide .fr-left { position: static; block-size: 100%; inline-size: 272px; box-shadow: 0 18px 44px -12px rgb(0 0 0 / 0.45); }
 @media (max-width: 760px) { .fr-rail-wide { display: none; } }
+
+/* The menu column runs the full height of a long page (erp-master, 1 Dec 2026): the column behind the sticky menu is painted in the
+   menu's colour with its edge, so no page colour shows under the menu when the page is longer than the screen. */
+@media (min-width: 761px) {
+  .fr-c { background: linear-gradient(to right, var(--card) 83px, var(--hairline) 83px 84px, var(--background) 84px); }
+  .fr-g { background: linear-gradient(to right, var(--card) 75px, var(--hairline) 75px 76px, var(--background) 76px); }
+  .fr-b { background: linear-gradient(to right, var(--card) 247px, var(--hairline) 247px 248px, var(--background) 248px); }
+  .fr-b.fr-folded { background: linear-gradient(to right, var(--card) 63px, var(--hairline) 63px 64px, var(--background) 64px); }
+  .fr-d { background: linear-gradient(to right, var(--card) 263px, var(--hairline) 263px 264px, var(--background) 264px); }
+  [dir='rtl'] .fr-c { background: linear-gradient(to left, var(--card) 83px, var(--hairline) 83px 84px, var(--background) 84px); }
+  [dir='rtl'] .fr-g { background: linear-gradient(to left, var(--card) 75px, var(--hairline) 75px 76px, var(--background) 76px); }
+  [dir='rtl'] .fr-b { background: linear-gradient(to left, var(--card) 247px, var(--hairline) 247px 248px, var(--background) 248px); }
+  [dir='rtl'] .fr-b.fr-folded { background: linear-gradient(to left, var(--card) 63px, var(--hairline) 63px 64px, var(--background) 64px); }
+  [dir='rtl'] .fr-d { background: linear-gradient(to left, var(--card) 263px, var(--hairline) 263px 264px, var(--background) 264px); }
+}

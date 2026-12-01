@@ -243,3 +243,11 @@
 .ho-k-side { min-inline-size: 0; }
 .ho-k-main, .ho-two > *, .ho-grid > * { min-inline-size: 0; }
 .ho { min-inline-size: 0; }
+
+/* K on a phone keeps the owner-first order: cash, money, what needs me, due soon, details, then quick actions and reports. */
+@media (max-width: 760px) {
+  .ho-k { display: flex; flex-direction: column; }
+  .ho-k-main, .ho-k-side { display: contents; }
+  .ho-k .ho-answer { order: 1; } .ho-k .ho-money { order: 2; } .ho-k .ho-needs { order: 3; } .ho-k .ho-due { order: 4; }
+  .ho-k .ho-details { order: 5; } .ho-k [data-part='home.quick'] { order: 6; } .ho-k .hm-reports { order: 7; }
+}
