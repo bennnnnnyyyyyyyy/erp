@@ -11,6 +11,39 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Directions: three whole-app directions in the Lab; old screen versions parked (track-c)
+
+**Objective.** Ben's reset ("the new UI is still a reskin"): three genuinely different directions, designed from the user's tasks for
+owners and staff who are not into tech, each a clickable prototype of the same five jobs. The Design Lab now manages these.
+
+**Actions Completed.**
+- `apps/web/src/directions/` (new, Lab build and dev server only, at /directions). Nothing from the old pages is used: no registry
+  or menu, no page kits, no pk-* styles, no old page names.
+  - `words.ts`: plain words in English and Arabic ("money you're owed", "ask for stock").
+  - `core.ts`: data and actions through the sample build's API, with its rules (a request is approved by someone else; only
+    approved stock goes out). A "who is using it" switch (owner, manager, warehouse). Prototype values, marked on screen, where the
+    sample build has no data (invoices, payments, due dates, selling prices).
+  - The three directions:
+    - A, "Just tell me what to do": a one-sentence morning check, a to-do feed, big steps one question at a time.
+    - B, "Ask it": one box, typed or spoken (browser speech), Arabic or English; it opens the right short form, filled in.
+    - C, "My work, simply": five calm places, each with one obvious next step; jobs open as one short sheet.
+  - The five jobs in each: morning check; sell and send the invoice; ask for stock, approve, send out; receive goods; get paid or
+    pay a bill.
+- Lab:
+  - The front page is /directions, with the three ways, each job's progress, comment counts and Ben's pick.
+  - Five job screens (dirjob1-5) whose versions are the directions, shown in the address.
+  - The old 98 screens' versions are parked (read-only, comments kept, "Parked" label, archive link). Choose fast is removed.
+  - The release no longer writes the undecided checklist or the app build queue.
+- bellvox-app: no change, and no more releases until Ben picks a direction.
+
+**Database / System Result.** None. Front end only; no new endpoint.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 575 pass.
+- Every job of every direction checked on the live Lab, English and Arabic, 1360 and 390 px: no page errors, nothing too wide, no
+  unfilled text. Job 3 run end to end in C: Mona asks; her own request shows "someone else must approve"; Karim approves; it goes out.
+- Lab released without new version pictures (3.7 GB free). Not pushed; Ben pushes.
+
 ## 2026-12-01 — bellvox-app switched to live data (track-c)
 
 **Objective.** The live new UI runs on real data with a real sign-in (Ben's yes; erp-master's order).
