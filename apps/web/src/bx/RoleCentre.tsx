@@ -40,7 +40,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
       key: r.id, icon: 'box', tone: 'act',
       title: <>{t('stockReq', { n: r.number })} · {r.lines.map((l) => `${l.qty} × ${ar ? itemOf(d, l.itemId)?.nameAr : itemOf(d, l.itemId)?.name}`).join('، ')}</>,
       meta: <>{t('byWho', { who: p ? (ar ? p.nameAr : p.name) : r.requesterName, where: warehouseName(d, r.warehouseId) })}{r.reason ? ` · ${r.reason}` : ''}</>,
-      actions: mine ? <span className="bx-muted bx-small">{t('ownRequest')}</span> : <><button type="button" className="bx-btn bx-btn-primary" onClick={() => void decide(r.id, r.number, 'approve')}><Icon name="check" size={16} />{t('approve')}</button><button type="button" className="bx-btn" onClick={() => void decide(r.id, r.number, 'reject')}>{t('reject')}</button></>,
+      actions: mine ? <span className="bx-muted bx-small">{t('ownRequest')}</span> : <><button type="button" className="bx-btn bx-btn-yes" onClick={() => void decide(r.id, r.number, 'approve')}><Icon name="check" size={16} />{t('approve')}</button><button type="button" className="bx-btn bx-btn-no" onClick={() => void decide(r.id, r.number, 'reject')}><Icon name="x" size={16} />{t('reject')}</button></>,
     });
   }
   for (const [id, c] of Object.entries(CUSTOMER_FACTS).filter(([, c]) => c.overdueMinor > 0).sort((a, b) => b[1].daysLate - a[1].daysLate)) {
