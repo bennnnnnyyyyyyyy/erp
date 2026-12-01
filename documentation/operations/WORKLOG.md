@@ -11,6 +11,34 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Live new UI from Ben's picks, and "Choose fast" in the Lab (track-c, feat/bellvox-look)
+
+**Objective.** erp-master's points 3 to 5 (Ben's orders of 1 Dec): a live new UI built from Ben's decisions that picks up new
+decisions by itself, and a fast way to decide the screens without a pick.
+
+**Actions Completed.**
+- `lab2/applySpecs.ts` (new) and the `APP_SPECS=1` build switch (`vite.config.ts`, `main.tsx`): the new-UI sample build with no
+  Lab panel. At every load it reads Ben's picks from the site's `/specs` (fallback: the copy in the build), sets each screen's
+  version, and applies mixes and tweaks with the Lab's own code. A screen without a pick shows his archived 30 Nov pick (sample
+  "offer", empty page B), or else version A.
+- Site `bellvox-app.pages.dev` (Ben's yes, 1 Dec), files outside the repo in `.temp/app-site`. Its only function, `GET /specs`,
+  reads the keys `lab2:spec:*` and returns only version, parts and tweaks per screen. No comments, notes, names or archive keys.
+  Menu G's version label no longer holds a first name (version labels are in the site's code).
+- Lab: "Choose fast", the panel's first tab. It lists every screen without a pick in walk order, with its version pictures side by
+  side; one click saves and moves on, with Skip, "Look at it" and "n of 98 decided". The Lab release writes
+  `.temp/lab2-undecided-checklist.md` each time.
+- Lab release script: pictures are kept in a cache outside the build, taken one page at a time, and only the missing ones by
+  default. Below 4 GB free memory a release goes out without new pictures and says so. The Lab panel is folded for the pictures (it
+  narrowed the page by 400 px before).
+
+**Database / System Result.** No database change. New Cloudflare Pages project bellvox-app (read-only use of the Lab's store).
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 557 pass.
+- Live site checked headless: Ben's picks on Home, Menu, List, Doc and Record; no Lab code; no page errors. A search of the built
+  site for the team's first names finds none.
+- Old UI and the live ERP untouched. Not pushed; Ben pushes.
+
 ## 2026-12-01 — Ben's Lab comments of 1 Dec, and darker colours with hairlines (track-c, feat/bellvox-look)
 
 **Objective.** Act on every comment Ben left in Design Lab 2 since the reset, and his colour request (new UI only).
