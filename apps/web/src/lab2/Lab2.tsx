@@ -673,7 +673,7 @@ export function mountLab2() {
   }
   const host = document.createElement('div');
   // First visit (no intro started yet) at the Lab's front page: open Sign in, where the panel shows the intro (Ben, 1 Dec 2026).
-  if (!framed && !localStorage.getItem(INTRO) && location.pathname === '/' && !q.has('lab2screen') && !q.has('preview') && !q.has('lab2')) {
+  if (!framed && location.pathname === '/' && !q.has('lab2screen') && !q.has('preview') && !q.has('lab2')) {
     // Since 1 Dec 2026 (Ben): the Lab's front page is the Directions; the old screens are a parked archive.
     location.replace('/bx'); return;
   }
