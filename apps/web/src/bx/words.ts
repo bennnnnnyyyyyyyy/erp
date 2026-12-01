@@ -89,6 +89,7 @@ export const W = {
   chartSales: ['Sales by month', 'المبيعات حسب الشهر'],
   chartCustomers: ['Top customers', 'أكبر العملاء'],
   costOfGoods: ['Cost of goods', 'تكلفة البضاعة'],
+  operations: ['Operations', 'العمليات'],
   topCustomers: ['Top customers this quarter', 'أكبر العملاء هذا الربع'],
   share: ['Share', 'النسبة'],
 

@@ -47,6 +47,26 @@ const dirPath = (job: string): NonNullable<Lab2Screen['pathVer']> => ({
 });
 
 export const LAB2_SCREENS: Lab2Screen[] = [
+  {
+    // The new ERP screens (bx, 1 Dec 2026): the Lab's front page. Only these take picks and comments; the rest is the archive.
+    key: 'bxhome',
+    label: "Home: the owner's role centre",
+    question: 'bxhome',
+    open: '/bx',
+    match: /^\/bx\/?$/,
+    versions: [
+      { value: 'A', label: 'A: Figures, then needs you and counts' },
+      { value: 'B', label: 'B: Count tiles first' },
+      { value: 'C', label: 'C: Figures and chart on top, needs you on the side' },
+      { value: 'D', label: 'D: Needs you first' },
+      { value: 'E', label: 'E: Money left, operations right' },
+    ],
+    files: ['bx/RoleCentre.tsx'],
+    parts: [
+      { id: 'head', label: 'Greeting' }, { id: 'actions', label: 'Actions bar' }, { id: 'kpis', label: 'Key figures' },
+      { id: 'needs', label: 'Needs you' }, { id: 'cues', label: 'Counts' }, { id: 'insights', label: 'Insights' },
+    ],
+  },
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
     key: 'empty',

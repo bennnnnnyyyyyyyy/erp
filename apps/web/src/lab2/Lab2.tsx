@@ -374,7 +374,7 @@ function Lab2() {
     setPicked(null);
   };
   const savePick = async () => {
-    if (isParked(screen)) { setMsg(L('Parked: the old screens are read-only. Picks are made on the Directions now.')); return; }
+    if (isParked(screen)) { setMsg(L('Parked: this screen is in the archive, read only. Picks are made on the new screens now.')); return; }
     if (!me) { setMsg(L('Choose your name first.')); return; }
     try {
       const d = dr.draft;
@@ -397,7 +397,7 @@ function Lab2() {
           {screens.map((s) => <option key={s.key} value={s.key}>{N(s.label)}</option>)}
         </select></label>
       ) : <b>{N(screen.label)}</b>}
-      {isParked(screen) ? <span className="parked"><span className="live-badge lab">{L('Parked · read-only')}</span> <a href="/directions">{L('Back to the Directions')}</a></span> : null}
+      {isParked(screen) ? <span className="parked"><span className="live-badge lab">{L('Parked · read-only')}</span> <a href="/bx">{L('Back to the new screens')}</a></span> : <a className="archive-link" href="/directions">{L('Archive')}</a>}
       <div className="edit-verrow">
         <fieldset className="seg" aria-label={L('Version')}>
           {screen.versions.map((v) => (
@@ -594,7 +594,9 @@ function Panel(props: {
 /** Where a screen stands on the live new UI (bellvox-app): original screens follow a pick at once; kit screens once built for real. */
 const KIT_KEYS = new Set(KIT_SCREENS.map((s) => s.key));
 /** The old screens' versions are parked (Ben, 1 Dec 2026): read-only, comments kept. Only the Directions take picks and comments. */
-export const isParked = (s: Lab2Screen | null | undefined) => !!s && !(s.key === 'directions' || s.key.startsWith('dirjob'));
+// Since the reset of 1 Dec 2026 (late): only the new ERP screens (bx) take picks and comments; the Directions and the old screens are
+// the archive.
+export const isParked = (s: Lab2Screen | null | undefined) => !!s && !s.key.startsWith('bx');
 function liveState(s: Lab2Screen, picked: boolean): 'live' | 'building' | 'lab' {
   if (!KIT_KEYS.has(s.key) || KIT_LIVE.includes(s.key)) return 'live';
   return picked ? 'building' : 'lab';
@@ -673,7 +675,7 @@ export function mountLab2() {
   // First visit (no intro started yet) at the Lab's front page: open Sign in, where the panel shows the intro (Ben, 1 Dec 2026).
   if (!framed && !localStorage.getItem(INTRO) && location.pathname === '/' && !q.has('lab2screen') && !q.has('preview') && !q.has('lab2')) {
     // Since 1 Dec 2026 (Ben): the Lab's front page is the Directions; the old screens are a parked archive.
-    location.replace('/directions'); return;
+    location.replace('/bx'); return;
   }
   host.id = 'lab2-root';
   host.style.setProperty('--barh', '0px'); // no bottom bar any more: the panel runs the full height

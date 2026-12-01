@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { act, BILLS_DUE, CUSTOMER_FACTS, customerOf, type Data, errText, figures, itemOf, lowItems, onHand, PEOPLE, useData, warehouseName } from './data';
 import { Icon, type IconName } from './icons';
+import { useLabChoice } from '../lib/labChoice';
 import { type Go, useFmt, whole } from './Shell';
 import { useT } from './words';
 
@@ -8,6 +9,7 @@ import { useT } from './words';
 // you; one actions bar; five key figures that open the list behind them; the "needs you" list with the decision buttons in place;
 // count groups (ongoing sales, purchases, stock work) that open filtered lists; insights with a chart you switch and top customers.
 
+const VERSIONS = ['A', 'B', 'C', 'D', 'E'] as const;
 type Need = { key: string; icon: IconName; tone: 'act' | 'bad' | 'plain'; title: ReactNode; meta: ReactNode; actions: ReactNode };
 
 export function RoleCentre({ go }: { go: Go }) {
@@ -22,6 +24,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const f = useFmt();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [chart, setChart] = useState<'sales' | 'customers'>('sales');
+  const version = useLabChoice('bxhome', VERSIONS, 'A');
   const fig = figures(d);
   const me = 'u1';
   const decide = async (id: string, n: string, a: 'approve' | 'reject') => {
@@ -74,105 +77,134 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }) },
   ];
 
-  return (
-    <div className="bx-page bx-rc">
-      <header className="bx-rc-head">
-        <div>
-          <h1 className="bx-h1">{t('hello', { name: ar ? 'ليلى' : 'Layla' })}</h1>
-          <p className="bx-lead">{needs.length === 0 ? t('needsNone') : needs.length === 1 ? t('needsOne') : t('needsCount', { n: needs.length })}</p>
-        </div>
-        <span className="bx-muted bx-small">{f.date(new Date().toISOString())}</span>
-      </header>
-
-      <div className="bx-cmd" role="toolbar" aria-label={t('more')}>
-        <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/sales/orders')}><Icon name="plus" size={16} />{t('newSalesOrder')}</button>
-        <button type="button" className="bx-btn bx-btn-ghost"><Icon name="plus" size={16} />{t('newPurchaseOrder')}</button>
-        <button type="button" className="bx-btn bx-btn-ghost"><Icon name="truck" size={16} />{t('receiveGoods')}</button>
-        <button type="button" className="bx-btn bx-btn-ghost"><Icon name="box" size={16} />{t('askStock')}</button>
-        <button type="button" className="bx-btn bx-btn-ghost"><Icon name="wallet" size={16} />{t('recordPayment')}</button>
-        <span className="bx-cmd-gap" />
-        <button type="button" className="bx-btn bx-btn-ghost"><Icon name="chart" size={16} />{t('allReports')}</button>
-      </div>
-
-      {msg ? <p className={msg.ok ? 'bx-note bx-note-ok' : 'bx-note bx-note-bad'} role="status">{msg.text}</p> : null}
-
-      <section className="bx-kpis" aria-label={t('insights')}>
-        {kpis.map((k) => {
-          const inner = <><span className="bx-kpi-label">{k.label}</span><span className="bx-kpi-value">{k.value}</span><span className="bx-kpi-sub">{k.sub}</span></>;
-          return k.to ? <a key={k.label} href={k.to} className="bx-kpi bx-kpi-link" onClick={(e) => { e.preventDefault(); go(k.to!); }}>{inner}</a> : <div key={k.label} className="bx-kpi">{inner}</div>;
-        })}
-      </section>
-
-      <div className="bx-rc-grid">
-        <section className="bx-panel" aria-labelledby="bx-needs-h">
-          <header className="bx-panel-head"><h2 id="bx-needs-h" className="bx-h2">{t('needsYou')} <span className="bx-count">{needs.length}</span></h2></header>
-          <ul className="bx-needs">
-            {needs.map((n) => (
-              <li key={n.key} className={`bx-need bx-need-${n.tone}`}>
-                <span className="bx-need-ic"><Icon name={n.icon} size={18} /></span>
-                <span className="bx-need-text"><span className="bx-need-title">{n.title}</span><span className="bx-need-meta">{n.meta}</span></span>
-                <span className="bx-need-acts">{n.actions}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <aside className="bx-cues">
-          {cues.map((g) => (
-            <section key={g.h} className="bx-panel bx-cue-group">
-              <h2 className="bx-h3">{t(g.h)}</h2>
-              <div className="bx-cue-grid">
-                {g.items.map((c) => {
-                  const inner = <><span className={`bx-cue-n${c.warn && c.n ? ' bx-cue-warn' : ''}`}>{c.n}</span><span className="bx-cue-label">{t(c.k)}</span></>;
-                  return c.to ? <a key={c.k} href={c.to} className="bx-cue bx-cue-link" onClick={(e) => { e.preventDefault(); go(c.to!); }}>{inner}</a> : <div key={c.k} className="bx-cue">{inner}</div>;
-                })}
-              </div>
-            </section>
-          ))}
-        </aside>
-      </div>
-
-      <section className="bx-panel bx-insights" aria-labelledby="bx-ins-h">
-        <header className="bx-panel-head">
-          <h2 id="bx-ins-h" className="bx-h2">{t('insights')}</h2>
-          <span className="bx-seg" role="group" aria-label={t('view')}>
-            <button type="button" aria-pressed={chart === 'sales'} onClick={() => setChart('sales')}>{t('chartSales')}</button>
-            <button type="button" aria-pressed={chart === 'customers'} onClick={() => setChart('customers')}>{t('chartCustomers')}</button>
-          </span>
-        </header>
-        <div className="bx-ins-grid">
-          {chart === 'sales' ? (
-            <figure className="bx-chart" aria-label={t('chartSales')}>
-              <ul>
-                {d.months.map((m) => (
-                  <li key={m.month}>
-                    <span className="bx-chart-v">{m.sales ? `${Math.round(m.sales / 100000)}k` : '—'}</span>
-                    <span className="bx-chart-col"><span className="bx-chart-bar" style={{ blockSize: `${Math.max(1, (m.sales / maxMonth) * 100)}%` }} /><span className="bx-chart-bar bx-chart-cost" style={{ blockSize: `${Math.max(0, (m.cogs / maxMonth) * 100)}%` }} /></span>
-                    <span className="bx-chart-m">{f.month(m.month)}</span>
-                  </li>
-                ))}
-              </ul>
-              <figcaption className="bx-legend"><span><i className="bx-lg-sales" />{t('sales')}</span><span><i className="bx-lg-cost" />{t('costOfGoods')}</span></figcaption>
-            </figure>
-          ) : (
-            <table className="bx-table bx-top">
-              <caption className="bx-sr">{t('topCustomers')}</caption>
-              <thead><tr><th scope="col">{t('customer')}</th><th scope="col" className="bx-num">{t('amount')}</th><th scope="col" className="bx-num">{t('share')}</th></tr></thead>
-              <tbody>
-                {top.map(([id, v]) => (
-                  <tr key={id}><td>{customerOf(d, id)?.name ?? id}</td><td className="bx-num">{whole(v)}</td><td className="bx-num"><span className="bx-share"><i style={{ inlineSize: `${(v / topSum) * 100}%` }} /></span>{Math.round((v / topSum) * 100)}%</td></tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <div className="bx-ins-side">
-            <h3 className="bx-h3">{t('topCustomers')}</h3>
-            <ol className="bx-rank">
-              {top.slice(0, 4).map(([id, v], i) => <li key={id}><span className="bx-rank-n">{i + 1}</span><span className="bx-rank-name">{customerOf(d, id)?.name ?? id}</span><span className="bx-num">{whole(v)}</span></li>)}
-            </ol>
-          </div>
-        </div>
-      </section>
+  // The parts every version is built from (Design Lab part names: bxhome.<part>).
+  const part = (id: string) => ({ 'data-part': `bxhome.${id}` });
+  const hello = ar ? 'ليلى' : 'Layla';
+  const lead = needs.length === 0 ? t('needsNone') : needs.length === 1 ? t('needsOne') : t('needsCount', { n: needs.length });
+  const head = (
+    <header className="bx-rc-head" {...part('head')}>
+      <div><h1 className="bx-h1">{t('hello', { name: hello })}</h1><p className="bx-lead">{lead}</p></div>
+      <span className="bx-muted bx-small">{f.date(new Date().toISOString())}</span>
+    </header>
+  );
+  const actionList: { k: Parameters<typeof t>[0]; icon: IconName; primary?: boolean; to?: string }[] = [
+    { k: 'newSalesOrder', icon: 'plus', primary: true, to: '/bx/sales/orders' }, { k: 'newPurchaseOrder', icon: 'plus' }, { k: 'receiveGoods', icon: 'truck' },
+    { k: 'askStock', icon: 'box' }, { k: 'recordPayment', icon: 'wallet' },
+  ];
+  const actions = (
+    <div className="bx-cmd" role="toolbar" aria-label={t('more')} {...part('actions')}>
+      {actionList.map((a) => <button key={a.k} type="button" className={a.primary ? 'bx-btn bx-btn-primary' : 'bx-btn bx-btn-ghost'} onClick={a.to ? () => go(a.to!) : undefined}><Icon name={a.icon} size={16} />{t(a.k)}</button>)}
+      <span className="bx-cmd-gap" />
+      <button type="button" className="bx-btn bx-btn-ghost"><Icon name="chart" size={16} />{t('allReports')}</button>
     </div>
   );
+  const note = msg ? <p className={msg.ok ? 'bx-note bx-note-ok' : 'bx-note bx-note-bad'} role="status">{msg.text}</p> : null;
+  const kpiCard = (k: (typeof kpis)[number], extra?: ReactNode) => {
+    const inner = <><span className="bx-kpi-label">{k.label}</span><span className="bx-kpi-value">{k.value}</span><span className="bx-kpi-sub">{k.sub}</span>{extra}</>;
+    return k.to ? <a key={k.label} href={k.to} className="bx-kpi bx-kpi-link" onClick={(e) => { e.preventDefault(); go(k.to!); }}>{inner}</a> : <div key={k.label} className="bx-kpi">{inner}</div>;
+  };
+  const kpiRow = <section className="bx-kpis" aria-label={t('insights')} {...part('kpis')}>{kpis.map((k) => kpiCard(k))}</section>;
+  const kpiStrip = (
+    <section className="bx-strip" aria-label={t('insights')} {...part('kpis')}>
+      {kpis.map((k) => <div key={k.label} className="bx-strip-item"><span className="bx-kpi-label">{k.label}</span><span className="bx-strip-v">{k.value}</span><span className="bx-kpi-sub">{k.sub}</span></div>)}
+    </section>
+  );
+  const needList = (compact = false) => (
+    <section className={`bx-panel${compact ? ' bx-needs-compact' : ''}`} aria-labelledby="bx-needs-h" {...part('needs')}>
+      <header className="bx-panel-head"><h2 id="bx-needs-h" className="bx-h2">{t('needsYou')} <span className="bx-count">{needs.length}</span></h2></header>
+      <ul className="bx-needs">
+        {needs.map((n) => (
+          <li key={n.key} className={`bx-need bx-need-${n.tone}`}>
+            <span className="bx-need-ic"><Icon name={n.icon} size={18} /></span>
+            <span className="bx-need-text"><span className="bx-need-title">{n.title}</span><span className="bx-need-meta">{n.meta}</span></span>
+            <span className="bx-need-acts">{n.actions}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const cueTile = (c: (typeof cues)[number]['items'][number]) => {
+    const inner = <><span className={`bx-cue-n${c.warn && c.n ? ' bx-cue-warn' : ''}`}>{c.n}</span><span className="bx-cue-label">{t(c.k)}</span></>;
+    return c.to ? <a key={c.k} href={c.to} className="bx-cue bx-cue-link" onClick={(e) => { e.preventDefault(); go(c.to!); }}>{inner}</a> : <div key={c.k} className="bx-cue">{inner}</div>;
+  };
+  const cueGroups = (
+    <aside className="bx-cues" {...part('cues')}>
+      {cues.map((g) => <section key={g.h} className="bx-panel bx-cue-group"><h2 className="bx-h3">{t(g.h)}</h2><div className="bx-cue-grid">{g.items.map(cueTile)}</div></section>)}
+    </aside>
+  );
+  const cueBand = (
+    <section className="bx-cueband" {...part('cues')}>
+      {cues.map((g) => <div key={g.h} className="bx-cueband-group"><h2 className="bx-h3">{t(g.h)}</h2><div className="bx-cueband-row">{g.items.map(cueTile)}</div></div>)}
+    </section>
+  );
+  const salesChart = (tall = true) => (
+    <figure className={`bx-chart${tall ? '' : ' bx-chart-small'}`} aria-label={t('chartSales')}>
+      <ul>
+        {d.months.map((m) => (
+          <li key={m.month}>
+            <span className="bx-chart-v">{m.sales ? `${Math.round(m.sales / 100000)}k` : '—'}</span>
+            <span className="bx-chart-col"><span className="bx-chart-bar" style={{ blockSize: `${Math.max(1, (m.sales / maxMonth) * 100)}%` }} /><span className="bx-chart-bar bx-chart-cost" style={{ blockSize: `${Math.max(0, (m.cogs / maxMonth) * 100)}%` }} /></span>
+            <span className="bx-chart-m">{f.month(m.month)}</span>
+          </li>
+        ))}
+      </ul>
+      <figcaption className="bx-legend"><span><i className="bx-lg-sales" />{t('sales')}</span><span><i className="bx-lg-cost" />{t('costOfGoods')}</span></figcaption>
+    </figure>
+  );
+  const topTable = (
+    <table className="bx-table bx-top">
+      <caption className="bx-sr">{t('topCustomers')}</caption>
+      <thead><tr><th scope="col">{t('customer')}</th><th scope="col" className="bx-num">{t('amount')}</th><th scope="col" className="bx-num">{t('share')}</th></tr></thead>
+      <tbody>{top.map(([id, v]) => <tr key={id}><td>{customerOf(d, id)?.name ?? id}</td><td className="bx-num">{whole(v)}</td><td className="bx-num"><span className="bx-share"><i style={{ inlineSize: `${(v / topSum) * 100}%` }} /></span>{Math.round((v / topSum) * 100)}%</td></tr>)}</tbody>
+    </table>
+  );
+  const rank = (
+    <div className="bx-ins-side">
+      <h3 className="bx-h3">{t('topCustomers')}</h3>
+      <ol className="bx-rank">{top.slice(0, 4).map(([id, v], i) => <li key={id}><span className="bx-rank-n">{i + 1}</span><span className="bx-rank-name">{customerOf(d, id)?.name ?? id}</span><span className="bx-num">{whole(v)}</span></li>)}</ol>
+    </div>
+  );
+  const insights = (
+    <section className="bx-panel bx-insights" aria-labelledby="bx-ins-h" {...part('insights')}>
+      <header className="bx-panel-head">
+        <h2 id="bx-ins-h" className="bx-h2">{t('insights')}</h2>
+        <span className="bx-seg" role="group" aria-label={t('view')}>
+          <button type="button" aria-pressed={chart === 'sales'} onClick={() => setChart('sales')}>{t('chartSales')}</button>
+          <button type="button" aria-pressed={chart === 'customers'} onClick={() => setChart('customers')}>{t('chartCustomers')}</button>
+        </span>
+      </header>
+      <div className="bx-ins-grid">{chart === 'sales' ? salesChart() : topTable}{rank}</div>
+    </section>
+  );
+  // E: each key figure with its own small chart (sales by month as a mini bar row; the others as one bar of their parts).
+  const mini = (vals: number[], tone?: 'bad') => { const mx = Math.max(1, ...vals); return <span className={`bx-mini${tone ? ' bx-mini-bad' : ''}`} aria-hidden="true">{vals.map((v, i) => <i key={i} style={{ blockSize: `${Math.max(6, (v / mx) * 100)}%` }} />)}</span>; };
+  const split = (a: number, b: number) => <span className="bx-split" aria-hidden="true"><i style={{ inlineSize: `${(a / Math.max(1, a + b)) * 100}%` }} /></span>;
+  const moneyCol = (
+    <section className="bx-col" {...part('kpis')}>
+      <h2 className="bx-h2 bx-col-h"><Icon name="coin" />{t('money')}</h2>
+      {kpiCard(kpis[0]!, split(fig.cash, Math.max(0, fig.owedOut)))}
+      {kpiCard(kpis[1]!, mini(d.months.map((m) => m.sales)))}
+      {kpiCard(kpis[2]!, mini(d.months.map((m) => m.sales - m.cogs)))}
+      {kpiCard(kpis[3]!, split(fig.overdueIn, Math.max(0, fig.owedIn - fig.overdueIn)))}
+      {kpiCard(kpis[4]!, split(fig.dueWeek, Math.max(0, fig.owedOut - fig.dueWeek)))}
+    </section>
+  );
+
+  let body: ReactNode;
+  if (version === 'B') {
+    // B: the headline, quick links as text, the cue tiles first, then the figures, then insights; the "needs you" list last.
+    body = <>{head}{actions}{note}{cueBand}{kpiRow}<div className="bx-two">{insights}{needList(true)}</div></>;
+  } else if (version === 'C') {
+    // C: figures and the chart on top, "needs you" as a narrow side column.
+    body = <>{head}{actions}{note}<div className="bx-c-grid"><div className="bx-c-main">{kpiRow}{insights}{cueGroups}</div><div className="bx-c-side">{needList(true)}</div></div></>;
+  } else if (version === 'D') {
+    // D: "needs you" first as the action list, the figures as one slim strip above it, counts and insights after.
+    body = <>{head}{kpiStrip}{note}{needList()}{actions}{cueBand}{insights}</>;
+  } else if (version === 'E') {
+    // E: two columns: money on the left (each figure with its own small chart), operations on the right.
+    body = <>{head}{actions}{note}<div className="bx-e-grid">{moneyCol}<section className="bx-col" {...part('needs')}><h2 className="bx-h2 bx-col-h"><Icon name="box" />{t('operations')}</h2>{needList(true)}{cueGroups}</section></div></>;
+  } else {
+    body = <>{head}{actions}{note}{kpiRow}<div className="bx-rc-grid">{needList()}{cueGroups}</div>{insights}</>;
+  }
+  return <div className={`bx-page bx-rc bx-rc-${version.toLowerCase()}`}>{body}</div>;
 }
