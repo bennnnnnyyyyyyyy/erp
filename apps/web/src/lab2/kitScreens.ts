@@ -95,6 +95,10 @@ function report(key: string, label: string, open: string): Lab2Screen {
   return { key, label, question: `kit-${key}`, open, match: exact(open), versions: REPORT_VERSIONS, files: ['modules/kit/ReportKit.tsx'], parts: REPORT_PART_LABELS };
 }
 
+/** Kit screens whose picked version is built as a real page (real hooks and actions), so bellvox-app shows it on live data. Every other
+ *  kit screen is in the sample build only: a pick there goes to the build queue (.temp/app-build-queue.md, written by the Lab release). */
+export const KIT_LIVE: string[] = [];
+
 export const KIT_SCREENS: Lab2Screen[] = [
   // Sales
   list('customers', 'Customers (Sell)', '/sales/customers'),

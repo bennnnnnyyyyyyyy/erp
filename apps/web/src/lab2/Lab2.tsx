@@ -6,6 +6,7 @@ import { type EditTab, EditPanel, ShotImage, useDraft } from './Edit';
 import { Lab2Index, useQuestions } from './Index';
 import { L, N } from './l10n';
 import { Views, WALKED, WALK_SCREENS, screenUrl } from './Walk';
+import { KIT_LIVE, KIT_SCREENS } from './kitScreens';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, isWhole, partLabel, screensFor, wholeOf } from './parts';
 
@@ -388,6 +389,7 @@ function Lab2() {
           {screens.map((s) => <option key={s.key} value={s.key}>{N(s.label)}</option>)}
         </select></label>
       ) : <b>{N(screen.label)}</b>}
+      <LiveBadge s={screen} picked={!!spec} />
       <div className="edit-verrow">
         <fieldset className="seg" aria-label={L('Version')}>
           {screen.versions.map((v) => (
@@ -581,6 +583,17 @@ function Panel(props: {
   );
 }
 
+/** Where a screen stands on the live new UI (bellvox-app): original screens follow a pick at once; kit screens once built for real. */
+const KIT_KEYS = new Set(KIT_SCREENS.map((s) => s.key));
+function liveState(s: Lab2Screen, picked: boolean): 'live' | 'building' | 'lab' {
+  if (!KIT_KEYS.has(s.key) || KIT_LIVE.includes(s.key)) return 'live';
+  return picked ? 'building' : 'lab';
+}
+function LiveBadge({ s, picked }: { s: Lab2Screen; picked: boolean }) {
+  const st = liveState(s, picked);
+  return <span className={`live-badge ${st}`}>{st === 'live' ? L('Live: built') : st === 'building' ? L('Picked, being built') : L('Lab only for now')}</span>;
+}
+
 /* "Choose fast" (Ben, 1 Dec 2026, via erp-master): every screen without a pick, in walk order, its version pictures side by side.
    One click saves that version as the pick (or as advice for anyone but the decider) and moves on. Skip moves on without saving. */
 function ChooseFast({ feed, me, isDecider, setFeed }: { feed: Lab2Feed | null; me: string; isDecider: boolean; setFeed: (f: Lab2Feed) => void }) {
@@ -605,7 +618,7 @@ function ChooseFast({ feed, me, isDecider, setFeed }: { feed: Lab2Feed | null; m
       {!isDecider && me ? <p className="muted">{L('You are not the decider: a click saves your advice.')}</p> : null}
       {next ? (
         <>
-          <p className="fast-name"><b>{N(next.label)}</b></p>
+          <p className="fast-name"><b>{N(next.label)}</b> <LiveBadge s={next} picked={false} /></p>
           <div className="edit-shots fast-shots">
             {next.versions.map((v) => (
               <button key={v.value} type="button" className="shot" disabled={busy} onClick={() => void pick(next, v.value)} title={N(v.label)}>
@@ -640,7 +653,7 @@ export function mountLab2() {
   css.textContent = ASSEMBLE_CSS;
   document.head.appendChild(css);
   // For the release script that takes the Versions tab's pictures (.temp/lab-site/shots.mjs): which screens and versions exist.
-  (window as unknown as { __LAB2_SCREENS: unknown }).__LAB2_SCREENS = LAB2_SCREENS.map((s) => ({ key: s.key, label: s.label, open: s.open, phoneOnly: !!s.phoneOnly, versions: s.versions.map((v) => v.value) }));
+  (window as unknown as { __LAB2_SCREENS: unknown }).__LAB2_SCREENS = LAB2_SCREENS.map((s) => ({ key: s.key, label: s.label, kit: KIT_KEYS.has(s.key), live: KIT_LIVE.includes(s.key), open: s.open, phoneOnly: !!s.phoneOnly, versions: s.versions.map((v) => v.value) }));
   // Apply the versions chosen earlier on this computer before the first screen renders.
   for (const s of LAB2_SCREENS) {
     const v = localStorage.getItem(verKey(s.key));

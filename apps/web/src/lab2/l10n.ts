@@ -3,6 +3,9 @@
 // Part and version names come from lab2/parts.ts and stay in English for now.
 
 const AR: Record<string, string> = {
+  'Live: built': 'مباشر: مبني',
+  'Picked, being built': 'مختار، قيد البناء',
+  'Lab only for now': 'في المختبر فقط حاليًا',
   'Picked': 'مختار',
   '{screen}: {v} saved.': '{screen}: تم حفظ {v}.',
   '{d} of {n} decided': 'تقرر {d} من {n}',

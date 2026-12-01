@@ -229,4 +229,9 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .edit-tabs button.fast-tab[aria-selected=true]{background:#141414;border-block-end-color:#141414}
 .fast .shot{outline:2px solid transparent}
 .fast .shot:hover,.fast .shot:focus-visible{outline:3px solid #c9222e;outline-offset:2px}
+
+.live-badge{display:inline-block;margin-inline-start:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;vertical-align:middle}
+.live-badge.live{background:#dcfce7;color:#14532d}
+.live-badge.building{background:#fef3c7;color:#78350f}
+.live-badge.lab{background:#efefec;color:#3f3f3f}
 `;
