@@ -157,7 +157,12 @@ export function figures(d: Data) {
   };
 }
 
+/** Physical stock on hand (the sum of the warehouses). It used to add up "available" (on hand minus reserved), so the total did not
+ * match the warehouse columns (erp-master, 1 Dec 2026). Free stock is `freeQty`. */
 export const onHand = (d: Data, itemId: string, warehouseId?: string) =>
+  d.stock.filter((s) => s.itemId === itemId && (!warehouseId || s.warehouseId === warehouseId)).reduce((n, s) => n + s.onHand, 0);
+/** Stock not reserved for an approved request (on hand minus reserved). */
+export const freeQty = (d: Data, itemId: string, warehouseId?: string) =>
   d.stock.filter((s) => s.itemId === itemId && (!warehouseId || s.warehouseId === warehouseId)).reduce((n, s) => n + s.available, 0);
 export const itemOf = (d: Data, id: string) => d.items.find((i) => i.id === id);
 export const customerOf = (d: Data, id: string) => d.customers.find((c) => c.id === id);

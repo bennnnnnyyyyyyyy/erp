@@ -1,4 +1,4 @@
-import { act, COST, type Count, type Data, type Item, itemOf, lowItems, type Move, onHand, PEOPLE, PRICE, type Req, type StockRow, type Transfer, warehouseName } from '../data';
+import { act, COST, freeQty, type Count, type Data, type Item, itemOf, lowItems, type Move, onHand, PEOPLE, PRICE, type Req, type StockRow, type Transfer, warehouseName } from '../data';
 import { useState } from 'react';
 import { Icon } from '../icons';
 import { Kpis, Named, StockBar } from '../kit/viz';
@@ -141,6 +141,7 @@ const onHandListD: ListCfg<Item> = {
     ...d.warehouses.map((w) => ({ k: w.id, label: 'warehouseCol' as Key, text: w.name, num: true, sort: (i: Item, h: H) => qtyIn(h.d, i.id, w.id),
       get: (i: Item, h: H) => { const n = qtyIn(h.d, i.id, w.id); return <span className={n <= 0 ? 'bx-cell-out' : i.reorderLevel !== null && n <= i.reorderLevel / 2 ? 'bx-cell-low' : undefined}>{n}</span>; } })),
     { k: 'total', label: 'onHand', get: (i: Item, h: H) => <b>{onHand(h.d, i.id)}</b>, sort: (i: Item, h: H) => onHand(h.d, i.id), num: true },
+    { k: 'free', label: 'availableCol', get: (i: Item, h: H) => freeQty(h.d, i.id), sort: (i: Item, h: H) => freeQty(h.d, i.id), num: true, muted: true },
     { k: 'value', label: 'stockValue', get: (i: Item, h: H) => whole(onHand(h.d, i.id) * (COST[i.id] ?? 0)), sort: (i: Item, h: H) => onHand(h.d, i.id) * (COST[i.id] ?? 0), num: true },
   ],
   status: { get: (i, d) => (isOut(d, i) ? 'out' : isLow(d, i) ? 'low' : 'ok'), label: (s, h) => h.t(s === 'out' ? 'stOut' : s === 'low' ? 'stLow' : 'stInStock'), tone: (s) => (s === 'ok' ? 'ok' : 'bad'), order: ['out', 'low', 'ok'], active: ['out', 'low'] },
