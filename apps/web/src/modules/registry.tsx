@@ -72,83 +72,87 @@ const InvoicePrintPage = lazyNamed(() => import('./sales/print/InvoicePrintPage'
 const DocumentSettings = lazyNamed(() => import('./core/settings/DocumentSettings'), 'DocumentSettings');
 const PricesPage = lazyNamed(() => import('./sales/Prices'), 'PricesPage');
 // New UI: pages built with the page kits (modules/kit; every page in 5+ versions in Design Lab 2, 1 Dec 2026).
-const CustomersNew = lazyNamed(() => import('./kit/pagesSales'), 'CustomersNew');
-const SalesInvoicesNew = lazyNamed(() => import('./kit/pagesSales'), 'SalesInvoicesNew');
-const PricesNew = lazyNamed(() => import('./kit/pagesSales'), 'PricesNew');
-const OnlineOrdersNew = lazyNamed(() => import('./kit/pagesSales'), 'OnlineOrdersNew');
-const SalesInvoiceNew = lazyNamed(() => import('./kit/pagesSales'), 'SalesInvoiceNew');
-const PurchaseOrdersNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseOrdersNew');
-const SuppliersNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'SuppliersNew');
-const PurchaseInvoicesNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseInvoicesNew');
-const PurchaseOrderDocNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseOrderDocNew');
-const PurchaseInvoiceDocNew = lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseInvoiceDocNew');
-const StockOnHandNew = lazyNamed(() => import('./kit/pagesInventory'), 'StockOnHandNew');
-const RestockNew = lazyNamed(() => import('./kit/pagesInventory'), 'RestockNew');
-const ReorderLevelsNew = lazyNamed(() => import('./kit/pagesInventory'), 'ReorderLevelsNew');
-const RequestsNew = lazyNamed(() => import('./kit/pagesInventory'), 'RequestsNew');
-const RequestDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'RequestDocNew');
-const TransfersNew = lazyNamed(() => import('./kit/pagesInventory'), 'TransfersNew');
-const TransferDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'TransferDocNew');
-const CountsNew = lazyNamed(() => import('./kit/pagesInventory'), 'CountsNew');
-const CountDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'CountDocNew');
-const AdjustmentsNew = lazyNamed(() => import('./kit/pagesInventory'), 'AdjustmentsNew');
-const ItemGroupsNew = lazyNamed(() => import('./kit/pagesInventory'), 'ItemGroupsNew');
-const BatchesNew = lazyNamed(() => import('./kit/pagesInventory'), 'BatchesNew');
-const LedgerNew = lazyNamed(() => import('./kit/pagesInventory'), 'LedgerNew');
-const ItemDocNew = lazyNamed(() => import('./kit/pagesInventory'), 'ItemDocNew');
-const ExpensesNew = lazyNamed(() => import('./kit/pagesMoney'), 'ExpensesNew');
-const ExpenseDocNew = lazyNamed(() => import('./kit/pagesMoney'), 'ExpenseDocNew');
-const PaymentsNew = lazyNamed(() => import('./kit/pagesMoney'), 'PaymentsNew');
-const PaymentDocNew = lazyNamed(() => import('./kit/pagesMoney'), 'PaymentDocNew');
-const TreasuryNew = lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryNew');
-const TreasuryAccountDocNew = lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryAccountDocNew');
-const TreasuryTransfersNew = lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryTransfersNew');
-const StatementsNew = lazyNamed(() => import('./kit/pagesMoney'), 'StatementsNew');
-const StatementDocNew = lazyNamed(() => import('./kit/pagesMoney'), 'StatementDocNew');
-const EntriesNew = lazyNamed(() => import('./kit/pagesAccounting'), 'EntriesNew');
-const EntryDocNew = lazyNamed(() => import('./kit/pagesAccounting'), 'EntryDocNew');
-const JournalsNew = lazyNamed(() => import('./kit/pagesAccounting'), 'JournalsNew');
-const JournalDocNew = lazyNamed(() => import('./kit/pagesAccounting'), 'JournalDocNew');
-const AccountsNew = lazyNamed(() => import('./kit/pagesAccounting'), 'AccountsNew');
-const AccountDocNew = lazyNamed(() => import('./kit/pagesAccounting'), 'AccountDocNew');
-const SchedulesNew = lazyNamed(() => import('./kit/pagesCore'), 'SchedulesNew');
-const AlertsNew = lazyNamed(() => import('./kit/pagesCore'), 'AlertsNew');
-const UsersNew = lazyNamed(() => import('./kit/pagesCore'), 'UsersNew');
-const BranchesNew = lazyNamed(() => import('./kit/pagesCore'), 'BranchesNew');
-const AppsNew = lazyNamed(() => import('./kit/pagesCore'), 'AppsNew');
-const AuditNew = lazyNamed(() => import('./kit/pagesCore'), 'AuditNew');
-const PeopleNew = lazyNamed(() => import('./kit/pagesCore'), 'PeopleNew');
-const TasksNew = lazyNamed(() => import('./kit/pagesCore'), 'TasksNew');
-const TaskDocNew = lazyNamed(() => import('./kit/pagesCore'), 'TaskDocNew');
-const NotificationsNew = lazyNamed(() => import('./kit/pagesCore'), 'NotificationsNew');
-const OutboxNew = lazyNamed(() => import('./kit/pagesCore'), 'OutboxNew');
-const IncomeStatementNew = lazyNamed(() => import('./kit/pagesReports'), 'IncomeStatementNew');
-const ProfitLossNew = lazyNamed(() => import('./kit/pagesReports'), 'ProfitLossNew');
-const BalanceSheetNew = lazyNamed(() => import('./kit/pagesReports'), 'BalanceSheetNew');
-const MoneyOwedNew = lazyNamed(() => import('./kit/pagesReports'), 'MoneyOwedNew');
-const StatementOfAccountNew = lazyNamed(() => import('./kit/pagesReports'), 'StatementOfAccountNew');
-const ProductSalesNew = lazyNamed(() => import('./kit/pagesReports'), 'ProductSalesNew');
-const StockValueNew = lazyNamed(() => import('./kit/pagesReports'), 'StockValueNew');
-const StockForecastNew = lazyNamed(() => import('./kit/pagesReports'), 'StockForecastNew');
-const InventoryOverviewNew = lazyNamed(() => import('./kit/pagesReports'), 'InventoryOverviewNew');
-const GeneralSettingsNew = lazyNamed(() => import('./kit/pagesForms'), 'GeneralSettingsNew');
-const MySettingsNew = lazyNamed(() => import('./kit/pagesForms'), 'MySettingsNew');
-const LicenceNew = lazyNamed(() => import('./kit/pagesForms'), 'LicenceNew');
-const IntegrationsNew = lazyNamed(() => import('./kit/pagesForms'), 'IntegrationsNew');
-const DocumentSettingsNew = lazyNamed(() => import('./kit/pagesForms'), 'DocumentSettingsNew');
-const EInvoicingNew = lazyNamed(() => import('./kit/pagesForms'), 'EInvoicingNew');
-const InventorySettingsNew = lazyNamed(() => import('./kit/pagesForms'), 'InventorySettingsNew');
-const ApprovalPoliciesNew = lazyNamed(() => import('./kit/pagesForms'), 'ApprovalPoliciesNew');
-const AccountingSetupNew = lazyNamed(() => import('./kit/pagesForms'), 'AccountingSetupNew');
-const ConnectPhoneNew = lazyNamed(() => import('./kit/pagesForms'), 'ConnectPhoneNew');
-const ReceiveGoodsNew = lazyNamed(() => import('./kit/pagesForms'), 'ReceiveGoodsNew');
-const NewTransferNew = lazyNamed(() => import('./kit/pagesForms'), 'NewTransferNew');
-const CountStockNew = lazyNamed(() => import('./kit/pagesForms'), 'CountStockNew');
-const ImportNew = lazyNamed(() => import('./kit/pagesForms'), 'ImportNew');
-const SetupWizardNew = lazyNamed(() => import('./kit/pagesForms'), 'SetupWizardNew');
-const TutorialNew = lazyNamed(() => import('./kit/pagesGuides'), 'TutorialNew');
-const GuideNew = lazyNamed(() => import('./kit/pagesGuides'), 'GuideNew');
-const PrintSendNew = lazyNamed(() => import('./kit/pagesSales'), 'PrintSendNew');
+/** Page-kit screens (every page in versions, Design Lab 2) are only in the sample build for now: their next-step buttons are links or
+ *  hints, not the real actions. A real build (the live new UI on bellvox-app) shows the working page for them inside the new frame,
+ *  until Ben picks a kit version and its actions are wired (1 Dec 2026). */
+const kitOnly = <C,>(c: C): C | undefined => (demoMode ? c : undefined);
+const CustomersNew = kitOnly(lazyNamed(() => import('./kit/pagesSales'), 'CustomersNew'));
+const SalesInvoicesNew = kitOnly(lazyNamed(() => import('./kit/pagesSales'), 'SalesInvoicesNew'));
+const PricesNew = kitOnly(lazyNamed(() => import('./kit/pagesSales'), 'PricesNew'));
+const OnlineOrdersNew = kitOnly(lazyNamed(() => import('./kit/pagesSales'), 'OnlineOrdersNew'));
+const SalesInvoiceNew = kitOnly(lazyNamed(() => import('./kit/pagesSales'), 'SalesInvoiceNew'));
+const PurchaseOrdersNew = kitOnly(lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseOrdersNew'));
+const SuppliersNew = kitOnly(lazyNamed(() => import('./kit/pagesPurchasing'), 'SuppliersNew'));
+const PurchaseInvoicesNew = kitOnly(lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseInvoicesNew'));
+const PurchaseOrderDocNew = kitOnly(lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseOrderDocNew'));
+const PurchaseInvoiceDocNew = kitOnly(lazyNamed(() => import('./kit/pagesPurchasing'), 'PurchaseInvoiceDocNew'));
+const StockOnHandNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'StockOnHandNew'));
+const RestockNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'RestockNew'));
+const ReorderLevelsNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'ReorderLevelsNew'));
+const RequestsNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'RequestsNew'));
+const RequestDocNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'RequestDocNew'));
+const TransfersNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'TransfersNew'));
+const TransferDocNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'TransferDocNew'));
+const CountsNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'CountsNew'));
+const CountDocNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'CountDocNew'));
+const AdjustmentsNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'AdjustmentsNew'));
+const ItemGroupsNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'ItemGroupsNew'));
+const BatchesNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'BatchesNew'));
+const LedgerNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'LedgerNew'));
+const ItemDocNew = kitOnly(lazyNamed(() => import('./kit/pagesInventory'), 'ItemDocNew'));
+const ExpensesNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'ExpensesNew'));
+const ExpenseDocNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'ExpenseDocNew'));
+const PaymentsNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'PaymentsNew'));
+const PaymentDocNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'PaymentDocNew'));
+const TreasuryNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryNew'));
+const TreasuryAccountDocNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryAccountDocNew'));
+const TreasuryTransfersNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'TreasuryTransfersNew'));
+const StatementsNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'StatementsNew'));
+const StatementDocNew = kitOnly(lazyNamed(() => import('./kit/pagesMoney'), 'StatementDocNew'));
+const EntriesNew = kitOnly(lazyNamed(() => import('./kit/pagesAccounting'), 'EntriesNew'));
+const EntryDocNew = kitOnly(lazyNamed(() => import('./kit/pagesAccounting'), 'EntryDocNew'));
+const JournalsNew = kitOnly(lazyNamed(() => import('./kit/pagesAccounting'), 'JournalsNew'));
+const JournalDocNew = kitOnly(lazyNamed(() => import('./kit/pagesAccounting'), 'JournalDocNew'));
+const AccountsNew = kitOnly(lazyNamed(() => import('./kit/pagesAccounting'), 'AccountsNew'));
+const AccountDocNew = kitOnly(lazyNamed(() => import('./kit/pagesAccounting'), 'AccountDocNew'));
+const SchedulesNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'SchedulesNew'));
+const AlertsNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'AlertsNew'));
+const UsersNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'UsersNew'));
+const BranchesNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'BranchesNew'));
+const AppsNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'AppsNew'));
+const AuditNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'AuditNew'));
+const PeopleNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'PeopleNew'));
+const TasksNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'TasksNew'));
+const TaskDocNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'TaskDocNew'));
+const NotificationsNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'NotificationsNew'));
+const OutboxNew = kitOnly(lazyNamed(() => import('./kit/pagesCore'), 'OutboxNew'));
+const IncomeStatementNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'IncomeStatementNew'));
+const ProfitLossNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'ProfitLossNew'));
+const BalanceSheetNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'BalanceSheetNew'));
+const MoneyOwedNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'MoneyOwedNew'));
+const StatementOfAccountNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'StatementOfAccountNew'));
+const ProductSalesNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'ProductSalesNew'));
+const StockValueNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'StockValueNew'));
+const StockForecastNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'StockForecastNew'));
+const InventoryOverviewNew = kitOnly(lazyNamed(() => import('./kit/pagesReports'), 'InventoryOverviewNew'));
+const GeneralSettingsNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'GeneralSettingsNew'));
+const MySettingsNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'MySettingsNew'));
+const LicenceNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'LicenceNew'));
+const IntegrationsNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'IntegrationsNew'));
+const DocumentSettingsNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'DocumentSettingsNew'));
+const EInvoicingNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'EInvoicingNew'));
+const InventorySettingsNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'InventorySettingsNew'));
+const ApprovalPoliciesNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'ApprovalPoliciesNew'));
+const AccountingSetupNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'AccountingSetupNew'));
+const ConnectPhoneNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'ConnectPhoneNew'));
+const ReceiveGoodsNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'ReceiveGoodsNew'));
+const NewTransferNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'NewTransferNew'));
+const CountStockNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'CountStockNew'));
+const ImportNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'ImportNew'));
+const SetupWizardNew = kitOnly(lazyNamed(() => import('./kit/pagesForms'), 'SetupWizardNew'));
+const TutorialNew = kitOnly(lazyNamed(() => import('./kit/pagesGuides'), 'TutorialNew'));
+const GuideNew = kitOnly(lazyNamed(() => import('./kit/pagesGuides'), 'GuideNew'));
+const PrintSendNew = kitOnly(lazyNamed(() => import('./kit/pagesSales'), 'PrintSendNew'));
 /** An app the old sample build hides: in the new UI's sample build (Design Lab 2) it shows only its page-kit screens. */
 const labApp = (app: AppDef): AppDef[] =>
   !demoMode ? [app] : newUi ? [{ ...app, visible: undefined, pages: app.pages.filter((p) => p.newComponent).map((p) => ({ ...p, newOnly: true })) }] : [];
@@ -329,10 +333,10 @@ const DEMO_SALES_APP: AppDef = {
     { path: '/customers', label: 'Customers', component: Customers, newComponent: CustomersNew },
     { path: '/customers/:id', label: 'Customer', component: CustomerNew, nav: false, parent: '/customers', newOnly: true },
     // Design Lab 2 (new UI only, sample rows): the other sales pages in the page kits, so every page can be judged (1 Dec 2026).
-    { path: '/invoices', label: 'Sales invoices', component: SalesInvoicesNew, newComponent: SalesInvoicesNew, newOnly: true },
-    { path: '/invoices/:id', label: 'Sales invoice', component: SalesInvoiceNew, newComponent: SalesInvoiceNew, newOnly: true, nav: false, parent: '/invoices' },
-    { path: '/prices', label: 'Prices', component: PricesNew, newComponent: PricesNew, newOnly: true },
-    { path: '/online-orders', label: 'Online orders', component: OnlineOrdersNew, newComponent: OnlineOrdersNew, newOnly: true },
+    { path: '/invoices', label: 'Sales invoices', component: SalesInvoicesNew as ComponentType, newComponent: SalesInvoicesNew, newOnly: true },
+    { path: '/invoices/:id', label: 'Sales invoice', component: SalesInvoiceNew as ComponentType, newComponent: SalesInvoiceNew, newOnly: true, nav: false, parent: '/invoices' },
+    { path: '/prices', label: 'Prices', component: PricesNew as ComponentType, newComponent: PricesNew, newOnly: true },
+    { path: '/online-orders', label: 'Online orders', component: OnlineOrdersNew as ComponentType, newComponent: OnlineOrdersNew, newOnly: true },
     ...EMPTY_PREVIEW,
     // Sample print data only (lib/demoPrint.ts), for the layout picture tests (e2e/print.e2e.ts). Not in the menu.
     { path: '/print/:type/:id', label: 'Print or send', component: InvoicePrintPage, newComponent: PrintSendNew, nav: false, parent: '' },

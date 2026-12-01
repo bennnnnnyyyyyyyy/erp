@@ -39,9 +39,9 @@ export default defineConfig(({ mode }) => {
       // Design Lab 2 (src/lab2): only in the hosted Lab build, made with LAB2=1 together with --mode demo and NEW_UI=1. Every other build
       // leaves it empty, so the branch in main.tsx is constant-false and the Lab 2 code is dropped from the bundle.
       'import.meta.env.VITE_LAB2': JSON.stringify(process.env.LAB2 === '1' && mode === 'demo' ? '1' : ''),
-      // The live new UI (bellvox-app): the sample build with each screen as Ben decided it and no Lab panel (lab2/applySpecs.ts).
-      // Only with APP_SPECS=1 together with --mode demo and NEW_UI=1; every other build leaves it empty.
-      'import.meta.env.VITE_APP_SPECS': JSON.stringify(process.env.APP_SPECS === '1' && mode === 'demo' ? '1' : ''),
+      // The live new UI (bellvox-app, real data and sign-in since 1 Dec 2026): each screen as Ben decided it, no Lab panel
+      // (lab2/applySpecs.ts). Only with APP_SPECS=1 (with NEW_UI=1); every other build, including erp-live's, leaves it empty.
+      'import.meta.env.VITE_APP_SPECS': JSON.stringify(process.env.APP_SPECS === '1' ? '1' : ''),
     },
   };
 });
