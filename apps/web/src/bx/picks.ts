@@ -1,7 +1,12 @@
 // Ben's picks from the Lab (store, 1 Dec 2026): each screen opens on the version he chose. A screen he has not voted on opens on
 // B, his pattern for lists and records. Update this when he votes again (the Lab still lets him switch).
-export const PICKS: Record<string, 'A' | 'B' | 'C' | 'D' | 'E'> = {
+export type Ver = 'A' | 'B' | 'C' | 'D' | 'E';
+export const PICKS: Record<string, Ver> = {
   bxhome: 'A', bxorders: 'B', bxorder: 'B', bxcustomers: 'A', bxinvoice: 'B',
   bxitems: 'A', bxitem: 'B', bxonhand: 'A', bxpos: 'A', bxpo: 'A', bxsupplier: 'A', bxrequests: 'A', bxrequest: 'A',
+  bxreports: 'D', bxreport: 'D',
 };
-export const pick = (key: string): 'A' | 'B' | 'C' => (PICKS[key] as 'A' | 'B' | 'C' | undefined) ?? 'B';
+/** Screens that keep only version D. Ben, 1 Dec 2026, on Reports and A report: "nuke options a b and c, D is more like what i
+ *  need". The Lab offers them only D and the pages always show D. */
+export const ONLY_D = new Set(['bxreports', 'bxreport']);
+export const pick = (key: string): 'A' | 'B' | 'C' | 'D' => (ONLY_D.has(key) ? 'D' : (PICKS[key] as 'A' | 'B' | 'C' | 'D' | undefined) ?? 'B');

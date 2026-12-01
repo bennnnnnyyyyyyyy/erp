@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { useLabChoice } from '../../lib/labChoice';
-import { pick } from '../picks';
+import { ONLY_D, pick } from '../picks';
 import type { Data } from '../data';
 import { Icon, type IconName } from '../icons';
 import { type Go, money, useFmt } from '../Shell';
@@ -52,7 +52,8 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
   const [qk, setQk] = useState('');
   const [gridSet, setGrid] = useState<boolean | null>(null);
   // B first: Ben picked B for the sales orders list (1 Dec 2026), so every area's list opens on B until he picks otherwise.
-  const chosen = useLabChoice(base.key, ['A', 'B', 'C', 'D'] as const, pick(base.key));
+  const lab = useLabChoice(base.key, ['A', 'B', 'C', 'D'] as const, pick(base.key));
+  const chosen = ONLY_D.has(base.key) ? 'D' : lab;
   // D is A's layout with the page's own content; a page without a D shows A.
   const cfg: ListCfg<R> = chosen === 'D' && base.D ? { ...base, ...base.D, key: base.key } : base;
   const version = chosen === 'D' ? 'A' : chosen;

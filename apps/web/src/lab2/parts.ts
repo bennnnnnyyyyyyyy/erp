@@ -6,6 +6,7 @@
 
 import { KIT_SCREENS } from './kitScreens';
 import { L, N } from './l10n';
+import { ONLY_D } from '../bx/picks';
 
 export type Lab2Part = { id: string; label: string };
 export type Lab2Screen = {
@@ -54,7 +55,9 @@ const BX_REC_PARTS = [{ id: 'title', label: 'Title' }, { id: 'actions', label: '
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\/]/g, (m) => `\\${m}`);
 /** Screens with a version D: the page's own design, beside the versions Ben picked from (1 Dec 2026). */
 const WITH_D = new Set(['bxitems', 'bxonhand', 'bxrequests', 'bxcustomers', 'bxinvoices', 'bxinvoice', 'bxpos', 'bxpo', 'bxsuppliers', 'bxsupplier', 'bxreports', 'bxreport']);
-const withD = (key: string, v: { value: string; label: string }[]) => (WITH_D.has(key) ? [...v, { value: 'D', label: 'D: Designed for this page' }] : v);
+const D_VERSION = { value: 'D', label: 'D: Designed for this page' };
+// Screens Ben kept to D alone (ONLY_D, bx/picks.ts) offer only D.
+const withD = (key: string, v: { value: string; label: string }[]) => (ONLY_D.has(key) ? [D_VERSION] : WITH_D.has(key) ? [...v, D_VERSION] : v);
 function bxList(key: string, label: string, base: string): Lab2Screen {
   return { key, label, question: key, open: base, match: new RegExp(`^${esc(base)}/?$`), versions: withD(key, BX_LIST_VERSIONS), files: ['bx/kit/BxList.tsx'], parts: BX_LIST_PARTS };
 }

@@ -26,6 +26,10 @@ Receive in place), invoices (due chips, VAT, payment status), Reports (library w
 (months side by side, charts, shares, balance check). Shared list gained a page band, quick filters, cards and data-built columns
 (`bx/kit/BxList.tsx`, `bx/kit/viz.tsx`).
 
+Later (evening): main merged in (72038ee; trial balance and VAT summary hooks joined to main's period picker; the new order form
+also hides hold areas on sales orders). Ben picked D for Reports and said of A report "nuke options a b and c, D is more like what i
+need": `ONLY_D` in `bx/picks.ts` keeps both screens on D alone, in the pages and in the Lab.
+
 **Database / System Result.** None. Lab released (bellvox-lab.pages.dev).
 
 **Safety Status.** Web `tsc` 0 errors; Lab tests 426 passed; D pages checked in a headless browser on the local Lab build (English,

@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { useLabChoice } from '../../lib/labChoice';
-import { pick } from '../picks';
+import { ONLY_D, pick } from '../picks';
 import type { Data } from '../data';
 import { Icon, type IconName } from '../icons';
 import { type Go, money, useFmt } from '../Shell';
@@ -60,7 +60,8 @@ export function BxRecord<R>({ cfg: base, d, id, go, reload }: { cfg: RecCfg<R>; 
   const f = useFmt();
   const h: H = { t, ar, f, d, go, reload };
   // B first: Ben picked B for the sales order (1 Dec 2026), so every area's record opens on B until he picks otherwise.
-  const chosen = useLabChoice(base.key, ['A', 'B', 'C', 'D'] as const, pick(base.key));
+  const lab = useLabChoice(base.key, ['A', 'B', 'C', 'D'] as const, pick(base.key));
+  const chosen = ONLY_D.has(base.key) ? 'D' : lab;
   const cfg: RecCfg<R> = chosen === 'D' && base.D ? { ...base, ...base.D, key: base.key } : base;
   const version = chosen === 'D' ? 'A' : chosen;
   const part = (pid: string) => ({ 'data-part': `${cfg.key}.${pid}` });
