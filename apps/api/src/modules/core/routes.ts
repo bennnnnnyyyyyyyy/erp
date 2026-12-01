@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
-import type { SessionInfo } from '@erp/shared';
+import type { LiveChanges, SessionInfo } from '@erp/shared';
+import { isMissingSchema } from '../../lib/errors';
 import { fiscalYearDates } from '../../lib/periodContext';
 import type { AppEnv } from '../../env';
 import { userDb } from '../../lib/db.user';
@@ -79,6 +80,23 @@ async function mayApproveOwn(c: Context<AppEnv>): Promise<boolean> {
     return false;
   }
 }
+
+// Live updates (sql/123): the newest change number of the caller's company and the kinds of record changed since `since`. Any
+// member; the database answers for the signed-in company only and returns no row data. Before sql/123 it answers seq null, and the
+// app then does not poll.
+coreRoutes.get('/changes', requirePermission('core.org.read'), async (c) => {
+  const raw = c.req.query('since');
+  if (raw !== undefined && raw !== '' && !/^\d{1,15}$/.test(raw)) invalid('since is a change number');
+  try {
+    const got = await callRpc<{ seq: number; types: string[]; all: boolean }>(userDb(c), 'core_changes_since', {
+      p_since: raw ? Number(raw) : null,
+    });
+    return ok<LiveChanges>(c, { seq: Number(got.seq), types: got.types ?? [], all: got.all === true });
+  } catch (err) {
+    if (isMissingSchema(err)) return ok<LiveChanges>(c, { seq: null, types: [], all: false });
+    throw err;
+  }
+});
 
 coreRoutes.get('/session', async (c) => {
   const { user, tenant } = c.var;

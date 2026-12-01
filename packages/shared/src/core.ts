@@ -79,3 +79,10 @@ export type AuditEntry = {
   entity_id: string | null;
   summary: string | null;
 };
+
+/**
+ * Live updates (sql/123): the answer to "has anything in my company changed since change number `since`?". `seq` is the newest
+ * number (null while the database function is not set up: the app then does not poll). `types` are the kinds of record that changed
+ * (audit entity types such as stock_request or sales_order); `all` means too many changed to name, so every open screen reloads.
+ */
+export type LiveChanges = { seq: number | null; types: string[]; all: boolean };

@@ -352,7 +352,8 @@ export function NewOrderForm(props: {
   const [scanned, setScanned] = useState<string | null>(null);
   const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, n) => (n === i ? { ...l, ...patch } : l)));
   // Start on the first real warehouse (UX audit: it started on a placeholder, so an order for the first warehouse could not be saved).
-  const warehouses = cat.warehouses.data;
+  // Sales never use a hold area (quarantine, returns, damaged; sql/124); purchases may receive into one.
+  const warehouses = cat.warehouses.data?.filter((w) => props.partyField !== 'customerId' || !(w as { holdArea?: boolean }).holdArea);
   useEffect(() => {
     if (warehouses?.length && !warehouses.some((w) => w.id === warehouseId)) setWarehouseId(warehouses[0]?.id ?? '');
   }, [warehouses, warehouseId]);
@@ -485,7 +486,7 @@ export function NewOrderForm(props: {
           <label>
             {tr('Warehouse')}
             <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
-              {cat.warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              {warehouses?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
             {(cat.warehouses.data ?? []).length === 0 ? <span className="error small">{tr('Add a warehouse first.')} <Link to="/inventory/stock">{tr('Stock on hand')}</Link></span> : null}
           </label>

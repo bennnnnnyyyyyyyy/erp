@@ -24,8 +24,15 @@ export function StockShortage({ lines, warehouseId, itemName, warehouseName }: {
   const session = useSession();
   const canSeeStock = hasPermission(session.permissions, 'inventory.items.read');
   const stock = useLoad(() => (canSeeStock ? api<StockRow[]>('/v1/inventory/stock') : Promise.resolve([] as StockRow[])));
+  // Hold areas (sql/124) are never suggested as a place to move stock from.
+  const holds = useLoad(() =>
+    canSeeStock
+      ? api<{ id: string; holdArea?: boolean }[]>('/v1/inventory/warehouses').catch(() => [] as { id: string; holdArea?: boolean }[])
+      : Promise.resolve([] as { id: string; holdArea?: boolean }[]),
+  );
+  const holdIds = (holds.data ?? []).filter((w) => w.holdArea).map((w) => w.id);
   if (!canSeeStock || !stock.data) return null;
-  const short = shortagesFor(lines, warehouseId, stock.data);
+  const short = shortagesFor(lines, warehouseId, stock.data, holdIds);
   if (short.length === 0) return null;
   const canOrder = session.modules.includes('purchasing') && hasPermission(session.permissions, 'purchasing.orders.create');
   const canMove = hasPermission(session.permissions, 'inventory.transfers.create');
