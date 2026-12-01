@@ -471,3 +471,8 @@ html.dark .bx-badge-strong.bx-badge-bad, html.dark .bx-badge-strong-wrap .bx-bad
 .bx-mini-lines { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; font-size: 13px; }
 .bx-mini-lines li { display: flex; justify-content: space-between; gap: 12px; padding-block: 6px; border-block-end: 1px solid var(--bx-line); }
 .bx-mini-lines li .bx-num { font-variant-numeric: tabular-nums; color: var(--bx-mute); }
+/* Record B: the paper's sections fold like A's (Ben, 1 Dec 2026). */
+.bx-paper-sections .bx-fasttab { border-block-start: 1px solid var(--bx-line); }
+.bx-paper-sections .bx-fasttab:first-child { border-block-start: 0; }
+.bx-paper-sections .bx-fasttab-head { padding-inline: 0; }
+.bx-paper-sections .bx-fasttab-body { padding-inline: 0; }

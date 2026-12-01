@@ -120,8 +120,11 @@ export function BxRecord<R>({ cfg, d, id, go, reload }: { cfg: RecCfg<R>; d: Dat
       <div className="bx-doc-b">
         <article className="bx-paper" {...part('general')}>
           <header className="bx-paper-head"><div><p className="bx-kicker">{t(cfg.kicker)}</p><p className="bx-paper-no">{cfg.title(r, h)}</p></div>{st ? <Badge tone={st.tone}>{st.label}</Badge> : null}</header>
-          {sections[0]?.body}
-          {lines ? <div className="bx-mt">{lines}</div> : null}
+          {/* Ben (1 Dec 2026, on the customer B): "B with the expandability of A": every section folds, the first two open. */}
+          <div className="bx-paper-sections">
+            {sections.map((x, i) => <Section key={x.title} title={t(x.title)} open={x.open ?? i < 2}>{x.body}</Section>)}
+            {lines ? <Section title={t('tabLines')}>{lines}</Section> : null}
+          </div>
         </article>
         <aside className="bx-doc-b-side" {...part('side')}>
           {nextText || primaryBtn ? <section className="bx-panel bx-nextcard"><h2 className="bx-h3">{t('whatNext')}</h2>{nextText ? <p>{nextText}</p> : null}{primaryBtn ? <div className="bx-nextcard-act">{primaryBtn}</div> : null}</section> : null}
