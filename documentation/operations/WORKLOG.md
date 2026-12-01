@@ -11,6 +11,35 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Ben's Lab comments of 1 Dec, and darker colours with hairlines (track-c, feat/bellvox-look)
+
+**Objective.** Act on every comment Ben left in Design Lab 2 since the reset, and his colour request (new UI only).
+
+**Actions Completed.**
+- Menu C (his pick): the icon rail now opens into the full B menu on hover (folds back when the pointer leaves) or click (stays until
+  a click outside, Escape or the fold button). Phones keep their own menu. G stays as an option.
+- Home B (his pick): Reports and insights is half report tiles, half a chart he chooses (sales, profit or costs by month; bars in
+  ink). Every Home B card can be hidden or moved ("Arrange my home page", kept per person on the computer).
+- Sign-up: "Write a strong password" (was "Choose a password"); Arabic too. Sign-in switch: no change (Ben: the marketing team
+  decides the account-creation flow).
+- Document B (his pick): D's steps run across the top, with the next step and its buttons under them; the paper is full width.
+- List D (his pick): an order card can be moved to another status, by dragging or with "Move to…". Only the moves the order page
+  makes are done (New → stock requested; New → cancelled, after asking). Other moves are refused with who acts next. D can switch
+  to B ("Board / List and detail").
+- Record F (his pick): cleaned up. The name once, one line of contact facts, three figures, the everyday details, the rest folded,
+  the orders under a clear heading. Avatars are neutral (no red).
+- Colours: the page is a step darker (#e9e4da light, #121110 dark). New `--hairline` token on cards, panels, table rows and the menu
+  edge. Cards and tables are white on the page. Input edges 3.7:1 (WCAG 1.4.11). Steps in ink, not red. Status text darker to keep AA
+  on the darker page: amber and green 800, 5.6 and 6.1:1; ink 15.5:1; grey 5.0:1.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 557 pass.
+- Checked in the local Lab build: Home B, Menu C (hover and click, Arabic), List A and D, Doc B (English, Arabic), Record F
+  (English, Arabic), light and dark. Before and after pictures are in `.temp/lab2-colour-shots` (outside the repo).
+- Old UI untouched (new-ui.css loads only in the new UI). Not pushed; Ben pushes.
+
 ## 2026-12-01 — Every page in 5+ versions, part 7: the form kit, settings pages and forms (track-c, feat/bellvox-look)
 
 **Objective.** Continue Ben's order (every page in A–E): settings pages, the forms not yet in the Lab, the tutorial, the guide and
