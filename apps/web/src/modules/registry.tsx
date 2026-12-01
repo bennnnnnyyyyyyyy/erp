@@ -122,6 +122,15 @@ const TasksNew = lazyNamed(() => import('./kit/pagesCore'), 'TasksNew');
 const TaskDocNew = lazyNamed(() => import('./kit/pagesCore'), 'TaskDocNew');
 const NotificationsNew = lazyNamed(() => import('./kit/pagesCore'), 'NotificationsNew');
 const OutboxNew = lazyNamed(() => import('./kit/pagesCore'), 'OutboxNew');
+const IncomeStatementNew = lazyNamed(() => import('./kit/pagesReports'), 'IncomeStatementNew');
+const ProfitLossNew = lazyNamed(() => import('./kit/pagesReports'), 'ProfitLossNew');
+const BalanceSheetNew = lazyNamed(() => import('./kit/pagesReports'), 'BalanceSheetNew');
+const MoneyOwedNew = lazyNamed(() => import('./kit/pagesReports'), 'MoneyOwedNew');
+const StatementOfAccountNew = lazyNamed(() => import('./kit/pagesReports'), 'StatementOfAccountNew');
+const ProductSalesNew = lazyNamed(() => import('./kit/pagesReports'), 'ProductSalesNew');
+const StockValueNew = lazyNamed(() => import('./kit/pagesReports'), 'StockValueNew');
+const StockForecastNew = lazyNamed(() => import('./kit/pagesReports'), 'StockForecastNew');
+const InventoryOverviewNew = lazyNamed(() => import('./kit/pagesReports'), 'InventoryOverviewNew');
 /** An app the old sample build hides: in the new UI's sample build (Design Lab 2) it shows only its page-kit screens. */
 const labApp = (app: AppDef): AppDef[] =>
   !demoMode ? [app] : newUi ? [{ ...app, pages: app.pages.filter((p) => p.newComponent).map((p) => ({ ...p, newOnly: true })) }] : [];
@@ -231,7 +240,7 @@ const INVENTORY_APP: AppDef = {
   // Task-first menu (decision R1 A, 10 Nov 2026): Overview, then Do (receive, send out, move, count), Stock, History, and Settings and
   // planning (MENU_GROUPS below). Every old URL still opens the same page; only the menu names changed.
   pages: [
-    { path: '', label: 'Overview', permission: READ, component: InventoryOverview },
+    { path: '', label: 'Overview', permission: READ, component: InventoryOverview, newComponent: InventoryOverviewNew },
     { path: '/receive', label: 'Receive goods', permission: READ, component: ReceiveGoods },
     { path: '/stock', label: 'Stock on hand', permission: READ, component: StockPage, newComponent: StockOnHandNew },
     { path: '/report', label: 'Stock report', permission: READ, component: StockReportNew, newOnly: true },
@@ -257,7 +266,7 @@ const INVENTORY_APP: AppDef = {
     // Item groups and codes (sql/095): real API only; the sample-data build has no groups.
     ...demoLab<AppPage>([{ path: '/item-groups', label: 'Item groups', permission: READ, component: ItemGroupsPage, newComponent: ItemGroupsNew }]),
     ...(demoMode ? [] : [{ path: '/settings', label: 'Inventory settings', permission: READ, component: InventorySettingsPage }]),
-    ...(demoMode ? [] : [{ path: '/forecast', label: 'Stock forecast', permission: 'inventory.forecast.read', component: ForecastPage }]),
+    ...demoLab<AppPage>([{ path: '/forecast', label: 'Stock forecast', permission: 'inventory.forecast.read', component: ForecastPage, newComponent: StockForecastNew }]),
     ...demoLab<AppPage>([{ path: '/batches', label: 'Batches and expiry', permission: 'inventory.batches.read', component: BatchesPage, newComponent: BatchesNew }]),
     { path: '/ledger', label: 'Stock ledger', permission: READ, component: LedgerPage, newComponent: LedgerNew },
     { path: '/approval-policies', label: 'Approval policies', permission: READ, component: ApprovalPoliciesPage },
@@ -380,14 +389,14 @@ export const APPS: AppDef[] = [
     suite: 'Finance', basePath: '/finance', pages: [
       { path: '', label: 'Expenses', permission: 'finance.reports.view', component: ExpensesPage, newComponent: ExpensesNew },
       { path: '/expenses/:id', label: 'Expense', permission: 'finance.reports.view', component: ExpensePage, newComponent: ExpenseDocNew, nav: false, parent: '' },
-      { path: '/overview', label: 'Profit and loss', permission: 'finance.reports.view', component: ProfitOverviewPage },
+      { path: '/overview', label: 'Profit and loss', permission: 'finance.reports.view', component: ProfitOverviewPage, newComponent: ProfitLossNew },
       { path: '/payments', label: 'Payments', permission: 'finance.reports.view', component: PaymentsPage, newComponent: PaymentsNew },
       { path: '/payments/:id', label: 'Payment', permission: 'finance.reports.view', component: PaymentPage, newComponent: PaymentDocNew, nav: false, parent: '/payments' },
-      { path: '/statements', label: 'Statement of account', permission: 'finance.statements.view', component: StatementsPage },
+      { path: '/statements', label: 'Statement of account', permission: 'finance.statements.view', component: StatementsPage, newComponent: StatementOfAccountNew },
       { path: '/vat', label: 'VAT summary', permission: 'finance.reports.view', component: VatSummaryPage, newComponent: VatMonthNew },
       // Home tile targets (UX audit 20 Nov, phase 0)
-      { path: '/owed', label: 'Money owed', permission: 'finance.reports.view', component: MoneyOwedPage },
-      { path: '/product-sales', label: 'Sales by product', permission: 'finance.reports.view', component: ProductSalesPage },
+      { path: '/owed', label: 'Money owed', permission: 'finance.reports.view', component: MoneyOwedPage, newComponent: MoneyOwedNew },
+      { path: '/product-sales', label: 'Sales by product', permission: 'finance.reports.view', component: ProductSalesPage, newComponent: ProductSalesNew },
     ].filter((p) => !demoMode || DEMO_BOOKS.has(`finance${p.path}`) || ('newComponent' in p && !!p.newComponent)),
   } satisfies AppDef]),
   // Accounting (documentation/plans/ACCOUNTING_PLAN.md section 6). Real API only. Owner and admin only. Set-up and the chart show
@@ -397,8 +406,8 @@ export const APPS: AppDef[] = [
     suite: 'Finance', basePath: '/accounting', pages: [
       { path: '', label: 'Trial balance', permission: 'accounting.ledger.view', component: TrialBalancePage, newComponent: TrialBalanceNew },
       { path: '/trial-balance', label: 'Trial balance', permission: 'accounting.ledger.view', component: TrialBalancePage, newComponent: TrialBalanceNew, nav: false, parent: '' },
-      { path: '/income-statement', label: 'Income statement', permission: 'accounting.ledger.view', component: IncomeStatementPage },
-      { path: '/balance-sheet', label: 'Balance sheet', permission: 'accounting.ledger.view', component: BalanceSheetPage },
+      { path: '/income-statement', label: 'Income statement', permission: 'accounting.ledger.view', component: IncomeStatementPage, newComponent: IncomeStatementNew },
+      { path: '/balance-sheet', label: 'Balance sheet', permission: 'accounting.ledger.view', component: BalanceSheetPage, newComponent: BalanceSheetNew },
       { path: '/statement-lines', label: 'Statement lines', permission: 'accounting.ledger.view', component: StatementLinesPage, nav: false, parent: '/income-statement' },
       { path: '/entries', label: 'Journal', permission: 'accounting.ledger.view', component: EntriesPage, newComponent: EntriesNew },
       { path: '/entries/:id', label: 'Journal entry', permission: 'accounting.ledger.view', component: EntryPage, newComponent: EntryDocNew, nav: false, parent: '/entries' },
@@ -410,7 +419,7 @@ export const APPS: AppDef[] = [
       { path: '/accounts', label: 'Chart of accounts', permission: 'accounting.ledger.view', component: ChartPage, newComponent: AccountsNew, beforeEnabled: true },
       { path: '/accounts/:id', label: 'Account', permission: 'accounting.ledger.view', component: AccountLinesPage, newComponent: AccountDocNew, nav: false, parent: '/accounts' },
       // Decision D8 (9 Nov 2026): the stock value check has its own page; only the owner or head accountant can post from it.
-      { path: '/stock-value', label: 'Stock value', permission: 'accounting.ledger.view', component: StockValuePage },
+      { path: '/stock-value', label: 'Stock value', permission: 'accounting.ledger.view', component: StockValuePage, newComponent: StockValueNew },
     ].filter((p) => !demoMode || DEMO_BOOKS.has(`accounting${p.path}`) || ('newComponent' in p && !!p.newComponent)),
   } satisfies AppDef]),
   // Treasury (documentation/plans/TREASURY_PLAN.md §6). Real API only. Owner and admin only; needs accounting on. In the new UI's sample

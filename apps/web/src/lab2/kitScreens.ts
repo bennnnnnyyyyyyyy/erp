@@ -50,6 +50,18 @@ const DOC_PART_LABELS: { id: string; label: string }[] = [
 ];
 /** A regular expression that matches the text exactly. */
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const REPORT_VERSIONS = [
+  { value: 'A', label: 'A: Dynamics report, folding groups' },
+  { value: 'B', label: 'B: Read first' },
+  { value: 'C', label: 'C: Chart first' },
+  { value: 'D', label: 'D: Shares of the total' },
+  { value: 'E', label: 'E: Paper report' },
+];
+const REPORT_PART_LABELS: { id: string; label: string }[] = [
+  { id: 'title', label: 'Title' }, { id: 'period', label: 'Period and buttons' }, { id: 'figures', label: 'Figures strip' },
+  { id: 'sample', label: 'Sample rows note' }, { id: 'groups', label: 'Groups' }, { id: 'read', label: 'The plain sentences' },
+  { id: 'table', label: 'The table' }, { id: 'chart', label: 'Chart' }, { id: 'shares', label: 'Shares' }, { id: 'paper', label: 'Paper' },
+];
 const exact = (...paths: string[]) => new RegExp(`^(${paths.map(esc).join('|')})/?$`);
 
 /** A list page in the list kit. */
@@ -61,6 +73,11 @@ function list(key: string, label: string, open: string, ...also: string[]): Lab2
 function doc(key: string, label: string, base: string, open: string): Lab2Screen {
   const b = esc(base);
   return { key, label, question: `kit-${key}`, open, match: new RegExp(`^${b}/(?!new$)[^/]+/?$`), versions: DOC_VERSIONS, files: ['modules/kit/DocKit.tsx'], parts: DOC_PART_LABELS };
+}
+
+/** A report page in the report kit. */
+function report(key: string, label: string, open: string): Lab2Screen {
+  return { key, label, question: `kit-${key}`, open, match: exact(open), versions: REPORT_VERSIONS, files: ['modules/kit/ReportKit.tsx'], parts: REPORT_PART_LABELS };
 }
 
 export const KIT_SCREENS: Lab2Screen[] = [
@@ -91,6 +108,8 @@ export const KIT_SCREENS: Lab2Screen[] = [
   list('itemgroups', 'Item groups (Stock)', '/inventory/item-groups'),
   list('batches', 'Batches and expiry (Stock)', '/inventory/batches'),
   list('ledger', 'Stock ledger (Stock)', '/inventory/ledger'),
+  report('invoverview', 'Stock overview (Stock)', '/inventory'),
+  report('stockforecast', 'Stock forecast (Stock)', '/inventory/forecast'),
   // Money
   list('expenses', 'Expenses (Money)', '/finance'),
   doc('expense', 'Expense (Money)', '/finance/expenses', '/finance/expenses/e2'),
@@ -101,6 +120,10 @@ export const KIT_SCREENS: Lab2Screen[] = [
   list('treasurytransfers', 'Transfers between accounts (Money)', '/treasury/transfers'),
   list('statements', 'Bank statements (Money)', '/treasury/statements'),
   doc('statement', 'Bank statement (Money)', '/treasury/statements', '/treasury/statements/bs1'),
+  report('profitloss', 'Profit and loss (Money)', '/finance/overview'),
+  report('statementofaccount', 'Statement of account (Money)', '/finance/statements'),
+  report('moneyowed', 'Money owed (Money)', '/finance/owed'),
+  report('productsales', 'Sales by product (Money)', '/finance/product-sales'),
   // Accounting
   list('entries', 'Journal (Accounting)', '/accounting/entries'),
   doc('entry', 'Journal entry, posted (Accounting)', '/accounting/entries', '/accounting/entries/je1'),
@@ -108,6 +131,9 @@ export const KIT_SCREENS: Lab2Screen[] = [
   doc('journaldoc', 'Manual journal (Accounting)', '/accounting/journals', '/accounting/journals/mj1'),
   list('accounts', 'Chart of accounts (Accounting)', '/accounting/accounts'),
   doc('account', 'Account (Accounting)', '/accounting/accounts', '/accounting/accounts/1101'),
+  report('incomestatement', 'Income statement (Accounting)', '/accounting/income-statement'),
+  report('balancesheet', 'Balance sheet (Accounting)', '/accounting/balance-sheet'),
+  report('stockvalue', 'Stock value (Accounting)', '/accounting/stock-value'),
   // Reports
   list('schedules', 'Scheduled reports (Reports)', '/reports/schedules'),
   list('alerts', 'Alert rules (Reports)', '/alerts'),

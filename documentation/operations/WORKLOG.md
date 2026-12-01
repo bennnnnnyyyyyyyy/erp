@@ -11,6 +11,28 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Every page in 5+ versions, part 6: the report kit and 9 report pages (track-c, feat/bellvox-look)
+
+**Objective.** Continue Ben's order (every page in A–E): the report pages.
+
+**Actions Completed.**
+- `modules/kit/ReportKit.tsx` (new): the report kit, versions A–E (Dynamics report with period presets, a figures strip and folding
+  groups; read first, in plain sentences; chart first, ink bars with full names; shares of the total with a running share; paper).
+- `modules/kit/pagesReports.ts` (new): income statement and balance sheet (from the trial balance), profit and loss (from the
+  finance figures), stock overview (from stock, items and requests); money owed, statement of account, sales by product, stock value
+  and stock forecast are **Lab only for now**: sample rows in the sample build, a plain message in the real app (their old pages keep
+  the real figures until they are wired).
+- `registry.tsx`, `lab2/kitScreens.ts`: 9 more Lab screens (walk now 80). Arabic for every new text and name; the plain sentences
+  are translated where they are shown (they were built from untranslated marks at first; found in the check).
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 503 pass.
+- Headless check on the local Lab, each screen A–E in English and Arabic at 1360 and 390 px: the kit with rows, nothing too wide,
+  no page errors. The balance sheet adds up on the sample books.
+- Not pushed; Ben pushes.
+
 ## 2026-12-01 — Every page in 5+ versions, part 5: reports, settings and people lists (track-c, feat/bellvox-look)
 
 **Objective.** Continue Ben's order (every page in A–E): the remaining list pages.
