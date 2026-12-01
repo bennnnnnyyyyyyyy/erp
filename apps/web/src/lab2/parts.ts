@@ -138,6 +138,12 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   bxRecord('bxpayment', 'A payment', '/bx/money/payments', 'pin-i-p12'),
   bxList('bxbank', 'Bank and cash', '/bx/money/bank'),
   bxRecord('bxbankacc', 'A bank account', '/bx/money/bank', 'a1102'),
+  bxList('bxentries', 'Journal entries', '/bx/acc/entries'),
+  bxRecord('bxentry', 'A journal entry', '/bx/acc/entries', 'e2'),
+  bxList('bxaccounts', 'Accounts and balances', '/bx/acc/accounts'),
+  bxRecord('bxaccount', 'An account', '/bx/acc/accounts', 'a1102'),
+  bxList('bxvat', 'VAT months', '/bx/acc/vat'),
+  bxRecord('bxvatmonth', 'A VAT month', '/bx/acc/vat', `${new Date().getFullYear()}-${String(new Date().getMonth()).padStart(2, '0')}`),
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
     key: 'empty',

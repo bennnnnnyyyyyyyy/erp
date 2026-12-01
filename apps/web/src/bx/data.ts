@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { TrialBalanceRow } from '@erp/shared';
+import type { LedgerEntry, TrialBalanceRow, VatMonth } from '@erp/shared';
 import { api } from '../lib/api';
 
 // Data for the new ERP screens (bx). Live data comes through the sample build's API, under the real rules. The sample build holds only
@@ -106,7 +106,7 @@ const monthStart = (back = 0) => { const d = new Date(); return new Date(d.getFu
 const monthEnd = (back = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - back + 1, 0); };
 
 export type Data = {
-  orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[]; suppliers: Supplier[]; ledger: Move[]; transfers: Transfer[]; counts: Count[];
+  orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[]; suppliers: Supplier[]; ledger: Move[]; transfers: Transfer[]; counts: Count[]; entries: LedgerEntry[]; vatMonths: VatMonth[];
   tbAll: TrialBalanceRow[]; months: { month: string; sales: number; cogs: number }[]; vatDueMinor: number;
 };
 
@@ -123,14 +123,16 @@ export function useData() {
       api<Omit<Order, 'past'>[]>('/v1/sales/orders'), api<Customer[]>('/v1/sales/customers'), api<Item[]>('/v1/inventory/items'),
       api<Warehouse[]>('/v1/inventory/warehouses'), api<StockRow[]>('/v1/inventory/stock'), api<Req[]>('/v1/inventory/requests'),
       api<PO[]>('/v1/purchasing/orders'), api<Supplier[]>('/v1/purchasing/suppliers').catch(() => [] as Supplier[]),
-      Promise.all([api<Move[]>('/v1/inventory/ledger').catch(() => [] as Move[]), api<Transfer[]>('/v1/inventory/transfers').catch(() => [] as Transfer[]), api<Count[]>('/v1/inventory/adjustments').catch(() => [] as Count[])]), tb(new Date(2000, 0, 1), new Date()),
+      Promise.all([api<Move[]>('/v1/inventory/ledger').catch(() => [] as Move[]), api<Transfer[]>('/v1/inventory/transfers').catch(() => [] as Transfer[]), api<Count[]>('/v1/inventory/adjustments').catch(() => [] as Count[]),
+        api<LedgerEntry[]>('/v1/accounting/entries').catch(() => [] as LedgerEntry[]),
+        Promise.all(Array.from({ length: new Date().getMonth() + 1 }, (_, k) => api<VatMonth>(`/v1/accounting/vat-months/${new Date().getFullYear()}-${pad(k + 1)}`).catch(() => null))).then((xs) => xs.filter((x): x is VatMonth => !!x).reverse())]), tb(new Date(2000, 0, 1), new Date()),
       Promise.all([5, 4, 3, 2, 1, 0].map(async (back) => { const rows = await tb(monthStart(back), back ? monthEnd(back) : new Date()); return { month: ymd(monthStart(back)).slice(0, 7), sales: leafMove(rows, (r) => r.kind === 'revenue'), cogs: -leafMove(rows, (r) => r.kind === 'expense' && r.code.startsWith('51')) }; })),
       api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
-    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts], tbAll, months, vat]) => {
+    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat]) => {
       if (!live) return;
       setD({
         orders: [...orders.map((o) => ({ ...o, past: false })), ...PAST].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, suppliers, ledger, transfers: [...transfers, ...PAST_TRANSFERS], counts: [...counts, ...PAST_COUNTS],
+        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, suppliers, ledger, transfers: [...transfers, ...PAST_TRANSFERS], counts: [...counts, ...PAST_COUNTS], entries, vatMonths,
         pos: [...pos.map((p) => ({ ...p, past: false })), ...PAST_POS].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor,
       });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });

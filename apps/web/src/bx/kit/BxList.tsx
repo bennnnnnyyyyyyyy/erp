@@ -113,7 +113,7 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
           </tr>
         ))}
       </tbody>
-      {withHead && total !== null ? <tfoot><tr><td colSpan={cfg.cols.length - 1}>{t('rowsN', { n: list.length })}</td><td className="bx-num">{money(total)}</td>{cfg.status ? <td /> : null}</tr></tfoot> : null}
+      {withHead && total !== null ? <tfoot><tr><td colSpan={cfg.cols.length - 1}>{(list.length === 1 ? t('rowOne') : t('rowsN', { n: list.length }))}</td><td className="bx-num">{money(total)}</td>{cfg.status ? <td /> : null}</tr></tfoot> : null}
     </table>
   );
   const factsBox = (r: R) => (
@@ -157,9 +157,9 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
             return (
               <section key={g} className="bx-group">
                 <button type="button" className="bx-group-head" aria-expanded={isOpen} onClick={() => setClosed(isOpen ? [...closed, g] : closed.filter((x) => x !== g))}>
-                  <Icon name="chevDown" size={14} className={isOpen ? undefined : 'bx-rot-start'} /><b>{cfg.status!.label(g, h)}</b><span className="bx-muted">{t('rowsN', { n: list.length })}{cfg.total ? ` · ${money(list.reduce((s, r) => s + cfg.total!(r), 0))}` : ''}</span>
+                  <Icon name="chevDown" size={14} className={isOpen ? undefined : 'bx-rot-start'} /><b>{cfg.status!.label(g, h)}</b><span className="bx-muted">{(list.length === 1 ? t('rowOne') : t('rowsN', { n: list.length }))}{cfg.total ? ` · ${money(list.reduce((s, r) => s + cfg.total!(r), 0))}` : ''}</span>
                 </button>
-                {isOpen ? table(list, false, false) : null}
+                {isOpen ? <div className="bx-tablewrap">{table(list, false, false)}</div> : null}
               </section>
             );
           })}

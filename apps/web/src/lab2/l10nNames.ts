@@ -527,4 +527,10 @@ export const NAMES_AR: Record<string, string> = {
   'A payment': 'دفعة',
   'Bank and cash': 'البنك والخزنة',
   'A bank account': 'حساب بنكي',
+  'Journal entries': 'قيود اليومية',
+  'A journal entry': 'قيد',
+  'Accounts and balances': 'الحسابات والأرصدة',
+  'An account': 'حساب',
+  'VAT months': 'شهور الضريبة',
+  'A VAT month': 'شهر ضريبة',
 };

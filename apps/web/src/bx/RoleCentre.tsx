@@ -50,7 +50,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   for (const i of lowItems(d)) needs.push({ key: `low-${i.id}`, icon: 'box', tone: 'bad', title: t('lowStock', { item: ar ? i.nameAr : i.name, left: onHand(d, i.id), level: i.reorderLevel ?? 0 }), meta: i.sku, actions: <button type="button" className="bx-btn" onClick={() => go('/bx/buy/orders')}>{t('order')}</button> });
   if (d.vatDueMinor > 0) {
     const m = d.months[d.months.length - 2]?.month ?? '';
-    needs.push({ key: 'vat', icon: 'book', tone: 'plain', title: t('vatDue', { month: m ? f.month(m) : '' }), meta: whole(d.vatDueMinor), actions: <button type="button" className="bx-btn" onClick={() => go('/bx/soon/accounting')}>{t('prepare')}</button> });
+    needs.push({ key: 'vat', icon: 'book', tone: 'plain', title: t('vatDue', { month: m ? f.month(m) : '' }), meta: whole(d.vatDueMinor), actions: <button type="button" className="bx-btn" onClick={() => go(m ? `/bx/acc/vat/${m}` : '/bx/acc/vat')}>{t('prepare')}</button> });
   }
 
   const count = (s: string) => d.orders.filter((o) => o.status === s).length;

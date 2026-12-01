@@ -41,7 +41,7 @@ const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: s
   { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders', to: '/bx/buy/orders' }, { k: 'bills', to: '/bx/buy/bills' }, { k: 'suppliers', to: '/bx/buy/suppliers' }] },
   { area: 'stock', icon: 'box', links: [{ k: 'items', to: '/bx/stock/items' }, { k: 'stockOnHand', to: '/bx/stock/onhand' }, { k: 'requests', to: '/bx/stock/requests' }, { k: 'transfers', to: '/bx/stock/transfers' }, { k: 'counts', to: '/bx/stock/counts' }] },
   { area: 'money', icon: 'coin', links: [{ k: 'payments', to: '/bx/money/payments' }, { k: 'bank', to: '/bx/money/bank' }] },
-  { area: 'accounting', icon: 'book', links: [], to: '/bx/soon/accounting' },
+  { area: 'accounting', icon: 'book', links: [{ k: 'journal', to: '/bx/acc/entries' }, { k: 'trialBalance', to: '/bx/acc/accounts' }, { k: 'vatMonths', to: '/bx/acc/vat' }] },
   { area: 'reports', icon: 'chart', links: [], to: '/bx/soon/reports' },
 ];
 
