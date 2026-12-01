@@ -11,6 +11,24 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — bellvox-app switched to live data (track-c)
+
+**Objective.** The live new UI runs on real data with a real sign-in (Ben's yes; erp-master's order).
+
+**Actions Completed.**
+- Waited for the API to accept https://bellvox-app.pages.dev (main PR #142, ALLOWED_ORIGINS, erp-live still first). A plain preflight
+  request then returned the origin as allowed.
+- Built with `.temp/app-site/build.sh`: the real new-UI build with Ben's picks. It uses the same public values as erp-live (read
+  from erp-live's deployed files; no secret). Published to bellvox-app.pages.dev. Ben added the site to Supabase Auth's redirect URLs.
+
+**Database / System Result.** No change by this work. The site reads and writes the live database through the same API and rules as
+erp-live; the database still checks every permission and approval.
+
+**Safety Status.**
+- Checked signed out: sign-in B, no demo banner, no Lab code, no page errors or failed requests, in English and Arabic at 1360 and
+  390 px. Not checked signed in (Ben's account; he checks it).
+- Kit screens are not in the real build: their pages show the working page until a picked version is built for real (build queue).
+
 ## 2026-12-01 — Home H to L (owner first), clearer borders, decisions stand out, a tidy pass; live new UI made ready for real data (track-c)
 
 **Objective.** Ben's orders after showing Home to Grant ("the menu is good, the Home layout is not"), and the switch of the live new UI
