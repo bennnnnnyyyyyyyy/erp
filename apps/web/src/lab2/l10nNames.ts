@@ -501,4 +501,13 @@ export const NAMES_AR: Record<string, string> = {
   'B: Paper with a next-step card': 'B: ورقة مع بطاقة الخطوة التالية',
   'C: Summary and tabs': 'C: ملخص وتبويبات',
   'Totals': 'الإجماليات',
+  'A: List beside the details': 'A: القائمة بجوار التفاصيل',
+  'B: List beside the details': 'B: القائمة بجوار التفاصيل',
+  'A: Sections and a side panel': 'A: أقسام ولوحة جانبية',
+  'B: Paper and a next-step card': 'B: ورقة وبطاقة الخطوة التالية',
+  'The rows': 'الصفوف',
+  'Customers': 'العملاء',
+  'A customer': 'عميل',
+  'Invoices': 'الفواتير',
+  'An invoice': 'فاتورة',
 };

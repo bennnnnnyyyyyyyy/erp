@@ -437,3 +437,15 @@ input.bx-cell-in { inline-size: 90px; }
 .bx-group .bx-table { table-layout: fixed; }
 .bx-group .bx-table td:nth-child(1) { inline-size: 14%; } .bx-group .bx-table td:nth-child(2) { inline-size: 32%; }
 .bx-group .bx-table td:nth-child(3) { inline-size: 20%; } .bx-group .bx-table td:nth-child(4) { inline-size: 14%; }
+
+/* Shared list and record pages (kit) */
+.bx-badge-bad { background: var(--bx-bad-soft); color: var(--bx-bad); }
+.bx-fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.bx-fieldset legend { font-size: 12px; color: var(--bx-mute); margin-block-end: 6px; }
+.bx-radio { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.bx-radio:hover { background: var(--bx-sunk); }
+.bx-radio .bx-muted { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.bx-radio input { accent-color: var(--bx-ink); }
+.bx-factbox-b { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.bx-c-side-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-block-start: 12px; }
+.bx-kl-a .bx-table-rows td:first-child, .bx-kl-c .bx-table-rows td:first-child { white-space: nowrap; }

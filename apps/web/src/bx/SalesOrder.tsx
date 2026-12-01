@@ -59,7 +59,7 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
   const primary = o.past ? null
     : o.status === 'open' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => void run(() => act.requestStock(o.id), t('doneRequested', { n: o.number }))}><Icon name="box" size={16} />{t('requestStock')}</button>
     : o.status === 'stock_requested' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/requests')}><Icon name="file" size={16} />{t('openRequest')}</button>
-    : o.status === 'delivered' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/invoices')}><Icon name="file" size={16} />{t('makeInvoice')}</button>
+    : o.status === 'delivered' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go(`/bx/sales/invoices/i-${o.id}`)}><Icon name="file" size={16} />{t('makeInvoice')}</button>
     : null;
   const cmd = (
     <div className="bx-cmd" role="toolbar" aria-label={t('more')} {...part('actions')}>
@@ -97,7 +97,7 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
   );
   const general = (
     <dl className="bx-grid-fields">
-      <Field label={t('customer')}><a href="/bx/soon/customers" onClick={(e) => { e.preventDefault(); go('/bx/soon/customers'); }}>{c?.name}</a></Field>
+      <Field label={t('customer')}><a href={`/bx/sales/customers/${o.customerId}`} onClick={(e) => { e.preventDefault(); go(`/bx/sales/customers/${o.customerId}`); }}>{c?.name}</a></Field>
       <Field label={t('contact')}>{c?.contact || '—'}</Field>
       <Field label={t('phone')}><bdi>{c?.phone || '—'}</bdi></Field>
       <Field label={t('orderDate')}>{f.date(o.createdAt)}</Field>

@@ -4,6 +4,7 @@ import { useI18n } from '../lib/i18n';
 import { useTheme } from '../lib/theme';
 import { Icon, type IconName } from './icons';
 import { RoleCentre } from './RoleCentre';
+import { areaPage } from './routes';
 import { SalesOrder } from './SalesOrder';
 import { SalesOrders } from './SalesOrders';
 import { ComingNext } from './ui';
@@ -36,7 +37,7 @@ function useAddress(): [string, Go] {
 }
 
 const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: string }[] = [
-  { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/soon/invoices' }, { k: 'customers', to: '/bx/soon/customers' }] },
+  { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/sales/invoices' }, { k: 'customers', to: '/bx/sales/customers' }] },
   { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders', to: '/bx/soon/purchaseOrders' }, { k: 'bills', to: '/bx/soon/bills' }, { k: 'suppliers', to: '/bx/soon/suppliers' }] },
   { area: 'stock', icon: 'box', links: [{ k: 'items', to: '/bx/soon/items' }, { k: 'stockOnHand', to: '/bx/soon/stockOnHand' }, { k: 'requests', to: '/bx/soon/requests' }, { k: 'approvals', to: '/bx/soon/approvals' }] },
   { area: 'money', icon: 'coin', links: [{ k: 'payments', to: '/bx/soon/payments' }, { k: 'bank', to: '/bx/soon/bank' }] },
@@ -114,7 +115,12 @@ export function BxApp() {
   if (doc) page = <SalesOrder key={doc} id={doc} go={go} />;
   else if (/^\/bx\/sales\/orders\/?$/.test(path)) page = <SalesOrders go={go} />;
   else if (soon && soon in W) page = <ComingNext page={soon as Key} go={go} />;
-  else page = <RoleCentre go={go} />;
+  else if (path === '/bx' || path === '/bx/') page = <RoleCentre go={go} />;
+  else {
+    // An area page, or a plain "coming next" page for an address that is not built yet (never Home, never a dead page).
+    const seg = path.split('/').filter(Boolean).slice(1).reverse().find((x) => x in W);
+    page = areaPage(path, go) ?? <ComingNext page={(seg ?? 'appName') as Key} go={go} />;
+  }
   return (
     <div className={`bx${folded ? ' bx-folded' : ''}${drawer ? ' bx-drawer' : ''}`}>
       <AppBar onMenu={() => setDrawer(!drawer)} />

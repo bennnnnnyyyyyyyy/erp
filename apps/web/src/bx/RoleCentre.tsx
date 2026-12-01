@@ -44,7 +44,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     });
   }
   for (const [id, c] of Object.entries(CUSTOMER_FACTS).filter(([, c]) => c.overdueMinor > 0).sort((a, b) => b[1].daysLate - a[1].daysLate)) {
-    needs.push({ key: `late-${id}`, icon: 'alert', tone: 'bad', title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor), actions: <button type="button" className="bx-btn" onClick={() => go('/bx/soon/customers')}><Icon name="send" size={16} />{t('remind')}</button> });
+    needs.push({ key: `late-${id}`, icon: 'alert', tone: 'bad', title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor), actions: <button type="button" className="bx-btn" onClick={() => go(`/bx/sales/customers/${id}`)}><Icon name="send" size={16} />{t('remind')}</button> });
   }
   for (const b of BILLS_DUE) needs.push({ key: `bill-${b.id}`, icon: 'file', tone: 'plain', title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor), actions: <button type="button" className="bx-btn" onClick={() => go('/bx/soon/bills')}>{t('pay')}</button> });
   for (const i of lowItems(d)) needs.push({ key: `low-${i.id}`, icon: 'box', tone: 'bad', title: t('lowStock', { item: ar ? i.nameAr : i.name, left: onHand(d, i.id), level: i.reorderLevel ?? 0 }), meta: i.sku, actions: <button type="button" className="bx-btn" onClick={() => go('/bx/soon/purchaseOrders')}>{t('order')}</button> });
@@ -73,7 +73,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }), to: '/bx/soon/bank' },
     { label: t('salesMonth'), value: whole(fig.salesNow), sub: fig.salesChange === null ? '' : <><span className={fig.salesChange >= 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange >= 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t('vsLast')}</>, to: '/bx/sales/orders' },
     { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/soon/reports' },
-    { label: t('owedToYou'), value: whole(fig.owedIn), sub: <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span>, tone: 'bad', to: '/bx/soon/customers' },
+    { label: t('owedToYou'), value: whole(fig.owedIn), sub: <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span>, tone: 'bad', to: '/bx/sales/invoices' },
     { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }), to: '/bx/soon/bills' },
   ];
 

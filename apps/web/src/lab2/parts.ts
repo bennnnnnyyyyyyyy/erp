@@ -46,6 +46,19 @@ const dirPath = (job: string): NonNullable<Lab2Screen['pathVer']> => ({
   to: (v) => `/directions/${v.toLowerCase()}/${job}`,
 });
 
+/** The new ERP screens' shared list and record pages (bx kit): three versions each, the same parts for every area. */
+const BX_LIST_VERSIONS = [{ value: 'A', label: 'A: List with filters and a side panel' }, { value: 'B', label: 'B: List beside the details' }, { value: 'C', label: 'C: Grouped by status' }];
+const BX_REC_VERSIONS = [{ value: 'A', label: 'A: Sections and a side panel' }, { value: 'B', label: 'B: Paper and a next-step card' }, { value: 'C', label: 'C: Summary and tabs' }];
+const BX_LIST_PARTS = [{ id: 'title', label: 'Title and view' }, { id: 'actions', label: 'Command bar' }, { id: 'filters', label: 'Filter pane' }, { id: 'table', label: 'The rows' }, { id: 'side', label: 'Side panel' }, { id: 'views', label: 'Status chips' }];
+const BX_REC_PARTS = [{ id: 'title', label: 'Title' }, { id: 'actions', label: 'Command bar' }, { id: 'next', label: 'Next step' }, { id: 'general', label: 'General' }, { id: 'lines', label: 'Lines' }, { id: 'totals', label: 'Totals' }, { id: 'side', label: 'Side panel' }];
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\/]/g, (m) => `\\${m}`);
+function bxList(key: string, label: string, base: string): Lab2Screen {
+  return { key, label, question: key, open: base, match: new RegExp(`^${esc(base)}/?$`), versions: BX_LIST_VERSIONS, files: ['bx/kit/BxList.tsx'], parts: BX_LIST_PARTS };
+}
+function bxRecord(key: string, label: string, base: string, sample: string): Lab2Screen {
+  return { key, label, question: key, open: `${base}/${sample}`, match: new RegExp(`^${esc(base)}/(?!new/?$)[^/]+/?$`), versions: BX_REC_VERSIONS, files: ['bx/kit/BxRecord.tsx'], parts: BX_REC_PARTS };
+}
+
 export const LAB2_SCREENS: Lab2Screen[] = [
   {
     // The new ERP screens (bx, 1 Dec 2026): the Lab's front page. Only these take picks and comments; the rest is the archive.
@@ -102,6 +115,10 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'side', label: 'Side panel' }, { id: 'tabs', label: 'Tabs' },
     ],
   },
+  bxList('bxcustomers', 'Customers', '/bx/sales/customers'),
+  bxRecord('bxcustomer', 'A customer', '/bx/sales/customers', 'c1'),
+  bxList('bxinvoices', 'Invoices', '/bx/sales/invoices'),
+  bxRecord('bxinvoice', 'An invoice', '/bx/sales/invoices', 'i-p1'),
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
     key: 'empty',
