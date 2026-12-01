@@ -108,13 +108,14 @@ html.dark .bx {
 
 /* Role centre */
 .bx-rc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.bx-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-block-end: 16px; }
+.bx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 12px; margin-block-end: 16px; }
 .bx-kpi { all: unset; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--bx-surface); border: 1px solid var(--bx-line); border-radius: var(--bx-r-lg); box-shadow: var(--bx-shadow); min-inline-size: 0; }
 .bx-kpi-link { cursor: pointer; }
 .bx-kpi-link:hover { border-color: var(--bx-line-2); }
 .bx-kpi-link:focus-visible { outline: 2px solid var(--bx-ink); outline-offset: 2px; }
 .bx-kpi-label { font-size: 13px; color: var(--bx-mute); }
-.bx-kpi-value { font-size: 20px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Money is never cut off: no ellipsis; the row of figures wraps instead (5, 3 + 2, or 2 a row). */
+.bx-kpi-value { font-size: 20px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bx-kpi-sub { font-size: 12px; line-height: 16px; color: var(--bx-mute); }
 .bx-rc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; margin-block-end: 16px; }
 .bx-panel { background: var(--bx-surface); border: 1px solid var(--bx-line); border-radius: var(--bx-r-lg); box-shadow: var(--bx-shadow); }
@@ -171,7 +172,6 @@ html.dark .bx {
 .bx-share i { display: block; block-size: 100%; background: var(--bx-ink-2); }
 
 @media (max-width: 1180px) {
-  .bx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bx-rc-grid, .bx-ins-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
@@ -183,17 +183,19 @@ html.dark .bx {
   .bx-drawer .bx-nav { translate: 0 0; }
   .bx-drawer .bx-scrim { display: block; position: fixed; inset: 52px 0 0; z-index: 35; background: rgb(0 0 0 / 0.3); border: 0; }
   .bx-page { padding: 16px; }
-  .bx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bx-kpis, .bx-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bx-kpi-value { font-size: 18px; }
   .bx-need { grid-template-columns: 32px minmax(0, 1fr); }
   .bx-need-acts { grid-column: 2; }
   .bx-btn { min-block-size: 40px; }
 }
 
 /* Role centre versions B-E (1 Dec 2026): the same parts, laid out differently. */
-.bx-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--bx-surface); border: 1px solid var(--bx-line); border-radius: var(--bx-r-lg); margin-block: 16px; box-shadow: var(--bx-shadow); }
+.bx-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); background: var(--bx-surface); border: 1px solid var(--bx-line); border-radius: var(--bx-r-lg); margin-block: 16px; box-shadow: var(--bx-shadow); }
 .bx-strip-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 16px; border-inline-start: 1px solid var(--bx-line); min-inline-size: 0; }
 .bx-strip-item:first-child { border-inline-start: 0; }
-.bx-strip-v { font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.bx-strip-v { font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bx-cueband { display: grid; grid-template-columns: 4fr 2fr 3fr; gap: 16px; margin-block-end: 16px; }
 .bx-cueband-group { background: var(--bx-surface); border: 1px solid var(--bx-line); border-radius: var(--bx-r-lg); padding: 12px 16px 16px; box-shadow: var(--bx-shadow); }
 .bx-cueband-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
@@ -226,12 +228,10 @@ html.dark .bx {
 .bx-split i { display: block; block-size: 100%; background: var(--bx-ink-2); }
 .bx-kpi:has(.bx-bad) .bx-split i { background: var(--bx-bad); }
 @media (max-width: 1180px) {
-  .bx-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bx-cueband, .bx-two, .bx-c-grid, .bx-e-grid { grid-template-columns: minmax(0, 1fr); }
   .bx-c-side { position: static; }
 }
 @media (max-width: 760px) {
-  .bx-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bx-cueband-row { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bx-c-main .bx-cues { flex-direction: column; }
 }
