@@ -4,6 +4,10 @@ import { useI18n } from '../lib/i18n';
 import { useTheme } from '../lib/theme';
 import { Icon, type IconName } from './icons';
 import { RoleCentre } from './RoleCentre';
+import { SalesOrder } from './SalesOrder';
+import { SalesOrders } from './SalesOrders';
+import { ComingNext } from './ui';
+import { W } from './words';
 import { type Key, useT } from './words';
 import './bx.css';
 
@@ -31,13 +35,13 @@ function useAddress(): [string, Go] {
   return [path, go];
 }
 
-const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[] }[] = [
-  { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes' }, { k: 'invoices' }, { k: 'customers' }] },
-  { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders' }, { k: 'bills' }, { k: 'suppliers' }] },
-  { area: 'stock', icon: 'box', links: [{ k: 'items' }, { k: 'stockOnHand' }, { k: 'requests' }, { k: 'approvals' }] },
-  { area: 'money', icon: 'coin', links: [{ k: 'payments' }, { k: 'bank' }] },
-  { area: 'accounting', icon: 'book', links: [] },
-  { area: 'reports', icon: 'chart', links: [] },
+const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: string }[] = [
+  { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/soon/invoices' }, { k: 'customers', to: '/bx/soon/customers' }] },
+  { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders', to: '/bx/soon/purchaseOrders' }, { k: 'bills', to: '/bx/soon/bills' }, { k: 'suppliers', to: '/bx/soon/suppliers' }] },
+  { area: 'stock', icon: 'box', links: [{ k: 'items', to: '/bx/soon/items' }, { k: 'stockOnHand', to: '/bx/soon/stockOnHand' }, { k: 'requests', to: '/bx/soon/requests' }, { k: 'approvals', to: '/bx/soon/approvals' }] },
+  { area: 'money', icon: 'coin', links: [{ k: 'payments', to: '/bx/soon/payments' }, { k: 'bank', to: '/bx/soon/bank' }] },
+  { area: 'accounting', icon: 'book', links: [], to: '/bx/soon/accounting' },
+  { area: 'reports', icon: 'chart', links: [], to: '/bx/soon/reports' },
 ];
 
 function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folded: boolean; onFold: () => void; onPick: () => void }) {
@@ -58,18 +62,18 @@ function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folde
         <Icon name={folded === ar ? 'chevStart' : 'chevEnd'} size={16} />
       </button>
       {link('home', '/bx', 'home')}
-      {link('recent', undefined, 'clock')}
-      {link('pinned', undefined, 'pin')}
+      {link('recent', '/bx/soon/recent', 'clock')}
+      {link('pinned', '/bx/soon/pinned', 'pin')}
       <div className="bx-nav-rule" />
       {NAV.map((g) => (
         <div key={g.area} className="bx-nav-group">
-          <button type="button" className="bx-nav-link bx-nav-area" aria-expanded={open === g.area} title={folded ? t(g.area) : undefined} onClick={() => (folded ? (onFold(), setOpen(g.area)) : setOpen(open === g.area ? null : g.area))}>
+          <button type="button" className="bx-nav-link bx-nav-area" aria-expanded={open === g.area} title={folded ? t(g.area) : undefined} onClick={() => (g.to ? (go(g.to), onPick()) : folded ? (onFold(), setOpen(g.area)) : setOpen(open === g.area ? null : g.area))}>
             <Icon name={g.icon} /><span>{t(g.area)}</span>{g.links.length && !folded ? <Icon name="chevDown" size={14} className={open === g.area ? 'bx-rot' : undefined} /> : null}
           </button>
           {!folded && open === g.area ? g.links.map((l) => link(l.k, l.to, undefined, true)) : null}
         </div>
       ))}
-      <div className="bx-nav-end">{link('settings', undefined, 'gear')}</div>
+      <div className="bx-nav-end">{link('settings', '/bx/soon/settings', 'gear')}</div>
     </nav>
   );
 }
@@ -103,8 +107,14 @@ export function BxApp() {
   const [folded, setFolded] = useState(() => localStorage.getItem('bx.nav.folded') === '1');
   const [drawer, setDrawer] = useState(false);
   const fold = () => { const v = !folded; setFolded(v); localStorage.setItem('bx.nav.folded', v ? '1' : '0'); };
-  // Screen 1 only for now (erp-master, 1 Dec 2026): the sales orders list and the order come next.
-  const page: ReactNode = <RoleCentre go={go} />;
+  // Built: Home, the sales orders list, a sales order (and a new one). Every other menu target opens a plain "coming next" page.
+  const doc = /^\/bx\/sales\/orders\/([^/]+)\/?$/.exec(path)?.[1];
+  const soon = /^\/bx\/soon\/([a-zA-Z]+)\/?$/.exec(path)?.[1];
+  let page: ReactNode;
+  if (doc) page = <SalesOrder key={doc} id={doc} go={go} />;
+  else if (/^\/bx\/sales\/orders\/?$/.test(path)) page = <SalesOrders go={go} />;
+  else if (soon && soon in W) page = <ComingNext page={soon as Key} go={go} />;
+  else page = <RoleCentre go={go} />;
   return (
     <div className={`bx${folded ? ' bx-folded' : ''}${drawer ? ' bx-drawer' : ''}`}>
       <AppBar onMenu={() => setDrawer(!drawer)} />

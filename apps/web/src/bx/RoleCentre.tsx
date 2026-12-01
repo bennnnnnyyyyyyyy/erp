@@ -44,21 +44,21 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     });
   }
   for (const [id, c] of Object.entries(CUSTOMER_FACTS).filter(([, c]) => c.overdueMinor > 0).sort((a, b) => b[1].daysLate - a[1].daysLate)) {
-    needs.push({ key: `late-${id}`, icon: 'alert', tone: 'bad', title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor), actions: <button type="button" className="bx-btn"><Icon name="send" size={16} />{t('remind')}</button> });
+    needs.push({ key: `late-${id}`, icon: 'alert', tone: 'bad', title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor), actions: <button type="button" className="bx-btn" onClick={() => go('/bx/soon/customers')}><Icon name="send" size={16} />{t('remind')}</button> });
   }
-  for (const b of BILLS_DUE) needs.push({ key: `bill-${b.id}`, icon: 'file', tone: 'plain', title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor), actions: <button type="button" className="bx-btn">{t('pay')}</button> });
-  for (const i of lowItems(d)) needs.push({ key: `low-${i.id}`, icon: 'box', tone: 'bad', title: t('lowStock', { item: ar ? i.nameAr : i.name, left: onHand(d, i.id), level: i.reorderLevel ?? 0 }), meta: i.sku, actions: <button type="button" className="bx-btn">{t('order')}</button> });
+  for (const b of BILLS_DUE) needs.push({ key: `bill-${b.id}`, icon: 'file', tone: 'plain', title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor), actions: <button type="button" className="bx-btn" onClick={() => go('/bx/soon/bills')}>{t('pay')}</button> });
+  for (const i of lowItems(d)) needs.push({ key: `low-${i.id}`, icon: 'box', tone: 'bad', title: t('lowStock', { item: ar ? i.nameAr : i.name, left: onHand(d, i.id), level: i.reorderLevel ?? 0 }), meta: i.sku, actions: <button type="button" className="bx-btn" onClick={() => go('/bx/soon/purchaseOrders')}>{t('order')}</button> });
   if (d.vatDueMinor > 0) {
     const m = d.months[d.months.length - 2]?.month ?? '';
-    needs.push({ key: 'vat', icon: 'book', tone: 'plain', title: t('vatDue', { month: m ? f.month(m) : '' }), meta: whole(d.vatDueMinor), actions: <button type="button" className="bx-btn">{t('prepare')}</button> });
+    needs.push({ key: 'vat', icon: 'book', tone: 'plain', title: t('vatDue', { month: m ? f.month(m) : '' }), meta: whole(d.vatDueMinor), actions: <button type="button" className="bx-btn" onClick={() => go('/bx/soon/accounting')}>{t('prepare')}</button> });
   }
 
   const count = (s: string) => d.orders.filter((o) => o.status === s).length;
   const recentDelivered = d.orders.filter((o) => o.status === 'delivered' && Date.now() - new Date(o.createdAt).getTime() < 14 * 86_400_000).length;
   const cues: { h: 'ongoingSales' | 'ongoingPurchases' | 'stockWork'; items: { k: Parameters<typeof t>[0]; n: number; to?: string; warn?: boolean }[] }[] = [
     { h: 'ongoingSales', items: [{ k: 'cueOpen', n: count('open'), to: '/bx/sales/orders?view=open' }, { k: 'cueWaiting', n: count('stock_requested'), to: '/bx/sales/orders?view=waiting', warn: true }, { k: 'cueToShip', n: count('approved'), to: '/bx/sales/orders?view=ready' }, { k: 'cueToInvoice', n: recentDelivered, to: '/bx/sales/orders?view=delivered' }] },
-    { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length }, { k: 'cueBills', n: BILLS_DUE.length }] },
-    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length }, { k: 'cueLow', n: lowItems(d).length, warn: true }] },
+    { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/soon/purchaseOrders' }, { k: 'cueBills', n: BILLS_DUE.length, to: '/bx/soon/bills' }] },
+    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true, to: '/bx/soon/approvals' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/soon/requests' }, { k: 'cueLow', n: lowItems(d).length, warn: true, to: '/bx/soon/items' }] },
   ];
 
   // Top customers this quarter, from the orders (live and history).
@@ -70,11 +70,11 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const maxMonth = Math.max(1, ...d.months.map((m) => m.sales));
 
   const kpis: { label: string; value: string; sub: ReactNode; tone?: 'good' | 'bad'; to?: string }[] = [
-    { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }) },
+    { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }), to: '/bx/soon/bank' },
     { label: t('salesMonth'), value: whole(fig.salesNow), sub: fig.salesChange === null ? '' : <><span className={fig.salesChange >= 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange >= 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t('vsLast')}</>, to: '/bx/sales/orders' },
-    { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }) },
-    { label: t('owedToYou'), value: whole(fig.owedIn), sub: <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span>, tone: 'bad' },
-    { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }) },
+    { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/soon/reports' },
+    { label: t('owedToYou'), value: whole(fig.owedIn), sub: <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span>, tone: 'bad', to: '/bx/soon/customers' },
+    { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }), to: '/bx/soon/bills' },
   ];
 
   // The parts every version is built from (Design Lab part names: bxhome.<part>).
@@ -88,14 +88,14 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     </header>
   );
   const actionList: { k: Parameters<typeof t>[0]; icon: IconName; primary?: boolean; to?: string }[] = [
-    { k: 'newSalesOrder', icon: 'plus', primary: true, to: '/bx/sales/orders' }, { k: 'newPurchaseOrder', icon: 'plus' }, { k: 'receiveGoods', icon: 'truck' },
-    { k: 'askStock', icon: 'box' }, { k: 'recordPayment', icon: 'wallet' },
+    { k: 'newSalesOrder', icon: 'plus', primary: true, to: '/bx/sales/orders/new' }, { k: 'newPurchaseOrder', icon: 'plus', to: '/bx/soon/purchaseOrders' }, { k: 'receiveGoods', icon: 'truck', to: '/bx/soon/purchaseOrders' },
+    { k: 'askStock', icon: 'box', to: '/bx/soon/requests' }, { k: 'recordPayment', icon: 'wallet', to: '/bx/soon/payments' },
   ];
   const actions = (
     <div className="bx-cmd" role="toolbar" aria-label={t('more')} {...part('actions')}>
       {actionList.map((a) => <button key={a.k} type="button" className={a.primary ? 'bx-btn bx-btn-primary' : 'bx-btn bx-btn-ghost'} onClick={a.to ? () => go(a.to!) : undefined}><Icon name={a.icon} size={16} />{t(a.k)}</button>)}
       <span className="bx-cmd-gap" />
-      <button type="button" className="bx-btn bx-btn-ghost"><Icon name="chart" size={16} />{t('allReports')}</button>
+      <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/soon/reports')}><Icon name="chart" size={16} />{t('allReports')}</button>
     </div>
   );
   const note = msg ? <p className={msg.ok ? 'bx-note bx-note-ok' : 'bx-note bx-note-bad'} role="status">{msg.text}</p> : null;

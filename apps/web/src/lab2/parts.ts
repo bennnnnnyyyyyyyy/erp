@@ -67,6 +67,41 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'needs', label: 'Needs you' }, { id: 'cues', label: 'Counts' }, { id: 'insights', label: 'Insights' },
     ],
   },
+  {
+    key: 'bxorders',
+    label: 'Sales orders: the list',
+    question: 'bxorders',
+    open: '/bx/sales/orders',
+    match: /^\/bx\/sales\/orders\/?$/,
+    versions: [
+      { value: 'A', label: 'A: List with filters and a side panel' },
+      { value: 'B', label: 'B: List beside the order' },
+      { value: 'C', label: 'C: Grouped by status' },
+    ],
+    files: ['bx/SalesOrders.tsx'],
+    parts: [
+      { id: 'title', label: 'Title and view' }, { id: 'actions', label: 'Command bar' }, { id: 'filters', label: 'Filter pane' },
+      { id: 'table', label: 'The orders' }, { id: 'side', label: 'Side panel' }, { id: 'views', label: 'Status chips' },
+    ],
+  },
+  {
+    key: 'bxorder',
+    label: 'A sales order',
+    question: 'bxorder',
+    open: '/bx/sales/orders/o2',
+    match: /^\/bx\/sales\/orders\/(?!new\/?$)[^/]+\/?$/,
+    versions: [
+      { value: 'A', label: 'A: Document with sections and a side panel' },
+      { value: 'B', label: 'B: Paper with a next-step card' },
+      { value: 'C', label: 'C: Summary and tabs' },
+    ],
+    files: ['bx/SalesOrder.tsx'],
+    parts: [
+      { id: 'title', label: 'Title' }, { id: 'actions', label: 'Command bar' }, { id: 'next', label: 'Next step' },
+      { id: 'general', label: 'General' }, { id: 'lines', label: 'Lines' }, { id: 'totals', label: 'Totals' },
+      { id: 'side', label: 'Side panel' }, { id: 'tabs', label: 'Tabs' },
+    ],
+  },
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
     key: 'empty',
