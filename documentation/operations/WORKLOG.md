@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-01 — Hold-area warehouses (sql/124 + test 121, NOT applied)
+## 2026-12-01 — Hold-area warehouses (sql/124 + test 121, applied to live)
 
 **Objective.** Ben, 1 Dec: a warehouse can be a "hold area" (quarantine, returns, damaged). Its stock is never offered for sales and does not count as available for orders or low stock. Demo Cosmetics Factory's "Quarantine" warehouse is the first. Old UI: the rule plus one plain switch (Ben's rule).
 
@@ -26,7 +26,7 @@ run or deployed.
 - API: the warehouse list returns `holdArea` (read without it before sql/124); `PUT /v1/inventory/warehouses/:id/hold`.
 - Web: a checkbox on Edit warehouse; sales orders never offer a hold area (purchases still may); the "move from" hint skips hold areas. Arabic; tests.
 
-**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration + test 121 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `hold_area` column and no `inv_set_warehouse_hold`. Non-destructive (one added column with a default, functions replaced): erp-master applies it.
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration + test 121 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `hold_area` column and no `inv_set_warehouse_hold`. Non-destructive (one added column with a default, functions replaced): erp-master applies it. **Applied to live 1 Dec by erp-master:** 5 checks ok, test 121 passed on live.
 
 **Safety Status.**
 - All 118 SQL tests pass on PGlite, and 124 reruns cleanly. A deliberately broken copy of test 121 failed, so the test really runs.
