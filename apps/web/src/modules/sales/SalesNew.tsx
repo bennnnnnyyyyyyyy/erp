@@ -57,6 +57,28 @@ export function SalesOrdersNew() {
   const customers = useLoad(() => api<Party[]>('/v1/sales/customers'));
   const session = useSession();
   const canCreate = hasPermission(session.permissions, 'sales.orders.create');
+  // Ben (1 Dec 2026), on D: "D, but with the ability to move [the cards]; B should also be an option". The board can switch to
+  // B (list and detail), and a card can be moved to another status: only the moves the order page's buttons make (Open → stock
+  // requested; Open → cancelled, after asking). Approval and delivery happen elsewhere, so those moves are refused with a reason.
+  const [asB, setAsB] = useState(false);
+  const shown = version === 'D' && asB ? 'B' : version;
+  const canFulfil = hasPermission(session.permissions, 'sales.orders.fulfill');
+  const canManage = hasPermission(session.permissions, 'sales.orders.manage');
+  const [moveMsg, setMoveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function move(o: SalesOrder, to: SOStatus) {
+    if (o.status === to) return;
+    const why = o.status !== 'open' ? tr('Only a new order can be moved. Open it to see the next step.')
+      : to === 'stock_requested' ? (canFulfil ? null : tr('You are not allowed to request stock.'))
+      : to === 'cancelled' ? (canManage ? null : tr('You are not allowed to cancel orders.'))
+      : to === 'approved' ? tr('A manager approves the stock request in Approvals.')
+      : tr('The warehouse marks an order delivered when the goods go out.');
+    if (why) { setMoveMsg({ ok: false, text: why }); return; }
+    try {
+      await api(`/v1/sales/orders/${o.id}/${to === 'cancelled' ? 'cancel' : 'request-stock'}`, { method: 'POST' });
+      setMoveMsg({ ok: true, text: to === 'cancelled' ? trf('{n} cancelled.', { n: o.number }) : trf('{n}: stock requested. A manager now has to approve it.', { n: o.number }) });
+      orders.reload?.();
+    } catch (err) { setMoveMsg({ ok: false, text: err instanceof Error ? err.message : String(err) }); }
+  }
   const [view, setView] = useState<View>('all');
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(null);
@@ -68,7 +90,7 @@ export function SalesOrdersNew() {
     // biome-ignore lint/correctness/useExhaustiveDependencies: customer() reads customers.data, listed
   }, [orders.data, customers.data, view, q]);
   useEffect(() => {
-    if (version === 'B' && !sel && rows[0]) setSel(rows[0].id);
+    if (shown === 'B' && !sel && rows[0]) setSel(rows[0].id);
   }, [version, rows, sel]);
   if (!orders.data || !customers.data || !cat.ready) return <section className="page"><Loading /></section>;
   const picked = rows.find((o) => o.id === sel) ?? null;
@@ -76,6 +98,12 @@ export function SalesOrdersNew() {
   const actionBar = (
     <div className="pk-bar" role="toolbar" aria-label={tr('Actions')} {...fpart('list', 'actions')}>
       {canCreate && <button type="button" className="pk-act pk-act-main" onClick={() => navigate('/sales/orders/new')} {...fpart('list', 'actions.new')}>+ {tr('New')}</button>}
+      {version === 'D' && (
+        <span className="pk-seg" role="group" aria-label={tr('Show as')} {...fpart('list', 'views')}>
+          <button type="button" aria-pressed={!asB} onClick={() => setAsB(false)}>{tr('Board')}</button>
+          <button type="button" aria-pressed={asB} onClick={() => setAsB(true)}>{tr('List and detail')}</button>
+        </span>
+      )}
       <button type="button" className="pk-act" onClick={() => orders.reload?.()}>↻ {tr('Refresh')}</button>
       {picked && <button type="button" className="pk-act" onClick={() => navigate(`/sales/orders/${picked.id}`)}>{tr('Open')}</button>}
       <span className="pk-bar-gap" />
@@ -105,7 +133,7 @@ export function SalesOrdersNew() {
         </thead>
         <tbody>
           {rows.map((o) => (
-            <tr key={o.id} className={o.id === sel ? 'pk-sel' : undefined} onClick={() => (compact || version === 'A' ? setSel(o.id) : navigate(`/sales/orders/${o.id}`))}
+            <tr key={o.id} className={o.id === sel ? 'pk-sel' : undefined} onClick={() => (compact || shown === 'A' ? setSel(o.id) : navigate(`/sales/orders/${o.id}`))}
               onDoubleClick={() => navigate(`/sales/orders/${o.id}`)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && navigate(`/sales/orders/${o.id}`)} aria-selected={o.id === sel}>
               <td><Link to={`/sales/orders/${o.id}`} onClick={(e) => e.stopPropagation()}><code>{o.number}</code></Link></td>
               <td>{customer(o.customerId)?.name}</td>
@@ -142,11 +170,12 @@ export function SalesOrdersNew() {
     );
   };
 
-  if (version === 'D' || version === 'E' || version === 'F') {
-    return <SalesListMore version={version} rows={rows} all={orders.data ?? []} customerName={(id) => customer(id)?.name ?? ''} warehouseName={cat.warehouseName}
-      itemName={cat.itemName} org={session.org} actionBar={actionBar} views={viewPicker} more={orders.hasMore ? orders.more : null} />;
+  if (shown === 'D' || shown === 'E' || shown === 'F') {
+    return <SalesListMore version={shown} rows={rows} all={orders.data ?? []} customerName={(id) => customer(id)?.name ?? ''} warehouseName={cat.warehouseName}
+      itemName={cat.itemName} org={session.org} actionBar={actionBar} views={viewPicker} more={orders.hasMore ? orders.more : null}
+      move={move} moveMsg={moveMsg} />;
   }
-  if (version === 'C') {
+  if (shown === 'C') {
     return (
       <section className="page pk pk-wide">
         <div className="pk-head"><h1>{tr('Sales orders')}</h1></div>
@@ -176,7 +205,7 @@ export function SalesOrdersNew() {
       </section>
     );
   }
-  if (version === 'B') {
+  if (shown === 'B') {
     return (
       <section className="page pk pk-wide">
         <div className="pk-head">{viewPicker}<h1 className="pk-visually-hidden">{tr('Sales orders')}</h1></div>
@@ -308,7 +337,22 @@ export function SalesOrderNew() {
     return (
       <section className="page pk pk-wide">
         <Link to="/sales" className="back-link">← {tr('Sales orders')}</Link>
-        <div className="pk-paper-wrap">
+        {/* Ben (1 Dec 2026): "B with the status change of D, but horizontal". D's steps run across the top; the next step and its
+            buttons sit under the current point; the paper takes the full width. */}
+        <ol className="sd-time sd-across" aria-label={tr('Order progress')} {...fpart('doc', 'progress')}>
+          {STEPS.map((s, i) => {
+            const done = o.status !== 'cancelled' && (i < at || o.status === 'delivered');
+            const now = o.status !== 'cancelled' && i === at && o.status !== 'delivered';
+            return <li key={s.label} className={done ? 'done' : now ? 'now' : ''} aria-current={now ? 'step' : undefined}><span className="sd-dot" aria-hidden="true">{done ? '✓' : ''}</span><strong>{tr(s.label)}</strong></li>;
+          })}
+          {o.status === 'cancelled' ? <li className="now"><span className="sd-dot" aria-hidden="true">✕</span><strong>{tr(STATUS.cancelled)}</strong></li> : null}
+        </ol>
+        <div className="sd-now sd-now-across" {...fpart('doc', 'next')}>
+          <p>{nextStep}</p>
+          <div className="sd-acts" {...fpart('doc', 'actions')}>{actions}</div>
+          {message}
+        </div>
+        <div className="pk-paper-wrap pk-paper-full">
           <article className="pk-paper">
             <header className="pk-paper-head">
               <div><p className="pk-paper-kind">{tr('Sales order')}</p><h1><code>{o.number}</code></h1></div>
@@ -320,13 +364,6 @@ export function SalesOrderNew() {
             </div>
             {lines}
           </article>
-          <aside className="pk-paper-side" {...fpart('doc', 'next')}>
-            <p className="pk-label">{tr('Next step')}</p>
-            <p>{nextStep}</p>
-            <div className="pk-stack">{actions}</div>
-            {message}
-            {steps}
-          </aside>
         </div>
         {tail}
       </section>

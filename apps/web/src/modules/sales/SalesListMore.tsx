@@ -24,6 +24,9 @@ type Props = {
   actionBar: ReactNode;
   views: ReactNode;
   more: (() => void) | null;
+  /** D: move a card to another status (only the moves the order page allows; the page explains the rest). */
+  move?: (o: SalesOrder, to: SOStatus) => void;
+  moveMsg?: { ok: boolean; text: string } | null;
 };
 
 const open = (o: SalesOrder) => navigate(`/sales/orders/${o.id}`);
@@ -40,26 +43,49 @@ export function SalesListMore(p: Props) {
   );
 }
 
-function Board({ rows, customerName, org }: Props) {
+function Board({ rows, customerName, org, move, moveMsg }: Props) {
+  const [over, setOver] = useState<SOStatus | null>(null);
+  const [ask, setAsk] = useState<SalesOrder | null>(null);
+  const drop = (o: SalesOrder | undefined, to: SOStatus) => { setOver(null); if (!o || !move) return; if (to === 'cancelled' && o.status === 'open') setAsk(o); else move(o, to); };
   return (
-    <div className="sl-board" {...fpart('list', 'board')}>
-      {ORDER.map((s) => {
-        const group = rows.filter((o) => o.status === s);
-        return (
-          <section key={s} className="sl-col" aria-label={tr(STATUS[s])}>
-            <h2 className="sl-col-h">{tr(STATUS[s])} <span className="pk-group-n">{group.length}</span></h2>
-            {group.map((o) => (
-              <button key={o.id} type="button" className="sl-card" onClick={() => open(o)}>
-                <span className="sl-card-top"><code>{o.number}</code><strong>{money(o.totalMinor, o.currency)}</strong></span>
-                <span className="sl-card-who">{customerName(o.customerId)}</span>
-                <span className="sl-card-when">{formatDateTime(o.createdAt, org)} · {trf('{n} lines', { n: o.lines.length })}</span>
-              </button>
-            ))}
-            {group.length === 0 ? <p className="sl-none">{tr('None')}</p> : null}
-          </section>
-        );
-      })}
-    </div>
+    <>
+      {moveMsg ? <p className={moveMsg.ok ? 'notice' : 'error notice'} role="status">{moveMsg.text}</p> : null}
+      {ask ? (
+        <div className="notice sl-ask" role="alertdialog" aria-label={tr('Cancel this order?')}>
+          <span>{trf('Cancel {n}?', { n: ask.number })}</span>
+          <button type="button" className="pk-act pk-act-main" onClick={() => { move?.(ask, 'cancelled'); setAsk(null); }}>{tr('Yes, cancel it')}</button>
+          <button type="button" className="pk-act" onClick={() => setAsk(null)}>{tr('No')}</button>
+        </div>
+      ) : null}
+      <div className="sl-board" {...fpart('list', 'board')}>
+        {ORDER.map((s) => {
+          const group = rows.filter((o) => o.status === s);
+          return (
+            <section key={s} className={over === s ? 'sl-col sl-over' : 'sl-col'} aria-label={tr(STATUS[s])}
+              onDragOver={(e) => { if (move) { e.preventDefault(); setOver(s); } }} onDragLeave={() => setOver((x) => (x === s ? null : x))}
+              onDrop={(e) => { e.preventDefault(); drop(rows.find((o) => o.id === e.dataTransfer.getData('text/plain')), s); }}>
+              <h2 className="sl-col-h">{tr(STATUS[s])} <span className="pk-group-n">{group.length}</span></h2>
+              {group.map((o) => (
+                <div key={o.id} className="sl-card-wrap" draggable={!!move} onDragStart={(e) => { e.dataTransfer.setData('text/plain', o.id); e.dataTransfer.effectAllowed = 'move'; }}>
+                  <button type="button" className="sl-card" onClick={() => open(o)}>
+                    <span className="sl-card-top"><code>{o.number}</code><strong>{money(o.totalMinor, o.currency)}</strong></span>
+                    <span className="sl-card-who">{customerName(o.customerId)}</span>
+                    <span className="sl-card-when">{formatDateTime(o.createdAt, org)} · {trf('{n} lines', { n: o.lines.length })}</span>
+                  </button>
+                  {move && o.status === 'open' ? (
+                    <select className="sl-move" value="" aria-label={trf('Move {n} to', { n: o.number })} onChange={(e) => drop(o, e.target.value as SOStatus)}>
+                      <option value="">{tr('Move to…')}</option>
+                      {ORDER.filter((x) => x !== s).map((x) => <option key={x} value={x}>{tr(STATUS[x])}</option>)}
+                    </select>
+                  ) : null}
+                </div>
+              ))}
+              {group.length === 0 ? <p className="sl-none">{tr('None')}</p> : null}
+            </section>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

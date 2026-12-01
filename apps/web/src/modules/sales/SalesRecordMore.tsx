@@ -124,14 +124,21 @@ function Glance({ mine, openCount, totalOrdered, currency, last, terms, title, d
   );
 }
 
-function ListBeside({ c, list, mine, title, details, orderRows, newOrder }: Props) {
+function ListBeside({ c, list, mine, title, orderRows, newOrder, openCount, totalOrdered, currency, last, terms, org }: Props) {
+  // Ben (1 Dec 2026): "F is good but clean it up". The name once (no Name field under it), one line of contact facts, three figures,
+  // the everyday details; the rest folded; the orders with a clear heading; neutral avatars (red only for bad things).
   const [q, setQ] = useState('');
+  const [all, setAll] = useState(false);
   const shown = list.filter((x) => !q.trim() || `${x.name} ${x.code ?? ''} ${x.city ?? ''}`.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()));
+  const sub = [c.city, c.contact, c.phone].filter(Boolean).join(' · ');
+  const fact = (label: string, v: string | null | undefined) => (v ? <div><dt>{label}</dt><dd>{v}</dd></div> : null);
+  const rest = [c.address, c.taxNumber, c.commercialRegistry, c.notes].some(Boolean);
   return (
-    <section className="page pk pk-wide">
+    <section className="page pk pk-wide sr-f">
       <div className="sr-split">
         <nav className="sr-list" aria-label={tr('Customers')} {...fpart('record', 'list')}>
           <input type="search" className="pk-search" placeholder={tr('Find a customer')} aria-label={tr('Find a customer')} value={q} onChange={(e) => setQ(e.target.value)} />
+          <p className="sr-list-n">{trf('{n} customers', { n: shown.length })}</p>
           <ul>
             {shown.map((x) => (
               <li key={x.id}>
@@ -144,10 +151,39 @@ function ListBeside({ c, list, mine, title, details, orderRows, newOrder }: Prop
           </ul>
         </nav>
         <div className="sr-main">
-          <div className="pk-head" {...fpart('record', 'title')}><div><p className="pk-kind">{tr('Customer')}</p><h1>{title}</h1></div>{newOrder}</div>
-          <div {...fpart('record', 'details')}>{details}</div>
+          <div className="pk-head" {...fpart('record', 'title')}>
+            <div><p className="pk-kind">{tr('Customer')}</p><h1>{title}</h1>{sub ? <p className="pk-muted">{sub}</p> : null}</div>
+            {newOrder}
+          </div>
+          <dl className="pk-strip sr-figs" {...fpart('record', 'stats')}>
+            <div><dt>{tr('Open orders')}</dt><dd>{openCount}</dd></div>
+            <div><dt>{tr('Total ordered')}</dt><dd className="pk-num">{money(totalOrdered, currency)}</dd></div>
+            <div><dt>{tr('Last order')}</dt><dd>{last ? formatDateTime(last.createdAt, org) : '—'}</dd></div>
+          </dl>
+          <div {...fpart('record', 'details')}>
+            <dl className="pk-grid sr-facts">
+              {fact(tr('Payment terms'), terms)}
+              {fact(tr('Email'), c.email)}
+              {fact(tr('Phone'), c.phone)}
+              {fact(tr('Contact'), c.contact)}
+            </dl>
+            {rest ? (
+              <details className="pk-fold">
+                <summary>{tr('More details')}</summary>
+                <dl className="pk-grid sr-facts">
+                  {fact(tr('Address'), c.address)}
+                  {fact(tr('Tax registration no.'), c.taxNumber)}
+                  {fact(tr('Commercial registry'), c.commercialRegistry)}
+                  {fact(tr('Notes'), c.notes)}
+                </dl>
+              </details>
+            ) : null}
+          </div>
           <h2 className="pk-h2">{trf('Orders ({n})', { n: mine.length })}</h2>
-          <div {...fpart('record', 'orders')}>{orderRows(mine.slice(0, 10))}</div>
+          <div {...fpart('record', 'orders')}>
+            {mine.length ? orderRows(all ? mine : mine.slice(0, 8)) : <p className="pk-empty">{tr('No orders yet.')}</p>}
+            {mine.length > 8 && !all ? <p className="pk-count"><button type="button" className="pk-more" onClick={() => setAll(true)}>{tr('Show all')}</button></p> : null}
+          </div>
         </div>
       </div>
     </section>
