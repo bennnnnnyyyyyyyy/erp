@@ -82,7 +82,7 @@ html.dark .bx {
 }
 
 /* Page */
-.bx-main { min-inline-size: 0; }
+.bx-main { min-inline-size: 0; container: bxmain / inline-size; }
 .bx-page { max-inline-size: 1280px; margin: 0 auto; padding: 24px 32px 48px; }
 .bx-h1 { font-size: 24px; line-height: 32px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 .bx-h2 { font-size: 16px; line-height: 24px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
@@ -171,7 +171,7 @@ html.dark .bx {
 .bx-share { display: inline-block; inline-size: 60px; block-size: 6px; border-radius: 3px; background: var(--bx-sunk); margin-inline-end: 8px; vertical-align: middle; overflow: hidden; }
 .bx-share i { display: block; block-size: 100%; background: var(--bx-ink-2); }
 
-@media (max-width: 1180px) {
+@container bxmain (max-width: 940px) {
   .bx-rc-grid, .bx-ins-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
@@ -227,11 +227,20 @@ html.dark .bx {
 .bx-split { display: block; block-size: 8px; border-radius: 4px; background: var(--bx-line); overflow: hidden; }
 .bx-split i { display: block; block-size: 100%; background: var(--bx-ink-2); }
 .bx-kpi:has(.bx-bad) .bx-split i { background: var(--bx-bad); }
-@media (max-width: 1180px) {
+@container bxmain (max-width: 940px) {
   .bx-cueband, .bx-two, .bx-c-grid, .bx-e-grid { grid-template-columns: minmax(0, 1fr); }
   .bx-c-side { position: static; }
 }
 @media (max-width: 760px) {
   .bx-cueband-row { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bx-c-main .bx-cues { flex-direction: column; }
+}
+
+/* A "needs you" row: when the text column gets narrow, the buttons move under the text instead of squeezing it. */
+.bx-need { grid-template-columns: 32px minmax(0, 1fr); }
+.bx-need-text { grid-column: 2; }
+.bx-need-acts { grid-column: 2; }
+@container bxmain (min-width: 700px) {
+  .bx-rc-a .bx-need, .bx-rc-d .bx-need, .bx-rc-e .bx-need { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .bx-rc-a .bx-need-acts, .bx-rc-d .bx-need-acts, .bx-rc-e .bx-need-acts { grid-column: 3; }
 }
