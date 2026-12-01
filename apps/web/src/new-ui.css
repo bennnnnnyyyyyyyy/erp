@@ -193,5 +193,11 @@ html.nu .slide-track input[type='range']:focus-visible { outline: 2px solid var(
 /* Hairlines the eye can catch (Ben, 1 Dec 2026): cards, panels, table rows and inputs carry the hairline on the darker page. */
 html.nu .pk-table td, html.nu .pk-table th, html.nu table td, html.nu table th { border-block-end: 1px solid var(--hairline); }
 html.nu .hm-box, html.nu .pk-preview, html.nu .pk-side, html.nu .pk-paper, html.nu .sl-col, html.nu .sl-card, html.nu .card,
-html.nu .pk-strip, html.nu .kit-paper, html.nu .hm-count { border: 1px solid var(--hairline); }
+html.nu .pk-strip, html.nu .kit-paper, html.nu .hm-count, html.nu .pk-table-wrap, html.nu .hm-arrange, html.nu .rp-read, html.nu .kit-next,
+html.nu .sr-list, html.nu .kit-list, html.nu .pk-fold { border: 1px solid var(--hairline); background: var(--card); border-radius: 14px; }
+/* White cards on the darker page get room inside. Tables keep their rows to the edge. */
+html.nu .hm-box, html.nu .pk-strip, html.nu .rp-read, html.nu .kit-next, html.nu .sr-list, html.nu .pk-fold { padding: 0.9rem 1.1rem; }
+html.nu .pk-table-wrap { overflow: hidden; }
+html.nu .pk-table-wrap tr:last-child td { border-block-end: 0; }
+html.nu .sl-col { background: color-mix(in srgb, var(--card) 55%, var(--background)); }
 html.nu input:not([type='checkbox']):not([type='radio']):not([type='range']), html.nu select, html.nu textarea { border-color: var(--input); }

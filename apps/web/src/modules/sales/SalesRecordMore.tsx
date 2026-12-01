@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { SalesOrder, SOStatus } from '../../lib/demoTrade';
-import { formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
 import { Link, navigate } from '../../lib/router';
 import { Pill } from '../trade/common';
@@ -131,7 +131,7 @@ function ListBeside({ c, list, mine, title, orderRows, newOrder, openCount, tota
   const [all, setAll] = useState(false);
   const shown = list.filter((x) => !q.trim() || `${x.name} ${x.code ?? ''} ${x.city ?? ''}`.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()));
   const sub = [c.city, c.contact, c.phone].filter(Boolean).join(' · ');
-  const fact = (label: string, v: string | null | undefined) => (v ? <div><dt>{label}</dt><dd>{v}</dd></div> : null);
+  const fact = (label: string, v: string | null | undefined, ltr = false) => (v ? <div><dt>{label}</dt><dd>{ltr ? <bdi dir="ltr">{v}</bdi> : v}</dd></div> : null);
   const rest = [c.address, c.taxNumber, c.commercialRegistry, c.notes].some(Boolean);
   return (
     <section className="page pk pk-wide sr-f">
@@ -152,19 +152,19 @@ function ListBeside({ c, list, mine, title, orderRows, newOrder, openCount, tota
         </nav>
         <div className="sr-main">
           <div className="pk-head" {...fpart('record', 'title')}>
-            <div><p className="pk-kind">{tr('Customer')}</p><h1>{title}</h1>{sub ? <p className="pk-muted">{sub}</p> : null}</div>
+            <div><p className="pk-kind">{tr('Customer')}</p><h1>{title}</h1>{sub ? <p className="pk-muted"><bdi>{sub}</bdi></p> : null}</div>
             {newOrder}
           </div>
           <dl className="pk-strip sr-figs" {...fpart('record', 'stats')}>
             <div><dt>{tr('Open orders')}</dt><dd>{openCount}</dd></div>
             <div><dt>{tr('Total ordered')}</dt><dd className="pk-num">{money(totalOrdered, currency)}</dd></div>
-            <div><dt>{tr('Last order')}</dt><dd>{last ? formatDateTime(last.createdAt, org) : '—'}</dd></div>
+            <div><dt>{tr('Last order')}</dt><dd>{last ? formatDate(last.createdAt, org) : '—'}</dd></div>
           </dl>
           <div {...fpart('record', 'details')}>
             <dl className="pk-grid sr-facts">
               {fact(tr('Payment terms'), terms)}
-              {fact(tr('Email'), c.email)}
-              {fact(tr('Phone'), c.phone)}
+              {fact(tr('Email'), c.email, true)}
+              {fact(tr('Phone'), c.phone, true)}
               {fact(tr('Contact'), c.contact)}
             </dl>
             {rest ? (
@@ -172,7 +172,7 @@ function ListBeside({ c, list, mine, title, orderRows, newOrder, openCount, tota
                 <summary>{tr('More details')}</summary>
                 <dl className="pk-grid sr-facts">
                   {fact(tr('Address'), c.address)}
-                  {fact(tr('Tax registration no.'), c.taxNumber)}
+                  {fact(tr('Tax registration no.'), c.taxNumber, true)}
                   {fact(tr('Commercial registry'), c.commercialRegistry)}
                   {fact(tr('Notes'), c.notes)}
                 </dl>

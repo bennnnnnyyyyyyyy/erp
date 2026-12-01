@@ -434,3 +434,9 @@
 .sr-f .sr-figs dt { font-size: 0.8rem; color: var(--muted-foreground); }
 .sr-f .sr-facts { margin-block-end: 0.5rem; }
 .sr-f .pk-head h1 { margin-block-end: 0.15rem; }
+
+/* Steps (doc D and B): done and current in ink, not red (red only for bad things); the next-step box is a white card with a hairline. */
+html.nu .sd-time li.done:not(:last-child)::before { border-color: var(--foreground); }
+html.nu .sd-time li.done .sd-dot { background: var(--foreground); border-color: var(--foreground); color: var(--background); }
+html.nu .sd-time li.now .sd-dot { border-color: var(--foreground); box-shadow: 0 0 0 4px var(--primary-soft); }
+html.nu .sd-now { border-color: var(--hairline); background: var(--card); }
