@@ -74,7 +74,7 @@ function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folde
           {!folded && open === g.area ? g.links.map((l) => link(l.k, l.to, undefined, true)) : null}
         </div>
       ))}
-      <div className="bx-nav-end">{link('settings', '/bx/soon/settings', 'gear')}</div>
+      <div className="bx-nav-end">{link('settings', '/bx/settings', 'gear')}</div>
     </nav>
   );
 }

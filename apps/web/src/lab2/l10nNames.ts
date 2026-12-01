@@ -535,4 +535,5 @@ export const NAMES_AR: Record<string, string> = {
   'A VAT month': 'شهر ضريبة',
   'Reports': 'التقارير',
   'A report': 'تقرير',
+  'A setting': 'إعداد',
 };
