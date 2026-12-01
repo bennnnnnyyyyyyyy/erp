@@ -131,9 +131,27 @@ const ProductSalesNew = lazyNamed(() => import('./kit/pagesReports'), 'ProductSa
 const StockValueNew = lazyNamed(() => import('./kit/pagesReports'), 'StockValueNew');
 const StockForecastNew = lazyNamed(() => import('./kit/pagesReports'), 'StockForecastNew');
 const InventoryOverviewNew = lazyNamed(() => import('./kit/pagesReports'), 'InventoryOverviewNew');
+const GeneralSettingsNew = lazyNamed(() => import('./kit/pagesForms'), 'GeneralSettingsNew');
+const MySettingsNew = lazyNamed(() => import('./kit/pagesForms'), 'MySettingsNew');
+const LicenceNew = lazyNamed(() => import('./kit/pagesForms'), 'LicenceNew');
+const IntegrationsNew = lazyNamed(() => import('./kit/pagesForms'), 'IntegrationsNew');
+const DocumentSettingsNew = lazyNamed(() => import('./kit/pagesForms'), 'DocumentSettingsNew');
+const EInvoicingNew = lazyNamed(() => import('./kit/pagesForms'), 'EInvoicingNew');
+const InventorySettingsNew = lazyNamed(() => import('./kit/pagesForms'), 'InventorySettingsNew');
+const ApprovalPoliciesNew = lazyNamed(() => import('./kit/pagesForms'), 'ApprovalPoliciesNew');
+const AccountingSetupNew = lazyNamed(() => import('./kit/pagesForms'), 'AccountingSetupNew');
+const ConnectPhoneNew = lazyNamed(() => import('./kit/pagesForms'), 'ConnectPhoneNew');
+const ReceiveGoodsNew = lazyNamed(() => import('./kit/pagesForms'), 'ReceiveGoodsNew');
+const NewTransferNew = lazyNamed(() => import('./kit/pagesForms'), 'NewTransferNew');
+const CountStockNew = lazyNamed(() => import('./kit/pagesForms'), 'CountStockNew');
+const ImportNew = lazyNamed(() => import('./kit/pagesForms'), 'ImportNew');
+const SetupWizardNew = lazyNamed(() => import('./kit/pagesForms'), 'SetupWizardNew');
+const TutorialNew = lazyNamed(() => import('./kit/pagesGuides'), 'TutorialNew');
+const GuideNew = lazyNamed(() => import('./kit/pagesGuides'), 'GuideNew');
+const PrintSendNew = lazyNamed(() => import('./kit/pagesSales'), 'PrintSendNew');
 /** An app the old sample build hides: in the new UI's sample build (Design Lab 2) it shows only its page-kit screens. */
 const labApp = (app: AppDef): AppDef[] =>
-  !demoMode ? [app] : newUi ? [{ ...app, pages: app.pages.filter((p) => p.newComponent).map((p) => ({ ...p, newOnly: true })) }] : [];
+  !demoMode ? [app] : newUi ? [{ ...app, visible: undefined, pages: app.pages.filter((p) => p.newComponent).map((p) => ({ ...p, newOnly: true })) }] : [];
 /** Pages the old sample build hides (no sample data). In the new UI's sample build (Design Lab 2) a page that has a page-kit screen is
  *  shown, new UI only, with the kit's own sample rows; the old UI's sample build is unchanged. */
 const demoLab = <P extends { newComponent?: ComponentType; newOnly?: boolean }>(pages: P[]): P[] =>
@@ -241,7 +259,7 @@ const INVENTORY_APP: AppDef = {
   // planning (MENU_GROUPS below). Every old URL still opens the same page; only the menu names changed.
   pages: [
     { path: '', label: 'Overview', permission: READ, component: InventoryOverview, newComponent: InventoryOverviewNew },
-    { path: '/receive', label: 'Receive goods', permission: READ, component: ReceiveGoods },
+    { path: '/receive', label: 'Receive goods', permission: READ, component: ReceiveGoods, newComponent: ReceiveGoodsNew },
     { path: '/stock', label: 'Stock on hand', permission: READ, component: StockPage, newComponent: StockOnHandNew },
     { path: '/report', label: 'Stock report', permission: READ, component: StockReportNew, newOnly: true },
     // What to buy now (Ben, 30 Nov 2026): every low stock link opens this, not the reorder settings.
@@ -253,9 +271,9 @@ const INVENTORY_APP: AppDef = {
     { path: '/requests/new', label: 'Send goods out', permission: 'inventory.request.create', component: NewRequest, newComponent: NewRequest },
     { path: '/requests/:id', label: 'Request', permission: READ, component: RequestPage, newComponent: RequestDocNew, nav: false, parent: '/requests' },
     { path: '/transfers', label: 'Transfers', permission: 'inventory.transfers.read', component: TransfersList, newComponent: TransfersNew },
-    { path: '/transfers/new', label: 'Move between warehouses', permission: 'inventory.transfers.create', component: NewTransfer },
+    { path: '/transfers/new', label: 'Move between warehouses', permission: 'inventory.transfers.create', component: NewTransfer, newComponent: NewTransferNew },
     { path: '/transfers/:id', label: 'Transfer', permission: 'inventory.transfers.read', component: TransferPage, newComponent: TransferDocNew, nav: false, parent: '/transfers' },
-    { path: '/count', label: 'Count stock', permission: 'inventory.adjustments.create', component: CountStock },
+    { path: '/count', label: 'Count stock', permission: 'inventory.adjustments.create', component: CountStock, newComponent: CountStockNew },
     // Stock counts (sql/042): the sample-data demo has no counts, so only in the real app.
     ...demoLab<AppPage>([
       { path: '/counts', label: 'Counts', permission: 'inventory.adjustments.read', component: CountsList, newComponent: CountsNew },
@@ -265,11 +283,11 @@ const INVENTORY_APP: AppDef = {
     { path: '/reorder-levels', label: 'Reorder levels', permission: READ, component: ReorderLevelsPage, newComponent: ReorderLevelsNew },
     // Item groups and codes (sql/095): real API only; the sample-data build has no groups.
     ...demoLab<AppPage>([{ path: '/item-groups', label: 'Item groups', permission: READ, component: ItemGroupsPage, newComponent: ItemGroupsNew }]),
-    ...(demoMode ? [] : [{ path: '/settings', label: 'Inventory settings', permission: READ, component: InventorySettingsPage }]),
+    ...demoLab<AppPage>([{ path: '/settings', label: 'Inventory settings', permission: READ, component: InventorySettingsPage, newComponent: InventorySettingsNew }]),
     ...demoLab<AppPage>([{ path: '/forecast', label: 'Stock forecast', permission: 'inventory.forecast.read', component: ForecastPage, newComponent: StockForecastNew }]),
     ...demoLab<AppPage>([{ path: '/batches', label: 'Batches and expiry', permission: 'inventory.batches.read', component: BatchesPage, newComponent: BatchesNew }]),
     { path: '/ledger', label: 'Stock ledger', permission: READ, component: LedgerPage, newComponent: LedgerNew },
-    { path: '/approval-policies', label: 'Approval policies', permission: READ, component: ApprovalPoliciesPage },
+    { path: '/approval-policies', label: 'Approval policies', permission: READ, component: ApprovalPoliciesPage, newComponent: ApprovalPoliciesNew },
   ],
 };
 
@@ -317,7 +335,7 @@ const DEMO_SALES_APP: AppDef = {
     { path: '/online-orders', label: 'Online orders', component: OnlineOrdersNew, newComponent: OnlineOrdersNew, newOnly: true },
     ...EMPTY_PREVIEW,
     // Sample print data only (lib/demoPrint.ts), for the layout picture tests (e2e/print.e2e.ts). Not in the menu.
-    { path: '/print/:type/:id', label: 'Print or send', component: InvoicePrintPage, nav: false, parent: '' },
+    { path: '/print/:type/:id', label: 'Print or send', component: InvoicePrintPage, newComponent: PrintSendNew, nav: false, parent: '' },
   ],
 };
 
@@ -341,7 +359,7 @@ const SALES_APP: AppDef = {
     { path: '/invoices', label: 'Sales invoices', permission: 'sales.invoices.read', component: CustomerInvoices, newComponent: SalesInvoicesNew },
     { path: '/invoices/:id', label: 'Sales invoice', permission: 'sales.invoices.read', component: CustomerInvoicePage, newComponent: SalesInvoiceNew, nav: false, parent: '/invoices' },
     // Invoice printing (sql/103): a draft, an invoice or a note on A4; print, PDF, send.
-    { path: '/print/:type/:id', label: 'Print or send', permission: 'sales.invoices.read', component: InvoicePrintPage, nav: false, parent: '/invoices' },
+    { path: '/print/:type/:id', label: 'Print or send', permission: 'sales.invoices.read', component: InvoicePrintPage, newComponent: PrintSendNew, nav: false, parent: '/invoices' },
   ],
 };
 
@@ -368,7 +386,7 @@ const MESSAGING_APP: AppDef = {
   basePath: '/messaging',
   pages: [
     { path: '', label: 'Notifications', permission: 'messaging.notifications.read', component: NotificationsPage, newComponent: NotificationsNew },
-    { path: '/whatsapp', label: 'Connect WhatsApp and Telegram', permission: 'messaging.notifications.read', component: ConnectPhonePage },
+    { path: '/whatsapp', label: 'Connect WhatsApp and Telegram', permission: 'messaging.notifications.read', component: ConnectPhonePage, newComponent: ConnectPhoneNew },
     { path: '/outbox', label: 'Message outbox', permission: 'messaging.outbox.manage', component: OutboxPage, newComponent: OutboxNew },
   ],
 };
@@ -415,7 +433,7 @@ export const APPS: AppDef[] = [
       { path: '/journals/new', label: 'New manual journal', permission: 'accounting.journal.create', component: JournalEditPage, newComponent: JournalFormNew, nav: false, parent: '/journals' },
       { path: '/journals/:id', label: 'Manual journal', permission: 'accounting.ledger.view', component: JournalPage, newComponent: JournalDocNew, nav: false, parent: '/journals' },
       { path: '/journals/:id/edit', label: 'Change draft', permission: 'accounting.journal.create', component: JournalEditPage, newComponent: JournalFormNew, nav: false, parent: '/journals' },
-      { path: '/setup', label: 'Accounting setup', permission: 'accounting.ledger.view', component: AccountingSetupPage, beforeEnabled: true },
+      { path: '/setup', label: 'Accounting setup', permission: 'accounting.ledger.view', component: AccountingSetupPage, newComponent: AccountingSetupNew, beforeEnabled: true },
       { path: '/accounts', label: 'Chart of accounts', permission: 'accounting.ledger.view', component: ChartPage, newComponent: AccountsNew, beforeEnabled: true },
       { path: '/accounts/:id', label: 'Account', permission: 'accounting.ledger.view', component: AccountLinesPage, newComponent: AccountDocNew, nav: false, parent: '/accounts' },
       // Decision D8 (9 Nov 2026): the stock value check has its own page; only the owner or head accountant can post from it.
@@ -460,14 +478,15 @@ export const APPS: AppDef[] = [
       { path: '/template/:key', label: 'Report', permission: 'reports.custom.read', component: ReportBuilderPage, newComponent: ReportBuilderNew, nav: false, parent: '' },
     ],
   },
-  // The getting-started tutorial: only in companies created through sign-up (flag set by sql/032), never in the sample companies.
-  ...(demoMode ? [] : [{
+  // The getting-started tutorial: only in companies created through sign-up (flag set by sql/032), never in the sample companies
+  // (in the new UI's sample build, Design Lab 2, its page-kit screens only).
+  ...labApp({
     key: 'start', module: 'core', name: 'Getting started', description: 'Setup checklist for a new company',
     suite: 'Core', basePath: '/start', visible: (s: SessionInfo) => s.org?.showTutorial === true, pages: [
-      { path: '', label: 'Tutorial', component: GettingStartedPage },
-      { path: '/setup', label: 'Set up your company', component: OnboardingPage, nav: false, parent: '' },
+      { path: '', label: 'Tutorial', component: GettingStartedPage, newComponent: TutorialNew },
+      { path: '/setup', label: 'Set up your company', component: OnboardingPage, newComponent: SetupWizardNew, nav: false, parent: '' },
     ],
-  } satisfies AppDef]),
+  }),
   // Alert rules and teams (sql/028). Real API only. Owner and admin only.
   ...labApp({
     key: 'alerts', module: 'alerts', name: 'Alerts', description: 'Alerts for low stock, expiring batches and overdue receivables',
@@ -483,7 +502,7 @@ export const APPS: AppDef[] = [
     description: 'User guide and guided tour',
     suite: 'Core',
     basePath: '/guide',
-    pages: [{ path: '', label: 'Guide', component: GuidePage }],
+    pages: [{ path: '', label: 'Guide', component: GuidePage, newComponent: GuideNew }],
   },
   {
     key: 'settings',
@@ -496,21 +515,21 @@ export const APPS: AppDef[] = [
     // greyed-out company, user, app and audit pages). /settings opens the first page a person can see (resolveRoute).
     pages: [
       { path: '/all', label: 'All settings', component: SettingsNew, newOnly: true },
-      { path: '', label: 'General', permission: 'core.org.manage', component: GeneralSettings },
-      { path: '/me', label: 'My settings', component: MySettings },
+      { path: '', label: 'General', permission: 'core.org.manage', component: GeneralSettings, newComponent: GeneralSettingsNew },
+      { path: '/me', label: 'My settings', component: MySettings, newComponent: MySettingsNew },
       // The licence (on-premises servers only, LICENCE_PLAN.md): owners and admins; never shown in the cloud.
-      { path: '/licence', label: 'Licence', permission: 'core.org.manage', component: LicenceSettings, visible: (s: SessionInfo) => Boolean(s.licence && s.licence.state !== 'not_required') },
+      { path: '/licence', label: 'Licence', permission: 'core.org.manage', component: LicenceSettings, newComponent: LicenceNew, visible: (s: SessionInfo) => Boolean(s.licence && s.licence.state !== 'not_required') || (demoMode && newUi) },
       { path: '/users', label: 'Users', permission: 'core.users.manage', component: UsersSettings, newComponent: UsersNew },
       // Real API only: the sample-data demo has no branches (it stayed on the loading skeleton; found by the smoke test).
       ...demoLab<AppPage>([{ path: '/branches', label: 'Branches', permission: 'core.org.manage', component: BranchesSettings, newComponent: BranchesNew }]),
       // Integrations (INTEGRATIONS_PLAN.md wave 1). Real API only. Owner and admin only.
-      ...(demoMode ? [] : [{ path: '/integrations', label: 'Integrations', permission: 'core.integrations.view', component: IntegrationsSettings }]),
+      ...demoLab<AppPage>([{ path: '/integrations', label: 'Integrations', permission: 'core.integrations.view', component: IntegrationsSettings, newComponent: IntegrationsNew }]),
       // Import items, customers and suppliers from a CSV or Excel file (Sheets option A). Each kind needs its own manage permission.
-      ...(demoMode ? [] : [{ path: '/import', label: 'Import from a file', anyPermission: ['inventory.items.manage', 'sales.customers.manage', 'purchasing.suppliers.manage'], component: ImportFromFile }]),
+      ...demoLab<AppPage>([{ path: '/import', label: 'Import from a file', anyPermission: ['inventory.items.manage', 'sales.customers.manage', 'purchasing.suppliers.manage'], component: ImportFromFile, newComponent: ImportNew }]),
       // Invoice printing (sql/103): logo, letterhead, texts, language and digits of the company's documents. Real API only.
-      ...(demoMode ? [] : [{ path: '/documents', label: 'Invoices and documents', permission: 'core.templates.manage', component: DocumentSettings }]),
+      ...demoLab<AppPage>([{ path: '/documents', label: 'Invoices and documents', permission: 'core.templates.manage', component: DocumentSettings, newComponent: DocumentSettingsNew }]),
       // The company's ETA tax registration and branch address (Ben, 25 Nov 2026): the API existed, no screen called it.
-      ...(demoMode ? [] : [{ path: '/einvoicing', label: 'E-invoicing', permission: 'einvoicing.settings.read', component: EInvoicingSettings }]),
+      ...demoLab<AppPage>([{ path: '/einvoicing', label: 'E-invoicing', permission: 'einvoicing.settings.read', component: EInvoicingSettings, newComponent: EInvoicingNew }]),
       { path: '/apps', label: 'Apps', permission: 'core.org.manage', component: AppsSettings, newComponent: AppsNew },
       { path: '/audit', label: 'Audit log', permission: 'core.org.manage', component: AuditLog, newComponent: AuditNew },
     ],

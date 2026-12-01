@@ -76,3 +76,17 @@
 .kit-paper { min-inline-size: 0; max-inline-size: min(52rem, 100%); box-sizing: border-box; overflow-wrap: anywhere; }
 .kit-paper .pk-table-wrap { max-inline-size: 100%; overflow-x: auto; }
 .kit-paper-head dl { grid-template-columns: auto minmax(0, 1fr); }
+
+/* Form kit */
+.kit-formsec { margin-block-end: 1.25rem; }
+.kit-formgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.85rem 1.25rem; }
+.kit-formfield { display: flex; flex-direction: column; gap: 0.3rem; }
+.kit-formlabel { font-weight: 600; font-size: 0.9rem; }
+.kit-formfield input:not([type='checkbox']), .kit-formfield select, .kit-formfield textarea { font: inherit; padding: 0.5rem 0.7rem; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); min-inline-size: 0; }
+.kit-toggle { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
+.kit-hint { font-size: 0.82rem; }
+.kit-formfoot { position: sticky; inset-block-end: 0; background: var(--background); border-block-start: 1px solid var(--border); padding-block: 0.6rem; margin-block-start: 1rem; flex-wrap: wrap; }
+.kit-bigsearch { display: block; inline-size: 100%; max-inline-size: 36rem; margin-block: 0.5rem 1rem; font-size: 1.05rem; padding: 0.7rem 1rem; }
+.kit-onebyone { max-inline-size: 36rem; }
+.kit-bad { color: var(--destructive-foreground); }
+.kit-good { color: var(--success-foreground); }

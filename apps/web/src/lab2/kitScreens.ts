@@ -75,6 +75,21 @@ function doc(key: string, label: string, base: string, open: string): Lab2Screen
   return { key, label, question: `kit-${key}`, open, match: new RegExp(`^${b}/(?!new$)[^/]+/?$`), versions: DOC_VERSIONS, files: ['modules/kit/DocKit.tsx'], parts: DOC_PART_LABELS };
 }
 
+const FORM_VERSIONS = [
+  { value: 'A', label: 'A: Grouped list' },
+  { value: 'B', label: 'B: Two panes' },
+  { value: 'C', label: 'C: Search first' },
+  { value: 'D', label: 'D: Tabs by section' },
+  { value: 'E', label: 'E: One question at a time' },
+];
+const FORM_PART_LABELS: { id: string; label: string }[] = [
+  { id: 'title', label: 'Title' }, { id: 'sample', label: 'Sample values note' }, { id: 'fields', label: 'The fields' },
+  { id: 'nav', label: 'Sections' }, { id: 'search', label: 'Search box' }, { id: 'save', label: 'Save bar' },
+];
+/** A settings page or form in the form kit. */
+function form(key: string, label: string, open: string): Lab2Screen {
+  return { key, label, question: `kit-${key}`, open, match: exact(open), versions: FORM_VERSIONS, files: ['modules/kit/FormKit.tsx'], parts: FORM_PART_LABELS };
+}
 /** A report page in the report kit. */
 function report(key: string, label: string, open: string): Lab2Screen {
   return { key, label, question: `kit-${key}`, open, match: exact(open), versions: REPORT_VERSIONS, files: ['modules/kit/ReportKit.tsx'], parts: REPORT_PART_LABELS };
@@ -87,6 +102,7 @@ export const KIT_SCREENS: Lab2Screen[] = [
   list('prices', 'Prices (Sell)', '/sales/prices'),
   list('onlineorders', 'Online orders (Sell)', '/sales/online-orders'),
   doc('salesinvoice', 'Sales invoice (Sell)', '/sales/invoices', '/sales/invoices/si1'),
+  doc('printsend', 'Print or send (Sell)', '/sales/print/invoice', '/sales/print/invoice/si1'),
   // Purchasing
   list('purchaseorders', 'Purchase orders (Buy)', '/purchasing', '/purchasing/orders'),
   doc('purchaseorder', 'Purchase order (Buy)', '/purchasing/orders', '/purchasing/orders/po1'),
@@ -110,6 +126,11 @@ export const KIT_SCREENS: Lab2Screen[] = [
   list('ledger', 'Stock ledger (Stock)', '/inventory/ledger'),
   report('invoverview', 'Stock overview (Stock)', '/inventory'),
   report('stockforecast', 'Stock forecast (Stock)', '/inventory/forecast'),
+  form('receive', 'Receive goods (Stock)', '/inventory/receive'),
+  form('newtransfer', 'Move between warehouses (Stock)', '/inventory/transfers/new'),
+  form('countstock', 'Count stock (Stock)', '/inventory/count'),
+  form('invsettings', 'Inventory settings (Stock)', '/inventory/settings'),
+  form('approvalpolicies', 'Approval policies (Stock)', '/inventory/approval-policies'),
   // Money
   list('expenses', 'Expenses (Money)', '/finance'),
   doc('expense', 'Expense (Money)', '/finance/expenses', '/finance/expenses/e2'),
@@ -134,6 +155,7 @@ export const KIT_SCREENS: Lab2Screen[] = [
   report('incomestatement', 'Income statement (Accounting)', '/accounting/income-statement'),
   report('balancesheet', 'Balance sheet (Accounting)', '/accounting/balance-sheet'),
   report('stockvalue', 'Stock value (Accounting)', '/accounting/stock-value'),
+  form('acctsetup', 'Accounting setup (Accounting)', '/accounting/setup'),
   // Reports
   list('schedules', 'Scheduled reports (Reports)', '/reports/schedules'),
   list('alerts', 'Alert rules (Reports)', '/alerts'),
@@ -142,10 +164,22 @@ export const KIT_SCREENS: Lab2Screen[] = [
   list('branches', 'Branches (Settings)', '/settings/branches'),
   list('apps', 'Apps (Settings)', '/settings/apps'),
   list('audit', 'Audit log (Settings)', '/settings/audit'),
+  form('general', 'General (Settings)', '/settings'),
+  form('mysettings', 'My settings (Settings)', '/settings/me'),
+  form('licence', 'Licence (Settings)', '/settings/licence'),
+  form('integrations', 'Integrations (Settings)', '/settings/integrations'),
+  form('docsettings', 'Invoices and documents (Settings)', '/settings/documents'),
+  form('einvoicing', 'E-invoicing (Settings)', '/settings/einvoicing'),
+  form('import', 'Import from a file (Settings)', '/settings/import'),
   // People and approvals
   list('people', 'People (People)', '/hr'),
   list('tasks', 'Tasks (People)', '/tasks'),
   doc('task', 'Task (People)', '/tasks', '/tasks/tk1'),
   list('notifications', 'Notifications (People)', '/messaging'),
   list('outbox', 'Message outbox (People)', '/messaging/outbox'),
+  form('connectphone', 'Connect WhatsApp and Telegram (People)', '/messaging/whatsapp'),
+  // The rest
+  list('tutorial', 'Tutorial (Set up)', '/start'),
+  form('setupwizard', 'Set up your company (Set up)', '/start/setup'),
+  list('guide', 'Guide (Help)', '/guide'),
 ];

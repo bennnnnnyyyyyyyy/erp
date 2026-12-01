@@ -1,5 +1,5 @@
 import { api } from '../../lib/api';
-import { docScreen } from './DocKit';
+import { type DocCfg, docScreen } from './DocKit';
 import { T, listScreen } from './ListKit';
 
 // Sales list pages in the list kit (new UI, Design Lab 2). Data from the same API as the old pages; sample rows for the sample build.
@@ -101,7 +101,7 @@ const sampleInvoiceFull: InvoiceFull = {
     { id: 'l2', orderLineId: 'Stretch film hand roll', qty: 450, unitPriceMinor: 30000, taxRate: 14, netMinor: 13500000, taxMinor: 1890000, grossMinor: 15390000, currency: 'EGP' },
   ],
 };
-export const SalesInvoiceNew = docScreen<InvoiceFull, InvLine>({
+const invoiceDoc: DocCfg<InvoiceFull, InvLine> = {
   key: 'salesinvoice', section: T('Sell'), kind: T('Sales invoice'),
   load: async (id) => {
     const [inv, cust] = await Promise.all([api<InvoiceFull>(`/v1/sales/invoices/${id}`), api<Party[]>('/v1/sales/customers').catch(() => [] as Party[])]);
@@ -135,4 +135,10 @@ export const SalesInvoiceNew = docScreen<InvoiceFull, InvLine>({
   state: { get: (d) => d.status, label: { issued: T('Issued'), void: T('Void') }, tone: { issued: 'good', void: 'bad' }, path: ['issued'] },
   history: (d) => [{ at: d.createdAt ?? d.invoiceDate, text: T('Invoice issued') }],
   next: (d) => (d.status === 'issued' ? { label: T('Print or send'), to: `/sales/print/invoice/${d.id}` } : null),
+};
+export const SalesInvoiceNew = docScreen(invoiceDoc);
+/** "Print or send": the same invoice as paper first, with sending as the next step. */
+export const PrintSendNew = docScreen<InvoiceFull, InvLine>({
+  ...invoiceDoc, key: 'printsend', kind: T('Print or send'),
+  next: () => ({ label: T('Send to the customer'), hint: T('By email or WhatsApp, from the company.') }),
 });

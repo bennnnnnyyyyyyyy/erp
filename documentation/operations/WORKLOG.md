@@ -11,6 +11,30 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Every page in 5+ versions, part 7: the form kit, settings pages and forms (track-c, feat/bellvox-look)
+
+**Objective.** Continue Ben's order (every page in A–E): settings pages, the forms not yet in the Lab, the tutorial, the guide and
+"Print or send".
+
+**Actions Completed.**
+- `modules/kit/FormKit.tsx` (new): the form kit, versions A–E (grouped list; two panes; search first; tabs; one question at a time).
+  **Lab only**: sample values, and "Save" says what would be saved and sends nothing. In the real app the new versions say to use
+  the old screen.
+- `modules/kit/pagesForms.ts` (new): General, My settings, Licence, Integrations, Invoices and documents, E-invoicing, Inventory
+  settings, Approval policies, Accounting setup, Connect WhatsApp and Telegram, Receive goods, Move between warehouses, Count stock,
+  Import from a file, Set up your company.
+- `modules/kit/pagesGuides.ts` (new): Tutorial and Guide in the list kit (sample rows). `pagesSales.ts`: "Print or send" is the
+  invoice document with sending as the next step.
+- `registry.tsx`: pages hidden in the old sample build show in the Lab build only (demoLab, labApp); Licence shows in the Lab build.
+  `lab2/kitScreens.ts`: 18 more Lab screens. Arabic for every new text and name.
+
+**Database / System Result.** None.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 557 pass.
+- Not yet checked in a browser or released (the machine was low on memory); see the next entry.
+- Not pushed; Ben pushes.
+
 ## 2026-12-01 — Every page in 5+ versions, part 6: the report kit and 9 report pages (track-c, feat/bellvox-look)
 
 **Objective.** Continue Ben's order (every page in A–E): the report pages.
