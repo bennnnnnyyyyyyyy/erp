@@ -108,8 +108,14 @@ function Today({ b, reload, go, person }: { b: Biz; reload: () => void; go: DirP
       <p className="da-line">{w('cashLater', { amount: money(f.later) })}</p>
       <p className="da-line">{w('makingMoney', { sales: money(f.soldNow), profit: money(f.keptNow) })} <span className={f.soldChange !== null && f.soldChange < 0 ? 'da-bad' : 'da-good'}>{arrow(f.soldChange)}</span></p>
       {msg ? <p className={msg.ok ? 'da-msg' : 'da-msg da-msg-bad'} role="status">{msg.text}</p> : null}
-      <h2 className="da-h2">{w('needsYou')} <span className="da-n">{todo.length}</span></h2>
-      {todo.length ? <ul className="da-feed">{todo}</ul> : <p>{w('nothingNeeds')}</p>}
+      <p className="da-count-line">{w('thingsToday', { n: todo.length, d: b.reqs.filter((x) => x.status === 'submitted' && canDecide(person) && x.requesterId !== person).length })}</p>
+      {todo.length ? (
+        <>
+          <h2 className="da-h2">{w('doFirst')}</h2>
+          <ul className="da-feed da-first">{todo[0]}</ul>
+          {todo.length > 1 ? <><h2 className="da-h2">{w('thenDo')}</h2><ol className="da-feed da-then">{todo.slice(1)}</ol></> : null}
+        </>
+      ) : <p className="da-line">{w('allDone')}</p>}
       <h2 className="da-h2">{w('suggestions')}</h2>
       <ul className="da-verbs">
         {(['job2', 'job3', 'job4', 'job5'] as const).map((j) => <li key={j}><button type="button" onClick={() => go(`/directions/a/${j}`)}>{w(j)} <span aria-hidden="true">{ar ? '←' : '→'}</span></button></li>)}

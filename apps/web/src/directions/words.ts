@@ -43,6 +43,17 @@ export const W = {
   archive: ['Archive: old screen versions', 'الأرشيف: نسخ الشاشات القديمة'],
   archiveNote: ['Parked: read-only, comments kept.', 'موقوف: للقراءة فقط، والتعليقات محفوظة.'],
 
+  thingsToday: ['Today: {n} · To decide: {d}', 'اليوم: {n} · للقرار: {d}'],
+  doFirst: ['Do this first', 'ابدأ بهذا'],
+  thenDo: ['Then', 'ثم'],
+  allDone: ['That is everything for today.', 'هذا كل شيء لليوم.'],
+  goTo: ['Go to {place}', 'اذهب إلى {place}'],
+  sumSell: ['Late customers: {n}, owing {amount}.', 'عملاء متأخرون: {n}، عليهم {amount}.'],
+  sumSellOk: ['Nobody is late paying you.', 'لا أحد متأخر في الدفع لك.'],
+  sumBuy: ['Deliveries to receive: {d}. Bills to pay soon: {b}.', 'شحنات للاستلام: {d}. فواتير للدفع قريبًا: {b}.'],
+  sumStock: ['To decide: {d}. Ready to send out: {r}. Running out: {l}.', 'للقرار: {d}. جاهزة للصرف: {r}. على وشك النفاد: {l}.'],
+  sumMoney: ['{cash} in the bank and cash box. VAT due {vat}.', '{cash} في البنك والخزنة. الضريبة المستحقة {vat}.'],
+
   // job 1: morning check
   goodMorning: ['Good morning, {name}', 'صباح الخير يا {name}'],
   okYes: ['You are OK.', 'وضعك جيد.'],

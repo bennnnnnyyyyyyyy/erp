@@ -35,7 +35,7 @@ export function DirC({ job, go, person, setPerson }: DirProps) {
         </nav>
         <main className="dc-main">
           {msg ? <p className={msg.ok ? 'dc-msg' : 'dc-msg dc-msg-bad'} role="status">{msg.text}</p> : null}
-          {!d ? <p>{w('loading')}</p> : <AreaView area={area} b={d} person={person} open={setSheet} run={run} />}
+          {!d ? <p>{w('loading')}</p> : <AreaView area={area} b={d} person={person} open={setSheet} run={run} goArea={(a) => { setArea(a); setSheet(null); setMsg(null); }} />}
         </main>
       </div>
       {d && sheet ? <SheetView sheet={sheet} b={d} close={() => setSheet(null)} say={say} /> : null}
@@ -51,7 +51,7 @@ const Row = ({ main, sub, tone, action }: { main: ReactNode; sub?: ReactNode; to
   <li className="dc-row"><span className={tone ? `dc-${tone}` : undefined}><b>{main}</b>{sub ? <small>{sub}</small> : null}</span>{action}</li>
 );
 
-function AreaView({ area, b, person, open, run }: { area: Area; b: Biz; person: DirProps['person']; open: (s: Sheet) => void; run: (f: () => Promise<unknown>, ok: string) => Promise<void> }) {
+function AreaView({ area, b, person, open, run, goArea }: { area: Area; b: Biz; person: DirProps['person']; open: (s: Sheet) => void; run: (f: () => Promise<unknown>, ok: string) => Promise<void>; goArea: (a: Area) => void }) {
   const { w, ar } = useWords();
   const me = PEOPLE.find((p) => p.id === person)!;
   const f = figures(b);
@@ -74,17 +74,20 @@ function AreaView({ area, b, person, open, run }: { area: Area; b: Biz; person: 
           <div><dt>{w('kept')}</dt><dd>{money(f.keptNow)}</dd></div>
         </dl>
         <p className="dc-line">{w('cashLater', { amount: money(f.later) })}</p>
-        <h2 className="dc-h2">{w('needsYou')}</h2>
-        <ul className="dc-list">
-          {waiting.map((r) => <Row key={r.id} main={w('askedBy', { who: firstName(r.requesterId, r.requesterName, ar), what: what(r) })} sub={`${placeName(b, r.warehouseId)}${r.reason ? ` · ${r.reason}` : ''}`} action={decideBtns(r)} />)}
-          {OWED_TO_US.filter((x) => x.daysLate > 0).map((x) => <Row key={x.id} tone="bad" main={w('lateMoney', { name: ar ? x.nameAr : x.name, days: x.daysLate, amount: money(x.amountMinor) })} action={<button type="button" className="dc-btn" onClick={() => open({ kind: 'money', dir: 'in', who: x.id })}>{w('getPaid')}</button>} />)}
-          {!waiting.length ? <li className="dc-row"><span>{w('nothingNeeds')}</span></li> : null}
-        </ul>
-        <h2 className="dc-h2">{w('dueSoon')}</h2>
-        <ul className="dc-list">
-          {WE_OWE.map((x) => <Row key={x.id} main={w('billDue', { name: ar ? x.nameAr : x.name, amount: money(x.amountMinor), days: x.inDays })} action={<button type="button" className="dc-btn" onClick={() => open({ kind: 'money', dir: 'out', who: x.id })}>{w('payBill')}</button>} />)}
-          {b.vatDueMinor ? <Row main={w('vatDue', { amount: money(b.vatDueMinor), date: vatDate().toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB') })} /> : null}
-          {runningOut(b).map((i) => <Row key={i.id} tone="bad" main={w('runningOut', { item: ar ? i.nameAr : i.name, left: onHand(b, i.id) })} action={<button type="button" className="dc-btn" onClick={() => open({ kind: 'ask' })}>{w('askStock')}</button>} />)}
+        {/* C's Today: one calm sentence per place, and the way there; the items themselves are in the places. */}
+        <ul className="dc-places">
+          {([
+            ['sell', 'areaSell', OWED_TO_US.some((x) => x.daysLate) ? w('sumSell', { n: OWED_TO_US.filter((x) => x.daysLate).length, amount: money(OWED_TO_US.filter((x) => x.daysLate).reduce((t, x) => t + x.amountMinor, 0)) }) : w('sumSellOk')],
+            ['buy', 'areaBuy', w('sumBuy', { d: deliveries.length, b: WE_OWE.length })],
+            ['stock', 'areaStock', w('sumStock', { d: canDecide(person) ? waiting.filter((r) => r.requesterId !== person).length : 0, r: ready.length, l: runningOut(b).length })],
+            ['money', 'areaMoney', w('sumMoney', { cash: money(f.cash), vat: money(b.vatDueMinor) })],
+          ] as [Area, WordKey, string][]).map(([a, k, text]) => (
+            <li key={a} className={`dc-place dc-place-${a}`}>
+              <h2>{w(k)}</h2>
+              <p>{text}</p>
+              <button type="button" className="dc-btn" onClick={() => goArea(a)}>{w('goTo', { place: w(k) })}</button>
+            </li>
+          ))}
         </ul>
       </>
     );
@@ -122,7 +125,7 @@ function AreaView({ area, b, person, open, run }: { area: Area; b: Biz; person: 
           : ready[0] ? <Next text={`${w('readyToSend')}: ${what(ready[0])}`} action={<button type="button" className="dc-btn dc-btn-go dc-btn-big" onClick={() => void run(() => act.sendOut(ready[0]!.id), w('sentOut', { n: ready[0]!.number }))}>{w('sendOut')}</button>} />
           : <Next text={w('askStock')} action={<button type="button" className="dc-btn dc-btn-go dc-btn-big" onClick={() => open({ kind: 'ask' })}>{w('askStock')}</button>} />}
         <h2 className="dc-h2">{w('waitingApproval')}</h2>
-        <ul className="dc-list">{waiting.length ? waiting.map((r) => <Row key={r.id} main={`${r.number} · ${what(r)}`} sub={`${firstName(r.requesterId, r.requesterName, ar)} · ${placeName(b, r.warehouseId)}${r.reason ? ` · ${r.reason}` : ''}`} action={decideBtns(r)} />) : <li className="dc-row"><span>{w('nothingNeeds')}</span></li>}</ul>
+        <ul className="dc-list">{waiting.filter((r) => r.id !== myDecisions[0]?.id).length ? waiting.filter((r) => r.id !== myDecisions[0]?.id).map((r) => <Row key={r.id} main={`${r.number} · ${what(r)}`} sub={`${firstName(r.requesterId, r.requesterName, ar)} · ${placeName(b, r.warehouseId)}${r.reason ? ` · ${r.reason}` : ''}`} action={decideBtns(r)} />) : <li className="dc-row"><span>{w('nothingNeeds')}</span></li>}</ul>
         <h2 className="dc-h2">{w('readyToSend')}</h2>
         <ul className="dc-list">{ready.length ? ready.map((r) => <Row key={r.id} main={`${r.number} · ${what(r)}`} sub={placeName(b, r.warehouseId)} action={<button type="button" className="dc-btn dc-btn-go" onClick={() => void run(() => act.sendOut(r.id), w('sentOut', { n: r.number }))}>{w('sendOut')}</button>} />) : <li className="dc-row"><span>{w('nothingNeeds')}</span></li>}</ul>
         <h2 className="dc-h2">{w('areaStock')}</h2>
