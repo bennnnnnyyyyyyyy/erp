@@ -64,7 +64,7 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
 
   const head = (
     <header className="bx-list-head" {...part('title')}>
-      <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t(cfg.area), to: cfg.areaTo }, { label: t(cfg.title) }]} />
+      <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, ...(cfg.area === cfg.title ? [] : [{ label: t(cfg.area), to: cfg.areaTo }]), { label: t(cfg.title) }]} />
       <div className="bx-list-title">
         <h1 className="bx-h1">{t(cfg.title)}</h1>
         {cfg.status ? (

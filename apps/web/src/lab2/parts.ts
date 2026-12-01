@@ -144,6 +144,8 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   bxRecord('bxaccount', 'An account', '/bx/acc/accounts', 'a1102'),
   bxList('bxvat', 'VAT months', '/bx/acc/vat'),
   bxRecord('bxvatmonth', 'A VAT month', '/bx/acc/vat', `${new Date().getFullYear()}-${String(new Date().getMonth()).padStart(2, '0')}`),
+  bxList('bxreports', 'Reports', '/bx/reports'),
+  bxRecord('bxreport', 'A report', '/bx/reports', 'income'),
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
     key: 'empty',

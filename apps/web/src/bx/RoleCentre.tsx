@@ -72,7 +72,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const kpis: { label: string; value: string; sub: ReactNode; tone?: 'good' | 'bad'; to?: string }[] = [
     { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }), to: '/bx/money/bank' },
     { label: t('salesMonth'), value: whole(fig.salesNow), sub: fig.salesChange === null ? '' : <><span className={fig.salesChange >= 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange >= 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t('vsLast')}</>, to: '/bx/sales/orders' },
-    { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/soon/reports' },
+    { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/reports/income' },
     { label: t('owedToYou'), value: whole(fig.owedIn), sub: <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span>, tone: 'bad', to: '/bx/sales/invoices' },
     { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }), to: '/bx/buy/bills' },
   ];
@@ -95,7 +95,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     <div className="bx-cmd" role="toolbar" aria-label={t('more')} {...part('actions')}>
       {actionList.map((a) => <button key={a.k} type="button" className={a.primary ? 'bx-btn bx-btn-primary' : 'bx-btn bx-btn-ghost'} onClick={a.to ? () => go(a.to!) : undefined}><Icon name={a.icon} size={16} />{t(a.k)}</button>)}
       <span className="bx-cmd-gap" />
-      <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/soon/reports')}><Icon name="chart" size={16} />{t('allReports')}</button>
+      <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/reports')}><Icon name="chart" size={16} />{t('allReports')}</button>
     </div>
   );
   const note = msg ? <p className={msg.ok ? 'bx-note bx-note-ok' : 'bx-note bx-note-bad'} role="status">{msg.text}</p> : null;

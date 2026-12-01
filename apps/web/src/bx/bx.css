@@ -476,3 +476,6 @@ html.dark .bx-badge-strong.bx-badge-bad, html.dark .bx-badge-strong-wrap .bx-bad
 .bx-paper-sections .bx-fasttab:first-child { border-block-start: 0; }
 .bx-paper-sections .bx-fasttab-head { padding-inline: 0; }
 .bx-paper-sections .bx-fasttab-body { padding-inline: 0; }
+/* Report statements: name and amount, then a bold total row. */
+.bx-statement td:first-child { inline-size: 70%; }
+.bx-statement tfoot td { font-weight: 700; border-block-start: 2px solid var(--bx-ink); }

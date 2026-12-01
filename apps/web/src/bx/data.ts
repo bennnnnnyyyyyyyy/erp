@@ -51,7 +51,7 @@ function pastOrders(): Order[] {
   return out;
 }
 const PAST = pastOrders();
-const COST: Record<string, number> = { i1: 3600, i2: 2100, i3: 800, i4: 16500, i5: 6200 };
+export const COST: Record<string, number> = { i1: 3600, i2: 2100, i3: 800, i4: 16500, i5: 6200 };
 /** Earlier purchase orders (read only, like the past sales orders): the sample company has only one live purchase order. */
 function pastPOs(): PO[] {
   const who = ['s1', 's2', 's3', 's1', 's2'];

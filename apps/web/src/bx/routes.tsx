@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { billRecord, billsList, purchaseOrderRecord, purchaseOrdersList, supplierRecord, suppliersList } from './areas/purchasing';
 import { countRecord, countsList, itemRecord, itemsList, onHandList, requestRecord, requestsList, transferRecord, transfersList } from './areas/stock';
 import { accountRecord, accountsList, entriesList, entryRecord, vatList, vatRecord } from './areas/accounting';
+import { reportRecord, reportsList } from './areas/reports';
 import { bankList, bankRecord, paymentRecord, paymentsList } from './areas/money';
 import { customerRecord, customersList, invoiceRecord, invoicesList } from './areas/sales';
 import { useData } from './data';
@@ -29,6 +30,7 @@ const AREAS: { base: string; list: AnyList; rec?: AnyRec }[] = [
   { base: '/bx/acc/entries', list: entriesList, rec: entryRecord },
   { base: '/bx/acc/accounts', list: accountsList, rec: accountRecord },
   { base: '/bx/acc/vat', list: vatList, rec: vatRecord },
+  { base: '/bx/reports', list: reportsList, rec: reportRecord },
 ];
 
 function Load({ render }: { render: (d: NonNullable<ReturnType<typeof useData>['d']>, reload: () => void) => ReactNode }) {

@@ -17,7 +17,7 @@ import './bx.css';
 
 export type Go = (to: string) => void;
 export const money = (minor: number, cur = 'EGP') => formatMoney({ amountMinor: minor, currency: cur });
-export const whole = (minor: number) => `EGP ${Math.round(minor / 100).toLocaleString('en-US')}`;
+export const whole = (minor: number) => `EGP ${(Math.round(minor / 100) || 0).toLocaleString('en-US')}`;
 export function useFmt() {
   const { ar } = useT();
   const loc = ar ? 'ar-EG-u-nu-latn' : 'en-GB';
@@ -42,7 +42,7 @@ const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: s
   { area: 'stock', icon: 'box', links: [{ k: 'items', to: '/bx/stock/items' }, { k: 'stockOnHand', to: '/bx/stock/onhand' }, { k: 'requests', to: '/bx/stock/requests' }, { k: 'transfers', to: '/bx/stock/transfers' }, { k: 'counts', to: '/bx/stock/counts' }] },
   { area: 'money', icon: 'coin', links: [{ k: 'payments', to: '/bx/money/payments' }, { k: 'bank', to: '/bx/money/bank' }] },
   { area: 'accounting', icon: 'book', links: [{ k: 'journal', to: '/bx/acc/entries' }, { k: 'trialBalance', to: '/bx/acc/accounts' }, { k: 'vatMonths', to: '/bx/acc/vat' }] },
-  { area: 'reports', icon: 'chart', links: [], to: '/bx/soon/reports' },
+  { area: 'reports', icon: 'chart', links: [], to: '/bx/reports' },
 ];
 
 function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folded: boolean; onFold: () => void; onPick: () => void }) {

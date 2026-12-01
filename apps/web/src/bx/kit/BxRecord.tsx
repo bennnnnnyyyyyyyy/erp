@@ -84,7 +84,7 @@ export function BxRecord<R>({ cfg, d, id, go, reload }: { cfg: RecCfg<R>; d: Dat
   const note = msg ? <p className={msg.ok ? 'bx-note bx-note-ok' : 'bx-note bx-note-bad'} role="status">{msg.text}</p> : cfg.note?.(r, h) ? <p className="bx-note bx-note-info">{cfg.note(r, h)}</p> : null;
   const head = (
     <header className="bx-doc-head" {...part('title')}>
-      <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t(cfg.area), to: cfg.areaTo }, { label: t(cfg.list), to: cfg.listTo }, { label: cfg.title(r, h) }]} />
+      <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t(cfg.area), to: cfg.areaTo }, ...(cfg.list === cfg.area ? [] : [{ label: t(cfg.list), to: cfg.listTo }]), { label: cfg.title(r, h) }]} />
       <div className="bx-doc-title"><h1 className="bx-h1">{cfg.title(r, h)}</h1>{st ? <Badge tone={st.tone}>{st.label}</Badge> : null}</div>
     </header>
   );
