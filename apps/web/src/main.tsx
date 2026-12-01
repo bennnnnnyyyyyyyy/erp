@@ -36,6 +36,9 @@ const CreateCompanyNew = lazy(() => import('./components/CreateCompanyNew').then
 // dev server; constant-false in every other build.
 const DirectionsApp = lazy(() => import('./directions/Directions').then((m) => ({ default: m.DirectionsApp })));
 const directions = (import.meta.env.VITE_LAB2 === '1' || import.meta.env.DEV) && demoMode && /^\/directions(\/|$)/.test(location.pathname);
+// The new ERP screens (Ben, 1 Dec 2026: based on Dynamics 365 and other real ERPs), at /bx. Lab build and dev server only; not released.
+const BxApp = lazy(() => import('./bx/Shell').then((m) => ({ default: m.BxApp })));
+const bx = (import.meta.env.VITE_LAB2 === '1' || import.meta.env.DEV) && demoMode && /^\/bx(\/|$)/.test(location.pathname);
 
 // Design Lab: live design options for choosing the look. In the dev server, and in a preview build made with DESIGN_LAB=1 (the manual
 // preview workflow only: see vite.config.ts); never in a normal or production build, where the branch below is constant-false.
@@ -65,6 +68,8 @@ createRoot(document.getElementById('root')!).render(
           <Suspense fallback={null}><CreateCompanyNew first onCreated={() => {}} /></Suspense>
         ) : preview === 'sign-in' ? (
           <Suspense fallback={null}><SignInNew /></Suspense>
+        ) : bx ? (
+          <Suspense fallback={null}><BxApp /></Suspense>
         ) : directions ? (
           <Suspense fallback={null}><DirectionsApp /></Suspense>
         ) : publicInvoice ? (

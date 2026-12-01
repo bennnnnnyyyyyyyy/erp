@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { TrialBalanceRow } from '@erp/shared';
+import { api } from '../lib/api';
+
+// Data for the new ERP screens (bx). Live data comes through the sample build's API, under the real rules. The sample build holds only
+// two sales orders and three customers, which cannot show a working list; so this layer adds a fixed sample history: earlier orders
+// and four more customers (PAST_*), marked `past: true`. Past orders open read only; every action works on the live ones.
+
+export type Status = 'open' | 'stock_requested' | 'approved' | 'delivered' | 'cancelled';
+export type Line = { itemId: string; qty: number; unitPriceMinor: number };
+export type Order = {
+  id: string; number: string; customerId: string; warehouseId: string; status: Status; lines: Line[]; totalMinor: number;
+  createdAt: string; createdBy: string; requestId: string | null; requestNumber: string | null; past: boolean;
+};
+export type Customer = { id: string; name: string; contact: string; phone: string; city: string; address: string };
+export type Item = { id: string; sku: string; name: string; nameAr: string; uom: string; reorderLevel: number | null };
+export type Warehouse = { id: string; name: string };
+export type StockRow = { itemId: string; warehouseId: string; onHand: number; available: number };
+export type Req = { id: string; number: string; requesterId: string; requesterName: string; warehouseId: string; reason: string; status: string; lines: { itemId: string; qty: number }[]; createdAt: string };
+export type PO = { id: string; number: string; supplierId: string; status: string; createdAt: string; lines: { itemId: string; qty: number; unitCostMinor: number }[] };
+
+const DAY = 86_400_000;
+const ago = (d: number, h = 10) => new Date(Date.now() - d * DAY - h * 3_600_000).toISOString();
+const PRICE: Record<string, number> = { i1: 5500, i2: 3200, i3: 1200, i4: 24000, i5: 9500 };
+
+export const PAST_CUSTOMERS: Customer[] = [
+  { id: 'x4', name: 'Delta Pharmacies', contact: 'Hany Lotfy', phone: '+20 40 333 1022', city: 'Tanta', address: '14 El-Geish St, Tanta' },
+  { id: 'x5', name: 'Nile Valley Clinics', contact: 'Dina Farouk', phone: '+20 2 2735 4410', city: 'Cairo', address: '9 Road 233, Maadi, Cairo' },
+  { id: 'x6', name: 'Cairo Beauty House', contact: 'Rana Samir', phone: '+20 2 3761 2208', city: 'Giza', address: '31 Mosadak St, Dokki, Giza' },
+  { id: 'x7', name: 'Alex Medical Supply', contact: 'Tarek Nabil', phone: '+20 3 4870 915', city: 'Alexandria', address: '5 Fouad St, Alexandria' },
+];
+/** A fixed earlier history (deterministic, so the pictures and checks are stable). */
+function pastOrders(): Order[] {
+  const who = ['c1', 'c2', 'x4', 'x5', 'c3', 'x6', 'c1', 'x7', 'x4', 'c2', 'x5', 'c1'];
+  const its = ['i1', 'i3', 'i2', 'i4', 'i5'];
+  const out: Order[] = [];
+  for (let k = 0; k < 24; k++) {
+    const n = 2 + (k % 3);
+    const lines: Line[] = Array.from({ length: n }, (_, j) => { const id = its[(k + j * 2) % its.length]!; return { itemId: id, qty: (((k * 7 + j * 13) % 40) + 5) * 10, unitPriceMinor: PRICE[id]! }; });
+    const status: Status = k === 5 || k === 17 ? 'cancelled' : k === 2 ? 'approved' : 'delivered';
+    out.push({
+      id: `p${k + 1}`, number: `SO-${String(9001 + k)}`.replace('SO-9', 'SO-8'), customerId: who[k % who.length]!, warehouseId: k % 4 === 3 ? 'w2' : 'w1',
+      status, lines, totalMinor: lines.reduce((s, l) => s + l.qty * l.unitPriceMinor, 0), createdAt: ago(3 + k * 2.6), createdBy: k % 2 ? 'u3' : 'u1',
+      requestId: null, requestNumber: status === 'cancelled' ? null : `OUT-${String(9001 + k).replace('9', '8')}`, past: true,
+    });
+  }
+  return out;
+}
+const PAST = pastOrders();
+
+/** Customer facts that the sample build does not hold (balance, credit limit, overdue, salesperson): fixed sample values. */
+export const CUSTOMER_FACTS: Record<string, { balanceMinor: number; overdueMinor: number; daysLate: number; limitMinor: number; salesperson: string }> = {
+  c1: { balanceMinor: 8200000, overdueMinor: 0, daysLate: 0, limitMinor: 25000000, salesperson: 'Mona Saeed' },
+  c2: { balanceMinor: 6400000, overdueMinor: 2100000, daysLate: 18, limitMinor: 15000000, salesperson: 'Karim Adel' },
+  c3: { balanceMinor: 1250000, overdueMinor: 0, daysLate: 0, limitMinor: 10000000, salesperson: 'Mona Saeed' },
+  x4: { balanceMinor: 4040000, overdueMinor: 3220000, daysLate: 34, limitMinor: 8000000, salesperson: 'Karim Adel' },
+  x5: { balanceMinor: 2380000, overdueMinor: 0, daysLate: 0, limitMinor: 12000000, salesperson: 'Mona Saeed' },
+  x6: { balanceMinor: 960000, overdueMinor: 0, daysLate: 0, limitMinor: 6000000, salesperson: 'Layla Hassan' },
+  x7: { balanceMinor: 3150000, overdueMinor: 640000, daysLate: 9, limitMinor: 9000000, salesperson: 'Karim Adel' },
+};
+export const BILLS_DUE = [
+  { id: 's2', name: 'Delta Plastics', amountMinor: 6860000, inDays: 2 },
+  { id: 's1', name: 'Nile Packaging Co.', amountMinor: 2850000, inDays: 5 },
+];
+export const PEOPLE: Record<string, { name: string; nameAr: string }> = {
+  u1: { name: 'Layla Hassan', nameAr: 'ليلى حسن' }, u2: { name: 'Karim Adel', nameAr: 'كريم عادل' }, u3: { name: 'Mona Saeed', nameAr: 'منى سعيد' },
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const monthStart = (back = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - back, 1); };
+const monthEnd = (back = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - back + 1, 0); };
+
+export type Data = {
+  orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[];
+  tbAll: TrialBalanceRow[]; months: { month: string; sales: number; cogs: number }[]; vatDueMinor: number;
+};
+
+export function useData() {
+  const [tick, setTick] = useState(0);
+  const [d, setD] = useState<Data | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  useEffect(() => {
+    let live = true;
+    const tb = (from: Date, to: Date) => api<TrialBalanceRow[]>(`/v1/accounting/trial-balance?from=${ymd(from)}&to=${ymd(to)}`).catch(() => [] as TrialBalanceRow[]);
+    const leafMove = (rows: TrialBalanceRow[], f: (r: TrialBalanceRow) => boolean) => rows.filter((r) => r.isLeaf && f(r)).reduce((s, r) => s + (r.creditMinor - r.debitMinor), 0);
+    void Promise.all([
+      api<Omit<Order, 'past'>[]>('/v1/sales/orders'), api<Customer[]>('/v1/sales/customers'), api<Item[]>('/v1/inventory/items'),
+      api<Warehouse[]>('/v1/inventory/warehouses'), api<StockRow[]>('/v1/inventory/stock'), api<Req[]>('/v1/inventory/requests'),
+      api<PO[]>('/v1/purchasing/orders'), tb(new Date(2000, 0, 1), new Date()),
+      Promise.all([5, 4, 3, 2, 1, 0].map(async (back) => { const rows = await tb(monthStart(back), back ? monthEnd(back) : new Date()); return { month: ymd(monthStart(back)).slice(0, 7), sales: leafMove(rows, (r) => r.kind === 'revenue'), cogs: -leafMove(rows, (r) => r.kind === 'expense' && r.code.startsWith('51')) }; })),
+      api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
+    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, tbAll, months, vat]) => {
+      if (!live) return;
+      setD({
+        orders: [...orders.map((o) => ({ ...o, past: false })), ...PAST].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, pos, tbAll, months, vatDueMinor: vat.dueMinor,
+      });
+    }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
+    return () => { live = false; };
+  }, [tick]);
+  return { d, err, reload };
+}
+
+/** Figures from the books (trial balance from the start to today). */
+export function figures(d: Data) {
+  const bal = (f: (r: TrialBalanceRow) => boolean) => d.tbAll.filter((r) => r.isLeaf && f(r)).reduce((s, r) => s + r.closingMinor, 0);
+  const cash = bal((r) => r.kind === 'asset' && r.code.startsWith('11'));
+  const owedIn = bal((r) => r.kind === 'asset' && r.code.startsWith('12'));
+  const owedOut = -bal((r) => r.kind === 'liability' && r.code.startsWith('21'));
+  const now = d.months[d.months.length - 1] ?? { sales: 0, cogs: 0 };
+  const last = d.months[d.months.length - 2] ?? { sales: 0, cogs: 0 };
+  const gp = now.sales - now.cogs;
+  return {
+    cash, owedIn, owedOut, afterOpen: cash + owedIn - owedOut, salesNow: now.sales, salesChange: last.sales ? Math.round(((now.sales - last.sales) / last.sales) * 100) : null,
+    gp, margin: now.sales ? Math.round((gp / now.sales) * 100) : null,
+    overdueIn: Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.overdueMinor, 0), dueWeek: BILLS_DUE.filter((b) => b.inDays <= 7).reduce((s, b) => s + b.amountMinor, 0),
+  };
+}
+
+export const onHand = (d: Data, itemId: string, warehouseId?: string) =>
+  d.stock.filter((s) => s.itemId === itemId && (!warehouseId || s.warehouseId === warehouseId)).reduce((n, s) => n + s.available, 0);
+export const itemOf = (d: Data, id: string) => d.items.find((i) => i.id === id);
+export const customerOf = (d: Data, id: string) => d.customers.find((c) => c.id === id);
+export const warehouseName = (d: Data, id: string) => d.warehouses.find((w) => w.id === id)?.name ?? id;
+export const lowItems = (d: Data) => d.items.filter((i) => i.reorderLevel !== null && onHand(d, i.id) <= (i.reorderLevel ?? 0));
+export const vatOf = (minor: number) => Math.round(minor * 0.14);
+
+export const act = {
+  requestStock: (id: string) => api<Order>(`/v1/sales/orders/${id}/request-stock`, { method: 'POST' }),
+  cancel: (id: string) => api<Order>(`/v1/sales/orders/${id}/cancel`, { method: 'POST' }),
+  decide: (id: string, action: 'approve' | 'reject') => api<Req>(`/v1/inventory/requests/${id}/${action}`, { method: 'POST', body: JSON.stringify({ comment: '' }) }),
+};
+export const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));

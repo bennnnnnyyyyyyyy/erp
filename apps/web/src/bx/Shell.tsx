@@ -1,0 +1,118 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import { formatMoney } from '@erp/shared';
+import { useI18n } from '../lib/i18n';
+import { useTheme } from '../lib/theme';
+import { Icon, type IconName } from './icons';
+import { RoleCentre } from './RoleCentre';
+import { type Key, useT } from './words';
+import './bx.css';
+
+// The new ERP screens (Ben, 1 Dec 2026: "base it on Dynamics 365 and other real ERPs; real density done well"). Fresh code: an app
+// bar, a left menu that folds to a rail, and the page. Only in the Design Lab build, at /bx; not released.
+
+export type Go = (to: string) => void;
+export const money = (minor: number, cur = 'EGP') => formatMoney({ amountMinor: minor, currency: cur });
+export const whole = (minor: number) => `EGP ${Math.round(minor / 100).toLocaleString('en-US')}`;
+export function useFmt() {
+  const { ar } = useT();
+  const loc = ar ? 'ar-EG-u-nu-latn' : 'en-GB';
+  return {
+    date: (iso: string) => new Date(iso).toLocaleDateString(loc, { day: '2-digit', month: 'short', year: 'numeric' }),
+    short: (iso: string) => new Date(iso).toLocaleDateString(loc, { day: 'numeric', month: 'short' }),
+    month: (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString(loc, { month: 'short', timeZone: 'UTC' }),
+    num: (n: number) => n.toLocaleString('en-US'),
+  };
+}
+
+function useAddress(): [string, Go] {
+  const [path, setPath] = useState(location.pathname);
+  useEffect(() => { const on = () => setPath(location.pathname); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
+  const go: Go = (to) => { history.pushState(null, '', to); setPath(to); window.scrollTo(0, 0); };
+  return [path, go];
+}
+
+const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[] }[] = [
+  { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes' }, { k: 'invoices' }, { k: 'customers' }] },
+  { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders' }, { k: 'bills' }, { k: 'suppliers' }] },
+  { area: 'stock', icon: 'box', links: [{ k: 'items' }, { k: 'stockOnHand' }, { k: 'requests' }, { k: 'approvals' }] },
+  { area: 'money', icon: 'coin', links: [{ k: 'payments' }, { k: 'bank' }] },
+  { area: 'accounting', icon: 'book', links: [] },
+  { area: 'reports', icon: 'chart', links: [] },
+];
+
+function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folded: boolean; onFold: () => void; onPick: () => void }) {
+  const { t, ar } = useT();
+  const [open, setOpen] = useState<Key | null>('sales');
+  const link = (k: Key, to: string | undefined, icon?: IconName, sub = false) => {
+    const on = !!to && (to === '/bx' ? path === '/bx' || path === '/bx/' : path.startsWith(to));
+    return (
+      <a key={k} href={to ?? '#'} className={`bx-nav-link${on ? ' on' : ''}${sub ? ' sub' : ''}${to ? '' : ' soon'}`} aria-current={on ? 'page' : undefined} title={folded ? t(k) : undefined}
+        onClick={(e) => { e.preventDefault(); if (to) { go(to); onPick(); } }}>
+        {icon ? <Icon name={icon} /> : null}<span>{t(k)}</span>
+      </a>
+    );
+  };
+  return (
+    <nav className={`bx-nav${folded ? ' folded' : ''}`} aria-label={t('menu')}>
+      <button type="button" className="bx-nav-fold" onClick={onFold} aria-label={folded ? t('expand') : t('collapse')} title={folded ? t('expand') : t('collapse')}>
+        <Icon name={folded === ar ? 'chevStart' : 'chevEnd'} size={16} />
+      </button>
+      {link('home', '/bx', 'home')}
+      {link('recent', undefined, 'clock')}
+      {link('pinned', undefined, 'pin')}
+      <div className="bx-nav-rule" />
+      {NAV.map((g) => (
+        <div key={g.area} className="bx-nav-group">
+          <button type="button" className="bx-nav-link bx-nav-area" aria-expanded={open === g.area} title={folded ? t(g.area) : undefined} onClick={() => (folded ? (onFold(), setOpen(g.area)) : setOpen(open === g.area ? null : g.area))}>
+            <Icon name={g.icon} /><span>{t(g.area)}</span>{g.links.length && !folded ? <Icon name="chevDown" size={14} className={open === g.area ? 'bx-rot' : undefined} /> : null}
+          </button>
+          {!folded && open === g.area ? g.links.map((l) => link(l.k, l.to, undefined, true)) : null}
+        </div>
+      ))}
+      <div className="bx-nav-end">{link('settings', undefined, 'gear')}</div>
+    </nav>
+  );
+}
+
+function AppBar({ onMenu }: { onMenu: () => void }) {
+  const { t, ar } = useT();
+  const { setPersonalLang } = useI18n();
+  const { dark, toggle } = useTheme();
+  return (
+    <header className="bx-bar">
+      <button type="button" className="bx-icon-btn bx-only-phone" onClick={onMenu} aria-label={t('menu')}><Icon name="menu" /></button>
+      <span className="bx-brand"><span className="bx-brand-mark" aria-hidden="true">B</span><span className="bx-brand-name">{t('appName')}</span></span>
+      <span className="bx-company">Demo Trading Co.<small>{t('sample')}</small></span>
+      <label className="bx-search">
+        <Icon name="search" size={16} />
+        <input type="search" placeholder={t('search')} aria-label={t('search')} />
+        <kbd>Ctrl K</kbd>
+      </label>
+      <span className="bx-bar-end">
+        <button type="button" className="bx-icon-btn" onClick={() => setPersonalLang(ar ? 'en' : 'ar')} aria-label={ar ? 'English' : 'العربية'} title={ar ? 'English' : 'العربية'}><Icon name="globe" /></button>
+        <button type="button" className="bx-icon-btn" onClick={toggle} aria-label={t('lightDark')} title={t('lightDark')} aria-pressed={dark}><Icon name="moon" /></button>
+        <button type="button" className="bx-icon-btn bx-has-dot" aria-label={t('alerts')} title={t('alerts')}><Icon name="bell" /></button>
+        <span className="bx-avatar" title="Layla Hassan">LH</span>
+      </span>
+    </header>
+  );
+}
+
+export function BxApp() {
+  const [path, go] = useAddress();
+  const [folded, setFolded] = useState(() => localStorage.getItem('bx.nav.folded') === '1');
+  const [drawer, setDrawer] = useState(false);
+  const fold = () => { const v = !folded; setFolded(v); localStorage.setItem('bx.nav.folded', v ? '1' : '0'); };
+  // Screen 1 only for now (erp-master, 1 Dec 2026): the sales orders list and the order come next.
+  const page: ReactNode = <RoleCentre go={go} />;
+  return (
+    <div className={`bx${folded ? ' bx-folded' : ''}${drawer ? ' bx-drawer' : ''}`}>
+      <AppBar onMenu={() => setDrawer(!drawer)} />
+      <div className="bx-body">
+        <Nav path={path} go={go} folded={folded && !drawer} onFold={drawer ? () => setDrawer(false) : fold} onPick={() => setDrawer(false)} />
+        {drawer ? <button type="button" className="bx-scrim" aria-label="×" onClick={() => setDrawer(false)} /> : null}
+        <main className="bx-main" data-part="bx.page">{page}</main>
+      </div>
+    </div>
+  );
+}
