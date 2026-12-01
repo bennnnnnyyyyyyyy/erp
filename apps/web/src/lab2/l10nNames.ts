@@ -200,7 +200,7 @@ export const NAMES_AR: Record<string, string> = {
   'Form page (a new sales order)': 'صفحة النموذج (أمر بيع جديد)',
   'From and to dates': 'تاريخا من وإلى',
   'From which warehouse': 'من أي مستودع',
-  'G: C that opens into B (Ben’s note), more life': 'G: C ينفتح إلى B (ملاحظة بن)، بحيوية أكثر',
+  'G: C that opens into B, more life': 'G: C ينفتح إلى B، بحيوية أكثر',
   'General': 'عام',
   'Going up and down': 'صعودًا وهبوطًا',
   'Greeting and date': 'التحية والتاريخ',
