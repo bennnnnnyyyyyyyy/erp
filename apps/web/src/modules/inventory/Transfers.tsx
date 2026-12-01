@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { localName, unitLabel } from '../../lib/names';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
 import { AmountField, TextField, fieldOk } from '../../components/Fields';
@@ -20,6 +20,10 @@ import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import { useCatalog } from './Inventory';
 
+import { ChangedNotice } from '../../components/ChangedNotice';
+
+/** Live updates: transfer screens reload when a transfer changes (lib/liveChanges.ts). */
+const LIVE_TRANSFERS = ['stock_transfer'] as const;
 import { tr, trf } from '../../lib/i18n';
 // Transfers between warehouses (sql/033, documentation/plans/INVENTORY_TRANSFERS_PLAN.md). A person requests, a manager approves,
 // the source warehouse dispatches (stock is in transit, in no warehouse), the destination warehouse receives. The database refuses
@@ -65,8 +69,8 @@ export function TransfersList() {
   const cat = useCatalog();
   const who = usePeople();
   const session = useSession();
-  const transfers = useLoad(() => api<DemoTransfer[]>('/v1/inventory/transfers'));
-  const transit = useLoad(() => api<InTransitRow[]>('/v1/inventory/in-transit'));
+  const transfers = useLoad(() => api<DemoTransfer[]>('/v1/inventory/transfers'), { live: LIVE_TRANSFERS });
+  const transit = useLoad(() => api<InTransitRow[]>('/v1/inventory/in-transit'), { live: LIVE_TRANSFERS });
   const [filter, setFilter] = useState<'all' | 'submitted' | 'dispatched'>('all');
   const canCreate = hasPermission(session.permissions, 'inventory.transfers.create');
   const rows = (transfers.data ?? []).filter((t) => filter === 'all' || t.status === filter);
@@ -194,8 +198,10 @@ export function TransferPage() {
   const id = useParam('id');
   const session = useSession();
   const cat = useCatalog();
-  const transfer = useLoad(() => api<DemoTransfer>(`/v1/inventory/transfers/${id}`));
+  const transfer = useLoad(() => api<DemoTransfer>(`/v1/inventory/transfers/${id}`), { live: LIVE_TRANSFERS, editing: () => commentRef.current.trim() !== '' });
   const [comment, setComment] = useState('');
+  const commentRef = useRef(comment);
+  commentRef.current = comment;
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -226,6 +232,7 @@ export function TransferPage() {
   return (
     <section className="page">
       <BackLink to="/inventory/transfers" label={tr('← Stock transfers')} backLabel={tr('← Back')} />
+      <ChangedNotice loaded={transfer} />
       <div className="page-head">
         <h1 className="mono">{t.number}</h1>
         <StatusPill status={t.status} />

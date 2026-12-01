@@ -11,6 +11,57 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Hold-area warehouses (sql/124 + test 121, applied to live)
+
+**Objective.** Ben, 1 Dec: a warehouse can be a "hold area" (quarantine, returns, damaged). Its stock is never offered for sales and does not count as available for orders or low stock. Demo Cosmetics Factory's "Quarantine" warehouse is the first. Old UI: the rule plus one plain switch (Ben's rule).
+
+**Actions Completed.**
+- `sql/124_inv_hold_warehouses.sql`: `inv_warehouses.hold_area` and `inv_set_warehouse_hold` (owners and admins, audited).
+- Seven functions are copied from their latest migrations. Each matched live by md5 on 1 Dec, and only the hold-area rule was added:
+  - `sal_create_order` (019) and `sal_request_stock` (020) refuse a hold area.
+  - `sal__ingest_shopify_order` (059): the warehouse pick skips hold areas.
+  - The following leave hold areas out of available stock: `inv__forecast_for` (064), `inv_low_stock_popup` (106), `alr__run_core` (086 body, the stock-below rule) and `insights_home` (112, the low count; stock value still counts every warehouse).
+- Not changed, on purpose: transfers out of or into a hold area, ordinary stock requests (write-offs), counts, adjustments, reports, valuation, and reservations already open. Possible follow-up: the forecast still counts write-offs from a hold area as usage.
+- Test `sql/tests/121_inv_hold_warehouses.sql`: the rules, the audit, roles, company isolation, and the Shopify pick.
+- API: the warehouse list returns `holdArea` (read without it before sql/124); `PUT /v1/inventory/warehouses/:id/hold`.
+- Web: a checkbox on Edit warehouse; sales orders never offer a hold area (purchases still may); the "move from" hint skips hold areas. Arabic; tests.
+
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration + test 121 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `hold_area` column and no `inv_set_warehouse_hold`. Non-destructive (one added column with a default, functions replaced): erp-master applies it. **Applied to live 1 Dec by erp-master:** 5 checks ok, test 121 passed on live.
+
+**Safety Status.**
+- All 118 SQL tests pass on PGlite, and 124 reruns cleanly. A deliberately broken copy of test 121 failed, so the test really runs.
+- API 1273 and web 255 tests pass; typecheck is clean.
+- To mark the factory's "Quarantine" warehouse after the apply: Stock, then Edit warehouse, then tick "Hold area".
+
+## 2026-12-01 — Live updates in the old UI (sql/123 + test 120, applied to live)
+
+**Objective.** Ben: "the app doesn't live update, a page refresh is required". Plan `.temp/2026-12-01-live-updates-plan.md`; Ben's answers: about 10 s is fine, and while editing show "This changed: reload". Old UI: function only (Ben's rule, 1 Dec).
+
+**Actions Completed.**
+- `sql/123_core_changes_since.sql`: `core_changes_since(p_since)`, read-only. It gives the newest audit number of the caller's company and the kinds of record (entity_type) changed since then (`all` above 500). No table or index. `sql/tests/120_core_changes_since.sql` covers isolation and the 500 limit.
+- API: `GET /v1/core/changes?since=N` (any member; answers seq null before sql/123). Test `apps/api/test/live_changes.test.ts`.
+- Web: `lib/liveChanges.ts`, one watcher per tab. It checks every 10 s while visible, at once on focus or reconnect, and when another tab of the browser saves (BroadcastChannel from `api()`). It stays off in the sample build and before sql/123.
+- `useLoad(load, { live, editing })` and `usePaged(..., live)` reload quietly, with no loading flash. While editing they set `changed`, which `components/ChangedNotice.tsx` shows as "This changed." with a Reload button. A list with more pages loaded is not reloaded.
+- Wired in: stock requests (list and detail, comment = editing), transfers (list, in transit, detail), stock counts (list and detail, entered quantities or a comment = editing), the stock page, sales orders (list and detail), and the bell (reloads on any change, besides its 15 s timer).
+- Arabic for the two texts; test `lib/liveChanges.test.ts`. New-UI plan §2.4 lines added.
+
+**Database / System Result.** sql/123 applied to live 1 Dec by erp-master after a rolled-back dry run. Its checks were ok, the function is present, and test 120 passed on live. sql/README.md row marked applied.
+
+**Safety Status.**
+- Typecheck clean (shared, API, web). Tests: shared 146, API 1268, web 252; SQL test 120 on PGlite (also checked that a broken copy fails). Biome 0 errors.
+- Not seen in a browser: the watcher needs the real API, and the sample build has it off. After the deploy, open a stock request in two browsers, approve it in one, and the other updates within about 10 s.
+- Polling load is one small query per open tab every 10 s, far under the 600 a minute per person limit.
+
+## 2026-12-01 — sql/121 applied to live (date presets)
+
+**Objective.** Apply sql/121 (week start setter, fiscal year dates for every member, saved reports keep their period choice), merged in #143.
+
+**Actions Completed.** erp-master applied `sql/121_core_periods.sql` to live with `supabase db query --linked -f` (project ggoerp), under Ben's standing yes of 1 Dec for safe migrations (dry run passed, nothing destructive). Then it ran test 118 on live. `sql/README.md` row marked applied (next-jobs).
+
+**Database / System Result.** Before: the md5 of `rpt__check` on live matched the body copied into 121. After: the migration's 3 verification checks were ok, and test 118 ended "ALL TESTS PASSED (everything rolled back)". The week start can now be saved, every member gets the fiscal years, and saved reports keep their period choice.
+
+**Safety Status.** Rolled-back dry runs on live passed before (1 Dec, twice). Ben checks the finance and accounting period pickers on the real app after the deploy.
+
 ## 2026-12-01 — Date presets in every period picker (Job 3; sql/121 + test 118 NOT applied)
 
 **Objective.** Roadmap §3.1 and the next-jobs brief: every period picker offers the same presets (Today, This week, This month, Last

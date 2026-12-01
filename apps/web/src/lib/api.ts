@@ -1,6 +1,7 @@
 import type { ApiResponse } from '@erp/shared';
 import { demoApi, demoMode } from './demo';
 import { currentLanguage, tr, trf } from './i18n';
+import { changedHere } from './liveChanges';
 import { NEXT_STEP_EVENT, nextStepFor } from './nextStep';
 import { supabase } from './supabase';
 
@@ -93,6 +94,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, tr('The server sent an unreadable response'));
   }
   if (!body.success) throw new ApiError(body.status, withNextStep(translateServerError(body.error), body.code), body.code);
+  // Live updates: a change made here reaches this person's other open tabs at once (lib/liveChanges.ts).
+  if ((init.method ?? 'GET').toUpperCase() !== 'GET') changedHere();
   return body.data;
 }
 

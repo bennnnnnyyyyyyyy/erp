@@ -16,6 +16,9 @@ import { ClerkActions } from './ClerkActions';
 import { tr, trf } from '../../lib/i18n';
 import { qty, useCatalog } from './inventoryShared';
 import { emptyColumnKeys } from './taskFirst';
+
+/** Live updates: stock reloads when anything that moves stock changes (lib/liveChanges.ts). */
+const LIVE_STOCK = ['stock_request', 'stock_transfer', 'stock_count', 'stock_adjustment', 'purchase_order', 'sales_note', 'supplier_note', 'batch', 'item', 'inv_item', 'warehouse'] as const;
 import { AddItemModal, AddWarehouseModal, EditItemModal, EditWarehouseModal } from './ItemModals';
 
 // ------------------------------------------------------------------ stock on hand and items
@@ -26,8 +29,8 @@ type StockLine = DemoItem & { tracksBatches?: boolean; warehouseId: string | nul
 
 export function StockPage() {
   const cat = useCatalog();
-  const stock = useLoad(() => api<StockRow[]>('/v1/inventory/stock'));
-  const requests = useLoad(() => api<DemoRequest[]>('/v1/inventory/requests'));
+  const stock = useLoad(() => api<StockRow[]>('/v1/inventory/stock'), { live: LIVE_STOCK });
+  const requests = useLoad(() => api<DemoRequest[]>('/v1/inventory/requests'), { live: LIVE_STOCK });
   const [warehouseId, setWarehouseId] = useState('all');
   const [adding, setAdding] = useState(false);
   const [addingWarehouse, setAddingWarehouse] = useState(false);
