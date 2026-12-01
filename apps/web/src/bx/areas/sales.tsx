@@ -110,7 +110,7 @@ export const invoiceRecord: RecCfg<Invoice> = {
   kicker: 'invoice', title: (i, h) => `${i.number} · ${nameOf(h.d, i.customerId)}`,
   status: (i, h) => ({ label: h.t(i.status === 'paid' ? 'stPaid' : i.status === 'overdue' ? 'stOverdue' : 'stUnpaid'), tone: i.status === 'paid' ? 'ok' : i.status === 'overdue' ? 'bad' : 'info' }),
   next: (i, h) => (i.status === 'paid' ? h.t('nextPaid') : i.status === 'overdue' ? h.t('nextOverdue') : h.t('nextUnpaid', { date: h.f.date(i.due) })),
-  primary: (i) => (i.status === 'paid' ? null : { label: 'recordPayment', icon: 'wallet', to: '/bx/money/payments/new' }),
+  primary: (i) => (i.status === 'paid' ? null : { label: 'recordPayment', icon: 'wallet', to: '/bx/soon/recordPayment' }),
   summary: (i, h) => [{ label: 'customer', value: nameOf(h.d, i.customerId) }, { label: 'totalWithVat', value: money(i.subMinor + i.vatMinor) }, { label: 'invoiceDate', value: h.f.date(i.date) }, { label: 'dueOn', value: h.f.date(i.due) }],
   sections: (i, h) => { const c = h.d.customers.find((x) => x.id === i.customerId); return [
     { title: 'general', body: <Fields items={[{ label: h.t('billTo'), value: c?.name }, { label: h.t('address'), value: c?.address || '—' }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due) }, { label: h.t('fromOrder'), value: <a href={`/bx/sales/orders/${i.order.id}`} onClick={(e) => { e.preventDefault(); h.go(`/bx/sales/orders/${i.order.id}`); }}>{i.order.number}</a> }, { label: h.t('salesperson'), value: CUSTOMER_FACTS[i.customerId]?.salesperson ?? PEOPLE[i.order.createdBy]?.name ?? '—' }]} /> },

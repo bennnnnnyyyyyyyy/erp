@@ -95,7 +95,7 @@ export const billsList: ListCfg<Bill> = {
     </>
   ),
   open: (b) => `/bx/buy/bills/${b.id}`,
-  actions: [{ label: 'payBills', icon: 'wallet', primary: true, to: '/bx/money/payments' }],
+  actions: [{ label: 'payBills', icon: 'wallet', primary: true, to: '/bx/money/payments?view=out' }],
 };
 
 export const billRecord: RecCfg<Bill> = {
@@ -104,7 +104,7 @@ export const billRecord: RecCfg<Bill> = {
   kicker: 'bill', title: (b, h) => `${b.number} · ${supName(h.d, b.supplierId)}`,
   status: (b, h) => ({ label: billLabel(b.status, h), tone: billTone(b.status) }),
   next: (b, h) => (b.status === 'paid' ? h.t('nextPaid') : b.status === 'overdue' ? h.t('nextBillLate') : h.t('nextBillDue', { date: h.f.date(b.due) })),
-  primary: (b) => (b.status === 'paid' ? null : { label: 'pay', icon: 'wallet', to: '/bx/money/payments' }),
+  primary: (b) => (b.status === 'paid' ? null : { label: 'pay', icon: 'wallet', to: '/bx/soon/recordPayment' }),
   summary: (b, h) => [{ label: 'supplier', value: supName(h.d, b.supplierId) }, { label: 'totalWithVat', value: money(b.subMinor + b.vatMinor) }, { label: 'billDate', value: h.f.date(b.date) }, { label: 'dueOn', value: h.f.date(b.due) }],
   sections: (b, h) => [
     { title: 'general', body: <Fields items={[{ label: h.t('supplier'), value: linkTo(h, `/bx/buy/suppliers/${b.supplierId}`, supName(h.d, b.supplierId)) }, { label: h.t('billDate'), value: h.f.date(b.date) }, { label: h.t('dueOn'), value: h.f.date(b.due) }, { label: h.t('fromPo'), value: linkTo(h, `/bx/buy/orders/${b.po.id}`, b.po.number) }]} /> },

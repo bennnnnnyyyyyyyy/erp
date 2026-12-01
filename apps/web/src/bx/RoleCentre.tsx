@@ -70,7 +70,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const maxMonth = Math.max(1, ...d.months.map((m) => m.sales));
 
   const kpis: { label: string; value: string; sub: ReactNode; tone?: 'good' | 'bad'; to?: string }[] = [
-    { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }), to: '/bx/soon/bank' },
+    { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }), to: '/bx/money/bank' },
     { label: t('salesMonth'), value: whole(fig.salesNow), sub: fig.salesChange === null ? '' : <><span className={fig.salesChange >= 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange >= 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t('vsLast')}</>, to: '/bx/sales/orders' },
     { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/soon/reports' },
     { label: t('owedToYou'), value: whole(fig.owedIn), sub: <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span>, tone: 'bad', to: '/bx/sales/invoices' },
@@ -89,7 +89,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   );
   const actionList: { k: Parameters<typeof t>[0]; icon: IconName; primary?: boolean; to?: string }[] = [
     { k: 'newSalesOrder', icon: 'plus', primary: true, to: '/bx/sales/orders/new' }, { k: 'newPurchaseOrder', icon: 'plus', to: '/bx/soon/newPurchaseOrder' }, { k: 'receiveGoods', icon: 'truck', to: '/bx/buy/orders' },
-    { k: 'askStock', icon: 'box', to: '/bx/stock/requests' }, { k: 'recordPayment', icon: 'wallet', to: '/bx/soon/payments' },
+    { k: 'askStock', icon: 'box', to: '/bx/stock/requests' }, { k: 'recordPayment', icon: 'wallet', to: '/bx/soon/recordPayment' },
   ];
   const actions = (
     <div className="bx-cmd" role="toolbar" aria-label={t('more')} {...part('actions')}>

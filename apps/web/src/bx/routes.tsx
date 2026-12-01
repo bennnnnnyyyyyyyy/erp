@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { billRecord, billsList, purchaseOrderRecord, purchaseOrdersList, supplierRecord, suppliersList } from './areas/purchasing';
 import { countRecord, countsList, itemRecord, itemsList, onHandList, requestRecord, requestsList, transferRecord, transfersList } from './areas/stock';
+import { bankList, bankRecord, paymentRecord, paymentsList } from './areas/money';
 import { customerRecord, customersList, invoiceRecord, invoicesList } from './areas/sales';
 import { useData } from './data';
 import { BxList, type ListCfg } from './kit/BxList';
@@ -22,6 +23,8 @@ const AREAS: { base: string; list: AnyList; rec?: AnyRec }[] = [
   { base: '/bx/stock/requests', list: requestsList, rec: requestRecord },
   { base: '/bx/stock/transfers', list: transfersList, rec: transferRecord },
   { base: '/bx/stock/counts', list: countsList, rec: countRecord },
+  { base: '/bx/money/payments', list: paymentsList, rec: paymentRecord },
+  { base: '/bx/money/bank', list: bankList, rec: bankRecord },
 ];
 
 function Load({ render }: { render: (d: NonNullable<ReturnType<typeof useData>['d']>, reload: () => void) => ReactNode }) {

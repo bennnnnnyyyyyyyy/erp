@@ -523,4 +523,8 @@ export const NAMES_AR: Record<string, string> = {
   'Transfers': 'التحويلات',
   'A transfer': 'تحويل',
   'A stock count': 'جرد',
+  'Payments': 'المدفوعات',
+  'A payment': 'دفعة',
+  'Bank and cash': 'البنك والخزنة',
+  'A bank account': 'حساب بنكي',
 };

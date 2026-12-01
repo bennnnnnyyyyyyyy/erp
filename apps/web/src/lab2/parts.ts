@@ -134,6 +134,10 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   bxRecord('bxtransfer', 'A transfer', '/bx/stock/transfers', 'pt1'),
   bxList('bxcounts', 'Stock counts', '/bx/stock/counts'),
   bxRecord('bxcount', 'A stock count', '/bx/stock/counts', 'pc1'),
+  bxList('bxpayments', 'Payments', '/bx/money/payments'),
+  bxRecord('bxpayment', 'A payment', '/bx/money/payments', 'pin-i-p12'),
+  bxList('bxbank', 'Bank and cash', '/bx/money/bank'),
+  bxRecord('bxbankacc', 'A bank account', '/bx/money/bank', 'a1102'),
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
     key: 'empty',
