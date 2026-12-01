@@ -108,4 +108,18 @@ export const KIT_SCREENS: Lab2Screen[] = [
   doc('journaldoc', 'Manual journal (Accounting)', '/accounting/journals', '/accounting/journals/mj1'),
   list('accounts', 'Chart of accounts (Accounting)', '/accounting/accounts'),
   doc('account', 'Account (Accounting)', '/accounting/accounts', '/accounting/accounts/1101'),
+  // Reports
+  list('schedules', 'Scheduled reports (Reports)', '/reports/schedules'),
+  list('alerts', 'Alert rules (Reports)', '/alerts'),
+  // Settings
+  list('users', 'Users (Settings)', '/settings/users'),
+  list('branches', 'Branches (Settings)', '/settings/branches'),
+  list('apps', 'Apps (Settings)', '/settings/apps'),
+  list('audit', 'Audit log (Settings)', '/settings/audit'),
+  // People and approvals
+  list('people', 'People (People)', '/hr'),
+  list('tasks', 'Tasks (People)', '/tasks'),
+  doc('task', 'Task (People)', '/tasks', '/tasks/tk1'),
+  list('notifications', 'Notifications (People)', '/messaging'),
+  list('outbox', 'Message outbox (People)', '/messaging/outbox'),
 ];

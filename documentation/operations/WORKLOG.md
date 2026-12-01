@@ -11,6 +11,27 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Every page in 5+ versions, part 5: reports, settings and people lists (track-c, feat/bellvox-look)
+
+**Objective.** Continue Ben's order (every page in A–E): the remaining list pages.
+
+**Actions Completed.**
+- `modules/kit/pagesCore.ts` (new): scheduled reports, alert rules, users, branches, apps, audit log, people, tasks, notifications,
+  message outbox (list kit); a task (document kit). Users and audit read the real API's fields (found when the sample's audit
+  rows broke the first try).
+- `registry.tsx`: their `newComponent`; a `labApp` helper puts tasks, messaging, people and alerts in the Lab build with only their
+  kit screens (new UI only). `lib/demo.ts`: those modules switched on in the new UI's sample. `parts.test.ts`: scheduled reports
+  now opens its own Lab screen.
+- `lab2/kitScreens.ts`: 11 more Lab screens (walk now 71). Arabic for every new text and name.
+
+**Database / System Result.** None. Released to the Lab.
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 476 pass.
+- Headless check on the local Lab, each screen A–E in English and Arabic at 1360 and 390 px: the kit with rows, nothing too wide,
+  no page errors.
+- Not pushed; Ben pushes.
+
 ## 2026-12-01 — Every page in 5+ versions, part 4: Money and Accounting lists and documents (track-c, feat/bellvox-look)
 
 **Objective.** Continue Ben's order (every page in A–E): Money (finance, treasury) and Accounting.

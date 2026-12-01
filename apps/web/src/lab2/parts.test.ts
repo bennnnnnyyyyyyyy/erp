@@ -43,7 +43,7 @@ describe('Design Lab 2 parts', () => {
     expect(at('/reports/new')).toBe('rbuild frame phone');
     expect(at('/reports/demo-report-r1')).toBe('rbuild frame phone');
     expect(at('/reports/forecast')).toBe('rfc frame phone');
-    expect(at('/reports/schedules')).toBe('frame phone');
+    expect(at('/reports/schedules')).toBe('schedules frame phone'); // a page-kit screen since 1 Dec 2026
     expect(at('/')).toBe('home frame phone');
     expect(at('/sales/empty-preview')).toBe('empty frame phone');
     expect(at('/inventory/approvals')).toBe('approvals frame phone');

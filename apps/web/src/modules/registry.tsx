@@ -111,6 +111,20 @@ const JournalsNew = lazyNamed(() => import('./kit/pagesAccounting'), 'JournalsNe
 const JournalDocNew = lazyNamed(() => import('./kit/pagesAccounting'), 'JournalDocNew');
 const AccountsNew = lazyNamed(() => import('./kit/pagesAccounting'), 'AccountsNew');
 const AccountDocNew = lazyNamed(() => import('./kit/pagesAccounting'), 'AccountDocNew');
+const SchedulesNew = lazyNamed(() => import('./kit/pagesCore'), 'SchedulesNew');
+const AlertsNew = lazyNamed(() => import('./kit/pagesCore'), 'AlertsNew');
+const UsersNew = lazyNamed(() => import('./kit/pagesCore'), 'UsersNew');
+const BranchesNew = lazyNamed(() => import('./kit/pagesCore'), 'BranchesNew');
+const AppsNew = lazyNamed(() => import('./kit/pagesCore'), 'AppsNew');
+const AuditNew = lazyNamed(() => import('./kit/pagesCore'), 'AuditNew');
+const PeopleNew = lazyNamed(() => import('./kit/pagesCore'), 'PeopleNew');
+const TasksNew = lazyNamed(() => import('./kit/pagesCore'), 'TasksNew');
+const TaskDocNew = lazyNamed(() => import('./kit/pagesCore'), 'TaskDocNew');
+const NotificationsNew = lazyNamed(() => import('./kit/pagesCore'), 'NotificationsNew');
+const OutboxNew = lazyNamed(() => import('./kit/pagesCore'), 'OutboxNew');
+/** An app the old sample build hides: in the new UI's sample build (Design Lab 2) it shows only its page-kit screens. */
+const labApp = (app: AppDef): AppDef[] =>
+  !demoMode ? [app] : newUi ? [{ ...app, pages: app.pages.filter((p) => p.newComponent).map((p) => ({ ...p, newOnly: true })) }] : [];
 /** Pages the old sample build hides (no sample data). In the new UI's sample build (Design Lab 2) a page that has a page-kit screen is
  *  shown, new UI only, with the kit's own sample rows; the old UI's sample build is unchanged. */
 const demoLab = <P extends { newComponent?: ComponentType; newOnly?: boolean }>(pages: P[]): P[] =>
@@ -331,8 +345,8 @@ const TASKS_APP: AppDef = {
   suite: 'Warehouse',
   basePath: '/tasks',
   pages: [
-    { path: '', label: 'Tasks', permission: 'tasks.tasks.read', component: TasksPage },
-    { path: '/:id', label: 'Task', permission: 'tasks.tasks.read', component: TaskPage, nav: false, parent: '' },
+    { path: '', label: 'Tasks', permission: 'tasks.tasks.read', component: TasksPage, newComponent: TasksNew },
+    { path: '/:id', label: 'Task', permission: 'tasks.tasks.read', component: TaskPage, newComponent: TaskDocNew, nav: false, parent: '' },
   ],
 };
 
@@ -344,9 +358,9 @@ const MESSAGING_APP: AppDef = {
   suite: 'Warehouse',
   basePath: '/messaging',
   pages: [
-    { path: '', label: 'Notifications', permission: 'messaging.notifications.read', component: NotificationsPage },
+    { path: '', label: 'Notifications', permission: 'messaging.notifications.read', component: NotificationsPage, newComponent: NotificationsNew },
     { path: '/whatsapp', label: 'Connect WhatsApp and Telegram', permission: 'messaging.notifications.read', component: ConnectPhonePage },
-    { path: '/outbox', label: 'Message outbox', permission: 'messaging.outbox.manage', component: OutboxPage },
+    { path: '/outbox', label: 'Message outbox', permission: 'messaging.outbox.manage', component: OutboxPage, newComponent: OutboxNew },
   ],
 };
 
@@ -355,7 +369,8 @@ const DEMO_BOOKS = new Set(['finance/vat', 'accounting', 'accounting/trial-balan
   'accounting/journals/new', 'accounting/journals/:id', 'accounting/journals/:id/edit', 'accounting/accounts/:id']);
 export const APPS: AppDef[] = [
   INVENTORY_APP,
-  ...(demoMode ? [] : [TASKS_APP, MESSAGING_APP]),
+  ...labApp(TASKS_APP),
+  ...labApp(MESSAGING_APP),
   PURCHASING_APP,
   ...(demoMode ? [DEMO_SALES_APP] : [SALES_APP]),
   // Real API only (no sample-data version). Owner and admin only. In the new UI's demo, only the pages with sample books
@@ -412,12 +427,12 @@ export const APPS: AppDef[] = [
     ].filter((p) => !demoMode || p.newComponent),
   } satisfies AppDef]),
   // People (sql/102; HR_APP_INTEGRATION_PLAN.md): the staff directory from the HR & payroll app. Real API only. Every member reads it.
-  ...(demoMode ? [] : [{
+  ...labApp({
     key: 'hr', module: 'hr', name: 'People', description: 'Your staff from the HR and payroll app: who works where',
     suite: 'Core', basePath: '/hr', pages: [
-      { path: '', label: 'People', permission: 'hr.people.read', component: PeoplePage },
+      { path: '', label: 'People', permission: 'hr.people.read', component: PeoplePage, newComponent: PeopleNew },
     ],
-  } satisfies AppDef]),
+  }),
   // Reports & Insights (REPORTS_INSIGHTS_PLAN.md). Ben, 24 Nov 2026 (Q1): after every business app, before the tutorial, Guide and
   // Settings. Step 1 is the library: links to the reports that exist, each shown only to people who may open it.
   {
@@ -430,7 +445,7 @@ export const APPS: AppDef[] = [
       // Step 4 (sql/110): the sales forecast (the sample build has a made-up one, lib/demoReports.ts; the new UI's is richer).
       { path: '/forecast', label: 'Sales forecast', permission: 'reports.forecast.read', component: SalesForecastPage, newComponent: SalesForecastNew },
       // Step 6 (sql/112): scheduled reports (owners and admins).
-      { path: '/schedules', label: 'Scheduled reports', permission: 'reports.schedules.manage', component: ReportSchedulesPage },
+      { path: '/schedules', label: 'Scheduled reports', permission: 'reports.schedules.manage', component: ReportSchedulesPage, newComponent: SchedulesNew },
       { path: '/:id', label: 'Report', permission: 'reports.custom.read', component: ReportBuilderPage, newComponent: ReportBuilderNew, nav: false, parent: '' },
       // Step 3: a ready-made report opens in the builder and runs at once.
       { path: '/template/:key', label: 'Report', permission: 'reports.custom.read', component: ReportBuilderPage, newComponent: ReportBuilderNew, nav: false, parent: '' },
@@ -445,12 +460,12 @@ export const APPS: AppDef[] = [
     ],
   } satisfies AppDef]),
   // Alert rules and teams (sql/028). Real API only. Owner and admin only.
-  ...(demoMode ? [] : [{
+  ...labApp({
     key: 'alerts', module: 'alerts', name: 'Alerts', description: 'Alerts for low stock, expiring batches and overdue receivables',
     suite: 'Warehouse', basePath: '/alerts', pages: [
-      { path: '', label: 'Alert rules', permission: 'alerts.rules.view', component: AlertsPage },
+      { path: '', label: 'Alert rules', permission: 'alerts.rules.view', component: AlertsPage, newComponent: AlertsNew },
     ],
-  } satisfies AppDef]),
+  }),
   // The guide: shown in every organization, including the sample companies (unlike the getting-started tutorial).
   {
     key: 'guide',
@@ -476,9 +491,9 @@ export const APPS: AppDef[] = [
       { path: '/me', label: 'My settings', component: MySettings },
       // The licence (on-premises servers only, LICENCE_PLAN.md): owners and admins; never shown in the cloud.
       { path: '/licence', label: 'Licence', permission: 'core.org.manage', component: LicenceSettings, visible: (s: SessionInfo) => Boolean(s.licence && s.licence.state !== 'not_required') },
-      { path: '/users', label: 'Users', permission: 'core.users.manage', component: UsersSettings },
+      { path: '/users', label: 'Users', permission: 'core.users.manage', component: UsersSettings, newComponent: UsersNew },
       // Real API only: the sample-data demo has no branches (it stayed on the loading skeleton; found by the smoke test).
-      ...(demoMode ? [] : [{ path: '/branches', label: 'Branches', permission: 'core.org.manage', component: BranchesSettings }]),
+      ...demoLab<AppPage>([{ path: '/branches', label: 'Branches', permission: 'core.org.manage', component: BranchesSettings, newComponent: BranchesNew }]),
       // Integrations (INTEGRATIONS_PLAN.md wave 1). Real API only. Owner and admin only.
       ...(demoMode ? [] : [{ path: '/integrations', label: 'Integrations', permission: 'core.integrations.view', component: IntegrationsSettings }]),
       // Import items, customers and suppliers from a CSV or Excel file (Sheets option A). Each kind needs its own manage permission.
@@ -487,8 +502,8 @@ export const APPS: AppDef[] = [
       ...(demoMode ? [] : [{ path: '/documents', label: 'Invoices and documents', permission: 'core.templates.manage', component: DocumentSettings }]),
       // The company's ETA tax registration and branch address (Ben, 25 Nov 2026): the API existed, no screen called it.
       ...(demoMode ? [] : [{ path: '/einvoicing', label: 'E-invoicing', permission: 'einvoicing.settings.read', component: EInvoicingSettings }]),
-      { path: '/apps', label: 'Apps', permission: 'core.org.manage', component: AppsSettings },
-      { path: '/audit', label: 'Audit log', permission: 'core.org.manage', component: AuditLog },
+      { path: '/apps', label: 'Apps', permission: 'core.org.manage', component: AppsSettings, newComponent: AppsNew },
+      { path: '/audit', label: 'Audit log', permission: 'core.org.manage', component: AuditLog, newComponent: AuditNew },
     ],
   },
 ];
