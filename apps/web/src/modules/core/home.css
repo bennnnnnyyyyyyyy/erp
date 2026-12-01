@@ -238,3 +238,8 @@
   .ho-decide li { flex-direction: column; align-items: stretch; }
   .ho-decide-acts .ho-btn { flex: 1; }
 }
+.ho-decide-big li { flex-direction: column; align-items: stretch; }
+.ho-decide-big .ho-decide-acts .ho-btn { flex: 1; }
+.ho-k-side { min-inline-size: 0; }
+.ho-k-main, .ho-two > *, .ho-grid > * { min-inline-size: 0; }
+.ho { min-inline-size: 0; }

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Loading } from './Loading';
 import { api } from '../lib/api';
 import { demoMode } from '../lib/demo';
@@ -78,7 +78,8 @@ function UserMenu({ onSwitchOrg, onSignOut }: { onSwitchOrg: () => void; onSignO
   );
 }
 
-export function ShellNew({ onSwitchOrg, onSignOut }: { onSwitchOrg: () => void; onSignOut: () => void }) {
+/** topbarExtra: something shown in the top bar before the company name (the sample build's "DEMO ▾" pill, from main). */
+export function ShellNew({ onSwitchOrg, onSignOut, topbarExtra }: { onSwitchOrg: () => void; onSignOut: () => void; topbarExtra?: ReactNode }) {
   const session = useSession();
   const { t, lang, setOrgLang, syncAccountLang, setAccountSaver, asked, ready } = useI18n();
   const { dark, toggle } = useTheme();
@@ -125,6 +126,7 @@ export function ShellNew({ onSwitchOrg, onSignOut }: { onSwitchOrg: () => void; 
   // New frame (new UI plan, 23 Nov 2026): app bar with one search, and the menu in one of three versions being decided (Design Lab).
   const end = (
     <>
+      {topbarExtra}
       <span className="company-name fr-company"><CompanyLogo /><bdi>{session.org?.name}</bdi></span>
       <button className="icon-btn fr-icon" onClick={toggle} aria-label={dark ? t('Switch to light mode') : t('Switch to dark mode')} title={dark ? t('Switch to light mode') : t('Switch to dark mode')}>
         {dark ? '☀' : '☾'}

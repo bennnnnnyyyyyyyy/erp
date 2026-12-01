@@ -201,7 +201,7 @@ export function HomeOwner({ version, head, quick, reports, part }: { version: 'H
   const session = useSession();
   const { lang } = useI18n();
   const m = (v: number) => formatWhole(v, o.cur);
-  if (o.loading) return <section className={`home hm ho ho-${version.toLowerCase()}`}>{head}<p className="ho-empty">{o.error ? tr('Could not load your figures.') : tr('Loading…')}</p></section>;
+  if (o.loading) return <section className={`home hm ho ho-v-${version.toLowerCase()}`}>{head}<p className="ho-empty">{o.error ? tr('Could not load your figures.') : tr('Loading…')}</p></section>;
   const answer = (
     <div className={`ho-answer ${toneCls(o.okTone) ?? ''}`} {...part('answer')}>
       <p className="ho-q">{tr('Am I OK?')}</p>
@@ -277,6 +277,6 @@ export function HomeOwner({ version, head, quick, reports, part }: { version: 'H
   } else {
     body = <div className="ho-l">{answer}{money}{needs(true)}{due}{details}{quick}{reports}</div>;
   }
-  return <section className={`home hm ho ho-${version.toLowerCase()}`}>{head}<div data-tour="home-summary">{body}</div></section>;
+  return <section className={`home hm ho ho-v-${version.toLowerCase()}`}>{head}<div data-tour="home-summary">{body}</div></section>;
 }
 

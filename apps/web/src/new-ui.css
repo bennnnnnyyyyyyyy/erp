@@ -206,3 +206,30 @@ html.nu input:not([type='checkbox']):not([type='radio']):not([type='range']), ht
 /* What waits for a click stands out (Ben, 1 Dec 2026): the main action and next-step buttons are larger and bolder everywhere. */
 html.nu .pk-act-main { min-block-size: 44px; padding-inline: 1.25rem; font-weight: 700; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; }
 html.nu .pk-next-actions .pk-act-main, html.nu .sd-acts .pk-act-main, html.nu .ap-decide .pk-act-main { min-block-size: 48px; font-size: 1rem; }
+
+/* Tidy pass (Ben, 1 Dec 2026: "everything is still messy"). One layer over the page kits, so every screen follows the same rules:
+   - one spacing scale: 0.5, 1, 1.5, 2 rem;
+   - one heading style per section (small capitals, grey), one page title style;
+   - two kinds of buttons: filled (the main action) and outlined (everything else), the same height and shape;
+   - no card inside a card; a document's steps, next step and paper share one width. */
+html.nu { --sp-1: 0.5rem; --sp-2: 1rem; --sp-3: 1.5rem; --sp-4: 2rem; }
+html.nu .pk-h2, html.nu .hm-h2, html.nu .ho-q, html.nu .kit-formsec > h2 {
+  margin: 0 0 var(--sp-1); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
+html.nu .pk-head h1, html.nu .kit .pk-head h1 { font-size: 1.75rem; font-weight: 800; line-height: 1.2; margin: 0; }
+html.nu .pk-head { margin-block-end: var(--sp-2); }
+html.nu .pk-bar { gap: var(--sp-1); margin-block-end: var(--sp-2); }
+html.nu .pk-act:not(.pk-act-main) { display: inline-flex; align-items: center; justify-content: center; min-block-size: 40px; padding-inline: 1rem;
+  border: 1px solid var(--input); border-radius: var(--radius-pill); background: var(--card); font-weight: 600; text-decoration: none; }
+html.nu .pk-act:not(.pk-act-main):hover:not(:disabled) { background: var(--accent); }
+html.nu .pk-act-main { min-block-size: 40px; }
+html.nu .hm-choose { display: inline-flex; align-items: center; min-block-size: 32px; padding-inline: 0.85rem; border: 1px solid var(--input); border-radius: var(--radius-pill);
+  background: var(--card); color: var(--foreground); font-weight: 600; text-decoration: none; cursor: pointer; }
+/* No card inside a card. */
+html.nu .pk-paper .pk-table-wrap, html.nu .kit-paper .pk-table-wrap, html.nu .hm-box .pk-table-wrap, html.nu .ho-card .pk-table-wrap,
+html.nu .pk-fold .pk-table-wrap, html.nu .pk-preview .pk-table-wrap, html.nu .pk-side .pk-table-wrap { border: 0; border-radius: 0; background: none; }
+/* Document B: the steps, the next step and the paper share one width and one edge. */
+html.nu .sd-across, html.nu .sd-now-across, html.nu .pk-paper-full .pk-paper { max-inline-size: 60rem; margin-inline: auto; inline-size: 100%; box-sizing: border-box; }
+/* Cards and blocks keep to the same scale. */
+html.nu .hm-box, html.nu .ho-card { padding: var(--sp-2) var(--sp-3); }
+html.nu .ho, html.nu .hm { gap: var(--sp-3); }
+html.nu .ho-grid, html.nu .ho-two, html.nu .ho-k, html.nu .ho-strip { gap: var(--sp-2); }
