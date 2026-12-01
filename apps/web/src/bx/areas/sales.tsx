@@ -40,7 +40,7 @@ export const customersList: ListCfg<Customer> = {
     { k: 'phone', label: 'phone', get: (c) => <bdi>{c.phone}</bdi>, muted: true },
     { k: 'balance', label: 'balance', get: (c) => whole(CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0), sort: (c) => CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0, num: true },
   ],
-  status: { get: custStatus, label: (s, h) => h.t(s === 'late' ? 'stLate' : 'stOnTime'), tone: (s) => (s === 'late' ? 'bad' : 'ok'), order: ['late', 'ok'] },
+  status: { get: custStatus, label: (s, h) => h.t(s === 'late' ? 'stLate' : 'stOnTime'), tone: (s) => (s === 'late' ? 'bad' : 'ok'), order: ['late', 'ok'], active: ['late'] },
   total: (c) => CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0,
   facts: (c, h) => { const x = CUSTOMER_FACTS[c.id]; const orders = h.d.orders.filter((o) => o.customerId === c.id); return (
     <>
@@ -92,7 +92,7 @@ export const invoicesList: ListCfg<Invoice> = {
     { k: 'due', label: 'dueOn', get: (i, h) => h.f.date(i.due), sort: (i) => i.due, muted: true },
     { k: 'total', label: 'total', get: (i) => money(i.subMinor + i.vatMinor), sort: (i) => i.subMinor, num: true },
   ],
-  status: { get: (i) => i.status, label: (s, h) => h.t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : 'stUnpaid'), tone: (s) => (s === 'paid' ? 'ok' : s === 'overdue' ? 'bad' : 'info'), order: ['overdue', 'unpaid', 'paid'] },
+  status: { get: (i) => i.status, label: (s, h) => h.t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : 'stUnpaid'), tone: (s) => (s === 'paid' ? 'ok' : s === 'overdue' ? 'bad' : 'info'), order: ['overdue', 'unpaid', 'paid'], active: ['overdue', 'unpaid'] },
   total: (i) => i.subMinor + i.vatMinor,
   facts: (i, h) => (
     <>

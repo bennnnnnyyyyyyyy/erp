@@ -449,3 +449,22 @@ input.bx-cell-in { inline-size: 90px; }
 .bx-factbox-b { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .bx-c-side-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-block-start: 12px; }
 .bx-kl-a .bx-table-rows td:first-child, .bx-kl-c .bx-table-rows td:first-child { white-space: nowrap; }
+
+/* Rows that still need someone stand out (Ben, 1 Dec 2026, on list B): a coloured edge, a tinted row and a solid badge; finished rows
+   are quieter. The badge keeps its word, so the colour is never the only sign. */
+.bx-badge-strong, .bx-badge-strong-wrap .bx-badge { font-weight: 700; color: #fff; }
+.bx-badge-strong.bx-badge-info, .bx-badge-strong-wrap .bx-badge-info { background: #1d4e9e; }
+.bx-badge-strong.bx-badge-warn, .bx-badge-strong-wrap .bx-badge-warn { background: #8a5300; }
+.bx-badge-strong.bx-badge-ok, .bx-badge-strong-wrap .bx-badge-ok { background: var(--bx-yes); }
+.bx-badge-strong.bx-badge-bad, .bx-badge-strong-wrap .bx-badge-bad { background: var(--bx-bad); }
+.bx-rowlist button.bx-row-act { box-shadow: inset 4px 0 0 var(--bx-row-edge); background: color-mix(in srgb, var(--bx-row-edge) 6%, var(--bx-surface)); }
+[dir='rtl'] .bx-rowlist button.bx-row-act { box-shadow: inset -4px 0 0 var(--bx-row-edge); }
+.bx-rowlist button.bx-row-act b { font-size: 15px; }
+.bx-row-open, .bx-row-t-info { --bx-row-edge: #1d4e9e; } .bx-row-stock_requested, .bx-row-t-warn { --bx-row-edge: #b06d00; }
+.bx-row-approved, .bx-row-t-ok { --bx-row-edge: var(--bx-yes); } .bx-row-t-bad { --bx-row-edge: var(--bx-bad); }
+.bx-rowlist button.bx-row-quiet { color: var(--bx-mute); }
+.bx-rowlist button.bx-row-quiet b { font-weight: 500; }
+.bx-rowlist button.on.bx-row-act { background: color-mix(in srgb, var(--bx-row-edge) 12%, var(--bx-surface)); }
+html.dark .bx-badge-strong.bx-badge-info, html.dark .bx-badge-strong-wrap .bx-badge-info { background: #3b6fd0; }
+html.dark .bx-badge-strong.bx-badge-warn, html.dark .bx-badge-strong-wrap .bx-badge-warn { background: #a86a00; }
+html.dark .bx-badge-strong.bx-badge-bad, html.dark .bx-badge-strong-wrap .bx-badge-bad { background: #a8325c; }

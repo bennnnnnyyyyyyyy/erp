@@ -54,7 +54,8 @@ export function BxRecord<R>({ cfg, d, id, go, reload }: { cfg: RecCfg<R>; d: Dat
   const { t, ar } = useT();
   const f = useFmt();
   const h: H = { t, ar, f, d, go };
-  const version = useLabChoice(cfg.key, ['A', 'B', 'C'] as const, 'A');
+  // B first: Ben picked B for the sales order (1 Dec 2026), so every area's record opens on B until he picks otherwise.
+  const version = useLabChoice(cfg.key, ['A', 'B', 'C'] as const, 'B');
   const part = (pid: string) => ({ 'data-part': `${cfg.key}.${pid}` });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [tab, setTab] = useState(0);

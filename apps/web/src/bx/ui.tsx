@@ -8,9 +8,9 @@ import { type Key, useT } from './words';
 export const STATUS_KEY: Record<Status, Key> = { open: 'st_open', stock_requested: 'st_stock_requested', approved: 'st_approved', delivered: 'st_delivered', cancelled: 'st_cancelled' };
 const TONE: Record<Status, string> = { open: 'info', stock_requested: 'warn', approved: 'ok', delivered: 'done', cancelled: 'off' };
 
-export function StatusBadge({ s }: { s: Status }) {
+export function StatusBadge({ s, strong = false }: { s: Status; strong?: boolean }) {
   const { t } = useT();
-  return <span className={`bx-badge bx-badge-${TONE[s]}`}>{t(STATUS_KEY[s])}</span>;
+  return <span className={`bx-badge bx-badge-${TONE[s]}${strong ? ' bx-badge-strong' : ''}`}>{t(STATUS_KEY[s])}</span>;
 }
 
 /** The order's total with VAT (the sample API's total is before VAT). */

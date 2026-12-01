@@ -16,6 +16,8 @@ type View = 'all' | 'open' | 'waiting' | 'ready' | 'delivered' | 'cancelled';
 const VIEW_STATUS: Record<View, Status | null> = { all: null, open: 'open', waiting: 'stock_requested', ready: 'approved', delivered: 'delivered', cancelled: 'cancelled' };
 const VIEW_KEY: Record<View, Key> = { all: 'vAll', open: 'vOpen', waiting: 'vWaiting', ready: 'vReady', delivered: 'vDelivered', cancelled: 'vCancelled' };
 type Col = 'number' | 'customer' | 'warehouse' | 'date' | 'status' | 'total';
+/** Ben (1 Dec 2026), on B: "waiting, open and ready should pop up more": the orders that still need someone stand out. */
+const ACTIVE: Status[] = ['open', 'stock_requested', 'approved'];
 
 export function SalesOrders({ go }: { go: Go }) {
   const { t } = useT();
@@ -136,10 +138,10 @@ function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
         <ul className="bx-rowlist" aria-label={t('salesOrders')} {...part('table')}>
           {rows.map((o) => (
             <li key={o.id}>
-              <button type="button" className={o.id === picked?.id ? 'on' : undefined} aria-current={o.id === picked?.id ? 'true' : undefined} onClick={() => setSel(o.id)}>
+              <button type="button" className={`${o.id === picked?.id ? 'on ' : ''}bx-row-${ACTIVE.includes(o.status) ? `act bx-row-${o.status}` : 'quiet'}`} aria-current={o.id === picked?.id ? 'true' : undefined} onClick={() => setSel(o.id)}>
                 <span className="bx-row-top"><b>{o.number}</b><span className="bx-num">{money(withVat(o))}</span></span>
                 <span className="bx-row-mid">{customerName(d, o.customerId)}</span>
-                <span className="bx-row-low"><span className="bx-muted">{f.short(o.createdAt)}</span><StatusBadge s={o.status} /></span>
+                <span className="bx-row-low"><span className="bx-muted">{f.short(o.createdAt)}</span><StatusBadge s={o.status} strong={ACTIVE.includes(o.status)} /></span>
               </button>
             </li>
           ))}

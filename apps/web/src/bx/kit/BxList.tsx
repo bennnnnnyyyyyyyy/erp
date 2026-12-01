@@ -20,7 +20,7 @@ export type ListCfg<R> = {
   key: string; title: Key; area: Key; areaTo?: string;
   rows: (d: Data) => R[]; id: (r: R) => string; search: (r: R, h: H) => string;
   cols: { k: string; label: Key; get: (r: R, h: H) => ReactNode; sort?: (r: R, h: H) => string | number; num?: boolean; muted?: boolean }[];
-  status?: { get: (r: R) => string; label: (s: string, h: H) => string; tone: (s: string) => Tone; order: string[] };
+  status?: { get: (r: R) => string; label: (s: string, h: H) => string; tone: (s: string) => Tone; order: string[]; /** Statuses that still need someone: they stand out in B. */ active?: string[] };
   /** The money column summed in the totals row (minor units). */
   total?: (r: R) => number;
   facts?: (r: R, h: H) => ReactNode;
@@ -36,7 +36,8 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
   const { t, ar } = useT();
   const f = useFmt();
   const h: H = { t, ar, f, d, go };
-  const version = useLabChoice(cfg.key, ['A', 'B', 'C'] as const, 'A');
+  // B first: Ben picked B for the sales orders list (1 Dec 2026), so every area's list opens on B until he picks otherwise.
+  const version = useLabChoice(cfg.key, ['A', 'B', 'C'] as const, 'B');
   const part = (id: string) => ({ 'data-part': `${cfg.key}.${id}` });
   const all = useMemo(() => cfg.rows(d), [cfg, d]);
   const [st, setSt] = useState('');
@@ -129,10 +130,10 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
         <ul className="bx-rowlist" aria-label={t(cfg.title)} {...part('table')}>
           {rows.map((r) => (
             <li key={cfg.id(r)}>
-              <button type="button" className={picked && cfg.id(r) === cfg.id(picked) ? 'on' : undefined} onClick={() => setSel(cfg.id(r))}>
+              <button type="button" className={`${picked && cfg.id(r) === cfg.id(picked) ? 'on ' : ''}${cfg.status?.active ? (cfg.status.active.includes(cfg.status.get(r)) ? `bx-row-act bx-row-t-${cfg.status.tone(cfg.status.get(r))}` : 'bx-row-quiet') : ''}`} onClick={() => setSel(cfg.id(r))}>
                 <span className="bx-row-top"><b>{nameCol.get(r, h)}</b>{cfg.total ? <span className="bx-num">{money(cfg.total(r))}</span> : null}</span>
                 {sub ? <span className="bx-row-mid">{sub.get(r, h)}</span> : null}
-                {cfg.status ? <span className="bx-row-low"><span /> {statusBadge(r)}</span> : null}
+                {cfg.status ? <span className="bx-row-low"><span /> {cfg.status.active?.includes(cfg.status.get(r)) ? <span className="bx-badge-strong-wrap">{statusBadge(r)}</span> : statusBadge(r)}</span> : null}
               </button>
             </li>
           ))}
