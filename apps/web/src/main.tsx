@@ -32,6 +32,10 @@ if (newUi) {
 }
 const SignInNew = lazy(() => import('./components/SignInNew').then((m) => ({ default: m.SignInNew })));
 const CreateCompanyNew = lazy(() => import('./components/CreateCompanyNew').then((m) => ({ default: m.CreateCompanyNew })));
+// Directions (Ben's GO, 1 Dec 2026): three whole-app directions as clickable prototypes, at /directions. Only in the Lab build and the
+// dev server; constant-false in every other build.
+const DirectionsApp = lazy(() => import('./directions/Directions').then((m) => ({ default: m.DirectionsApp })));
+const directions = (import.meta.env.VITE_LAB2 === '1' || import.meta.env.DEV) && demoMode && /^\/directions(\/|$)/.test(location.pathname);
 
 // Design Lab: live design options for choosing the look. In the dev server, and in a preview build made with DESIGN_LAB=1 (the manual
 // preview workflow only: see vite.config.ts); never in a normal or production build, where the branch below is constant-false.
@@ -61,6 +65,8 @@ createRoot(document.getElementById('root')!).render(
           <Suspense fallback={null}><CreateCompanyNew first onCreated={() => {}} /></Suspense>
         ) : preview === 'sign-in' ? (
           <Suspense fallback={null}><SignInNew /></Suspense>
+        ) : directions ? (
+          <Suspense fallback={null}><DirectionsApp /></Suspense>
         ) : publicInvoice ? (
           <PublicInvoicePage token={publicInvoice[1] ?? ''} />
         ) : demoMode ? (

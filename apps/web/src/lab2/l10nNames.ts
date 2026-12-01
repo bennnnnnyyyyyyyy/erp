@@ -463,4 +463,13 @@ export const NAMES_AR: Record<string, string> = {
   'What needs me now?': 'ما الذي يحتاجني الآن؟',
   'What is due soon?': 'ما المستحق قريبًا؟',
   'Top customers and best sellers': 'أكبر العملاء والأكثر مبيعًا',
+  'Directions: three ways to run the business': 'الاتجاهات: ثلاث طرق لإدارة العمل',
+  'A: Just tell me what to do': 'A: قل لي ماذا أفعل',
+  'B: Ask it': 'B: اسأله',
+  'C: My work, simply': 'C: عملي ببساطة',
+  'The three ways': 'الطرق الثلاث',
+  'Top strip': 'الشريط العلوي',
+  'Direction A': 'الاتجاه A',
+  'Direction B': 'الاتجاه B',
+  'Direction C': 'الاتجاه C',
 };

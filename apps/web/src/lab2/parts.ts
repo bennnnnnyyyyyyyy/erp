@@ -60,6 +60,26 @@ export const LAB2_SCREENS: Lab2Screen[] = [
     ],
   },
   {
+    key: 'directions',
+    label: 'Directions: three ways to run the business',
+    question: 'directions',
+    open: '/directions',
+    match: /^\/directions(\/|$)/,
+    versions: [
+      { value: 'A', label: 'A: Just tell me what to do' },
+      { value: 'B', label: 'B: Ask it' },
+      { value: 'C', label: 'C: My work, simply' },
+    ],
+    files: ['directions/Directions.tsx', 'directions/DirA.tsx', 'directions/DirB.tsx', 'directions/DirC.tsx'],
+    parts: [
+      { id: 'choose', label: 'The three ways' },
+      { id: 'strip', label: 'Top strip' },
+      { id: 'a', label: 'Direction A' },
+      { id: 'b', label: 'Direction B' },
+      { id: 'c', label: 'Direction C' },
+    ],
+  },
+  {
     key: 'home',
     label: 'Home page',
     question: 'homepage',
