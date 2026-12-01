@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-01 — Word templates, API and screens (function only; sql/122 not applied yet)
+## 2026-12-01 — Word templates, API and screens (function only; sql/122 applied to live)
 
 **Objective.** Phase 1e, built to Ben's answers (plan `.temp/2026-11-30-word-templates-plan.md` §8): companies upload their own Word file for invoices and notes, and the ERP fills it. Q1 = C: Word download everywhere; PDF only where an on-prem converter (Gotenberg) is set up. Old UI: function only (Ben's rule, 1 Dec).
 
@@ -23,13 +23,15 @@ run or deployed.
 - Routes: `/v1/core/templates` (list with `pdfAvailable`; sample; upload, which refuses unknown placeholders and returns font notes; make default or rename; remove; changes for owners and admins through the audited functions) and `GET /v1/sales/print/:type/:id/word?template=&as=docx|pdf`. The upload size limit is 3 MB. Env `GOTENBERG_URL` / `GOTENBERG_SECRET` are on-prem only.
 - Web: a plain "Word templates" card in Settings → Invoices and documents, and "Word template" with "Download Word" (and "Download PDF (Word)" where available) on the print page. Arabic. Tests: `word_docs.test.ts` (check, fill, escape, Arabic digits, refusals), `word_routes.test.ts`.
 
-**Database / System Result.** sql/122 not applied yet. Its rolled-back dry run was re-run on live 1 Dec, after 121, 123 and 124: it passes and live is unchanged. Non-destructive: erp-master applies it.
+**Database / System Result.** sql/122 applied to live 1 Dec by erp-master, after a rolled-back dry run re-run that day (after 121, 123 and 124). After: 5 checks ok; tests 119 and 092 pass on live.
 
 **Safety Status.**
 - Typecheck clean. Tests: shared 135, API 889, web 246; SQL tests on PGlite. Biome 0 errors.
 - Not seen in a browser: the sample build has no templates API. Not tried: a real company Word file (Ben's check, plan §6). The PDF route needs the on-prem `pdf` container, which is not in `scripts/onprem/docker-compose.yml` yet (next on-prem step).
 
-## 2026-12-01 — Word templates, the database part (sql/122 + test 119, NOT applied)
+**Follow-ups (not started; erp-master 1 Dec).** `{total_in_words}` (needs an Arabic and English number-to-words helper); a send record for a Word download (`core_doc_sends.template_id` and layout `word` are ready, but `sal_record_doc_send` does not take a template yet); the on-prem `pdf` (Gotenberg) container with the free fonts in `scripts/onprem/docker-compose.yml`; the company's own `{cf.*}` fields when custom fields arrive (roadmap 3a); a check with a real company Word file (Ben).
+
+## 2026-12-01 — Word templates, the database part (sql/122 + test 119; applied 1 Dec, see the API entry)
 
 **Objective.** Phase 1e, Word templates for invoices and credit/debit notes, built to Ben's answers of 1 Dec (plan `.temp/2026-11-30-word-templates-plan.md` §8). erp-master: build the SQL part while the packages wait to be installed.
 
@@ -38,6 +40,56 @@ run or deployed.
 **Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration + tests 092 and 119 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `core_doc_templates` and no `template_id` column.
 
 **Safety Status.** All 116 SQL tests pass on PGlite; 122 reruns cleanly. No API or screen yet: they need `docxtemplater` (MIT) and `pizzip` (MIT or GPL-3.0, used under MIT) installed in the main checkout by Ben. 122 will be applied with the rest of the job, after Ben's "apply 122".
+
+## 2026-12-01 — Date presets in every period picker (Job 3; sql/121 + test 118 NOT applied)
+
+**Objective.** Roadmap §3.1 and the next-jobs brief: every period picker offers the same presets (Today, This week, This month, Last
+month, Last 30 days, This year, All time, and under "More periods" Last 7 / 90 / 180 days, This quarter, Last 12 months, Last year),
+plus From–to. erp-master's decisions (1 Dec): common presets first, the rest under "More periods"; each person's last choice remembered
+per screen; the week start is a company setting (default from the country, Egypt Saturday); "This year", "Last year" and "This
+quarter" follow the fiscal year where accounting has one; a saved report keeps its choice, not its dates. The home tiles part of Job 3
+was split off by erp-master the same day (see Safety Status).
+
+**Actions Completed.**
+- `packages/shared/src/periods.ts` (+ test): the presets, `periodRange` (whole periods for VAT), `presetOfRange`, `yearAround` (fiscal
+  year, or the calendar year), "as at" dates, `defaultWeekStart` / `readWeekStart`. `reports.ts`: a period may carry `preset`;
+  `withCurrentPeriod`, `withoutPreset`. `ReportPeriodPreset` is now every preset except All time. Session: `org.weekStart`,
+  `org.fiscalYears` (`api.ts`).
+- API: `lib/periodContext.ts` (today in the company zone, fiscal years through `core_fiscal_year_dates`, falling back to the table
+  before sql/121); session sends week start and fiscal years; `PUT /v1/core/org/week-start` (owners and admins, 503 before sql/121);
+  reports: a run drops the choice, a saved report run works its choice out for today, a save before sql/121 retries without the choice
+  only on "not valid". Test `apps/api/test/periods.test.ts`.
+- Web: `components/PeriodPicker.tsx` (`PeriodPicker`, `AsAtPicker`, `usePeriod`, choice remembered in localStorage
+  `erp.period.<userId>.<screen>`). Used on the journal (default All time), trial balance, account lines, income statement, statement of
+  account and treasury account lines (no All time on screens that need both dates), balance sheet (as at: today, end of last month,
+  quarter or year) and VAT summary (months, quarter, year, whole periods). Report builder: the same lists, "More periods", saved reports
+  open on today's dates. Settings > General: `WeekStartCard`. Arabic in `lib/i18nPeriods.ts` (+ test).
+- `sql/121_core_periods.sql`: `core_set_week_start` (audited), `core_fiscal_year_dates()` (dates only, every member), `rpt__check` copied
+  from 109 (identical to live, md5 of the body) accepting `period.preset` from a fixed list. `sql/tests/118_core_periods.sql`.
+- Also on this branch: "submitted" in Arabic is now تم التقديم (Ben, 1 Dec; `i18nAudit.ts`, `i18nDecisions.ts`).
+
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration 121 + test 118 "ALL TESTS PASSED (everything
+rolled back)"; afterwards live has neither new function and `rpt__check` is unchanged. Waits for Ben's "apply 121".
+
+**Safety Status.** Typecheck (shared, API, web) clean; tests: shared 146, API 882, web 251 pass; all 116 SQL tests pass on PGlite and
+121 reruns cleanly; biome 0 errors. Screenshots (sample build) of the report builder: `.temp/2026-12-01-date-presets-shots/`. The
+accounting and finance screens are not in the sample build ("real API only"), so their pickers were not seen in a browser: check them on
+the real app after deploy. Until 121 is applied: the week start can not be saved (503), fiscal years reach only accounting readers, and a
+saved report is saved with its dates only. The home tiles and the shared home layout store (first planned as part of 121) are parked on
+branch `feat/home-tiles-parked` (commit 2abc016, not for merging) until Ben picks a new-UI direction.
+
+## 2026-12-01 — sql/120 applied to live (errors that say which state is needed, stock flows)
+
+**Objective.** Apply the merged sql/120 (PR #141) after Ben's go-ahead.
+
+**Actions Completed.** Ben typed "apply 120" in the next-jobs chat. Applied with `supabase db query --linked -f
+sql/120_inv_state_reasons.sql` (project ggoerp), then ran test 117 on live.
+
+**Database / System Result.** Live: the migration's verification lists all 14 stock-flow functions using the sentences;
+`inv__state_reason` exists (count 1); test 117 ends "ALL TESTS PASSED (everything rolled back)". `sql/README.md` row marked applied.
+
+**Safety Status.** Rolled-back dry run first (30 Nov). Error codes unchanged, so older API versions keep working; the API shows the new
+sentence only when the detail is a whole sentence.
 
 ## 2026-12-01 — The new-UI site may call the API (bellvox-app)
 

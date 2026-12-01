@@ -12,6 +12,7 @@ import {
   type TrialBalanceRow,
 } from '@erp/shared';
 import { ClickRow } from '../../components/ClickRow';
+import { BOUNDED_PRESETS, PeriodPicker, rangeFromAddress, usePeriod } from '../../components/PeriodPicker';
 import { AmountField, TextField, fieldOk } from '../../components/Fields';
 import { ConfirmButton } from '../../components/FormToggle';
 import { Loading } from '../../components/Loading';
@@ -51,10 +52,9 @@ const query = (name: string) => new URLSearchParams(window.location.search).get(
 
 export function EntriesPage() {
   const session = useSession();
-  const [from, setFrom] = useState(query('from'));
-  const [to, setTo] = useState(query('to'));
+  const [period, setPeriod] = usePeriod('journal', 'all', { initial: rangeFromAddress() });
   const [source, setSource] = useState('');
-  const [filter, setFilter] = useState({ from: query('from'), to: query('to'), source: '' });
+  const [filter, setFilter] = useState({ from: period.range?.from ?? '', to: period.range?.to ?? '', source: '' });
   const qs = new URLSearchParams(Object.entries(filter).filter(([, v]) => v));
   const entries = usePaged<LedgerEntry>(`/v1/accounting/entries${qs.size ? `?${qs}` : ''}`, 300);
 
@@ -63,15 +63,14 @@ export function EntriesPage() {
       <h1>{tr('Journal')}</h1>
       <p className="muted">{tr('Every entry in the books, newest first. Entries cannot be changed; a correction is a reversing entry.')}</p>
       <div className="form-row">
-        <label>{tr('From')}<DateInput value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label>{tr('To')}<DateInput value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <PeriodPicker value={period} onChange={setPeriod} />
         <label>{tr('Document')}
           <select value={source} onChange={(e) => setSource(e.target.value)}>
             <option value="">{tr('All')}</option>
             {['customer_invoice', 'supplier_invoice', 'stock_move', 'expense', 'payment', 'sales_note', 'manual_journal', 'cost_change'].map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
           </select>
         </label>
-        <Button variant="outline" onClick={() => { setFilter({ from, to, source }); entries.reload(); }}>{tr('Show')}</Button>
+        <Button variant="outline" onClick={() => { setFilter({ from: period.range?.from ?? '', to: period.range?.to ?? '', source }); entries.reload(); }}>{tr('Show')}</Button>
       </div>
       {!entries.data ? <Loading error={entries.error} /> : (
         <div className="table-wrap"><table><thead><tr>
@@ -416,8 +415,9 @@ export function JournalPage() {
 
 export function TrialBalancePage() {
   const session = useSession();
-  const [from, setFrom] = useState(query('from') || firstOfYear());
-  const [to, setTo] = useState(query('to') || today());
+  const [period, setPeriod] = usePeriod('trial_balance', 'this_year', { presets: BOUNDED_PRESETS, initial: rangeFromAddress() });
+  const from = period.range?.from ?? '';
+  const to = period.range?.to ?? '';
   const [currency, setCurrency] = useState(session.org?.defaultCurrency ?? 'EGP');
   const [leafOnly, setLeafOnly] = useState(false);
   const [shown, setShown] = useState({ from, to, currency });
@@ -434,8 +434,7 @@ export function TrialBalancePage() {
       <p className="muted">{tr('Opening balance, debits and credits in the period, and closing balance for every account, in one currency. Debit balances are positive, credit balances negative. Groups add up their sub-accounts.')}</p>
       <Notice message={message} />
       <div className="form-row">
-        <label>{tr('From')}<DateInput value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label>{tr('To')}<DateInput value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <PeriodPicker value={period} onChange={setPeriod} presets={BOUNDED_PRESETS} />
         <label>{tr('Currency')}<input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></label>
         <Button variant="outline" disabled={!from || !to || to < from || currency.length !== 3} onClick={() => { setShown({ from, to, currency }); rows.reload(); }}>{tr('Show')}</Button>
         <Button variant="ghost" disabled={busy} onClick={() => run(async () => {
@@ -479,8 +478,9 @@ export function AccountLinesPage() {
   const session = useSession();
   const id = useParam('id');
   const accounts = useAccounts();
-  const [from, setFrom] = useState(query('from') || firstOfYear());
-  const [to, setTo] = useState(query('to') || today());
+  const [period, setPeriod] = usePeriod('account_lines', 'this_year', { presets: BOUNDED_PRESETS, initial: rangeFromAddress() });
+  const from = period.range?.from ?? '';
+  const to = period.range?.to ?? '';
   const [currency, setCurrency] = useState(query('currency') || session.org?.defaultCurrency || 'EGP');
   const [shown, setShown] = useState({ from, to, currency });
   const lines = useLoad(() => api<AccountLine[]>(`/v1/accounting/accounts/${id}/lines?from=${shown.from}&to=${shown.to}&currency=${shown.currency}`));
@@ -491,8 +491,7 @@ export function AccountLinesPage() {
       <h1>{account ? accountLabel(account) : tr('Account')}</h1>
       {account && !account.isLeaf ? <p className="muted small">{tr('A group account: its sub-accounts\' lines are included.')}</p> : null}
       <div className="form-row">
-        <label>{tr('From')}<DateInput value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label>{tr('To')}<DateInput value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <PeriodPicker value={period} onChange={setPeriod} presets={BOUNDED_PRESETS} />
         <label>{tr('Currency')}<input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></label>
         <Button variant="outline" disabled={!from || !to || to < from || currency.length !== 3} onClick={() => { setShown({ from, to, currency }); lines.reload(); }}>{tr('Show')}</Button>
       </div>

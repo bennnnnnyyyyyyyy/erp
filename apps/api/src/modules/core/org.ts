@@ -290,6 +290,20 @@ orgRoutes.put('/work-week', requirePermission('core.org.manage'), async (c) => {
   }
 });
 
+// The first day of the week for "This week" in every period picker (Job 3, sql/121): 6 Saturday, 0 Sunday or 1 Monday. Owners and
+// admins; audited by the database function.
+orgRoutes.put('/week-start', requirePermission('core.org.manage'), async (c) => {
+  const day = (await jsonBody(c)).weekStart;
+  if (day !== 0 && day !== 1 && day !== 6) invalid('weekStart is 6 (Saturday), 0 (Sunday) or 1 (Monday)');
+  try {
+    const saved = await callRpc<number>(userDb(c), 'core_set_week_start', { p_day: day });
+    return ok(c, { weekStart: saved });
+  } catch (err) {
+    if (isMissingSchema(err)) throw new HttpError(503, 'The week start needs a database update (sql/121).', 'not_set_up');
+    throw err;
+  }
+});
+
 orgRoutes.post('/tour', requirePermission('core.org.manage'), async (c) => {
   const show = (await jsonBody(c)).show;
   if (typeof show !== 'boolean') invalid('show must be true or false');
