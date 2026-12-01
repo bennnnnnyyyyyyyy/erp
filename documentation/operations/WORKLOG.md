@@ -11,6 +11,16 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Word templates, the database part (sql/122 + test 119, NOT applied)
+
+**Objective.** Phase 1e, Word templates for invoices and credit/debit notes, built to Ben's answers of 1 Dec (plan `.temp/2026-11-30-word-templates-plan.md` §8). erp-master: build the SQL part while the packages wait to be installed.
+
+**Actions Completed.** `sql/122_core_doc_templates.sql`: table `core_doc_templates` (file as base64, at most 2 MB; size and SHA-256 worked out by the database; placeholders; one default per type and language; soft delete), `core_doc_template_file()` (any member, own company), `core_add_doc_template` / `core_update_doc_template` / `core_remove_doc_template` (owners and admins, audited, at most 50), `core_doc_sends.template_id` and layout "word". `sql/tests/119_core_doc_templates.sql`; `sql/tests/092_column_grants.sql` lists `core_doc_templates.file` as hidden on purpose. `sql/README.md` row.
+
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration + tests 092 and 119 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `core_doc_templates` and no `template_id` column.
+
+**Safety Status.** All 116 SQL tests pass on PGlite; 122 reruns cleanly. No API or screen yet: they need `docxtemplater` (MIT) and `pizzip` (MIT or GPL-3.0, used under MIT) installed in the main checkout by Ben. 122 will be applied with the rest of the job, after Ben's "apply 122".
+
 ## 2026-12-01 — The new-UI site may call the API (bellvox-app)
 
 **Objective.** Ben chose to see his real company on the new-UI site (Cloudflare Pages project bellvox-app) with a real sign-in, so the
