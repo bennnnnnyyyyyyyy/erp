@@ -21,6 +21,8 @@ import { tr } from '../../../lib/i18n';
 import { useLoad } from '../../../lib/useLoad';
 import { PrintDocument } from '../../sales/print/PrintDocument';
 import { isPdfFile, letterheadFromPdf } from './letterheadPdf';
+import { WordTemplatesCard } from './WordTemplatesCard';
+import { demoMode } from '../../../lib/demo';
 
 // Settings > Invoices and documents (sql/103): the company's own look on its invoices and notes. Owners and admins. A live preview with a
 // sample invoice shows the letterhead and its margins. This is the customer's branding on its own paper; the app itself looks like Bellvox.
@@ -154,6 +156,8 @@ export function DocumentSettings() {
         <Button disabled={busy || reading || !changed} onClick={save}>{busy ? tr('Saving…') : tr('Save')}</Button>
         {changed ? <Button variant="ghost" disabled={busy} onClick={() => setDraft(null)}>{tr('Undo changes')}</Button> : null}
       </div>
+
+      {demoMode ? null : <WordTemplatesCard />}
 
       <h2 className="related">{tr('Preview')}</h2>
       <div className="print-stage">

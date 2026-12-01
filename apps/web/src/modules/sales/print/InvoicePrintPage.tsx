@@ -23,6 +23,7 @@ import { useLoad } from '../../../lib/useLoad';
 import { useSession } from '../../../session';
 import { PrintDocument } from './PrintDocument';
 import { docFileBase, pdfFileName } from './docFileName';
+import { WordDownload } from './WordDownload';
 import { saveBlob, sheetToPdf } from './pdf';
 import { emailSubject, looksLikeEmail, mailtoUrl, sendMessage, waPhone, whatsappUrl } from './sendText';
 
@@ -205,6 +206,7 @@ export function InvoicePrintPage() {
           </label>
           <Button disabled={!!busy} onClick={doPrint}>{tr('Print')}</Button>
           <Button variant="outline" disabled={!!busy} onClick={doPdf}>{busy === 'pdf' ? tr('Making the PDF…') : tr('Download PDF')}</Button>
+          <WordDownload type={type} id={id} language={lang} fileBase={fileBase ?? 'document'} />
         </div>
 
         {canSend ? (

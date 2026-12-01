@@ -111,4 +111,24 @@ export const PRINTING_AR: Record<string, string> = {
   Cancelled: 'أُلغي',
   Unknown: 'غير معروف',
   'Not sent (expired)': 'لم يُرسل (انتهت المهلة)',
+
+  // Word templates (phase 1e, sql/122)
+  'Word templates': 'قوالب Word',
+  'Your own Word file for invoices and notes. Write placeholders such as {customer_name} in it; the sample file lists them all.':
+    'ملف Word الخاص بك للفواتير والإشعارات. اكتب فيه عناصر مثل {customer_name}؛ الملف النموذجي يضم كل العناصر.',
+  'Download the sample file': 'تنزيل الملف النموذجي',
+  'No Word templates yet.': 'لا توجد قوالب Word بعد.',
+  'Make default': 'اجعله الافتراضي',
+  'Template removed.': 'تمت إزالة القالب.',
+  'Template added.': 'تمت إضافة القالب.',
+  'In a PDF:': 'في ملف PDF:',
+  '{font} will show as {replacement}': 'سيظهر الخط {font} بالخط {replacement}',
+  'Word file (.docx)': 'ملف Word ‏(.docx)',
+  'Make it the default': 'اجعله الافتراضي',
+  'Upload template': 'رفع القالب',
+  'The file could not be read.': 'تعذرت قراءة الملف.',
+  'Choose a Word file (.docx) of up to 2 MB.': 'اختر ملف Word ‏(.docx) حجمه 2 ميجابايت على الأكثر.',
+  'Word template': 'قالب Word',
+  'Download Word': 'تنزيل ملف Word',
+  'Download PDF (Word)': 'تنزيل PDF (من Word)',
 };
