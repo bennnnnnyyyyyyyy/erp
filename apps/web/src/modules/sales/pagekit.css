@@ -440,3 +440,12 @@ html.nu .sd-time li.done:not(:last-child)::before { border-color: var(--foregrou
 html.nu .sd-time li.done .sd-dot { background: var(--foreground); border-color: var(--foreground); color: var(--background); }
 html.nu .sd-time li.now .sd-dot { border-color: var(--foreground); box-shadow: 0 0 0 4px var(--primary-soft); }
 html.nu .sd-now { border-color: var(--hairline); background: var(--card); }
+
+/* Board columns fit the page when they can; when they cannot, a visible scrollbar and a shaded edge show there is more (1 Dec 2026). */
+.sl-board { grid-auto-columns: minmax(180px, 1fr); scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+.sl-board-wrap { position: relative; }
+.sl-board-wrap.more::after { content: ''; position: absolute; inset-block: 0 0.5rem; inset-inline-end: 0; inline-size: 2.5rem; pointer-events: none;
+  background: linear-gradient(to left, var(--background), transparent); }
+[dir='rtl'] .sl-board-wrap.more::after { background: linear-gradient(to right, var(--background), transparent); }
+.sl-card-top { flex-wrap: wrap; column-gap: 0.5rem; row-gap: 0.15rem; }
+.sl-card-top code { white-space: nowrap; }

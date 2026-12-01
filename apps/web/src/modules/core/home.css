@@ -156,6 +156,7 @@
 .hm-chart-bar { inline-size: 100%; max-inline-size: 2.5rem; background: color-mix(in oklab, var(--foreground) 72%, transparent); border-radius: 6px 6px 0 0; }
 .hm-chart-bar[data-neg] { background: var(--destructive); }
 .hm-chart-m { font-size: 0.75rem; color: var(--muted-foreground); }
+.hm-chart-v { font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hm-chart-last { margin: 0; font-weight: 600; }
 .hm-arrange-bar { display: flex; justify-content: flex-end; }
 .hm-arrange { list-style: none; margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); display: grid; gap: 0.4rem; }

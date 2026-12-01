@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SalesOrder, SOStatus } from '../../lib/demoTrade';
 import { formatDateTime } from '../../lib/format';
 import { tr, trf } from '../../lib/i18n';
@@ -46,6 +46,11 @@ export function SalesListMore(p: Props) {
 function Board({ rows, customerName, org, move, moveMsg }: Props) {
   const [over, setOver] = useState<SOStatus | null>(null);
   const [ask, setAsk] = useState<SalesOrder | null>(null);
+  // A shaded edge while more columns are off screen (the scrollbar alone was easy to miss).
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const check = () => { const b = boardRef.current; if (b) setMore(Math.abs(b.scrollLeft) + b.clientWidth < b.scrollWidth - 4); };
+  useEffect(() => { check(); window.addEventListener('resize', check); return () => window.removeEventListener('resize', check); });
   const drop = (o: SalesOrder | undefined, to: SOStatus) => { setOver(null); if (!o || !move) return; if (to === 'cancelled' && o.status === 'open') setAsk(o); else move(o, to); };
   return (
     <>
@@ -57,7 +62,8 @@ function Board({ rows, customerName, org, move, moveMsg }: Props) {
           <button type="button" className="pk-act" onClick={() => setAsk(null)}>{tr('No')}</button>
         </div>
       ) : null}
-      <div className="sl-board" {...fpart('list', 'board')}>
+      <div className={more ? 'sl-board-wrap more' : 'sl-board-wrap'}>
+      <div className="sl-board" ref={boardRef} onScroll={check} {...fpart('list', 'board')}>
         {ORDER.map((s) => {
           const group = rows.filter((o) => o.status === s);
           return (
@@ -84,6 +90,7 @@ function Board({ rows, customerName, org, move, moveMsg }: Props) {
             </section>
           );
         })}
+      </div>
       </div>
     </>
   );

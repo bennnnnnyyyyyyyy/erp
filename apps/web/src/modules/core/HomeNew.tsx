@@ -350,6 +350,10 @@ function HomeChart({ months, currency, part }: { months: Month[]; currency: stri
   const c = CHARTS.find((x) => x.key === key) ?? CHARTS[0];
   const pick = (k: string) => { setKey(k); try { localStorage.setItem('erp.home.chart', k); } catch { /* private mode */ } };
   const list = months.slice(-6);
+  // Month names and a short amount on each bar (erp-master, 1 Dec 2026), in the page's language.
+  const lang = document.documentElement.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
+  const monthName = new Intl.DateTimeFormat(lang, { month: 'short', timeZone: 'UTC' });
+  const short = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 });
   const max = Math.max(1, ...list.map((m) => Math.abs(c.get(m))));
   return (
     <figure className="hm-chart" {...part('chart')}>
@@ -364,8 +368,9 @@ function HomeChart({ months, currency, part }: { months: Month[]; currency: stri
           const v = c.get(m);
           return (
             <li key={m.month} title={formatWhole(v, currency)}>
+              <span className="hm-chart-v"><bdi>{short.format(v / 100)}</bdi></span>
               <span className="hm-chart-bar" style={{ blockSize: `${Math.max(2, (Math.abs(v) / max) * 100)}%` }} data-neg={v < 0 ? '1' : undefined} />
-              <span className="hm-chart-m">{m.month.slice(5, 7)}</span>
+              <span className="hm-chart-m">{monthName.format(new Date(`${m.month.slice(0, 7)}-15T12:00:00Z`))}</span>
             </li>
           );
         })}
