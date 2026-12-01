@@ -29,7 +29,8 @@ describe('Word template routes', () => {
     expect(routes).toContain("'core_add_doc_template'");
     expect(routes).toContain('checkDocx(fromBase64(b.file))');
     expect(routes).toContain('unknownPlaceholders(check.placeholders)');
-    expect(routes).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+    // no direct table writes (a query builder call, not the templateRoutes.delete route)
+    expect(routes).not.toMatch(/\)\s*\.(insert|update|upsert|delete)\(/);
     // the list never reads the file column
     expect(routes).not.toMatch(/select\([^)]*\bfile\b/);
   });
@@ -37,6 +38,6 @@ describe('Word template routes', () => {
     expect(fill).toContain("requirePermission('sales.invoices.read')");
     expect(fill).toContain(".eq('org_id', c.var.tenant.orgId)");
     expect(fill).toContain("'core_doc_template_file'");
-    expect(fill).toContain("if (as === 'pdf' && !c.env.GOTENBERG_URL) throw new HttpError(503");
+    expect(fill).toMatch(/if \(as === 'pdf' && !c\.env\.GOTENBERG_URL\)\s*throw new HttpError\(503/);
   });
 });
