@@ -1,17 +1,42 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { subscribeChanges } from './liveChanges';
 
-export type Loaded<T> = { data: T | null; error: string | null; loading: boolean; reload: () => void; setData: (d: T) => void };
+export type Loaded<T> = {
+  data: T | null;
+  error: string | null;
+  loading: boolean;
+  reload: () => void;
+  setData: (d: T) => void;
+  /** Live updates: the record changed while the person was editing (show "This changed: reload"; ChangedNotice). */
+  changed: boolean;
+};
+
+export type LoadOptions = {
+  /**
+   * Live updates (lib/liveChanges.ts, sql/123): reload quietly when one of these kinds of record changes in the company (audit entity
+   * types such as 'stock_request'), or on 'any' change.
+   */
+  live?: readonly string[] | 'any';
+  /** True while the person edits on this screen: then a change sets `changed` instead of reloading over their typing. */
+  editing?: () => boolean;
+};
 
 /** Runs `load` on mount (and when `reload` is called), tracking loading and error state. */
-export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
+export function useLoad<T>(load: () => Promise<T>, opts: LoadOptions = {}): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [changed, setChanged] = useState(false);
   const [tick, setTick] = useState(0);
+  const quiet = useRef(false);
+  const editing = useRef(opts.editing);
+  editing.current = opts.editing;
 
   useEffect(() => {
     let live = true;
-    setLoading(true);
+    // a live update reloads without the loading state, so the screen does not flash
+    if (!quiet.current) setLoading(true);
+    quiet.current = false;
     load()
       .then((d) => {
         if (!live) return;
@@ -27,8 +52,25 @@ export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 
-  const reload = useCallback(() => setTick((t) => t + 1), []);
-  return { data, error, loading, reload, setData };
+  const types = opts.live;
+  const key = types === undefined ? '' : types === 'any' ? 'any' : types.join(',');
+  useEffect(() => {
+    if (!key) return;
+    return subscribeChanges(key === 'any' ? 'any' : key.split(','), () => {
+      if (editing.current?.()) {
+        setChanged(true);
+        return;
+      }
+      quiet.current = true;
+      setTick((t) => t + 1);
+    });
+  }, [key]);
+
+  const reload = useCallback(() => {
+    setChanged(false);
+    setTick((t) => t + 1);
+  }, []);
+  return { data, error, loading, reload, setData, changed };
 }
 
 /**
