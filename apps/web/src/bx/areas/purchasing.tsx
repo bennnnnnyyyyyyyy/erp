@@ -1,0 +1,160 @@
+import { act, type Data, itemOf, type PO, PEOPLE, poTotal, SUPPLIER_FACTS, type Supplier, vatOf, warehouseName } from '../data';
+import type { H, ListCfg, Tone } from '../kit/BxList';
+import { Facts, Fields, type RecCfg } from '../kit/BxRecord';
+import { money, whole } from '../Shell';
+
+// Purchasing area of the new ERP screens (bx): purchase orders, supplier bills and suppliers, on the shared list and record pages.
+// The live sample has one purchase order (it can really be received); earlier ones are fixed, read-only history. The sample build has
+// no supplier bills: every received purchase order has one here (sample, marked).
+
+const DAY = 86_400_000;
+const supName = (d: Data, id: string) => d.suppliers.find((s) => s.id === id)?.name ?? id;
+const itemName = (h: H, id: string) => (h.ar ? itemOf(h.d, id)?.nameAr : itemOf(h.d, id)?.name) ?? id;
+const PO_TONE: Record<string, Tone> = { ordered: 'info', received: 'done', cancelled: 'off' };
+const poLabel = (s: string, h: H) => h.t(s === 'ordered' ? 'stOrdered' : s === 'received' ? 'stReceived' : 'st_cancelled');
+const linkTo = (h: H, to: string, text: string) => <a href={to} onClick={(e) => { e.preventDefault(); e.stopPropagation(); h.go(to); }}>{text}</a>;
+
+const poLines = (p: PO, h: H) => (
+  <table className="bx-table bx-lines">
+    <thead><tr><th scope="col">{h.t('code')}</th><th scope="col">{h.t('item')}</th><th scope="col" className="bx-num">{h.t('qty')}</th><th scope="col" className="bx-num">{h.t('unitCost')}</th><th scope="col" className="bx-num">{h.t('vat')}</th><th scope="col" className="bx-num">{h.t('lineTotal')}</th></tr></thead>
+    <tbody>{p.lines.map((l, i) => { const it = itemOf(h.d, l.itemId); return <tr key={`${l.itemId}${i}`}><td className="bx-muted">{it?.sku}</td><td>{itemName(h, l.itemId)}</td><td className="bx-num">{l.qty} <span className="bx-muted">{it?.uom}</span></td><td className="bx-num">{money(l.unitCostMinor)}</td><td className="bx-num">14%</td><td className="bx-num">{money(l.qty * l.unitCostMinor)}</td></tr>; })}</tbody>
+  </table>
+);
+
+export const purchaseOrdersList: ListCfg<PO> = {
+  key: 'bxpos', title: 'purchaseOrders', area: 'purchasing', areaTo: '/bx/buy/orders',
+  rows: (d) => d.pos, id: (p) => p.id, search: (p, h) => `${p.number} ${supName(h.d, p.supplierId)}`,
+  cols: [
+    { k: 'number', label: 'number', get: (p) => p.number, sort: (p) => p.number },
+    { k: 'supplier', label: 'supplier', get: (p, h) => supName(h.d, p.supplierId), sort: (p, h) => supName(h.d, p.supplierId) },
+    { k: 'wh', label: 'receiveInto', get: (p, h) => warehouseName(h.d, p.warehouseId ?? 'w1'), muted: true },
+    { k: 'date', label: 'date', get: (p, h) => h.f.date(p.createdAt), sort: (p) => p.createdAt },
+    { k: 'total', label: 'total', get: (p) => money(poTotal(p) + vatOf(poTotal(p))), sort: (p) => poTotal(p), num: true },
+  ],
+  status: { get: (p) => p.status, label: poLabel, tone: (s) => PO_TONE[s] ?? 'off', order: ['ordered', 'received', 'cancelled'], active: ['ordered'] },
+  total: (p) => (p.status === 'cancelled' ? 0 : poTotal(p) + vatOf(poTotal(p))),
+  facts: (p, h) => (
+    <>
+      <header className="bx-fact-head"><div><p className="bx-kicker">{supName(h.d, p.supplierId)}</p><h2 className="bx-h2">{p.number}</h2></div></header>
+      <Facts items={[{ label: h.t('status'), value: poLabel(p.status, h) }, { label: h.t('receiveInto'), value: warehouseName(h.d, p.warehouseId ?? 'w1') }, { label: h.t('linesN'), value: p.lines.length }, { label: h.t('totalWithVat'), value: money(poTotal(p) + vatOf(poTotal(p))) }]} />
+      <ul className="bx-mini-lines">{p.lines.map((l, i) => <li key={`${l.itemId}${i}`}><span>{itemName(h, l.itemId)}</span><span className="bx-num">{l.qty}</span></li>)}</ul>
+    </>
+  ),
+  open: (p) => `/bx/buy/orders/${p.id}`,
+  actions: [{ label: 'newPurchaseOrder', icon: 'plus', primary: true, to: '/bx/soon/newPurchaseOrder' }],
+};
+
+export const purchaseOrderRecord: RecCfg<PO> = {
+  key: 'bxpo', area: 'purchasing', areaTo: '/bx/buy/orders', list: 'purchaseOrders', listTo: '/bx/buy/orders',
+  find: (d, id) => d.pos.find((p) => p.id === id), all: (d) => d.pos, id: (p) => p.id,
+  kicker: 'purchaseOrder', title: (p, h) => `${p.number} · ${supName(h.d, p.supplierId)}`,
+  status: (p, h) => ({ label: poLabel(p.status, h), tone: PO_TONE[p.status] ?? 'off' }),
+  next: (p, h) => (p.status === 'ordered' ? (p.past ? h.t('nextReceivePast') : h.t('nextReceive', { wh: warehouseName(h.d, p.warehouseId ?? 'w1') })) : p.status === 'received' ? h.t('nextBill') : h.t('nextNothingCancelled')),
+  primary: (p, h) => (p.status === 'ordered' && !p.past ? { label: 'receiveGoods', icon: 'truck', run: () => act.receive(p.id), done: h.t('receivedDone', { n: p.number }) } : p.status === 'received' ? { label: 'openBill', icon: 'file', to: `/bx/buy/bills/b-${p.id}` } : null),
+  summary: (p, h) => [{ label: 'supplier', value: supName(h.d, p.supplierId) }, { label: 'totalWithVat', value: money(poTotal(p) + vatOf(poTotal(p))) }, { label: 'date', value: h.f.date(p.createdAt) }, { label: 'receiveInto', value: warehouseName(h.d, p.warehouseId ?? 'w1') }],
+  sections: (p, h) => [
+    { title: 'general', body: <Fields items={[{ label: h.t('supplier'), value: linkTo(h, `/bx/buy/suppliers/${p.supplierId}`, supName(h.d, p.supplierId)) }, { label: h.t('date'), value: h.f.date(p.createdAt) }, { label: h.t('receiveInto'), value: warehouseName(h.d, p.warehouseId ?? 'w1') }, { label: h.t('receivedOn'), value: p.receivedAt ? h.f.date(p.receivedAt) : '—' }, { label: h.t('orderedBy'), value: p.createdBy ? (h.ar ? PEOPLE[p.createdBy]?.nameAr : PEOPLE[p.createdBy]?.name) ?? '—' : '—' }]} /> },
+  ],
+  lines: (p, h) => poLines(p, h),
+  totals: (p) => ({ sub: poTotal(p), vat: vatOf(poTotal(p)) }),
+  side: (p, h) => { const x = SUPPLIER_FACTS[p.supplierId]; return [{ title: 'supplierFacts', body: <Facts items={[{ label: h.t('weOwe'), value: whole(x?.owedMinor ?? 0) }, { label: h.t('paymentTerms'), value: h.t('daysN', { n: x?.termsDays ?? 30 }) }]} /> }]; },
+  note: (p, h) => (p.past ? h.t('pastPo') : null),
+};
+
+// Supplier bills: one per received purchase order.
+export type Bill = { id: string; number: string; po: PO; supplierId: string; date: string; due: string; subMinor: number; vatMinor: number; status: 'paid' | 'unpaid' | 'overdue' };
+export function bills(d: Data): Bill[] {
+  return d.pos.filter((p) => p.status === 'received').map((p, k) => {
+    const date = p.receivedAt ?? p.createdAt;
+    const terms = SUPPLIER_FACTS[p.supplierId]?.termsDays ?? 30;
+    const due = new Date(new Date(date).getTime() + terms * DAY).toISOString();
+    const late = new Date(due).getTime() < Date.now();
+    const status: Bill['status'] = late ? (k === 4 ? 'overdue' : 'paid') : 'unpaid';
+    return { id: `b-${p.id}`, number: p.number.replace('PO', 'BILL'), po: p, supplierId: p.supplierId, date, due, subMinor: poTotal(p), vatMinor: vatOf(poTotal(p)), status };
+  });
+}
+const billLabel = (s: string, h: H) => h.t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : 'stUnpaid');
+const billTone = (s: string): Tone => (s === 'paid' ? 'ok' : s === 'overdue' ? 'bad' : 'info');
+
+export const billsList: ListCfg<Bill> = {
+  key: 'bxbills', title: 'bills', area: 'purchasing', areaTo: '/bx/buy/orders',
+  rows: (d) => bills(d), id: (b) => b.id, search: (b, h) => `${b.number} ${supName(h.d, b.supplierId)}`,
+  cols: [
+    { k: 'number', label: 'number', get: (b) => b.number, sort: (b) => b.number },
+    { k: 'supplier', label: 'supplier', get: (b, h) => supName(h.d, b.supplierId), sort: (b, h) => supName(h.d, b.supplierId) },
+    { k: 'date', label: 'billDate', get: (b, h) => h.f.date(b.date), sort: (b) => b.date },
+    { k: 'due', label: 'dueOn', get: (b, h) => h.f.date(b.due), sort: (b) => b.due, muted: true },
+    { k: 'total', label: 'total', get: (b) => money(b.subMinor + b.vatMinor), sort: (b) => b.subMinor, num: true },
+  ],
+  status: { get: (b) => b.status, label: billLabel, tone: billTone, order: ['overdue', 'unpaid', 'paid'], active: ['overdue', 'unpaid'] },
+  total: (b) => b.subMinor + b.vatMinor,
+  facts: (b, h) => (
+    <>
+      <header className="bx-fact-head"><div><p className="bx-kicker">{supName(h.d, b.supplierId)}</p><h2 className="bx-h2">{b.number}</h2></div></header>
+      <Facts items={[{ label: h.t('status'), value: billLabel(b.status, h) }, { label: h.t('billDate'), value: h.f.date(b.date) }, { label: h.t('dueOn'), value: h.f.date(b.due), bad: b.status === 'overdue' }, { label: h.t('fromPo'), value: b.po.number }, { label: h.t('totalWithVat'), value: money(b.subMinor + b.vatMinor) }]} />
+    </>
+  ),
+  open: (b) => `/bx/buy/bills/${b.id}`,
+  actions: [{ label: 'payBills', icon: 'wallet', primary: true, to: '/bx/money/payments' }],
+};
+
+export const billRecord: RecCfg<Bill> = {
+  key: 'bxbill', area: 'purchasing', areaTo: '/bx/buy/orders', list: 'bills', listTo: '/bx/buy/bills',
+  find: (d, id) => bills(d).find((b) => b.id === id), all: (d) => bills(d), id: (b) => b.id,
+  kicker: 'bill', title: (b, h) => `${b.number} · ${supName(h.d, b.supplierId)}`,
+  status: (b, h) => ({ label: billLabel(b.status, h), tone: billTone(b.status) }),
+  next: (b, h) => (b.status === 'paid' ? h.t('nextPaid') : b.status === 'overdue' ? h.t('nextBillLate') : h.t('nextBillDue', { date: h.f.date(b.due) })),
+  primary: (b) => (b.status === 'paid' ? null : { label: 'pay', icon: 'wallet', to: '/bx/money/payments' }),
+  summary: (b, h) => [{ label: 'supplier', value: supName(h.d, b.supplierId) }, { label: 'totalWithVat', value: money(b.subMinor + b.vatMinor) }, { label: 'billDate', value: h.f.date(b.date) }, { label: 'dueOn', value: h.f.date(b.due) }],
+  sections: (b, h) => [
+    { title: 'general', body: <Fields items={[{ label: h.t('supplier'), value: linkTo(h, `/bx/buy/suppliers/${b.supplierId}`, supName(h.d, b.supplierId)) }, { label: h.t('billDate'), value: h.f.date(b.date) }, { label: h.t('dueOn'), value: h.f.date(b.due) }, { label: h.t('fromPo'), value: linkTo(h, `/bx/buy/orders/${b.po.id}`, b.po.number) }]} /> },
+  ],
+  lines: (b, h) => poLines(b.po, h),
+  totals: (b) => ({ sub: b.subMinor, vat: b.vatMinor }),
+  side: (b, h) => { const x = SUPPLIER_FACTS[b.supplierId]; return [{ title: 'supplierFacts', body: <Facts items={[{ label: h.t('weOwe'), value: whole(x?.owedMinor ?? 0) }, { label: h.t('paymentTerms'), value: h.t('daysN', { n: x?.termsDays ?? 30 }) }]} /> }]; },
+  note: (_b, h) => h.t('sampleBill'),
+};
+
+// Suppliers
+const supStatus = (s: Supplier) => ((SUPPLIER_FACTS[s.id]?.dueSoonMinor ?? 0) > 0 ? 'due' : 'clear');
+export const suppliersList: ListCfg<Supplier> = {
+  key: 'bxsuppliers', title: 'suppliers', area: 'purchasing', areaTo: '/bx/buy/orders',
+  rows: (d) => d.suppliers, id: (s) => s.id, search: (s) => `${s.name} ${s.city} ${s.contact}`,
+  cols: [
+    { k: 'name', label: 'supplier', get: (s) => s.name, sort: (s) => s.name },
+    { k: 'city', label: 'city', get: (s) => s.city, muted: true },
+    { k: 'contact', label: 'contact', get: (s) => s.contact },
+    { k: 'phone', label: 'phone', get: (s) => <bdi>{s.phone}</bdi>, muted: true },
+    { k: 'owed', label: 'weOwe', get: (s) => whole(SUPPLIER_FACTS[s.id]?.owedMinor ?? 0), sort: (s) => SUPPLIER_FACTS[s.id]?.owedMinor ?? 0, num: true },
+  ],
+  status: { get: supStatus, label: (s, h) => h.t(s === 'due' ? 'stPayDue' : 'stNothingDue'), tone: (s) => (s === 'due' ? 'warn' : 'ok'), order: ['due', 'clear'], active: ['due'] },
+  total: (s) => SUPPLIER_FACTS[s.id]?.owedMinor ?? 0,
+  facts: (s, h) => { const x = SUPPLIER_FACTS[s.id]; return (
+    <>
+      <header className="bx-fact-head"><div><p className="bx-kicker">{h.t('supplier')}</p><h2 className="bx-h2">{s.name}</h2></div></header>
+      <Facts items={[{ label: h.t('weOwe'), value: whole(x?.owedMinor ?? 0) }, { label: h.t('paymentTerms'), value: h.t('daysN', { n: x?.termsDays ?? 30 }) }, { label: h.t('purchaseOrders'), value: h.d.pos.filter((p) => p.supplierId === s.id).length }, { label: h.t('contact'), value: s.contact }]} />
+    </>
+  ); },
+  open: (s) => `/bx/buy/suppliers/${s.id}`,
+  actions: [{ label: 'newSupplier', icon: 'plus', primary: true, to: '/bx/soon/suppliers' }],
+};
+
+export const supplierRecord: RecCfg<Supplier> = {
+  key: 'bxsupplier', area: 'purchasing', areaTo: '/bx/buy/orders', list: 'suppliers', listTo: '/bx/buy/suppliers',
+  find: (d, id) => d.suppliers.find((s) => s.id === id), all: (d) => d.suppliers, id: (s) => s.id,
+  kicker: 'supplier', title: (s) => s.name,
+  status: (s, h) => (supStatus(s) === 'due' ? { label: h.t('stPayDue'), tone: 'warn' } : { label: h.t('stNothingDue'), tone: 'ok' }),
+  next: (s, h) => { const x = SUPPLIER_FACTS[s.id]; return x?.dueSoonMinor ? h.t('nextPaySupplier', { amount: whole(x.dueSoonMinor) }) : h.t('nextNothingSupplier'); },
+  primary: () => ({ label: 'newPurchaseOrder', icon: 'plus', to: '/bx/soon/newPurchaseOrder' }),
+  summary: (s, h) => { const x = SUPPLIER_FACTS[s.id]; return [{ label: 'weOwe', value: whole(x?.owedMinor ?? 0) }, { label: 'paymentTerms', value: h.t('daysN', { n: x?.termsDays ?? 30 }) }, { label: 'purchaseOrders', value: h.d.pos.filter((p) => p.supplierId === s.id).length }, { label: 'city', value: s.city }]; },
+  sections: (s, h) => {
+    const pos = h.d.pos.filter((p) => p.supplierId === s.id);
+    const bl = bills(h.d).filter((b) => b.supplierId === s.id);
+    return [
+      { title: 'general', body: <Fields items={[{ label: h.t('supplier'), value: s.name }, { label: h.t('contact'), value: s.contact }, { label: h.t('phone'), value: <bdi>{s.phone}</bdi> }, { label: h.t('city'), value: s.city }, { label: h.t('paymentTerms'), value: h.t('daysN', { n: SUPPLIER_FACTS[s.id]?.termsDays ?? 30 }) }]} /> },
+      { title: 'purchaseOrders', open: true, body: <table className="bx-table bx-table-rows"><tbody>{pos.map((p) => <tr key={p.id} onClick={() => h.go(`/bx/buy/orders/${p.id}`)}><td>{linkTo(h, `/bx/buy/orders/${p.id}`, p.number)}</td><td className="bx-muted">{h.f.date(p.createdAt)}</td><td><span className={`bx-badge bx-badge-${PO_TONE[p.status] ?? 'off'}`}>{poLabel(p.status, h)}</span></td><td className="bx-num">{money(poTotal(p) + vatOf(poTotal(p)))}</td></tr>)}</tbody></table> },
+      { title: 'bills', open: false, body: <table className="bx-table bx-table-rows"><tbody>{bl.map((b) => <tr key={b.id} onClick={() => h.go(`/bx/buy/bills/${b.id}`)}><td>{linkTo(h, `/bx/buy/bills/${b.id}`, b.number)}</td><td className="bx-muted">{h.f.date(b.date)}</td><td><span className={`bx-badge bx-badge-${billTone(b.status)}`}>{billLabel(b.status, h)}</span></td><td className="bx-num">{money(b.subMinor + b.vatMinor)}</td></tr>)}</tbody></table> },
+    ];
+  },
+  side: (s, h) => { const x = SUPPLIER_FACTS[s.id]; return [{ title: 'supplierFacts', body: <Facts items={[{ label: h.t('weOwe'), value: whole(x?.owedMinor ?? 0) }, ...(x?.dueSoonMinor ? [{ label: h.t('dueSoon'), value: whole(x.dueSoonMinor), bad: true }] : [])]} /> }]; },
+};

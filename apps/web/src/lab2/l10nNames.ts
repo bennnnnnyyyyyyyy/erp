@@ -510,4 +510,10 @@ export const NAMES_AR: Record<string, string> = {
   'A customer': 'عميل',
   'Invoices': 'الفواتير',
   'An invoice': 'فاتورة',
+  'Purchase orders': 'أوامر الشراء',
+  'A purchase order': 'أمر شراء',
+  'Supplier bills': 'فواتير الموردين',
+  'A supplier bill': 'فاتورة مورد',
+  'Suppliers': 'الموردون',
+  'A supplier': 'مورد',
 };

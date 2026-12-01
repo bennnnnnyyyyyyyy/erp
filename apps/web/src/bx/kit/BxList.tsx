@@ -40,7 +40,8 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
   const version = useLabChoice(cfg.key, ['A', 'B', 'C'] as const, 'B');
   const part = (id: string) => ({ 'data-part': `${cfg.key}.${id}` });
   const all = useMemo(() => cfg.rows(d), [cfg, d]);
-  const [st, setSt] = useState('');
+  // A Home tile can open the list on one status (?view=ordered).
+  const [st, setSt] = useState(() => { const v = new URLSearchParams(window.location.search).get('view') ?? ''; return cfg.status?.order.includes(v) ? v : ''; });
   const [q, setQ] = useState('');
   const [pane, setPane] = useState(true);
   const [sort, setSort] = useState<{ k: string; asc: boolean } | null>(null);

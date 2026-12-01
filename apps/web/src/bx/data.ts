@@ -17,7 +17,8 @@ export type Item = { id: string; sku: string; name: string; nameAr: string; uom:
 export type Warehouse = { id: string; name: string };
 export type StockRow = { itemId: string; warehouseId: string; onHand: number; available: number };
 export type Req = { id: string; number: string; requesterId: string; requesterName: string; warehouseId: string; reason: string; status: string; lines: { itemId: string; qty: number }[]; createdAt: string };
-export type PO = { id: string; number: string; supplierId: string; status: string; createdAt: string; lines: { itemId: string; qty: number; unitCostMinor: number }[] };
+export type PO = { id: string; number: string; supplierId: string; warehouseId?: string; status: string; createdAt: string; receivedAt?: string | null; createdBy?: string; lines: { itemId: string; qty: number; unitCostMinor: number }[]; past?: boolean };
+export type Supplier = { id: string; name: string; contact: string; phone: string; city: string; address?: string };
 
 const DAY = 86_400_000;
 const ago = (d: number, h = 10) => new Date(Date.now() - d * DAY - h * 3_600_000).toISOString();
@@ -47,6 +48,25 @@ function pastOrders(): Order[] {
   return out;
 }
 const PAST = pastOrders();
+const COST: Record<string, number> = { i1: 3600, i2: 2100, i3: 800, i4: 16500, i5: 6200 };
+/** Earlier purchase orders (read only, like the past sales orders): the sample company has only one live purchase order. */
+function pastPOs(): PO[] {
+  const who = ['s1', 's2', 's3', 's1', 's2'];
+  const its = ['i3', 'i2', 'i1', 'i5', 'i4'];
+  return Array.from({ length: 12 }, (_, k) => {
+    const n = 1 + (k % 3);
+    const lines = Array.from({ length: n }, (_, j) => { const id = its[(k + j) % its.length]!; return { itemId: id, qty: (((k * 5 + j * 11) % 30) + 10) * 10, unitCostMinor: COST[id]! }; });
+    const at = ago(4 + k * 5.3);
+    const status = k === 7 ? 'cancelled' : 'received';
+    return { id: `pp${k + 1}`, number: `PO-${String(8001 + k)}`, supplierId: who[k % who.length]!, warehouseId: k % 3 === 2 ? 'w2' : 'w1', status, createdAt: at, receivedAt: status === 'received' ? new Date(new Date(at).getTime() + 3 * DAY).toISOString() : null, createdBy: k % 2 ? 'u2' : 'u1', lines, past: true };
+  });
+}
+export const PAST_POS = pastPOs();
+/** Supplier facts the sample build does not keep (what we owe, terms). */
+export const SUPPLIER_FACTS: Record<string, { owedMinor: number; dueSoonMinor: number; termsDays: number }> = {
+  s1: { owedMinor: 2850000, dueSoonMinor: 2850000, termsDays: 30 }, s2: { owedMinor: 6860000, dueSoonMinor: 6860000, termsDays: 45 }, s3: { owedMinor: 0, dueSoonMinor: 0, termsDays: 30 },
+};
+export const poTotal = (p: PO) => p.lines.reduce((s, l) => s + l.qty * l.unitCostMinor, 0);
 
 /** Customer facts that the sample build does not hold (balance, credit limit, overdue, salesperson): fixed sample values. */
 export const CUSTOMER_FACTS: Record<string, { balanceMinor: number; overdueMinor: number; daysLate: number; limitMinor: number; salesperson: string }> = {
@@ -59,8 +79,8 @@ export const CUSTOMER_FACTS: Record<string, { balanceMinor: number; overdueMinor
   x7: { balanceMinor: 3150000, overdueMinor: 640000, daysLate: 9, limitMinor: 9000000, salesperson: 'Karim Adel' },
 };
 export const BILLS_DUE = [
-  { id: 's2', name: 'Delta Plastics', amountMinor: 6860000, inDays: 2 },
-  { id: 's1', name: 'Nile Packaging Co.', amountMinor: 2850000, inDays: 5 },
+  { id: 's2', name: 'Nile Industrial Trading', amountMinor: 6860000, inDays: 2 },
+  { id: 's1', name: 'Delta Packaging Supplies', amountMinor: 2850000, inDays: 5 },
 ];
 export const PEOPLE: Record<string, { name: string; nameAr: string }> = {
   u1: { name: 'Layla Hassan', nameAr: 'ليلى حسن' }, u2: { name: 'Karim Adel', nameAr: 'كريم عادل' }, u3: { name: 'Mona Saeed', nameAr: 'منى سعيد' },
@@ -72,7 +92,7 @@ const monthStart = (back = 0) => { const d = new Date(); return new Date(d.getFu
 const monthEnd = (back = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - back + 1, 0); };
 
 export type Data = {
-  orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[];
+  orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[]; suppliers: Supplier[];
   tbAll: TrialBalanceRow[]; months: { month: string; sales: number; cogs: number }[]; vatDueMinor: number;
 };
 
@@ -88,14 +108,15 @@ export function useData() {
     void Promise.all([
       api<Omit<Order, 'past'>[]>('/v1/sales/orders'), api<Customer[]>('/v1/sales/customers'), api<Item[]>('/v1/inventory/items'),
       api<Warehouse[]>('/v1/inventory/warehouses'), api<StockRow[]>('/v1/inventory/stock'), api<Req[]>('/v1/inventory/requests'),
-      api<PO[]>('/v1/purchasing/orders'), tb(new Date(2000, 0, 1), new Date()),
+      api<PO[]>('/v1/purchasing/orders'), api<Supplier[]>('/v1/purchasing/suppliers').catch(() => [] as Supplier[]), tb(new Date(2000, 0, 1), new Date()),
       Promise.all([5, 4, 3, 2, 1, 0].map(async (back) => { const rows = await tb(monthStart(back), back ? monthEnd(back) : new Date()); return { month: ymd(monthStart(back)).slice(0, 7), sales: leafMove(rows, (r) => r.kind === 'revenue'), cogs: -leafMove(rows, (r) => r.kind === 'expense' && r.code.startsWith('51')) }; })),
       api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
-    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, tbAll, months, vat]) => {
+    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, tbAll, months, vat]) => {
       if (!live) return;
       setD({
         orders: [...orders.map((o) => ({ ...o, past: false })), ...PAST].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, pos, tbAll, months, vatDueMinor: vat.dueMinor,
+        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, suppliers,
+        pos: [...pos.map((p) => ({ ...p, past: false })), ...PAST_POS].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor,
       });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
@@ -130,6 +151,7 @@ export const vatOf = (minor: number) => Math.round(minor * 0.14);
 export const act = {
   requestStock: (id: string) => api<Order>(`/v1/sales/orders/${id}/request-stock`, { method: 'POST' }),
   cancel: (id: string) => api<Order>(`/v1/sales/orders/${id}/cancel`, { method: 'POST' }),
+  receive: (id: string) => api<PO>(`/v1/purchasing/orders/${id}/receive`, { method: 'POST' }),
   decide: (id: string, action: 'approve' | 'reject') => api<Req>(`/v1/inventory/requests/${id}/${action}`, { method: 'POST', body: JSON.stringify({ comment: '' }) }),
 };
 export const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));

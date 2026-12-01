@@ -38,7 +38,7 @@ function useAddress(): [string, Go] {
 
 const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: string }[] = [
   { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/sales/invoices' }, { k: 'customers', to: '/bx/sales/customers' }] },
-  { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders', to: '/bx/soon/purchaseOrders' }, { k: 'bills', to: '/bx/soon/bills' }, { k: 'suppliers', to: '/bx/soon/suppliers' }] },
+  { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders', to: '/bx/buy/orders' }, { k: 'bills', to: '/bx/buy/bills' }, { k: 'suppliers', to: '/bx/buy/suppliers' }] },
   { area: 'stock', icon: 'box', links: [{ k: 'items', to: '/bx/soon/items' }, { k: 'stockOnHand', to: '/bx/soon/stockOnHand' }, { k: 'requests', to: '/bx/soon/requests' }, { k: 'approvals', to: '/bx/soon/approvals' }] },
   { area: 'money', icon: 'coin', links: [{ k: 'payments', to: '/bx/soon/payments' }, { k: 'bank', to: '/bx/soon/bank' }] },
   { area: 'accounting', icon: 'book', links: [], to: '/bx/soon/accounting' },

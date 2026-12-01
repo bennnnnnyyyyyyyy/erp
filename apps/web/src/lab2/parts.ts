@@ -119,6 +119,12 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   bxRecord('bxcustomer', 'A customer', '/bx/sales/customers', 'c1'),
   bxList('bxinvoices', 'Invoices', '/bx/sales/invoices'),
   bxRecord('bxinvoice', 'An invoice', '/bx/sales/invoices', 'i-p1'),
+  bxList('bxpos', 'Purchase orders', '/bx/buy/orders'),
+  bxRecord('bxpo', 'A purchase order', '/bx/buy/orders', 'p1'),
+  bxList('bxbills', 'Supplier bills', '/bx/buy/bills'),
+  bxRecord('bxbill', 'A supplier bill', '/bx/buy/bills', 'b-pp1'),
+  bxList('bxsuppliers', 'Suppliers', '/bx/buy/suppliers'),
+  bxRecord('bxsupplier', 'A supplier', '/bx/buy/suppliers', 's1'),
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
     key: 'empty',
