@@ -31,7 +31,7 @@ export function useFmt() {
 function useAddress(): [string, Go] {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => { const on = () => setPath(location.pathname); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
-  const go: Go = (to) => { history.pushState(null, '', to); setPath(to); window.scrollTo(0, 0); };
+  const go: Go = (to) => { history.pushState(null, '', to); setPath(to.split('?')[0] ?? to); window.scrollTo(0, 0); };
   return [path, go];
 }
 

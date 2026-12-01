@@ -231,6 +231,8 @@ export const W = {
   orderNo: ['Order {n}', 'الأمر {n}'],
   whatNext: ['What happens next', 'ما يحدث بعد ذلك'],
   linesCount: ['{n} lines', '{n} بنود'],
+  linesOne: ['1 line', 'بند واحد'],
+  ordersInOne: ['1 order · {amount}', 'أمر واحد · {amount}'],
   readOnly: ['Read only', 'للقراءة فقط'],
 } as const satisfies Record<string, readonly [string, string]>;
 

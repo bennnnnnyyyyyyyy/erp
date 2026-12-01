@@ -201,7 +201,7 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
       </div>
     );
   }
-  return <div className={`bx-page bx-wide bx-doc bx-doc-${version.toLowerCase()}`}>{head}{cmd}{askBar}{note}{body}</div>;
+  return <div className={`bx-page bx-wide bx-doc bx-docv-${version.toLowerCase()}`}>{head}{cmd}{askBar}{note}{body}</div>;
 }
 
 /** A new sales order: customer and lines on one short form; saves through the API, then opens the order. */

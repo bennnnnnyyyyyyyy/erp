@@ -132,7 +132,7 @@ function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   let body;
   if (version === 'B') {
     body = (
-      <div className="bx-split">
+      <div className="bx-twopane">
         <ul className="bx-rowlist" aria-label={t('salesOrders')} {...part('table')}>
           {rows.map((o) => (
             <li key={o.id}>
@@ -182,11 +182,11 @@ function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
             return (
               <section key={g} className="bx-group">
                 <button type="button" className="bx-group-head" aria-expanded={isOpen} onClick={() => setClosed(isOpen ? [...closed, g] : closed.filter((x) => x !== g))}>
-                  <Icon name="chevDown" size={14} className={isOpen ? undefined : 'bx-rot-start'} /><b>{t(STATUS_KEY[g])}</b><span className="bx-muted">{t('ordersIn', { n: list.length, amount: whole(list.reduce((s, o) => s + withVat(o), 0)) })}</span>
+                  <Icon name="chevDown" size={14} className={isOpen ? undefined : 'bx-rot-start'} /><b>{t(STATUS_KEY[g])}</b><span className="bx-muted">{list.length === 1 ? t('ordersInOne', { amount: whole(withVat(list[0]!)) }) : t('ordersIn', { n: list.length, amount: whole(list.reduce((s, o) => s + withVat(o), 0)) })}</span>
                 </button>
                 {isOpen ? (
                   <table className="bx-table bx-table-rows">
-                    <tbody>{list.map((o) => <tr key={o.id} tabIndex={0} onClick={() => open(o)} onKeyDown={(e) => { if (e.key === 'Enter') open(o); }}><td><a href={`/bx/sales/orders/${o.id}`} onClick={(e) => { e.preventDefault(); open(o); }}>{o.number}</a></td><td>{customerName(d, o.customerId)}</td><td className="bx-muted">{f.date(o.createdAt)}</td><td className="bx-muted">{t('linesCount', { n: o.lines.length })}</td><td className="bx-num">{money(withVat(o))}</td></tr>)}</tbody>
+                    <tbody>{list.map((o) => <tr key={o.id} tabIndex={0} onClick={() => open(o)} onKeyDown={(e) => { if (e.key === 'Enter') open(o); }}><td><a href={`/bx/sales/orders/${o.id}`} onClick={(e) => { e.preventDefault(); open(o); }}>{o.number}</a></td><td>{customerName(d, o.customerId)}</td><td className="bx-muted">{f.date(o.createdAt)}</td><td className="bx-muted">{o.lines.length === 1 ? t('linesOne') : t('linesCount', { n: o.lines.length })}</td><td className="bx-num">{money(withVat(o))}</td></tr>)}</tbody>
                   </table>
                 ) : null}
               </section>
