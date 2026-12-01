@@ -28,6 +28,10 @@ html.nu {
   --bv-ink-2: #2a2a2a;
   --bv-gray: #5f5f5f;
   --bv-line: #e2e2df;
+  /* Ben (1 Dec 2026): the page a step darker than the brand paper, and a hairline that the eye can catch on cards, panels, table rows,
+     inputs and the menu edge. Ink on the page 15.5:1, grey text 5.0:1, input edges 3.7:1 (WCAG 1.4.11 asks 3:1). */
+  --bv-paper-2: #e9e4da;
+  --hairline: #d2ccc1;
   --bv-red: #c9222e;
   --bv-red-dark: #c51827;
   --bv-red-pressed: #c01727;
@@ -35,7 +39,7 @@ html.nu {
   --radius-card: 18px;
   --radius-pill: 999px;
 
-  --background: var(--bv-paper);
+  --background: var(--bv-paper-2);
   --foreground: var(--bv-ink);
   --card: var(--bv-white);
   --card-foreground: var(--bv-ink);
@@ -49,7 +53,7 @@ html.nu {
   /* Normal emphasis as text (links, the active menu item): ink, never red (the colour rule above). */
   --primary-text: var(--bv-ink);
   /* A soft warm-grey wash behind the active menu item and the app icons (was a red wash). */
-  --primary-soft: #e8e4dc;
+  --primary-soft: #ddd7cb;
   --secondary: #efefec;
   --secondary-foreground: var(--bv-ink-2);
   --muted: #efefec;
@@ -59,19 +63,19 @@ html.nu {
   /* Errors: a dark oxblood, clearly apart from the brand red (7.8:1 on the page). */
   --destructive: #8f1d14;
   --destructive-foreground: #8f1d14;
-  --border: var(--bv-line);
-  --input: #cfcfcb;
+  --border: var(--hairline);
+  --input: #7a746a;
   /* Focus ring: ink, so a focused field never looks like an error. */
   --ring: var(--bv-ink);
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-700);
   --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-700);
+  --success-foreground: var(--color-emerald-800);
   --warning: var(--color-amber-500);
-  --warning-foreground: var(--color-amber-700);
+  --warning-foreground: var(--color-amber-800);
   --sidebar: var(--bv-white);
   --sidebar-foreground: var(--bv-ink-2);
-  --sidebar-border: var(--bv-line);
+  --sidebar-border: var(--hairline);
   --sidebar-accent: #f0f0ed;
   /* Small parts (inputs, menu items): 12px. Cards use --radius-card, buttons and pills --radius-pill. */
   --radius: 12px;
@@ -85,11 +89,13 @@ html.nu {
 /* Dark: the same tokens turned over (ink page, paper text, the same red for buttons; a lighter red for text). */
 /* Dark (not in the brand kit yet; derived): a warm near-black from the paper's hue. Text 15.4:1, white on red 5.6:1; links in paper. */
 html.nu.dark {
-  --background: #1a1816;
+  /* 1 Dec 2026: a step darker, with a hairline (text 16.4:1, grey 7.9:1, input edges 3.2:1). */
+  --hairline: #3b3732;
+  --background: #121110;
   --foreground: var(--bv-paper);
-  --card: #23201d;
+  --card: #1f1c19;
   --card-foreground: var(--bv-paper);
-  --popover: #26231f;
+  --popover: #24211d;
   --popover-foreground: var(--bv-paper);
   --primary: var(--bv-red);
   --primary-foreground: #ffffff;
@@ -107,15 +113,15 @@ html.nu.dark {
   /* Errors in dark: a pale coral text (9.6:1), apart from the red links; a deep red behind white text. */
   --destructive: #b3261e;
   --destructive-foreground: #ffb4a8;
-  --border: var(--bv-ink-2);
-  --input: #3d3d3d;
+  --border: var(--hairline);
+  --input: #716b62;
   --ring: var(--bv-paper);
   --info-foreground: var(--color-blue-400);
   --success-foreground: var(--color-emerald-400);
   --warning-foreground: var(--color-amber-400);
   --sidebar: #111111;
   --sidebar-foreground: #dcdcd8;
-  --sidebar-border: var(--bv-ink-2);
+  --sidebar-border: var(--hairline);
   --sidebar-accent: #232323;
   color-scheme: dark;
 
@@ -183,3 +189,9 @@ html.nu .slide-track input[type='range']::-moz-range-track { background: transpa
 html.nu .slide-track input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 40px; block-size: 40px; margin-block-start: 2px; border-radius: 50%; background: var(--destructive); border: 3px solid #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
 html.nu .slide-track input[type='range']::-moz-range-thumb { inline-size: 36px; block-size: 36px; border-radius: 50%; background: var(--destructive); border: 3px solid #fff; }
 html.nu .slide-track input[type='range']:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 999px; }
+
+/* Hairlines the eye can catch (Ben, 1 Dec 2026): cards, panels, table rows and inputs carry the hairline on the darker page. */
+html.nu .pk-table td, html.nu .pk-table th, html.nu table td, html.nu table th { border-block-end: 1px solid var(--hairline); }
+html.nu .hm-box, html.nu .pk-preview, html.nu .pk-side, html.nu .pk-paper, html.nu .sl-col, html.nu .sl-card, html.nu .card,
+html.nu .pk-strip, html.nu .kit-paper, html.nu .hm-count { border: 1px solid var(--hairline); }
+html.nu input:not([type='checkbox']):not([type='radio']):not([type='range']), html.nu select, html.nu textarea { border-color: var(--input); }

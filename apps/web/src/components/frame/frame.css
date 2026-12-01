@@ -110,10 +110,12 @@
 .fr-panel-group:only-child .fr-plink { break-inside: avoid; }
 .fr-drop .fr-panel-groups:has(> .fr-panel-group:only-child), .fr-flyout .fr-panel-groups:has(> .fr-panel-group:only-child) { grid-template-columns: 1fr; }
 
-/* Seamless (Ben, 23 Nov 2026: "a seamless app", no tiles and boxes everywhere): the bar, the menu and the page are one white surface,
-   joined by hairlines only. Pages built on the new kit use dividers, not cards. */
-.fr { background: var(--card); }
-.fr-main { background: var(--card); }
+/* Seamless (Ben, 23 Nov 2026: "a seamless app", no tiles and boxes everywhere): the bar, the menu and the page are one surface,
+   joined by hairlines only. 1 Dec 2026 (Ben: "darker, with subtle borders so my eyes catch onto things"): that surface is the darker
+   page colour; cards, panels, tables and inputs are white on it with a hairline edge. */
+.fr { background: var(--background); }
+.fr-main { background: var(--background); }
+.fr-bar, .fr-left, .fr-rail, .fr-nav, .fr-areas { border-color: var(--hairline); }
 .fr-main .content { padding: 1.5rem 2rem 4rem; }
 .fr-left, .fr-rail, .fr-areas { box-shadow: none; }
 
