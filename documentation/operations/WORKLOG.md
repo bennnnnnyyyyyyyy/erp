@@ -11,6 +11,39 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — New ERP screens (bx): every area clickable, on shared list and record pages (track-c, feat/bellvox-look; no SQL)
+
+**Objective.** Ben's order through erp-master (1 Dec): replace the parked Directions with real ERP screens in the general direction of
+Dynamics 365 (behaviour only, nothing copied), and go through the areas in order without waiting: Customers, Invoices, Purchasing,
+Stock, Money, Accounting, Reports, Settings. Each area clickable end to end, three versions per new screen, in the Lab v3 walk,
+released when done. Colour rule "red = brand only": main actions in ink, yes in green, no in berry.
+
+**Actions Completed.**
+- Shared pages in `apps/web/src/bx/kit/`: `BxList.tsx` (A: filter pane, sortable table, totals, side panel; B: list beside the details;
+  C: grouped by status with count chips) and `BxRecord.tsx` (A: folding sections and side panel; B: paper and a next-step card;
+  C: summary and tabs). Both open on B, the pattern Ben picked. Each area is a config in `apps/web/src/bx/areas/` (`sales.tsx`,
+  `purchasing.tsx`, `stock.tsx`, `money.tsx`, `accounting.tsx`, `reports.tsx`, `settings.tsx`); `bx/routes.tsx` maps the addresses.
+- Real sample actions where the sample API has them: request stock and cancel (sales orders), receive goods (purchase orders),
+  approve or reject then issue (stock requests), approve, reject, send and receive (transfers), approve or reject (counts). The
+  sample API's own rules answer (nobody approves their own) and a refusal is shown in plain words.
+- Sample-only history where the sample company has none, marked on the page and read only: earlier purchase orders, transfers and
+  counts; invoices from delivered orders, bills from received purchase orders, payments from paid invoices and bills.
+- Ben's Lab comments: sales orders B, "waiting, open and ready should pop up more" (rows that need someone get a coloured edge and a
+  solid badge, finished rows are quieter, on every list); customer B, "B with the expandability of A" (record B's sections fold).
+- Every Home tile, menu link and button opens a built page or a plain "coming next" page; unknown bx addresses never show Home.
+- Lab: `lab2/parts.ts` 2 helpers (`bxList`, `bxRecord`) and 41 new screens; Arabic names in `lab2/l10nNames.ts`; all words in
+  `bx/words.ts` in English and Arabic.
+- Commits 465b37a, 78d72eb, dacbcd2, 60edc52, 40be796, 8edaf0e, 078e0f6, a173707, 8e1164c.
+
+**Database / System Result.** None (no SQL, no API change). The Lab (bellvox-lab.pages.dev) was released after each area; the
+releases went out without new small pictures because free memory was under 4 GB (the release script's guard). bellvox-app was not
+released (parked until Ben picks).
+
+**Safety Status.** Web `tsc` 0 errors after each area; Lab tests 426 passed. Each area was checked in a headless browser against the
+local Lab build (English, Arabic, 1360 px and 390 px; no page wider than the screen, no "undefined" text). The old UI, the backend
+and main are untouched. Not done: the full `npm run typecheck` and `npm test` at the root (lean order: tsc + Lab tests only); the
+screens are on the sample build only, not checked against live data.
+
 ## 2026-12-01 — Directions: three whole-app directions in the Lab; old screen versions parked (track-c)
 
 **Objective.** Ben's reset ("the new UI is still a reskin"): three genuinely different directions, designed from the user's tasks for
