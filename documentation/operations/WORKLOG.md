@@ -11,6 +11,16 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — sql/121 applied to live (date presets)
+
+**Objective.** Apply sql/121 (week start setter, fiscal year dates for every member, saved reports keep their period choice), merged in #143.
+
+**Actions Completed.** erp-master applied `sql/121_core_periods.sql` to live with `supabase db query --linked -f` (project ggoerp), under Ben's standing yes of 1 Dec for safe migrations (dry run passed, nothing destructive). Then it ran test 118 on live. `sql/README.md` row marked applied (next-jobs).
+
+**Database / System Result.** Before: the md5 of `rpt__check` on live matched the body copied into 121. After: the migration's 3 verification checks were ok, and test 118 ended "ALL TESTS PASSED (everything rolled back)". The week start can now be saved, every member gets the fiscal years, and saved reports keep their period choice.
+
+**Safety Status.** Rolled-back dry runs on live passed before (1 Dec, twice). Ben checks the finance and accounting period pickers on the real app after the deploy.
+
 ## 2026-12-01 — Date presets in every period picker (Job 3; sql/121 + test 118 NOT applied)
 
 **Objective.** Roadmap §3.1 and the next-jobs brief: every period picker offers the same presets (Today, This week, This month, Last
