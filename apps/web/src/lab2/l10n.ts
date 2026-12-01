@@ -3,6 +3,7 @@
 // Part and version names come from lab2/parts.ts and stay in English for now.
 
 const AR: Record<string, string> = {
+  'Picked': 'مختار',
   '{screen}: {v} saved.': '{screen}: تم حفظ {v}.',
   '{d} of {n} decided': 'تقرر {d} من {n}',
   'You are not the decider: a click saves your advice.': 'لست صاحب القرار: النقرة تحفظ نصيحتك.',

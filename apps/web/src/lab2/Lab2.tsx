@@ -391,7 +391,7 @@ function Lab2() {
       <div className="edit-verrow">
         <fieldset className="seg" aria-label={L('Version')}>
           {screen.versions.map((v) => (
-            <button key={v.value} type="button" aria-pressed={ver === v.value} title={N(v.label)} onClick={() => choose(v.value)}>{v.value}{spec?.base === v.value ? ' ✓' : ''}</button>
+            <button key={v.value} type="button" className={spec?.base === v.value ? 'picked' : undefined} aria-pressed={ver === v.value} title={`${N(v.label)}${spec?.base === v.value ? ` · ${L('Picked')}` : ''}`} onClick={() => choose(v.value)}>{v.value}{spec?.base === v.value ? ' ✓' : ''}</button>
           ))}
         </fieldset>
       </div>

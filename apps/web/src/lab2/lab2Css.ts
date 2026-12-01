@@ -218,4 +218,15 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .fast-bar span { display: block; block-size: 100%; background: currentColor; }
 .fast-name { margin: 0.4rem 0 0; font-size: 1.05rem; }
 .fast .acts { display: flex; gap: 0.5rem; align-items: center; }
+
+/* What waits for a click stands out (Ben, 1 Dec 2026): bigger version letters, the pick marked in green, a large Save, Choose fast in red. */
+.edit .seg button{padding:8px 15px;font-size:15px;font-weight:700;min-inline-size:22px;text-align:center}
+.edit .seg button.picked{box-shadow:inset 0 -4px 0 #1a7f37}
+.edit .seg button.picked[aria-pressed=true]{box-shadow:inset 0 -4px 0 #4ade80}
+.edit .btn.main{padding:10px 18px;font-size:15px;font-weight:700;border-radius:999px;box-shadow:0 2px 0 rgb(0 0 0 / .15)}
+.edit-draft{font-size:14px}
+.edit-tabs button.fast-tab{background:#c9222e;color:#fff;border-radius:8px 8px 0 0;border-block-end-color:#c9222e}
+.edit-tabs button.fast-tab[aria-selected=true]{background:#141414;border-block-end-color:#141414}
+.fast .shot{outline:2px solid transparent}
+.fast .shot:hover,.fast .shot:focus-visible{outline:3px solid #c9222e;outline-offset:2px}
 `;

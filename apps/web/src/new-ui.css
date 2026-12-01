@@ -31,7 +31,8 @@ html.nu {
   /* Ben (1 Dec 2026): the page a step darker than the brand paper, and a hairline that the eye can catch on cards, panels, table rows,
      inputs and the menu edge. Ink on the page 15.5:1, grey text 5.0:1, input edges 3.7:1 (WCAG 1.4.11 asks 3:1). */
   --bv-paper-2: #e9e4da;
-  --hairline: #d2ccc1;
+  /* 1 Dec 2026, later (Ben: "the hairline is too faint"): a real 1 px edge, 3.1:1 on the page and 4.0:1 on a card. */
+  --hairline: #857f74;
   --bv-red: #c9222e;
   --bv-red-dark: #c51827;
   --bv-red-pressed: #c01727;
@@ -64,7 +65,7 @@ html.nu {
   --destructive: #8f1d14;
   --destructive-foreground: #8f1d14;
   --border: var(--hairline);
-  --input: #7a746a;
+  --input: #6e685e;
   /* Focus ring: ink, so a focused field never looks like an error. */
   --ring: var(--bv-ink);
   --info: var(--color-blue-500);
@@ -90,7 +91,7 @@ html.nu {
 /* Dark (not in the brand kit yet; derived): a warm near-black from the paper's hue. Text 15.4:1, white on red 5.6:1; links in paper. */
 html.nu.dark {
   /* 1 Dec 2026: a step darker, with a hairline (text 16.4:1, grey 7.9:1, input edges 3.2:1). */
-  --hairline: #3b3732;
+  --hairline: #6b655d; /* 3.3:1 on the page, 2.9:1 on a card */
   --background: #121110;
   --foreground: var(--bv-paper);
   --card: #1f1c19;
@@ -114,7 +115,7 @@ html.nu.dark {
   --destructive: #b3261e;
   --destructive-foreground: #ffb4a8;
   --border: var(--hairline);
-  --input: #716b62;
+  --input: #868076;
   --ring: var(--bv-paper);
   --info-foreground: var(--color-blue-400);
   --success-foreground: var(--color-emerald-400);
@@ -201,3 +202,7 @@ html.nu .pk-table-wrap { overflow: hidden; }
 html.nu .pk-table-wrap tr:last-child td { border-block-end: 0; }
 html.nu .sl-col { background: color-mix(in srgb, var(--card) 55%, var(--background)); }
 html.nu input:not([type='checkbox']):not([type='radio']):not([type='range']), html.nu select, html.nu textarea { border-color: var(--input); }
+
+/* What waits for a click stands out (Ben, 1 Dec 2026): the main action and next-step buttons are larger and bolder everywhere. */
+html.nu .pk-act-main { min-block-size: 44px; padding-inline: 1.25rem; font-weight: 700; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; }
+html.nu .pk-next-actions .pk-act-main, html.nu .sd-acts .pk-act-main, html.nu .ap-decide .pk-act-main { min-block-size: 48px; font-size: 1rem; }

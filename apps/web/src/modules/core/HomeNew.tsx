@@ -14,6 +14,7 @@ import { TourButton } from '../help/TourHost';
 import { PageIcon } from '../../components/icons';
 import type { AppDef } from '../registry';
 import { HomeMore } from './HomeMore';
+import { HomeOwner } from './HomeOwner';
 import './home.css';
 
 // The home page (new UI plan, 23 Nov 2026; Dynamics 365 way of working): what needs the person, not a launcher of apps (the UX audit
@@ -39,7 +40,7 @@ const SAMPLE: Insights = {
   expiry: { expired: { batches: 1, valueMinor: 120000 }, in30: { batches: 2, valueMinor: 0 }, in60: { batches: 0, valueMinor: 0 }, in90: { batches: 0, valueMinor: 0 } },
   decisions: { submitted: 2, approvedNotIssued: 1, oldestSubmittedHours: 26 },
 };
-const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+const VERSIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'H', 'I', 'J', 'K', 'L'] as const;
 
 function greeting(timeZone: string): string {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
@@ -248,6 +249,10 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
     <p className="hm-empty">{tr('Your figures and to-dos show here for people allowed to see money.')}</p>
   );
 
+  // H to L (1 Dec 2026): owner first, in HomeOwner.tsx. They take the same greeting, quick actions and reports.
+  if (version === 'H' || version === 'I' || version === 'J' || version === 'K' || version === 'L') {
+    return <HomeOwner version={version} head={head} quick={quick || null} reports={reportsBlock || null} part={part} />;
+  }
   let body: ReactNode;
   if (version === 'D' || version === 'E' || version === 'F') {
     body = <HomeMore version={version} d={d} quick={quick || null} quickBare={d.candidates.length ? <QuickActions d={d} bare /> : null} recent={recent.map((l) => ({ to: l.to, label: t(l.page.label), app: t(l.app.name), appKey: l.app.key, path: l.page.path }))} noMoney={noMoney || null} part={part} />;

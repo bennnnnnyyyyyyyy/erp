@@ -98,7 +98,7 @@ export function EditPanel(props: {
       {props.top}
       <div className="edit-title">{props.title}</div>
       <div className="edit-tabs" role="tablist" aria-label="Panel">
-        {tabs.map(([t, label]) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{label}</button>)}
+        {tabs.map(([t, label]) => <button key={t} type="button" role="tab" className={t === 'fast' && props.undecided ? 'fast-tab' : undefined} aria-selected={tab === t} onClick={() => setTab(t)}>{label}</button>)}
       </div>
       <div className="edit-draft">
         <span>{draft ? `${L('Draft: version {v}', { v: ver })}${changed(dr.draft) === 1 ? L(', 1 part edited') : changed(dr.draft) ? L(', {n} parts edited', { n: changed(dr.draft) }) : ''}${pickBase ? L('; {who} picked {v}', { who: props.decider, v: pickBase }) : L('; not picked yet')}.` : pickBase ? L('No changes since the saved pick.') : L('Not picked yet.')}</span>
