@@ -11,6 +11,21 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — The new-UI site may call the API (bellvox-app)
+
+**Objective.** Ben chose to see his real company on the new-UI site (Cloudflare Pages project bellvox-app) with a real sign-in, so the
+API must accept that site, as it accepts the live app.
+
+**Actions Completed.** `apps/api/wrangler.toml`: `https://bellvox-app.pages.dev` added to `ALLOWED_ORIGINS` (third; the live app
+stays first, the default for links). Every origin check reads this one list: the browser check (CORS, `src/index.ts`), and the app
+address in invite and reset links (`core/memberRoutes.ts`) and in invoice links sent from the company (`sales/printing.ts`), which
+follow the calling app when it is on the list. No Referer checks exist. Test `apps/api/test/allowed_origins.test.ts` reads the
+deployed list: the live app first, bellvox-app present, the browser check lets it in and still refuses an unknown site.
+
+**Database / System Result.** None. Takes effect when the API is deployed (Ben ships).
+
+**Safety Status.** API tests and typecheck pass; biome 0 errors. bellvox-app reads and writes the live database, like the live app.
+
 ## 2026-11-30 — Errors that say which state is needed, stock flows (sql/120, not applied)
 
 **Objective.** Ben's option a (25 Nov 2026): "That is not possible in the current state" becomes a sentence that says the state the
