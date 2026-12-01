@@ -15,7 +15,7 @@ html.dark .dx { --dx-ink: #f2efe9; --dx-mute: #b9b4ab; --dx-good: #6ee7a8; --dx-
 .dx-strip-back { border: 0 !important; font-weight: 600; padding-inline: 0 !important; }
 .dx-strip-note { color: var(--dx-mute); flex: 1; }
 .dx-strip-dark .dx-strip-note { color: #a8a39a; }
-.dx-strip-person { display: inline-flex; align-items: center; gap: 0.4rem; }
+.dx-strip-person { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 
 /* Choose */
 .dx-choose { max-inline-size: 76rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }

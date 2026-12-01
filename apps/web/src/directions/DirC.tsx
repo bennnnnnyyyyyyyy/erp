@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { type Biz, OWED_TO_US, PEOPLE, PRICE, WE_OWE, act, canDecide, errText, figures, itemName, onHand, placeName, runningOut, useBusiness, vatDate } from './core';
+import { type Biz, firstName, OWED_TO_US, PEOPLE, PRICE, WE_OWE, act, canDecide, errText, figures, itemName, onHand, placeName, runningOut, useBusiness, vatDate } from './core';
 import { type DirProps, Strip, money, part } from './Directions';
 import { type WordKey, useWords } from './words';
 
@@ -76,7 +76,7 @@ function AreaView({ area, b, person, open, run }: { area: Area; b: Biz; person: 
         <p className="dc-line">{w('cashLater', { amount: money(f.later) })}</p>
         <h2 className="dc-h2">{w('needsYou')}</h2>
         <ul className="dc-list">
-          {waiting.map((r) => <Row key={r.id} main={w('askedBy', { who: r.requesterName.split(' ')[0] ?? '', what: what(r) })} sub={`${placeName(b, r.warehouseId)}${r.reason ? ` · ${r.reason}` : ''}`} action={decideBtns(r)} />)}
+          {waiting.map((r) => <Row key={r.id} main={w('askedBy', { who: firstName(r.requesterId, r.requesterName, ar), what: what(r) })} sub={`${placeName(b, r.warehouseId)}${r.reason ? ` · ${r.reason}` : ''}`} action={decideBtns(r)} />)}
           {OWED_TO_US.filter((x) => x.daysLate > 0).map((x) => <Row key={x.id} tone="bad" main={w('lateMoney', { name: ar ? x.nameAr : x.name, days: x.daysLate, amount: money(x.amountMinor) })} action={<button type="button" className="dc-btn" onClick={() => open({ kind: 'money', dir: 'in', who: x.id })}>{w('getPaid')}</button>} />)}
           {!waiting.length ? <li className="dc-row"><span>{w('nothingNeeds')}</span></li> : null}
         </ul>
@@ -118,11 +118,11 @@ function AreaView({ area, b, person, open, run }: { area: Area; b: Biz; person: 
     return (
       <>
         {h('areaStock')}
-        {myDecisions[0] ? <Next text={w('askedBy', { who: myDecisions[0].requesterName.split(' ')[0] ?? '', what: what(myDecisions[0]) })} action={decideBtns(myDecisions[0])} />
+        {myDecisions[0] ? <Next text={w('askedBy', { who: firstName(myDecisions[0].requesterId, myDecisions[0].requesterName, ar), what: what(myDecisions[0]) })} action={decideBtns(myDecisions[0])} />
           : ready[0] ? <Next text={`${w('readyToSend')}: ${what(ready[0])}`} action={<button type="button" className="dc-btn dc-btn-go dc-btn-big" onClick={() => void run(() => act.sendOut(ready[0]!.id), w('sentOut', { n: ready[0]!.number }))}>{w('sendOut')}</button>} />
           : <Next text={w('askStock')} action={<button type="button" className="dc-btn dc-btn-go dc-btn-big" onClick={() => open({ kind: 'ask' })}>{w('askStock')}</button>} />}
         <h2 className="dc-h2">{w('waitingApproval')}</h2>
-        <ul className="dc-list">{waiting.length ? waiting.map((r) => <Row key={r.id} main={`${r.number} · ${what(r)}`} sub={`${r.requesterName} · ${placeName(b, r.warehouseId)}${r.reason ? ` · ${r.reason}` : ''}`} action={decideBtns(r)} />) : <li className="dc-row"><span>{w('nothingNeeds')}</span></li>}</ul>
+        <ul className="dc-list">{waiting.length ? waiting.map((r) => <Row key={r.id} main={`${r.number} · ${what(r)}`} sub={`${firstName(r.requesterId, r.requesterName, ar)} · ${placeName(b, r.warehouseId)}${r.reason ? ` · ${r.reason}` : ''}`} action={decideBtns(r)} />) : <li className="dc-row"><span>{w('nothingNeeds')}</span></li>}</ul>
         <h2 className="dc-h2">{w('readyToSend')}</h2>
         <ul className="dc-list">{ready.length ? ready.map((r) => <Row key={r.id} main={`${r.number} · ${what(r)}`} sub={placeName(b, r.warehouseId)} action={<button type="button" className="dc-btn dc-btn-go" onClick={() => void run(() => act.sendOut(r.id), w('sentOut', { n: r.number }))}>{w('sendOut')}</button>} />) : <li className="dc-row"><span>{w('nothingNeeds')}</span></li>}</ul>
         <h2 className="dc-h2">{w('areaStock')}</h2>

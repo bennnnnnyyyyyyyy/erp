@@ -23,6 +23,8 @@ export const PEOPLE = [
 ];
 export type PersonId = 'u1' | 'u2' | 'u3';
 export const canDecide = (id: PersonId) => id === 'u1' || id === 'u2';
+/** A person's first name in the page's language (the sample data holds English names only). */
+export const firstName = (id: string, fallback: string, ar: boolean) => { const p = PEOPLE.find((x) => x.id === id); return p ? (ar ? p.firstAr : p.first) : (fallback.split(' ')[0] ?? fallback); };
 
 /** Prototype price list (the sample items carry no selling price). */
 export const PRICE: Record<string, number> = { i1: 5500, i2: 3200, i3: 1200, i4: 24000, i5: 1800 };

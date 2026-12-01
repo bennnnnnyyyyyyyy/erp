@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { type Biz, OWED_TO_US, PEOPLE, PRICE, WE_OWE, act, canDecide, errText, figures, itemName, onHand, placeName, runningOut, useBusiness, vatDate } from './core';
+import { type Biz, firstName, OWED_TO_US, PEOPLE, PRICE, WE_OWE, act, canDecide, errText, figures, itemName, onHand, placeName, runningOut, useBusiness, vatDate } from './core';
 import { type DirProps, Strip, money, part } from './Directions';
 import { useWords } from './words';
 
@@ -77,7 +77,7 @@ function Today({ b, reload, go, person }: { b: Biz; reload: () => void; go: DirP
     const mine = r.requesterId === person;
     todo.push(
       <li key={r.id} className="da-todo da-todo-decide">
-        <p><b>{w('askedBy', { who: r.requesterName.split(' ')[0] ?? '', what: what(r) })}</b> <span>{w('from', { where: placeName(b, r.warehouseId) })}</span>{r.reason ? <span className="da-why">{w('forReason', { why: r.reason })}</span> : null}</p>
+        <p><b>{w('askedBy', { who: firstName(r.requesterId, r.requesterName, ar), what: what(r) })}</b> <span>{w('from', { where: placeName(b, r.warehouseId) })}</span>{r.reason ? <span className="da-why">{w('forReason', { why: r.reason })}</span> : null}</p>
         {canDecide(person) && !mine ? (
           <span className="da-todo-acts"><button type="button" className="da-btn da-btn-go" onClick={() => void decide(r.id, r.number, 'approve')}>{w('approve')}</button><button type="button" className="da-btn da-btn-line" onClick={() => void decide(r.id, r.number, 'reject')}>{w('reject')}</button></span>
         ) : <span className="da-todo-wait">{mine ? w('ownRule') : w('notAllowed', { name: ar ? me.firstAr : me.first })}</span>}

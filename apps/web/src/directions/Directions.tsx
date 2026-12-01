@@ -103,7 +103,7 @@ export function DirectionsApp() {
   const [, way, job] = /^\/directions\/?([abc])?\/?([a-z0-9]+)?/.exec(path) ?? [];
   const props: DirProps = { job: job ?? null, go, person, setPerson };
   return (
-    <div className={`dx dx-${way ?? 'choose'}`}>
+    <div className={`dx dx-v-${way ?? 'front'}`}>
       {way ? null : <Strip go={go} person={person} setPerson={setPerson} />}
       {way === 'a' ? <DirA {...props} /> : way === 'b' ? <DirB {...props} /> : way === 'c' ? <DirC {...props} /> : <Choose go={go} />}
     </div>

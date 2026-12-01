@@ -76,7 +76,7 @@ export const W = {
   whyHint: ['A few words, for the person who approves.', 'كلمات قليلة لمن سيعتمد الطلب.'],
   inStock: ['{n} in stock', 'متوفر {n}'],
   sendAsk: ['Send the request', 'أرسل الطلب'],
-  asked: ['Request {n} sent. {who} or another manager must approve it. You cannot approve your own request.', 'تم إرسال الطلب {n}. يجب أن يعتمده {who} أو مدير آخر. لا يمكنك اعتماد طلبك.'],
+  asked: ['Request {n} sent. A manager ({who}) must approve it; you cannot approve your own request.', 'تم إرسال الطلب {n}. يجب أن يعتمده مدير ({who})؛ لا يمكنك اعتماد طلبك.'],
   approve: ['Approve', 'اعتماد'],
   reject: ['Reject', 'رفض'],
   approved: ['{n} approved. The warehouse can send it out now.', 'تم اعتماد {n}. يمكن للمخزن صرفه الآن.'],

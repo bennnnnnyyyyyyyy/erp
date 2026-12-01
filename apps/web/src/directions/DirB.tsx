@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { type Biz, OWED_TO_US, PEOPLE, PRICE, WE_OWE, act, canDecide, errText, figures, itemName, onHand, placeName, runningOut, useBusiness, vatDate } from './core';
+import { type Biz, firstName, OWED_TO_US, PEOPLE, PRICE, WE_OWE, act, canDecide, errText, figures, itemName, onHand, placeName, runningOut, useBusiness, vatDate } from './core';
 import { type DirProps, Strip, money, part } from './Directions';
 import { useWords } from './words';
 
@@ -205,7 +205,7 @@ function Decide({ b, reload, person, only }: { b: Biz; reload: () => void; perso
         <ul className="db-reqs">
           {list.map((r) => (
             <li key={r.id}>
-              <span><b>{r.number}</b> · {r.lines.map((l) => `${l.qty} × ${itemName(b, l.itemId, ar)}`).join('، ')} · {placeName(b, r.warehouseId)}<small>{r.requesterName}{r.reason ? ` · ${r.reason}` : ''}</small></span>
+              <span><b>{r.number}</b> · {r.lines.map((l) => `${l.qty} × ${itemName(b, l.itemId, ar)}`).join('، ')} · {placeName(b, r.warehouseId)}<small>{firstName(r.requesterId, r.requesterName, ar)}{r.reason ? ` · ${r.reason}` : ''}</small></span>
               {only === 'send' ? <button type="button" className="db-btn db-btn-go" onClick={() => void doIt(() => act.sendOut(r.id), w('sentOut', { n: r.number }))}>{w('sendOut')}</button>
                 : canDecide(person) && r.requesterId !== person ? <span className="db-row-btns"><button type="button" className="db-btn db-btn-go" onClick={() => void doIt(() => act.decide(r.id, 'approve'), w('approved', { n: r.number }))}>{w('approve')}</button><button type="button" className="db-btn" onClick={() => void doIt(() => act.decide(r.id, 'reject'), w('rejected', { n: r.number }))}>{w('reject')}</button></span>
                 : <small className="db-wait">{r.requesterId === person ? w('ownRule') : w('notAllowed', { name: ar ? me.firstAr : me.first })}</small>}
