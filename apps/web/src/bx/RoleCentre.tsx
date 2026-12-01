@@ -202,7 +202,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     body = <>{head}{kpiStrip}{note}{needList()}{actions}{cueBand}{insights}</>;
   } else if (version === 'E') {
     // E: two columns: money on the left (each figure with its own small chart), operations on the right.
-    body = <>{head}{actions}{note}<div className="bx-e-grid">{moneyCol}<section className="bx-col" {...part('needs')}><h2 className="bx-h2 bx-col-h"><Icon name="box" />{t('operations')}</h2>{needList(true)}{cueGroups}</section></div></>;
+    body = <>{head}{actions}{note}<div className="bx-e-grid">{moneyCol}<section className="bx-col" {...part('needs')}><h2 className="bx-h2 bx-col-h"><Icon name="box" />{t('operations')}</h2>{needList()}{cueGroups}</section></div></>;
   } else {
     body = <>{head}{actions}{note}{kpiRow}<div className="bx-rc-grid">{needList()}{cueGroups}</div>{insights}</>;
   }
