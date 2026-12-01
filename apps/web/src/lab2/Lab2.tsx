@@ -60,7 +60,8 @@ function Lab2() {
   const [loc, setLoc] = useState(here);
   // A page can hold more than one Lab screen (the page itself, the menu, the phone menu): the bar offers them, the page's own first.
   // biome-ignore lint/correctness/useExhaustiveDependencies: loc is the address the screens are read from
-  const screens = useMemo(() => screensFor(location.pathname, location.search), [loc]);
+  // On the new screens (bx) the panel offers only bx screens (not the old menu screen that matches every page).
+  const screens = useMemo(() => { const all = screensFor(location.pathname, location.search); return location.pathname.startsWith('/bx') ? all.filter((s) => s.key.startsWith('bx')) : all; }, [loc]);
   const [selKey, setSelKey] = useState<string | null>(() => new URLSearchParams(location.search).get('lab2screen'));
   const screen = screens.find((s) => s.key === selKey) ?? screens[0] ?? null;
   const [feed, setFeed] = useState<Lab2Feed | null>(null);
@@ -283,7 +284,7 @@ function Lab2() {
         {!framed ? <button type="button" className="btn small" onClick={switchLang}>{lang === 'ar' ? 'English' : 'عربي'}</button> : null}
         {!framed && screen ? <button type="button" className="btn small" onClick={() => setFrame(390)}>{L('Phone 390')}</button> : null}
         {!framed && screen ? <button type="button" className="btn small" onClick={() => setFrame(360)}>{L('Phone 360')}</button> : null}
-        {!framed ? <button type="button" className="btn small" onClick={() => setIndex(true)}>{L('All questions')}</button> : null}
+        {!framed && isParked(screen) ? <button type="button" className="btn small" onClick={() => setIndex(true)}>{L('All questions')}</button> : null}
       </div>
       <div className="edit-walk">
         <div className="walk-line" aria-hidden="true"><i style={{ width: `${(pickedCount / WALK_SCREENS.length) * 100}%` }} /></div>

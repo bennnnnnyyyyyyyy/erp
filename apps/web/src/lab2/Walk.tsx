@@ -18,10 +18,9 @@ export const WALKED = 'lab2.walked';
 
 /** The Lab screens in walk order (the side panel's screen list, Next and Back; Ben, 1 Dec 2026): Sign in first, then the order a new
  *  user meets them. Questions that are only cards (no screen) are reached from "All questions". */
-export const WALK_SCREENS: Lab2Screen[] = [...LAB2_SCREENS].sort((a, b) => {
-  const r = (s: Lab2Screen) => { const i = WALK_ORDER.indexOf(s.question); return i < 0 ? WALK_ORDER.length + LAB2_SCREENS.indexOf(s) : i; };
-  return r(a) - r(b);
-});
+// Design Lab v3 (Ben, 1 Dec 2026): the walk holds ONLY the new ERP screens (bx). The old screens, the old Home versions and the
+// Directions are in the archive (reached by its link), never in the walk, the screen list or the counts.
+export const WALK_SCREENS: Lab2Screen[] = LAB2_SCREENS.filter((s) => s.key.startsWith('bx'));
 /** The address that opens a Lab screen. */
 export const screenUrl = (s: Lab2Screen) => `${s.open}${s.open.includes('?') ? '&' : '?'}lab2screen=${s.key}`;
 
