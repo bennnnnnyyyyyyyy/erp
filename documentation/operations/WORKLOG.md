@@ -11,6 +11,28 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Hold-area warehouses (sql/124 + test 121, NOT applied)
+
+**Objective.** Ben, 1 Dec: a warehouse can be a "hold area" (quarantine, returns, damaged). Its stock is never offered for sales and does not count as available for orders or low stock. Demo Cosmetics Factory's "Quarantine" warehouse is the first. Old UI: the rule plus one plain switch (Ben's rule).
+
+**Actions Completed.**
+- `sql/124_inv_hold_warehouses.sql`: `inv_warehouses.hold_area` and `inv_set_warehouse_hold` (owners and admins, audited).
+- Seven functions are copied from their latest migrations. Each matched live by md5 on 1 Dec, and only the hold-area rule was added:
+  - `sal_create_order` (019) and `sal_request_stock` (020) refuse a hold area.
+  - `sal__ingest_shopify_order` (059): the warehouse pick skips hold areas.
+  - The following leave hold areas out of available stock: `inv__forecast_for` (064), `inv_low_stock_popup` (106), `alr__run_core` (086 body, the stock-below rule) and `insights_home` (112, the low count; stock value still counts every warehouse).
+- Not changed, on purpose: transfers out of or into a hold area, ordinary stock requests (write-offs), counts, adjustments, reports, valuation, and reservations already open. Possible follow-up: the forecast still counts write-offs from a hold area as usage.
+- Test `sql/tests/121_inv_hold_warehouses.sql`: the rules, the audit, roles, company isolation, and the Shopify pick.
+- API: the warehouse list returns `holdArea` (read without it before sql/124); `PUT /v1/inventory/warehouses/:id/hold`.
+- Web: a checkbox on Edit warehouse; sales orders never offer a hold area (purchases still may); the "move from" hint skips hold areas. Arabic; tests.
+
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration + test 121 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `hold_area` column and no `inv_set_warehouse_hold`. Non-destructive (one added column with a default, functions replaced): erp-master applies it.
+
+**Safety Status.**
+- All 118 SQL tests pass on PGlite, and 124 reruns cleanly. A deliberately broken copy of test 121 failed, so the test really runs.
+- API 1273 and web 255 tests pass; typecheck is clean.
+- To mark the factory's "Quarantine" warehouse after the apply: Stock, then Edit warehouse, then tick "Hold area".
+
 ## 2026-12-01 — Live updates in the old UI (sql/123 + test 120, applied to live)
 
 **Objective.** Ben: "the app doesn't live update, a page refresh is required". Plan `.temp/2026-12-01-live-updates-plan.md`; Ben's answers: about 10 s is fine, and while editing show "This changed: reload". Old UI: function only (Ben's rule, 1 Dec).
