@@ -11,6 +11,34 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Home H to L (owner first), clearer borders, decisions stand out, a tidy pass; live new UI made ready for real data (track-c)
+
+**Objective.** Ben's orders after showing Home to Grant ("the menu is good, the Home layout is not"), and the switch of the live new UI
+(bellvox-app) to real data with a real sign-in (Ben's yes, via erp-master).
+
+**Actions Completed.**
+- Home H to L (`modules/core/HomeOwner.tsx`, new). Each answers the owner's questions in order: Am I OK? (cash in bank and in hand,
+  and after open invoices and bills); Am I making money? (sales against last month, gross profit and margin, from the books); What
+  needs me now? (requests with Approve and Reject right there, late customer money); What is due soon? (bills, the VAT return,
+  best sellers running out); then the details. The versions: H answer strip; I cards in question order; J morning briefing; K cash
+  panel and decisions column; L phone stack. Late customers and this week's bills are sample rows in the sample build (marked).
+- Borders: `--hairline` light #857f74 (3.1:1 on the page, 4.0:1 on a card), dark #6b655d (3.3:1 and 2.9:1); inputs a step darker.
+- Decisions stand out: main buttons larger and bolder; in the Lab, larger version letters, the pick marked in green, a larger Save,
+  and Choose fast in red.
+- Tidy pass (`new-ui.css`): one spacing scale, one heading style, two button kinds, no card in a card, a document's parts on one width.
+- Live new UI: `APP_SPECS` now works in a real build. Page-kit screens are in the sample build only (their next steps are links or
+  hints), so the real build shows the working pages for them. `ShellNew` takes `topbarExtra` (main's demo pill).
+- Lab checklist grouped by section, from each screen's address.
+
+**Database / System Result.** None. bellvox-app still runs the sample build. The switch to real data waits for bellvox-app in the
+API's ALLOWED_ORIGINS (main, next-jobs), and for Ben to add bellvox-app to Supabase Auth's redirect URLs (he does it; not done here).
+
+**Safety Status.**
+- tsc: 0 errors. Web tests: 557 pass. Home H to L checked in light and dark, English and Arabic, 1360 and 390 px: no page errors,
+  nothing too wide.
+- The live build uses only public values, read from erp-live's deployed files; no secret is used or stored. Not deployed yet.
+- Lab released without new pictures (3.0 GB free). Not pushed; Ben pushes.
+
 ## 2026-12-01 — Live new UI from Ben's picks, and "Choose fast" in the Lab (track-c, feat/bellvox-look)
 
 **Objective.** erp-master's points 3 to 5 (Ben's orders of 1 Dec): a live new UI built from Ben's decisions that picks up new
