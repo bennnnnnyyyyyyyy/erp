@@ -58,14 +58,15 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
   const version = chosen === 'D' ? 'A' : chosen;
   const cols = typeof cfg.cols === 'function' ? cfg.cols(d) : cfg.cols;
   const grid = gridSet ?? !!cfg.gridFirst;
-  // Version D pages carry their own band, so their filter pane starts folded (the table gets the width).
-  const pane = paneSet ?? chosen !== 'D';
   const part = (id: string) => ({ 'data-part': `${cfg.key}.${id}` });
   const all = useMemo(() => cfg.rows(d), [cfg, d]);
   // A Home tile can open the list on one status (?view=ordered).
   const [st, setSt] = useState(() => { const v = new URLSearchParams(window.location.search).get('view') ?? ''; return cfg.status?.order.includes(v) ? v : ''; });
   const [q, setQ] = useState('');
   const [paneSet, setPane] = useState<boolean | null>(null);
+  // Version D pages carry their own band, so their filter pane starts folded (the table gets the width). Declared here, after the
+  // state it reads (it was read before its declaration in dee2dd5 and broke every list page).
+  const pane = paneSet ?? chosen !== 'D';
   const [sort, setSort] = useState<{ k: string; asc: boolean } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [closed, setClosed] = useState<string[]>([]);
