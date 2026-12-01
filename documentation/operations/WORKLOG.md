@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-01 — Errors that say which state is needed, orders and invoices (sql/125 + test 122, NOT applied)
+## 2026-12-01 — Errors that say which state is needed, orders and invoices (sql/125 + test 122, applied to live)
 
 **Objective.** Ben's option a (25 Nov 2026), batch 2. Batch 1 (sql/120) did the stock flows. Now the same for sales orders, sales
 invoices, invoice drafts and credit/debit notes: "That is not possible in the current state" (or "…: note is approved") becomes one
@@ -41,7 +41,7 @@ refusals and the change was small and of the same kind, so they are in this batc
 - `apps/web/src/lib/demoTrade.ts`: the sample build's order and purchase order refusals use the same sentences
   (`salesStateReason`), as `demoInventory.ts` does since sql/120.
 
-**Database / System Result.** Not applied. Rolled-back dry run on live 1 Dec 2026 (migration 125 + test 122 in one transaction):
+**Database / System Result.** **Applied to live 1 Dec by erp-master:** `sal__state_reason` present; test 122 passed on live. Not applied. Rolled-back dry run on live 1 Dec 2026 (migration 125 + test 122 in one transaction):
 "ALL TESTS PASSED (everything rolled back)"; afterwards live has no `sal__state_reason` (0) and no function uses it (read-only check).
 Needs Ben's "apply 125", after sql/124.
 
