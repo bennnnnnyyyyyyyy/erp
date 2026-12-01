@@ -210,4 +210,12 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 }
 .edit-btn[aria-pressed=true]{background:#f4f4f2;color:#141414;border-color:#f4f4f2}
 @media (max-width:760px){.edit{inset-block:auto var(--barh,56px);block-size:62vh;width:100vw;inset-inline:0;border-inline:0;border-block-start:1px solid #ddd}}
+
+/* Choose fast (1 Dec 2026) */
+.fast { display: flex; flex-direction: column; gap: 0.6rem; }
+.fast-progress { margin: 0; }
+.fast-bar { block-size: 6px; border-radius: 999px; background: var(--line, #ddd); overflow: hidden; }
+.fast-bar span { display: block; block-size: 100%; background: currentColor; }
+.fast-name { margin: 0.4rem 0 0; font-size: 1.05rem; }
+.fast .acts { display: flex; gap: 0.5rem; align-items: center; }
 `;

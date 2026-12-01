@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { createRoot } from 'react-dom/client';
 import { type Lab2Comment, type Lab2Feed, type Lab2Pin, addComment, deleteComment, loadFeed, pickOf, resolveComment, saveSpec } from './api';
 import { ASSEMBLE_CSS, type Draft, applyDraft, clearDraft, emptyDraft, shownPart } from './assemble';
-import { type EditTab, EditPanel, useDraft } from './Edit';
+import { type EditTab, EditPanel, ShotImage, useDraft } from './Edit';
 import { Lab2Index, useQuestions } from './Index';
 import { L, N } from './l10n';
 import { Views, WALKED, WALK_SCREENS, screenUrl } from './Walk';
@@ -477,7 +477,9 @@ function Lab2() {
           views={<Views screen={screen} question={(qs ?? []).find((q) => q.id === screen.question) ?? null} ver={ver} choose={choose} me={me} feed={feed} setFeed={setFeed}
             onClose={fold} />}
           notes={<Panel screen={screen} ver={ver} me={me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
-            setFeed={setFeed} onClose={fold} />} />
+            setFeed={setFeed} onClose={fold} />}
+          undecided={WALK_SCREENS.filter((s) => !pickOf(feed, s.key, s.question)).length}
+          fast={<ChooseFast feed={feed} me={me} isDecider={isDecider} setFeed={setFeed} />} />
       ) : !frame ? edgeTab : null}
 
       {frame ? (
@@ -576,6 +578,51 @@ function Panel(props: {
       ) : null}
       {err ? <p className="warn" role="alert">{err}</p> : null}
     </aside>
+  );
+}
+
+/* "Choose fast" (Ben, 1 Dec 2026, via erp-master): every screen without a pick, in walk order, its version pictures side by side.
+   One click saves that version as the pick (or as advice for anyone but the decider) and moves on. Skip moves on without saving. */
+function ChooseFast({ feed, me, isDecider, setFeed }: { feed: Lab2Feed | null; me: string; isDecider: boolean; setFeed: (f: Lab2Feed) => void }) {
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const open = WALK_SCREENS.filter((s) => !pickOf(feed, s.key, s.question));
+  const done = WALK_SCREENS.length - open.length;
+  const next = open.find((s) => !skipped.includes(s.key)) ?? null;
+  const pick = async (s: Lab2Screen, v: string) => {
+    if (!me) { setMsg(L('Choose your name first.')); return; }
+    setBusy(true);
+    try { const r = await saveSpec(me, s.key, s.question, v, {}, {}); setFeed(r.feed); setMsg(L('{screen}: {v} saved.', { screen: N(s.label), v })); }
+    catch { setMsg(L('Not saved: no connection. Try again.')); }
+    setBusy(false);
+  };
+  if (!feed) return <p className="muted">{L('Comments are not connected on this address.')}</p>;
+  return (
+    <div className="fast">
+      <p className="fast-progress"><b>{L('{d} of {n} decided', { d: done, n: WALK_SCREENS.length })}</b></p>
+      <div className="fast-bar" aria-hidden="true"><span style={{ inlineSize: `${(done / Math.max(1, WALK_SCREENS.length)) * 100}%` }} /></div>
+      {!isDecider && me ? <p className="muted">{L('You are not the decider: a click saves your advice.')}</p> : null}
+      {next ? (
+        <>
+          <p className="fast-name"><b>{N(next.label)}</b></p>
+          <div className="edit-shots fast-shots">
+            {next.versions.map((v) => (
+              <button key={v.value} type="button" className="shot" disabled={busy} onClick={() => void pick(next, v.value)} title={N(v.label)}>
+                <ShotImage screenKey={next.key} v={v.value} />
+                <span className="shot-name">{N(v.label)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="acts">
+            <button type="button" className="btn" onClick={() => setSkipped([...skipped, next.key])}>{L('Skip')}</button>
+            <a className="btn ghost" href={screenUrl(next)}>{L('Look at it')}</a>
+          </div>
+        </>
+      ) : <p>{open.length ? L('You skipped the rest. Open them from the list when you are ready.') : L('Every screen has a pick.')}</p>}
+      {skipped.length ? <button type="button" className="link" onClick={() => setSkipped([])}>{L('Show the skipped screens again ({n})', { n: skipped.length })}</button> : null}
+      {msg ? <p className="muted" role="status">{msg}</p> : null}
+    </div>
   );
 }
 

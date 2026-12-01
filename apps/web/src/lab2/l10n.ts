@@ -3,6 +3,16 @@
 // Part and version names come from lab2/parts.ts and stay in English for now.
 
 const AR: Record<string, string> = {
+  '{screen}: {v} saved.': '{screen}: تم حفظ {v}.',
+  '{d} of {n} decided': 'تقرر {d} من {n}',
+  'You are not the decider: a click saves your advice.': 'لست صاحب القرار: النقرة تحفظ نصيحتك.',
+  'Skip': 'تخطَّ',
+  'Look at it': 'اعرضها',
+  'You skipped the rest. Open them from the list when you are ready.': 'تخطيت الباقي. افتحها من القائمة عندما تكون جاهزًا.',
+  'Every screen has a pick.': 'كل شاشة لها اختيار.',
+  'Show the skipped screens again ({n})': 'اعرض الشاشات المتخطاة مرة أخرى ({n})',
+  'Choose fast ({n})': 'اختر بسرعة ({n})',
+  'Choose fast': 'اختر بسرعة',
   // header and walk
   'Design Lab': 'مختبر التصميم',
   'Your name…': 'اسمك…',

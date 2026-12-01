@@ -14,7 +14,7 @@ import type { Lab2Screen } from './parts';
 // live on the page: take it from another version (mix) and the five tweaks. Everything goes to the draft (assemble.ts shows it).
 // Plain English on purpose: a decision tool, not product UI.
 
-export type EditTab = 'versions' | 'parts' | 'notes' | 'history';
+export type EditTab = 'fast' | 'versions' | 'parts' | 'notes' | 'history';
 type Step = { at: string; what: string; before: Draft; after: Draft };
 
 const draftKey = (k: string) => `lab2.draft.${k}`;
@@ -72,12 +72,14 @@ export function EditPanel(props: {
   comments: Lab2Comment[]; selected: string | null; select: (part: string | null) => void; hoverPart: (part: string | null) => void;
   openNotes: (part: string | null) => void;
   views: ReactNode; notes: ReactNode; partOnPage: (part: string) => boolean;
+  /** "Choose fast" (Ben, 1 Dec 2026): every screen without a pick, one click each. */
+  fast: ReactNode; undecided: number;
 }) {
   const { screen, pickBase, tab, setTab, dr } = props;
   const ver = dr.draft.base;
   const roots = props.comments.filter((c) => !c.replyTo);
   const countOf = (part: string) => roots.filter((c) => c.part === part && !c.resolved).length;
-  const tabs: [EditTab, string][] = [['versions', L('Versions')], ['parts', changed(dr.draft) ? L('Parts ({n} edited)', { n: changed(dr.draft) }) : L('Parts')], ['notes', L('Notes ({n})', { n: roots.filter((c) => !c.resolved).length })], ['history', L('History')]];
+  const tabs: [EditTab, string][] = [['fast', props.undecided ? L('Choose fast ({n})', { n: props.undecided }) : L('Choose fast')], ['versions', L('Versions')], ['parts', changed(dr.draft) ? L('Parts ({n} edited)', { n: changed(dr.draft) }) : L('Parts')], ['notes', L('Notes ({n})', { n: roots.filter((c) => !c.resolved).length })], ['history', L('History')]];
   const draft = props.saved ? JSON.stringify(props.saved) !== JSON.stringify(dr.draft) : changed(dr.draft) > 0;
   const saveBtn = props.me ? (
     <button type="button" className="btn main" onClick={props.savePick}>{props.saveLabel}</button>
@@ -103,7 +105,7 @@ export function EditPanel(props: {
         {saveBtn}
       </div>
       <div className="edit-body" role="tabpanel">
-        {tab === 'versions' ? (
+        {tab === 'fast' ? props.fast : tab === 'versions' ? (
           <>
             <div className="edit-shots">
               {screen.versions.map((v) => (
@@ -303,7 +305,7 @@ function LabelBoxes({ now, value, onSave }: { now: string; value: Lab2Tweak['lab
   );
 }
 
-function ShotImage({ screenKey, v }: { screenKey: string; v: string }) {
+export function ShotImage({ screenKey, v }: { screenKey: string; v: string }) {
   const [ok, setOk] = useState(true);
   return ok ? <img src={`/lab2shots/${screenKey}-${v}.png`} alt="" loading="lazy" onError={() => setOk(false)} /> : <span className="shot-none">{v}</span>;
 }
