@@ -640,7 +640,7 @@ export function mountLab2() {
   css.textContent = ASSEMBLE_CSS;
   document.head.appendChild(css);
   // For the release script that takes the Versions tab's pictures (.temp/lab-site/shots.mjs): which screens and versions exist.
-  (window as unknown as { __LAB2_SCREENS: unknown }).__LAB2_SCREENS = LAB2_SCREENS.map((s) => ({ key: s.key, open: s.open, phoneOnly: !!s.phoneOnly, versions: s.versions.map((v) => v.value) }));
+  (window as unknown as { __LAB2_SCREENS: unknown }).__LAB2_SCREENS = LAB2_SCREENS.map((s) => ({ key: s.key, label: s.label, open: s.open, phoneOnly: !!s.phoneOnly, versions: s.versions.map((v) => v.value) }));
   // Apply the versions chosen earlier on this computer before the first screen renders.
   for (const s of LAB2_SCREENS) {
     const v = localStorage.getItem(verKey(s.key));
