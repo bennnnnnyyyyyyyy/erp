@@ -11,6 +11,24 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Word templates, API and screens (function only; sql/122 not applied yet)
+
+**Objective.** Phase 1e, built to Ben's answers (plan `.temp/2026-11-30-word-templates-plan.md` §8): companies upload their own Word file for invoices and notes, and the ERP fills it. Q1 = C: Word download everywhere; PDF only where an on-prem converter (Gotenberg) is set up. Old UI: function only (Ben's rule, 1 Dec).
+
+**Actions Completed.**
+- Shared `packages/shared/src/wordTemplates.ts`: the placeholder list from the plan, and the values built from the print data (company date format, Western or Arabic-Indic digits, Arabic or English titles). Not yet: `{total_in_words}` (no words helper exists) and the company's own `{cf.*}` fields (custom fields are roadmap 3a).
+- API `lib/wordDocs.ts` (docxtemplater + pizzip):
+  - The check refuses a file that is not a .docx, is over 2 MB, or unpacks to over 40 MB. It also refuses macros or embedded programs, links to outside files or addresses (hyperlinks allowed), and broken placeholders. It lists the placeholders and the fonts that will be replaced.
+  - Filling escapes every value. The sample .docx uses every placeholder.
+- Routes: `/v1/core/templates` (list with `pdfAvailable`; sample; upload, which refuses unknown placeholders and returns font notes; make default or rename; remove; changes for owners and admins through the audited functions) and `GET /v1/sales/print/:type/:id/word?template=&as=docx|pdf`. The upload size limit is 3 MB. Env `GOTENBERG_URL` / `GOTENBERG_SECRET` are on-prem only.
+- Web: a plain "Word templates" card in Settings → Invoices and documents, and "Word template" with "Download Word" (and "Download PDF (Word)" where available) on the print page. Arabic. Tests: `word_docs.test.ts` (check, fill, escape, Arabic digits, refusals), `word_routes.test.ts`.
+
+**Database / System Result.** sql/122 not applied yet. Its rolled-back dry run was re-run on live 1 Dec, after 121, 123 and 124: it passes and live is unchanged. Non-destructive: erp-master applies it.
+
+**Safety Status.**
+- Typecheck clean. Tests: shared 135, API 889, web 246; SQL tests on PGlite. Biome 0 errors.
+- Not seen in a browser: the sample build has no templates API. Not tried: a real company Word file (Ben's check, plan §6). The PDF route needs the on-prem `pdf` container, which is not in `scripts/onprem/docker-compose.yml` yet (next on-prem step).
+
 ## 2026-12-01 — Word templates, the database part (sql/122 + test 119, NOT applied)
 
 **Objective.** Phase 1e, Word templates for invoices and credit/debit notes, built to Ben's answers of 1 Dec (plan `.temp/2026-11-30-word-templates-plan.md` §8). erp-master: build the SQL part while the packages wait to be installed.
