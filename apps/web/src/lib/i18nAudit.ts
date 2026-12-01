@@ -8,7 +8,7 @@ export const AUDIT_AR: Record<string, string> = {
   'Storage condition for {sku}': 'ظروف التخزين للصنف {sku}',
 
   // request progress steps, account kinds, a few headings
-  Submitted: 'تم الإرسال',
+  Submitted: 'تم التقديم',
   Asset: 'أصل',
   Liability: 'الالتزام',
   Equity: 'حقوق الملكية',
@@ -55,7 +55,7 @@ export const AUDIT_AR: Record<string, string> = {
   approved: 'تم الاعتماد',
   rejected: 'تم الرفض',
   requested: 'تم الطلب',
-  submitted: 'تم الإرسال',
+  submitted: 'تم التقديم',
   issued: 'تم الصرف',
   dispatched: 'تم الإرسال',
   received: 'تم الاستلام',

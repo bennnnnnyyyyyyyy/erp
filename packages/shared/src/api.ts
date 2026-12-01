@@ -39,6 +39,10 @@ export type SessionInfo = {
     workWeek?: WorkWeek;
     /** The company's phone region (sql/117): a country code, or "none" (several countries). Optional until every API sends it; EG. */
     phoneRegion?: string;
+    /** The first day of the week for "This week" (sql/121): 6 Saturday, 0 Sunday, 1 Monday. Optional until every API sends it. */
+    weekStart?: import('./periods').WeekStart;
+    /** The company's fiscal years (accounting), newest first, for "This year" and "This quarter". Absent or empty: the calendar year. */
+    fiscalYears?: import('./periods').FiscalYearDates[];
   } | null;
   /** The server's licence (on-premises servers, sql/119), for the banners. Absent from older APIs; "not_required" in the cloud. */
   licence?: { state: import('./licence').LicenceState; expires: string | null; graceUntil: string | null };

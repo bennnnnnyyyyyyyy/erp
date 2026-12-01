@@ -1,27 +1,19 @@
-import { reportOutputKeys, type ReportDefinition, type ReportPeriodPreset, type ReportTemplate } from '@erp/shared';
+import { periodRange, reportOutputKeys, type DateRange, type PeriodContext, type ReportDefinition, type ReportPeriodPreset, type ReportTemplate } from '@erp/shared';
 import { todayIn } from '../../lib/dates';
 
-const ymd = (d: Date) => d.toISOString().slice(0, 10);
-
-/** The dates of a period choice, in the company's time zone. `today` is for tests. */
-export function presetPeriod(kind: ReportPeriodPreset, today: string = todayIn()): { from: string; to: string } {
-  const t = new Date(`${today}T00:00:00Z`);
-  if (kind === 'this_month') return { from: `${today.slice(0, 8)}01`, to: today };
-  if (kind === 'last_month') {
-    const first = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 1, 1));
-    const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 0));
-    return { from: ymd(first), to: ymd(last) };
-  }
-  if (kind === 'last_30') return { from: ymd(new Date(t.getTime() - 29 * 86_400_000)), to: today };
-  if (kind === 'last_90') return { from: ymd(new Date(t.getTime() - 89 * 86_400_000)), to: today };
-  // Twelve calendar months with this one, as the home card "Your main suppliers" counts them.
-  if (kind === 'last_12_months') return { from: ymd(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 11, 1))), to: today };
-  return { from: `${today.slice(0, 4)}-01-01`, to: today };
+/**
+ * The dates of a period choice, with the choice itself kept (a saved report keeps "This month" and gets this month's dates each time it
+ * is opened; Job 3). `ctx`: the company's today, week start and fiscal years (components/PeriodPicker usePeriodContext), or just a day
+ * (tests).
+ */
+export function presetPeriod(kind: ReportPeriodPreset, ctx: PeriodContext | string = todayIn()): DateRange & { preset: ReportPeriodPreset } {
+  const c = typeof ctx === 'string' ? { today: ctx } : ctx;
+  return { ...(periodRange(kind, c) as DateRange), preset: kind };
 }
 
 /** A ready-made report as a definition to run: its period choice turned into dates. */
-export function templateDefinition(t: ReportTemplate, today: string = todayIn()): ReportDefinition {
-  return { ...t.definition, period: t.period ? presetPeriod(t.period, today) : null };
+export function templateDefinition(t: ReportTemplate, ctx: PeriodContext | string = todayIn()): ReportDefinition {
+  return { ...t.definition, period: t.period ? presetPeriod(t.period, ctx) : null };
 }
 
 /**

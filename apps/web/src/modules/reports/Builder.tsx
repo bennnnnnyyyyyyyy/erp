@@ -17,7 +17,11 @@ import {
   type ReportSource,
   type ReportVisibility,
   type SavedReport,
+  PERIOD_PRESET_LABELS,
+  type ReportPeriodPreset,
+  withCurrentPeriod,
 } from '@erp/shared';
+import { usePeriodContext } from '../../components/PeriodPicker';
 import { DateInput } from '../../components/DateInput';
 import { AmountField, TextField } from '../../components/Fields';
 import { MoreMenu, type MoreItem } from '../../components/MoreMenu';
@@ -39,6 +43,7 @@ import { ReportAlert } from './ReportAlert';
 import { ReportChart } from './ReportChart';
 import {
   LIST,
+  REPORT_PERIOD_PRESETS_MORE,
   REPORT_PERIOD_PRESETS_SHOWN,
   defaultMeasure,
   measureChoices,
@@ -63,7 +68,6 @@ type Meta = { id: string | null; name: string; description: string; visibility: 
 const NEW_META: Meta = { id: null, name: '', description: '', visibility: 'private', mine: true, templateKey: null };
 const PDF_MAX_ROWS = 1000;
 const RUN_DELAY_MS = 350;
-const PERIOD_LABELS: Record<string, string> = { this_month: 'This month', last_month: 'Last month', last_30: 'Last 30 days', last_90: 'Last 90 days', last_12_months: 'Last 12 months', this_year: 'This year' };
 const CHART_LABELS: Record<ReportChartType, string> = { bar: 'Bars', line: 'Line', pie: 'Pie' };
 
 /** A new report on a source: its whole amount added up, every line, this month. */
@@ -85,6 +89,11 @@ export function ReportBuilderPage() {
   const canCreate = hasPermission(session.permissions, 'reports.custom.create');
   const canManage = hasPermission(session.permissions, 'reports.custom.manage');
   const sources = useLoad(() => api<ReportSource[]>('/v1/reports/sources'));
+  // The company's today, week start and fiscal years: what "This week" and "This year" mean (Job 3). A ref, so opening a report does
+  // not run again on every render.
+  const periodCtx = usePeriodContext();
+  const periodCtxRef = useRef(periodCtx);
+  periodCtxRef.current = periodCtx;
   const [def, setDef] = useState<ReportDefinition | null>(null);
   const [meta, setMeta] = useState<Meta>(NEW_META);
   const [result, setResult] = useState<ReportResult | null>(null);
@@ -141,12 +150,13 @@ export function ReportBuilderPage() {
         return;
       }
       setMeta({ ...NEW_META, name: tr(t.name), description: tr(t.description), templateKey: t.key });
-      setDef(templateDefinition(t));
+      setDef(templateDefinition(t, periodCtxRef.current));
     } else if (id) {
       api<SavedReport>(`/v1/reports/saved/${id}`)
         .then((r) => {
           setMeta({ id: r.id, name: r.name, description: r.description ?? '', visibility: r.visibility, mine: r.mine, templateKey: r.templateKey });
-          setDef(r.definition);
+          // A saved "This month" opens on this month (Job 3).
+          setDef(withCurrentPeriod(r.definition, periodCtxRef.current));
           setDirty(false);
         })
         .catch((e: Error) => setError(e.message));
@@ -193,7 +203,7 @@ export function ReportBuilderPage() {
   const problem = reportDefinitionProblem(tidy(def), source);
   const typeOf = (k: string): ReportColumnType => source.columns.find((c) => c.key === k)?.type ?? 'text';
   const measures = measureChoices(source);
-  const period = periodChoice(def);
+  const period = periodChoice(def, periodCtx);
   const showDates = !!source.period && (period === 'custom' || datesOpen);
   const canEditSaved = !!meta.id && (meta.visibility === 'private' ? meta.mine && canCreate : canManage);
   const fileBase = safeFileName(meta.name || tr(sourceLabel(def.source)));
@@ -394,11 +404,14 @@ export function ReportBuilderPage() {
                     if (!def.period) patch({ period: presetPeriod('this_month') });
                   } else {
                     setDatesOpen(false);
-                    patch({ period: v === 'any' ? null : presetPeriod(v as (typeof REPORT_PERIOD_PRESETS_SHOWN)[number]) });
+                    patch({ period: v === 'any' ? null : presetPeriod(v as ReportPeriodPreset, periodCtx) });
                   }
                 }}
               >
-                {REPORT_PERIOD_PRESETS_SHOWN.map((k) => <option key={k} value={k}>{tr(PERIOD_LABELS[k] as string)}</option>)}
+                {REPORT_PERIOD_PRESETS_SHOWN.map((k) => <option key={k} value={k}>{tr(PERIOD_PRESET_LABELS[k])}</option>)}
+                <optgroup label={tr('More periods')}>
+                  {REPORT_PERIOD_PRESETS_MORE.map((k) => <option key={k} value={k}>{tr(PERIOD_PRESET_LABELS[k])}</option>)}
+                </optgroup>
                 {!source.periodRequired && <option value="any">{tr('Any date')}</option>}
                 <option value="custom">{tr('Pick dates…')}</option>
               </select>

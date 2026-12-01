@@ -11,6 +11,56 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-01 — Date presets in every period picker (Job 3; sql/121 + test 118 NOT applied)
+
+**Objective.** Roadmap §3.1 and the next-jobs brief: every period picker offers the same presets (Today, This week, This month, Last
+month, Last 30 days, This year, All time, and under "More periods" Last 7 / 90 / 180 days, This quarter, Last 12 months, Last year),
+plus From–to. erp-master's decisions (1 Dec): common presets first, the rest under "More periods"; each person's last choice remembered
+per screen; the week start is a company setting (default from the country, Egypt Saturday); "This year", "Last year" and "This
+quarter" follow the fiscal year where accounting has one; a saved report keeps its choice, not its dates. The home tiles part of Job 3
+was split off by erp-master the same day (see Safety Status).
+
+**Actions Completed.**
+- `packages/shared/src/periods.ts` (+ test): the presets, `periodRange` (whole periods for VAT), `presetOfRange`, `yearAround` (fiscal
+  year, or the calendar year), "as at" dates, `defaultWeekStart` / `readWeekStart`. `reports.ts`: a period may carry `preset`;
+  `withCurrentPeriod`, `withoutPreset`. `ReportPeriodPreset` is now every preset except All time. Session: `org.weekStart`,
+  `org.fiscalYears` (`api.ts`).
+- API: `lib/periodContext.ts` (today in the company zone, fiscal years through `core_fiscal_year_dates`, falling back to the table
+  before sql/121); session sends week start and fiscal years; `PUT /v1/core/org/week-start` (owners and admins, 503 before sql/121);
+  reports: a run drops the choice, a saved report run works its choice out for today, a save before sql/121 retries without the choice
+  only on "not valid". Test `apps/api/test/periods.test.ts`.
+- Web: `components/PeriodPicker.tsx` (`PeriodPicker`, `AsAtPicker`, `usePeriod`, choice remembered in localStorage
+  `erp.period.<userId>.<screen>`). Used on the journal (default All time), trial balance, account lines, income statement, statement of
+  account and treasury account lines (no All time on screens that need both dates), balance sheet (as at: today, end of last month,
+  quarter or year) and VAT summary (months, quarter, year, whole periods). Report builder: the same lists, "More periods", saved reports
+  open on today's dates. Settings > General: `WeekStartCard`. Arabic in `lib/i18nPeriods.ts` (+ test).
+- `sql/121_core_periods.sql`: `core_set_week_start` (audited), `core_fiscal_year_dates()` (dates only, every member), `rpt__check` copied
+  from 109 (identical to live, md5 of the body) accepting `period.preset` from a fixed list. `sql/tests/118_core_periods.sql`.
+- Also on this branch: "submitted" in Arabic is now تم التقديم (Ben, 1 Dec; `i18nAudit.ts`, `i18nDecisions.ts`).
+
+**Database / System Result.** None applied. Rolled-back dry run on live 1 Dec: migration 121 + test 118 "ALL TESTS PASSED (everything
+rolled back)"; afterwards live has neither new function and `rpt__check` is unchanged. Waits for Ben's "apply 121".
+
+**Safety Status.** Typecheck (shared, API, web) clean; tests: shared 146, API 882, web 251 pass; all 116 SQL tests pass on PGlite and
+121 reruns cleanly; biome 0 errors. Screenshots (sample build) of the report builder: `.temp/2026-12-01-date-presets-shots/`. The
+accounting and finance screens are not in the sample build ("real API only"), so their pickers were not seen in a browser: check them on
+the real app after deploy. Until 121 is applied: the week start can not be saved (503), fiscal years reach only accounting readers, and a
+saved report is saved with its dates only. The home tiles and the shared home layout store (first planned as part of 121) are parked on
+branch `feat/home-tiles-parked` (commit 2abc016, not for merging) until Ben picks a new-UI direction.
+
+## 2026-12-01 — sql/120 applied to live (errors that say which state is needed, stock flows)
+
+**Objective.** Apply the merged sql/120 (PR #141) after Ben's go-ahead.
+
+**Actions Completed.** Ben typed "apply 120" in the next-jobs chat. Applied with `supabase db query --linked -f
+sql/120_inv_state_reasons.sql` (project ggoerp), then ran test 117 on live.
+
+**Database / System Result.** Live: the migration's verification lists all 14 stock-flow functions using the sentences;
+`inv__state_reason` exists (count 1); test 117 ends "ALL TESTS PASSED (everything rolled back)". `sql/README.md` row marked applied.
+
+**Safety Status.** Rolled-back dry run first (30 Nov). Error codes unchanged, so older API versions keep working; the API shows the new
+sentence only when the detail is a whole sentence.
+
 ## 2026-12-01 — The new-UI site may call the API (bellvox-app)
 
 **Objective.** Ben chose to see his real company on the new-UI site (Cloudflare Pages project bellvox-app) with a real sign-in, so the

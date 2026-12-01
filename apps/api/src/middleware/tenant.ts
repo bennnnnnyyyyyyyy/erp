@@ -1,5 +1,14 @@
 import { createMiddleware } from 'hono/factory';
-import { DEFAULT_WORK_WEEK, MODULES, defaultPermissionsFor, hasPermission, readPhoneRegion, type Role, type WorkWeek } from '@erp/shared';
+import {
+  DEFAULT_WORK_WEEK,
+  MODULES,
+  defaultPermissionsFor,
+  hasPermission,
+  readPhoneRegion,
+  readWeekStart,
+  type Role,
+  type WorkWeek,
+} from '@erp/shared';
 import type { AppEnv } from '../env';
 import { userDb } from '../lib/db.user';
 import { HttpError } from '../lib/errors';
@@ -62,6 +71,8 @@ export const requireTenant = createMiddleware<AppEnv>(async (c, next) => {
     ownerSelfApproval: org.settings?.owner_self_approval === true,
     workWeek: readWorkWeek(org.settings?.work_week),
     phoneRegion: readPhoneRegion(org.settings?.phone_region),
+    // The first day of the week for "This week" (sql/121); unset: from the company country (Egypt: Saturday).
+    weekStart: readWeekStart(org.settings?.week_start, readPhoneRegion(org.settings?.phone_region)),
     role: membership.role,
     permissions: defaultPermissionsFor(membership.role),
     modules: [...modules],

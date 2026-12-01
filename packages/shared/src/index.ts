@@ -24,3 +24,4 @@ export * from './phone';
 export * from './fieldRules';
 export * from './licence';
 export * from './stateReasons';
+export * from './periods';

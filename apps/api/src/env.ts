@@ -1,4 +1,4 @@
-import type { WorkWeek } from '@erp/shared';
+import type { WeekStart, WorkWeek } from '@erp/shared';
 import type { Role } from '@erp/shared';
 
 export type Bindings = {
@@ -68,6 +68,8 @@ export type Tenant = {
   workWeek: WorkWeek;
   /** The company's phone region (sql/117): a country code, or "none" (several countries: numbers start with + or 00). Default EG. */
   phoneRegion: string;
+  /** The first day of the week (sql/121): 6 Saturday, 0 Sunday, 1 Monday. */
+  weekStart: WeekStart;
   role: Role;
   permissions: string[];
   modules: string[];

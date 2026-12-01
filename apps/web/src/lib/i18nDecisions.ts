@@ -108,7 +108,7 @@ export const DECISIONS_AR: Record<string, string> = {
   'Change stock by the {n} difference(s) of this count?': 'تغيير المخزون بفروق هذا الجرد ({n})؟',
   'Cancel count': 'إلغاء الجرد',
   'Cancel this count? Stock is not changed.': 'إلغاء هذا الجرد؟ لن يتغير المخزون.',
-  'Submitted. A manager now has to approve it.': 'تم الإرسال. يجب الآن أن يوافق عليه مدير.',
+  'Submitted. A manager now has to approve it.': 'تم التقديم. يجب الآن أن يوافق عليه مدير.',
   'Approved. The differences were applied to stock.': 'تمت الموافقة. طُبِّقت الفروق على المخزون.',
   'Rejected. Stock was not changed.': 'رُفض. لم يتغير المخزون.',
   'Count cancelled. Stock was not changed.': 'أُلغي الجرد. لم يتغير المخزون.',

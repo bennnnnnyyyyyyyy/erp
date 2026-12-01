@@ -1,4 +1,4 @@
-import { DateInput } from '../../components/DateInput';
+import { BOUNDED_PRESETS, PeriodPicker, usePeriod } from '../../components/PeriodPicker';
 import { useState } from 'react';
 import type { ItemStatementLine, PartyStatementLine } from '@erp/shared';
 import { Loading } from '../../components/Loading';
@@ -10,7 +10,7 @@ import { tr } from '../../lib/i18n';
 import { Link } from '../../lib/router';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
-import { Notice, firstOfYear, money, moveLabel, side, sourceLabel, sourcePath, today, useNotice } from '../accounting/common';
+import { Notice, money, moveLabel, side, sourceLabel, sourcePath, useNotice } from '../accounting/common';
 
 // Statement of account (كشف حساب; TREASURY_PLAN.md S1, sql/052) for a customer, a supplier or an item, for a period: opening
 // balance, lines with a running balance, closing balance. Printable (the browser's print) and CSV. Owner and admin only.
@@ -28,8 +28,9 @@ export function StatementsPage() {
   const { message, busy, run } = useNotice();
   const [kind, setKind] = useState<Kind>('customer');
   const [id, setId] = useState('');
-  const [from, setFrom] = useState(firstOfYear());
-  const [to, setTo] = useState(today());
+  const [period, setPeriod] = usePeriod('statement_of_account', 'this_year', { presets: BOUNDED_PRESETS });
+  const from = period.range?.from ?? '';
+  const to = period.range?.to ?? '';
   const [shown, setShown] = useState<{ kind: Kind; id: string; from: string; to: string } | null>(null);
   const accountingOn = has('accounting');
 
@@ -62,8 +63,7 @@ export function StatementsPage() {
         <label>{kind === 'customer' ? tr('Customer') : kind === 'supplier' ? tr('Supplier') : tr('Item')}
           <SearchSelect value={id} onChange={setId} options={options.map((o) => ({ value: o.id, label: o.code ? `${o.code} · ${o.name}` : o.name }))} />
         </label>
-        <label>{tr('From')}<DateInput value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label>{tr('To')}<DateInput value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <PeriodPicker value={period} onChange={setPeriod} presets={BOUNDED_PRESETS} />
         <Button variant="outline" disabled={!chosen || !from || !to || to < from} onClick={show}>{tr('Show')}</Button>
         {shown ? (
           <>
