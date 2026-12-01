@@ -516,4 +516,11 @@ export const NAMES_AR: Record<string, string> = {
   'A supplier bill': 'فاتورة مورد',
   'Suppliers': 'الموردون',
   'A supplier': 'مورد',
+  'An item': 'صنف',
+  'Stock on hand': 'رصيد المخزون',
+  'Stock requests': 'طلبات البضاعة',
+  'A stock request': 'طلب بضاعة',
+  'Transfers': 'التحويلات',
+  'A transfer': 'تحويل',
+  'A stock count': 'جرد',
 };

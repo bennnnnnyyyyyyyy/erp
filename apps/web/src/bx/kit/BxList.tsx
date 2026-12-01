@@ -20,7 +20,7 @@ export type ListCfg<R> = {
   key: string; title: Key; area: Key; areaTo?: string;
   rows: (d: Data) => R[]; id: (r: R) => string; search: (r: R, h: H) => string;
   cols: { k: string; label: Key; get: (r: R, h: H) => ReactNode; sort?: (r: R, h: H) => string | number; num?: boolean; muted?: boolean }[];
-  status?: { get: (r: R) => string; label: (s: string, h: H) => string; tone: (s: string) => Tone; order: string[]; /** Statuses that still need someone: they stand out in B. */ active?: string[] };
+  status?: { get: (r: R, d: Data) => string; label: (s: string, h: H) => string; tone: (s: string) => Tone; order: string[]; /** Statuses that still need someone: they stand out in B. */ active?: string[] };
   /** The money column summed in the totals row (minor units). */
   total?: (r: R) => number;
   facts?: (r: R, h: H) => ReactNode;
@@ -49,7 +49,7 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
   const [closed, setClosed] = useState<string[]>([]);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const list = all.filter((r) => (!st || cfg.status?.get(r) === st) && (!s || cfg.search(r, h).toLowerCase().includes(s)));
+    const list = all.filter((r) => (!st || cfg.status?.get(r, d) === st) && (!s || cfg.search(r, h).toLowerCase().includes(s)));
     const col = sort ? cfg.cols.find((c) => c.k === sort.k) : null;
     if (!col) return list;
     const key = (r: R) => (col.sort ? col.sort(r, h) : String(col.get(r, h) ?? ''));
@@ -59,8 +59,8 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
   const picked = rows.find((r) => cfg.id(r) === sel) ?? (version === 'B' ? rows[0] : undefined) ?? null;
   const total = cfg.total ? rows.reduce((s, r) => s + cfg.total!(r), 0) : null;
   const open = (r: R) => { if (cfg.open) go(cfg.open(r)); };
-  const statusBadge = (r: R) => (cfg.status ? <Badge tone={cfg.status.tone(cfg.status.get(r))}>{cfg.status.label(cfg.status.get(r), h)}</Badge> : null);
-  const count = (s: string) => all.filter((r) => !s || cfg.status?.get(r) === s).length;
+  const statusBadge = (r: R) => (cfg.status ? <Badge tone={cfg.status.tone(cfg.status.get(r, d))}>{cfg.status.label(cfg.status.get(r, d), h)}</Badge> : null);
+  const count = (s: string) => all.filter((r) => !s || cfg.status?.get(r, d) === s).length;
 
   const head = (
     <header className="bx-list-head" {...part('title')}>
@@ -131,10 +131,10 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
         <ul className="bx-rowlist" aria-label={t(cfg.title)} {...part('table')}>
           {rows.map((r) => (
             <li key={cfg.id(r)}>
-              <button type="button" className={`${picked && cfg.id(r) === cfg.id(picked) ? 'on ' : ''}${cfg.status?.active ? (cfg.status.active.includes(cfg.status.get(r)) ? `bx-row-act bx-row-t-${cfg.status.tone(cfg.status.get(r))}` : 'bx-row-quiet') : ''}`} onClick={() => setSel(cfg.id(r))}>
+              <button type="button" className={`${picked && cfg.id(r) === cfg.id(picked) ? 'on ' : ''}${cfg.status?.active ? (cfg.status.active.includes(cfg.status.get(r, d)) ? `bx-row-act bx-row-t-${cfg.status.tone(cfg.status.get(r, d))}` : 'bx-row-quiet') : ''}`} onClick={() => setSel(cfg.id(r))}>
                 <span className="bx-row-top"><b>{nameCol.get(r, h)}</b>{cfg.total ? <span className="bx-num">{money(cfg.total(r))}</span> : null}</span>
                 {sub ? <span className="bx-row-mid">{sub.get(r, h)}</span> : null}
-                {cfg.status ? <span className="bx-row-low"><span /> {cfg.status.active?.includes(cfg.status.get(r)) ? <span className="bx-badge-strong-wrap">{statusBadge(r)}</span> : statusBadge(r)}</span> : null}
+                {cfg.status ? <span className="bx-row-low"><span /> {cfg.status.active?.includes(cfg.status.get(r, d)) ? <span className="bx-badge-strong-wrap">{statusBadge(r)}</span> : statusBadge(r)}</span> : null}
               </button>
             </li>
           ))}
@@ -147,11 +147,11 @@ export function BxList<R>({ cfg, d, go }: { cfg: ListCfg<R>; d: Data; go: Go }) 
     body = (
       <>
         <div className="bx-chips" role="group" aria-label={t('groupBy')} {...part('views')}>
-          {order.map((g) => { const list = all.filter((r) => cfg.status!.get(r) === g); return <button key={g} type="button" className="bx-chip" aria-pressed={!closed.includes(g)} onClick={() => setClosed(closed.includes(g) ? closed.filter((x) => x !== g) : [...closed, g])}><Badge tone={cfg.status!.tone(g)}>{cfg.status!.label(g, h)}</Badge><b>{list.length}</b>{cfg.total ? <span className="bx-muted">{money(list.reduce((s, r) => s + cfg.total!(r), 0))}</span> : null}</button>; })}
+          {order.map((g) => { const list = all.filter((r) => cfg.status!.get(r, d) === g); return <button key={g} type="button" className="bx-chip" aria-pressed={!closed.includes(g)} onClick={() => setClosed(closed.includes(g) ? closed.filter((x) => x !== g) : [...closed, g])}><Badge tone={cfg.status!.tone(g)}>{cfg.status!.label(g, h)}</Badge><b>{list.length}</b>{cfg.total ? <span className="bx-muted">{money(list.reduce((s, r) => s + cfg.total!(r), 0))}</span> : null}</button>; })}
         </div>
         <div className="bx-panel" {...part('table')}>
           {order.map((g) => {
-            const list = rows.filter((r) => cfg.status!.get(r) === g);
+            const list = rows.filter((r) => cfg.status!.get(r, d) === g);
             if (!list.length) return null;
             const isOpen = !closed.includes(g);
             return (

@@ -58,7 +58,7 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
   const nextText = t(`ns_${o.status}` as Key, { n: o.requestNumber ?? '' });
   const primary = o.past ? null
     : o.status === 'open' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => void run(() => act.requestStock(o.id), t('doneRequested', { n: o.number }))}><Icon name="box" size={16} />{t('requestStock')}</button>
-    : o.status === 'stock_requested' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/requests')}><Icon name="file" size={16} />{t('openRequest')}</button>
+    : o.status === 'stock_requested' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go(o.requestId ? `/bx/stock/requests/${o.requestId}` : '/bx/stock/requests')}><Icon name="file" size={16} />{t('openRequest')}</button>
     : o.status === 'delivered' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go(`/bx/sales/invoices/i-${o.id}`)}><Icon name="file" size={16} />{t('makeInvoice')}</button>
     : null;
   const cmd = (

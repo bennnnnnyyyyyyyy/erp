@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { billRecord, billsList, purchaseOrderRecord, purchaseOrdersList, supplierRecord, suppliersList } from './areas/purchasing';
+import { countRecord, countsList, itemRecord, itemsList, onHandList, requestRecord, requestsList, transferRecord, transfersList } from './areas/stock';
 import { customerRecord, customersList, invoiceRecord, invoicesList } from './areas/sales';
 import { useData } from './data';
 import { BxList, type ListCfg } from './kit/BxList';
@@ -10,12 +11,17 @@ import { useT } from './words';
 // The areas built on the shared list and record pages (bx). Each list has an address; its records are that address plus an id.
 // biome-ignore lint/suspicious/noExplicitAny: a table of configs for different record types
 type AnyList = ListCfg<any>; type AnyRec = RecCfg<any>;
-const AREAS: { base: string; list: AnyList; rec: AnyRec }[] = [
+const AREAS: { base: string; list: AnyList; rec?: AnyRec }[] = [
   { base: '/bx/sales/customers', list: customersList, rec: customerRecord },
   { base: '/bx/sales/invoices', list: invoicesList, rec: invoiceRecord },
   { base: '/bx/buy/orders', list: purchaseOrdersList, rec: purchaseOrderRecord },
   { base: '/bx/buy/bills', list: billsList, rec: billRecord },
   { base: '/bx/buy/suppliers', list: suppliersList, rec: supplierRecord },
+  { base: '/bx/stock/items', list: itemsList, rec: itemRecord },
+  { base: '/bx/stock/onhand', list: onHandList },
+  { base: '/bx/stock/requests', list: requestsList, rec: requestRecord },
+  { base: '/bx/stock/transfers', list: transfersList, rec: transferRecord },
+  { base: '/bx/stock/counts', list: countsList, rec: countRecord },
 ];
 
 function Load({ render }: { render: (d: NonNullable<ReturnType<typeof useData>['d']>, reload: () => void) => ReactNode }) {
@@ -29,7 +35,7 @@ function Load({ render }: { render: (d: NonNullable<ReturnType<typeof useData>['
 export function areaPage(path: string, go: Go): ReactNode | null {
   for (const a of AREAS) {
     if (path === a.base || path === `${a.base}/`) return <Load key={a.base} render={(d) => <BxList cfg={a.list} d={d} go={go} />} />;
-    if (path.startsWith(`${a.base}/`)) { const id = path.slice(a.base.length + 1).replace(/\/$/, ''); return <Load key={path} render={(d, reload) => <BxRecord cfg={a.rec} d={d} id={id} go={go} reload={reload} />} />; }
+    if (a.rec && path.startsWith(`${a.base}/`)) { const id = path.slice(a.base.length + 1).replace(/\/$/, ''); return <Load key={path} render={(d, reload) => <BxRecord cfg={a.rec!} d={d} id={id} go={go} reload={reload} />} />; }
   }
   return null;
 }

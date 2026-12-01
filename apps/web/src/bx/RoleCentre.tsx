@@ -58,7 +58,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const cues: { h: 'ongoingSales' | 'ongoingPurchases' | 'stockWork'; items: { k: Parameters<typeof t>[0]; n: number; to?: string; warn?: boolean }[] }[] = [
     { h: 'ongoingSales', items: [{ k: 'cueOpen', n: count('open'), to: '/bx/sales/orders?view=open' }, { k: 'cueWaiting', n: count('stock_requested'), to: '/bx/sales/orders?view=waiting', warn: true }, { k: 'cueToShip', n: count('approved'), to: '/bx/sales/orders?view=ready' }, { k: 'cueToInvoice', n: recentDelivered, to: '/bx/sales/orders?view=delivered' }] },
     { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/buy/orders?view=ordered' }, { k: 'cueBills', n: BILLS_DUE.length, to: '/bx/buy/bills' }] },
-    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true, to: '/bx/soon/approvals' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/soon/requests' }, { k: 'cueLow', n: lowItems(d).length, warn: true, to: '/bx/soon/items' }] },
+    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: lowItems(d).length, warn: true, to: '/bx/stock/items?view=low' }] },
   ];
 
   // Top customers this quarter, from the orders (live and history).
@@ -89,7 +89,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   );
   const actionList: { k: Parameters<typeof t>[0]; icon: IconName; primary?: boolean; to?: string }[] = [
     { k: 'newSalesOrder', icon: 'plus', primary: true, to: '/bx/sales/orders/new' }, { k: 'newPurchaseOrder', icon: 'plus', to: '/bx/soon/newPurchaseOrder' }, { k: 'receiveGoods', icon: 'truck', to: '/bx/buy/orders' },
-    { k: 'askStock', icon: 'box', to: '/bx/soon/requests' }, { k: 'recordPayment', icon: 'wallet', to: '/bx/soon/payments' },
+    { k: 'askStock', icon: 'box', to: '/bx/stock/requests' }, { k: 'recordPayment', icon: 'wallet', to: '/bx/soon/payments' },
   ];
   const actions = (
     <div className="bx-cmd" role="toolbar" aria-label={t('more')} {...part('actions')}>

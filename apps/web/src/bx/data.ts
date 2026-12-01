@@ -18,6 +18,9 @@ export type Warehouse = { id: string; name: string };
 export type StockRow = { itemId: string; warehouseId: string; onHand: number; available: number };
 export type Req = { id: string; number: string; requesterId: string; requesterName: string; warehouseId: string; reason: string; status: string; lines: { itemId: string; qty: number }[]; createdAt: string };
 export type PO = { id: string; number: string; supplierId: string; warehouseId?: string; status: string; createdAt: string; receivedAt?: string | null; createdBy?: string; lines: { itemId: string; qty: number; unitCostMinor: number }[]; past?: boolean };
+export type Move = { id: number; itemId: string; warehouseId: string; qty: number; kind: string; requestId: string | null; requestNumber?: string | null; ref: string | null; postedBy: string; postedAt: string };
+export type Transfer = { id: string; number: string; requesterId: string; fromWarehouseId: string; toWarehouseId: string; reason: string; status: string; createdAt: string; decidedAt: string | null; dispatchedAt: string | null; receivedAt: string | null; lines: { itemId: string; qty: number }[]; past?: boolean };
+export type Count = { id: string; number: string; itemId: string; warehouseId: string; countedQty: number; expectedQty: number; delta: number; reason: string; status: string; requesterId: string; createdAt: string; past?: boolean };
 export type Supplier = { id: string; name: string; contact: string; phone: string; city: string; address?: string };
 
 const DAY = 86_400_000;
@@ -66,6 +69,17 @@ export const PAST_POS = pastPOs();
 export const SUPPLIER_FACTS: Record<string, { owedMinor: number; dueSoonMinor: number; termsDays: number }> = {
   s1: { owedMinor: 2850000, dueSoonMinor: 2850000, termsDays: 30 }, s2: { owedMinor: 6860000, dueSoonMinor: 6860000, termsDays: 45 }, s3: { owedMinor: 0, dueSoonMinor: 0, termsDays: 30 },
 };
+/** Earlier transfers and counts (read only): the sample company starts with none. */
+export const PAST_TRANSFERS: Transfer[] = [
+  { id: 'pt1', number: 'TR-008012', requesterId: 'u3', fromWarehouseId: 'w1', toWarehouseId: 'w2', reason: 'Stock for the Alexandria orders', status: 'received', createdAt: ago(6), decidedAt: ago(6, 6), dispatchedAt: ago(5), receivedAt: ago(4), lines: [{ itemId: 'i3', qty: 120 }, { itemId: 'i2', qty: 24 }], past: true },
+  { id: 'pt2', number: 'TR-008011', requesterId: 'u2', fromWarehouseId: 'w2', toWarehouseId: 'w1', reason: 'Return extra pallets to Cairo', status: 'received', createdAt: ago(15), decidedAt: ago(15, 4), dispatchedAt: ago(14), receivedAt: ago(13), lines: [{ itemId: 'i4', qty: 6 }], past: true },
+  { id: 'pt3', number: 'TR-008010', requesterId: 'u3', fromWarehouseId: 'w1', toWarehouseId: 'w2', reason: 'Gloves for the Alexandria team', status: 'rejected', createdAt: ago(22), decidedAt: ago(22, 5), dispatchedAt: null, receivedAt: null, lines: [{ itemId: 'i1', qty: 200 }], past: true },
+];
+export const PAST_COUNTS: Count[] = [
+  { id: 'pc1', number: 'ADJ-0812', itemId: 'i2', warehouseId: 'w1', countedQty: 92, expectedQty: 96, delta: -4, reason: 'Monthly count: 4 rolls damaged', status: 'applied', requesterId: 'u3', createdAt: ago(9), past: true },
+  { id: 'pc2', number: 'ADJ-0811', itemId: 'i3', warehouseId: 'w2', countedQty: 310, expectedQty: 300, delta: 10, reason: 'Monthly count: a carton box was not booked', status: 'applied', requesterId: 'u2', createdAt: ago(9, 14), past: true },
+  { id: 'pc3', number: 'ADJ-0810', itemId: 'i5', warehouseId: 'w1', countedQty: 15, expectedQty: 20, delta: -5, reason: 'Count did not match; counted again', status: 'rejected', requesterId: 'u3', createdAt: ago(38), past: true },
+];
 export const poTotal = (p: PO) => p.lines.reduce((s, l) => s + l.qty * l.unitCostMinor, 0);
 
 /** Customer facts that the sample build does not hold (balance, credit limit, overdue, salesperson): fixed sample values. */
@@ -92,7 +106,7 @@ const monthStart = (back = 0) => { const d = new Date(); return new Date(d.getFu
 const monthEnd = (back = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - back + 1, 0); };
 
 export type Data = {
-  orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[]; suppliers: Supplier[];
+  orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[]; suppliers: Supplier[]; ledger: Move[]; transfers: Transfer[]; counts: Count[];
   tbAll: TrialBalanceRow[]; months: { month: string; sales: number; cogs: number }[]; vatDueMinor: number;
 };
 
@@ -108,14 +122,15 @@ export function useData() {
     void Promise.all([
       api<Omit<Order, 'past'>[]>('/v1/sales/orders'), api<Customer[]>('/v1/sales/customers'), api<Item[]>('/v1/inventory/items'),
       api<Warehouse[]>('/v1/inventory/warehouses'), api<StockRow[]>('/v1/inventory/stock'), api<Req[]>('/v1/inventory/requests'),
-      api<PO[]>('/v1/purchasing/orders'), api<Supplier[]>('/v1/purchasing/suppliers').catch(() => [] as Supplier[]), tb(new Date(2000, 0, 1), new Date()),
+      api<PO[]>('/v1/purchasing/orders'), api<Supplier[]>('/v1/purchasing/suppliers').catch(() => [] as Supplier[]),
+      Promise.all([api<Move[]>('/v1/inventory/ledger').catch(() => [] as Move[]), api<Transfer[]>('/v1/inventory/transfers').catch(() => [] as Transfer[]), api<Count[]>('/v1/inventory/adjustments').catch(() => [] as Count[])]), tb(new Date(2000, 0, 1), new Date()),
       Promise.all([5, 4, 3, 2, 1, 0].map(async (back) => { const rows = await tb(monthStart(back), back ? monthEnd(back) : new Date()); return { month: ymd(monthStart(back)).slice(0, 7), sales: leafMove(rows, (r) => r.kind === 'revenue'), cogs: -leafMove(rows, (r) => r.kind === 'expense' && r.code.startsWith('51')) }; })),
       api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
-    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, tbAll, months, vat]) => {
+    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts], tbAll, months, vat]) => {
       if (!live) return;
       setD({
         orders: [...orders.map((o) => ({ ...o, past: false })), ...PAST].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, suppliers,
+        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, suppliers, ledger, transfers: [...transfers, ...PAST_TRANSFERS], counts: [...counts, ...PAST_COUNTS],
         pos: [...pos.map((p) => ({ ...p, past: false })), ...PAST_POS].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor,
       });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
@@ -151,6 +166,9 @@ export const vatOf = (minor: number) => Math.round(minor * 0.14);
 export const act = {
   requestStock: (id: string) => api<Order>(`/v1/sales/orders/${id}/request-stock`, { method: 'POST' }),
   cancel: (id: string) => api<Order>(`/v1/sales/orders/${id}/cancel`, { method: 'POST' }),
+  issue: (id: string) => api<Req>(`/v1/inventory/requests/${id}/issue`, { method: 'POST' }),
+  transfer: (id: string, action: 'approve' | 'reject' | 'dispatch' | 'receive') => api<Transfer>(`/v1/inventory/transfers/${id}/${action}`, { method: 'POST', body: JSON.stringify({ comment: '' }) }),
+  count: (id: string, action: 'approve' | 'reject') => api<Count>(`/v1/inventory/adjustments/${id}/${action}`, { method: 'POST', body: JSON.stringify({ comment: '' }) }),
   receive: (id: string) => api<PO>(`/v1/purchasing/orders/${id}/receive`, { method: 'POST' }),
   decide: (id: string, action: 'approve' | 'reject') => api<Req>(`/v1/inventory/requests/${id}/${action}`, { method: 'POST', body: JSON.stringify({ comment: '' }) }),
 };

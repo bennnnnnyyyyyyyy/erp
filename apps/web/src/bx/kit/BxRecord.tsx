@@ -21,7 +21,9 @@ export type RecCfg<R> = {
   status?: (r: R, h: H) => { label: string; tone: Tone };
   next?: (r: R, h: H) => string;
   /** The one primary next step: a real action (run) or a page to open (to). */
-  primary?: (r: R, h: H) => { label: Key; icon: IconName; run?: () => Promise<unknown>; done?: string; to?: string } | null;
+  primary?: (r: R, h: H) => { label: Key; icon: IconName; run?: () => Promise<unknown>; done?: string; to?: string; yes?: boolean } | null;
+  /** A decision's "no" beside the primary "yes" (Reject): a berry outline, never the brand red. */
+  no?: (r: R, h: H) => { label: Key; run: () => Promise<unknown>; done?: string } | null;
   summary: (r: R, h: H) => { label: Key; value: ReactNode }[];
   sections: (r: R, h: H) => { title: Key; body: ReactNode; open?: boolean }[];
   lines?: (r: R, h: H) => ReactNode;
@@ -66,13 +68,19 @@ export function BxRecord<R>({ cfg, d, id, go, reload }: { cfg: RecCfg<R>; d: Dat
   const prev = all[idx - 1]; const next = all[idx + 1];
   const st = cfg.status?.(r, h);
   const p = cfg.primary?.(r, h) ?? null;
-  const runPrimary = async () => {
-    if (!p) return;
-    if (p.to) { go(p.to); return; }
-    try { await p.run?.(); setMsg({ ok: true, text: p.done ?? t('saved') }); } catch (e) { setMsg({ ok: false, text: t('failed', { why: e instanceof Error ? e.message : String(e) }) }); }
+  const n = cfg.no?.(r, h) ?? null;
+  const run = async (x: { run?: () => Promise<unknown>; done?: string; to?: string } | null) => {
+    if (!x) return;
+    if (x.to) { go(x.to); return; }
+    try { await x.run?.(); setMsg({ ok: true, text: x.done ?? t('saved') }); } catch (e) { setMsg({ ok: false, text: t('failed', { why: e instanceof Error ? e.message : String(e) }) }); }
     reload();
   };
-  const primaryBtn = p ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => void runPrimary()}><Icon name={p.icon} size={16} />{t(p.label)}</button> : null;
+  const primaryBtn = p ? (
+    <>
+      <button type="button" className={p.yes ? 'bx-btn bx-btn-yes' : 'bx-btn bx-btn-primary'} onClick={() => void run(p)}><Icon name={p.icon} size={16} />{t(p.label)}</button>
+      {n ? <button type="button" className="bx-btn bx-btn-no" onClick={() => void run(n)}><Icon name="x" size={16} />{t(n.label)}</button> : null}
+    </>
+  ) : null;
   const note = msg ? <p className={msg.ok ? 'bx-note bx-note-ok' : 'bx-note bx-note-bad'} role="status">{msg.text}</p> : cfg.note?.(r, h) ? <p className="bx-note bx-note-info">{cfg.note(r, h)}</p> : null;
   const head = (
     <header className="bx-doc-head" {...part('title')}>
