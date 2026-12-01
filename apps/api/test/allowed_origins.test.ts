@@ -19,7 +19,14 @@ describe('allowed origins (wrangler.toml)', () => {
 
   it('lets the new-UI site call the API from a browser, and still refuses an unknown site', async () => {
     const ask = (origin: string) =>
-      app.request('/health', { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization,x-org-id' } }, env);
+      app.request(
+        '/health',
+        {
+          method: 'OPTIONS',
+          headers: { Origin: origin, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization,x-org-id' },
+        },
+        env,
+      );
     const ok = await ask('https://bellvox-app.pages.dev');
     expect(ok.headers.get('Access-Control-Allow-Origin')).toBe('https://bellvox-app.pages.dev');
     const live = await ask('https://erp-live.pages.dev');
