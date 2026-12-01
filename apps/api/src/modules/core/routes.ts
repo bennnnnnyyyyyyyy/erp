@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 import type { SessionInfo } from '@erp/shared';
+import { fiscalYearDates } from '../../lib/periodContext';
 import type { AppEnv } from '../../env';
 import { userDb } from '../../lib/db.user';
 import { callRpc } from '../../lib/rpc';
@@ -85,7 +86,13 @@ coreRoutes.get('/session', async (c) => {
   const licence = readLicence(c)
     .then((l) => ({ state: l.state, expires: l.expires, graceUntil: l.graceUntil }))
     .catch(() => undefined);
-  const [saved, name, approveOwn, lic] = await Promise.all([savedLanguage(c), ownName(c), mayApproveOwn(c), licence]);
+  const [saved, name, approveOwn, lic, fiscalYears] = await Promise.all([
+    savedLanguage(c),
+    ownName(c),
+    mayApproveOwn(c),
+    licence,
+    fiscalYearDates(c),
+  ]);
   const session: SessionInfo = {
     userId: user.id,
     email: user.email,
@@ -104,6 +111,8 @@ coreRoutes.get('/session', async (c) => {
       ownerSelfApproval: tenant.ownerSelfApproval,
       workWeek: tenant.workWeek,
       phoneRegion: tenant.phoneRegion,
+      weekStart: tenant.weekStart,
+      fiscalYears,
     },
     role: tenant.role,
     permissions: tenant.permissions,

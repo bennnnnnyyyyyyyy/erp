@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { WorkWeekCard } from './WorkWeekCard';
+import { WeekStartCard } from './WeekStartCard';
 import { CountrySelect } from '../../../components/PhoneRegion';
 import { Button } from '../../../components/ui/button';
 import { Loading } from '../../../components/Loading';
@@ -224,6 +225,7 @@ export function GeneralSettings() {
         </div>
       )}
       {canEdit && !demoMode ? <WorkWeekCard /> : null}
+      {canEdit && !demoMode ? <WeekStartCard /> : null}
       {canEdit && !demoMode && session.modules.includes('sales') ? <VatSettingsCard /> : null}
       {canEdit && !demoMode && org.data ? <PeriodSettings org={org.data} onSaved={org.reload} /> : null}
     </section>

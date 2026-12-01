@@ -2,6 +2,8 @@
 // fixed list of sources the database offers (rpt_sources). It is never SQL. The database checks every definition again (rpt__check)
 // and runs it for the caller's company only. The checks here give the person a clear message early; they are not the security.
 
+import { isPeriodPreset, periodRange, type PeriodContext, type PeriodPreset } from './periods';
+
 export type ReportColumnType = 'text' | 'number' | 'money' | 'date';
 /** Output columns are the source's types, plus `currency` (added whenever money is shown: money is never added across currencies). */
 export type ReportOutputType = ReportColumnType | 'currency';
@@ -34,7 +36,11 @@ export type ReportDefinition = {
   source: string;
   columns?: string[];
   filters?: ReportFilter[];
-  period?: { from: string; to: string } | null;
+  /**
+   * `preset`: the period choice ("this_month") the dates came from. A saved report keeps it, and its dates are worked out again each time
+   * it is opened or run, so a saved "This month" never goes stale (Job 3, sql/121). Absent: dates picked by hand.
+   */
+  period?: { from: string; to: string; preset?: Exclude<PeriodPreset, 'all'> } | null;
   groupBy?: string[];
   totals?: ReportTotal[];
   sort?: ReportSort[];
@@ -163,7 +169,9 @@ export function reportDefinitionProblem(def: unknown, source?: ReportSource): st
   if (p !== undefined && p !== null) {
     if (typeof p !== 'object' || !isDate((p as { from?: unknown }).from) || !isDate((p as { to?: unknown }).to))
       return 'Choose a period with a start and an end date.';
-    const { from, to } = p as { from: string; to: string };
+    const { from, to, preset } = p as { from: string; to: string; preset?: unknown };
+    if (Object.keys(p).some((k) => k !== 'from' && k !== 'to' && k !== 'preset')) return 'Choose a period with a start and an end date.';
+    if (preset !== undefined && (!isPeriodPreset(preset) || preset === 'all')) return 'The period choice is not known.';
     if (from > to) return 'The period starts after it ends.';
     if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > REPORT_LIMITS.periodDays) return 'The period is at most 3 years.';
     if (source && !source.period) return 'This report has no period.';
@@ -192,4 +200,18 @@ export function reportDefinitionProblem(def: unknown, source?: ReportSource): st
     }
   }
   return null;
+}
+
+/** The definition with the dates of its period choice worked out for today ("This month" is always this month). */
+export function withCurrentPeriod(def: ReportDefinition, ctx: PeriodContext): ReportDefinition {
+  const preset = def.period?.preset;
+  if (!preset) return def;
+  const r = periodRange(preset, ctx);
+  return r ? { ...def, period: { ...r, preset } } : def;
+}
+
+/** The definition without its period choice: what is run (the database before sql/121 knows only from and to). */
+export function withoutPreset(def: ReportDefinition): ReportDefinition {
+  if (!def.period?.preset) return def;
+  return { ...def, period: { from: def.period.from, to: def.period.to } };
 }

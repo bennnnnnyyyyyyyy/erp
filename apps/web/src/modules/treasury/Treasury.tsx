@@ -1,4 +1,5 @@
 import { DateInput } from '../../components/DateInput';
+import { BOUNDED_PRESETS, PeriodPicker, usePeriod } from '../../components/PeriodPicker';
 import { todayIn } from '../../lib/dates';
 import { useState } from 'react';
 import { FIELD_MAX, hasPermission, type AccountLine, type Branch, type TreasuryAccount, type TreasuryKind, type TreasuryTransfer } from '@erp/shared';
@@ -19,7 +20,7 @@ import { BackLink, Link, useParam } from '../../lib/router';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
 import { Pill, toMinor } from '../trade/common';
-import { Notice, firstOfYear, money, side, sourceLabel, sourcePath, today, useChartManager, useNotice } from '../accounting/common';
+import { Notice, money, side, sourceLabel, sourcePath, today, useChartManager, useNotice } from '../accounting/common';
 
 // Treasury (documentation/plans/TREASURY_PLAN.md §6; database sql/051). Cash boxes, bank accounts and clearing accounts by branch;
 // balances and lines come from the ledger. Owner and admin only; the database narrows adding accounts to the owner and the head
@@ -134,8 +135,9 @@ export function TreasuryAccountPage() {
   const canManage = useChartManager() && hasPermission(session.permissions, 'treasury.accounts.manage');   // owner or head accountant (sql/051)
   const accounts = useAccounts();
   const branches = useBranches();
-  const [from, setFrom] = useState(firstOfYear());
-  const [to, setTo] = useState(today());
+  const [period, setPeriod] = usePeriod('treasury_lines', 'this_year', { presets: BOUNDED_PRESETS });
+  const from = period.range?.from ?? '';
+  const to = period.range?.to ?? '';
   const [shown, setShown] = useState({ from, to });
   const lines = useLoad(() => api<{ currency: string; lines: AccountLine[] }>(`/v1/treasury/accounts/${id}/lines?from=${shown.from}&to=${shown.to}`));
   const { message, busy, run } = useNotice();
@@ -195,8 +197,7 @@ export function TreasuryAccountPage() {
       ) : null}
 
       <div className="form-row">
-        <label>{tr('From')}<DateInput value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label>{tr('To')}<DateInput value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <PeriodPicker value={period} onChange={setPeriod} presets={BOUNDED_PRESETS} />
         <Button variant="outline" disabled={!from || !to || to < from} onClick={() => { setShown({ from, to }); lines.reload(); }}>{tr('Show')}</Button>
         <Button variant="ghost" disabled={busy} onClick={() => run(async () => {
           await apiDownload(`/v1/treasury/accounts/${a.id}/lines?from=${shown.from}&to=${shown.to}&format=csv`, `${a.code}-${shown.from}-to-${shown.to}.csv`);

@@ -12,7 +12,10 @@ import {
   type ReportSource,
   type ReportVisibility,
   type SavedReport,
+  withCurrentPeriod,
+  withoutPreset,
 } from '@erp/shared';
+import { periodContextOf } from '../../lib/periodContext';
 import type { AppEnv } from '../../env';
 import { ISO_DAY, invalid, jsonBody } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
@@ -88,7 +91,8 @@ reportsRoutes.get('/sources', requirePermission('reports.custom.read'), async (c
 /** Runs a definition (the builder's Run button). */
 reportsRoutes.post('/run', requirePermission('reports.custom.read'), async (c) => {
   const body = await jsonBody(c);
-  const definition = definitionFrom(body.definition);
+  // The period choice is only kept with a saved report; the run needs the dates alone.
+  const definition = withoutPreset(definitionFrom(body.definition));
   return ok<ReportResult>(c, await callRpc<ReportResult>(userDb(c), 'rpt_run', { p_definition: definition }));
 });
 
@@ -122,8 +126,11 @@ reportsRoutes.post('/saved/:id/run', requirePermission('reports.custom.read'), a
     if (typeof p.from !== 'string' || typeof p.to !== 'string' || !DATE_RE.test(p.from) || !DATE_RE.test(p.to))
       invalid('The period needs a from and a to date');
     definition = definitionFrom({ ...row.definition, period: { from: p.from, to: p.to } });
+  } else if (definition.period?.preset) {
+    // A saved "This month" runs for this month, not the month it was saved in (Job 3).
+    definition = withCurrentPeriod(definition, await periodContextOf(c));
   }
-  return ok<ReportResult>(c, await callRpc<ReportResult>(userDb(c), 'rpt_run', { p_definition: definition }));
+  return ok<ReportResult>(c, await callRpc<ReportResult>(userDb(c), 'rpt_run', { p_definition: withoutPreset(definition) }));
 });
 
 function saveArgs(c: Parameters<typeof userDb>[0], body: Record<string, unknown>, id: string | null) {
@@ -150,8 +157,19 @@ function saveArgs(c: Parameters<typeof userDb>[0], body: Record<string, unknown>
   };
 }
 
+// Saves with the period choice; a database before sql/121 refuses the choice, so the report is then saved with its dates alone (it
+// keeps working, only its period does not move on). Only "not valid" is tried again; any other refusal of that kind comes back the same.
+async function saveReport(c: Parameters<typeof userDb>[0], args: ReturnType<typeof saveArgs>): Promise<string> {
+  try {
+    return await callRpc<string>(userDb(c), 'rpt_save_report', args);
+  } catch (err) {
+    if (!args.p_definition.period?.preset || !(err instanceof HttpError) || err.code !== 'invalid_input') throw err;
+    return callRpc<string>(userDb(c), 'rpt_save_report', { ...args, p_definition: withoutPreset(args.p_definition) });
+  }
+}
+
 reportsRoutes.post('/saved', requirePermission('reports.custom.create'), async (c) => {
-  const id = await callRpc<string>(userDb(c), 'rpt_save_report', saveArgs(c, await jsonBody(c), null));
+  const id = await saveReport(c, saveArgs(c, await jsonBody(c), null));
   return ok<{ id: string }>(c, { id }, 201);
 });
 
@@ -169,7 +187,7 @@ reportsRoutes.patch('/saved/:id', requirePermission('reports.custom.create'), as
   if (current.visibility === 'company' && !hasPermission(c.var.tenant.permissions, 'reports.custom.manage')) {
     throw new HttpError(403, "You don't have permission to do that", 'forbidden');
   }
-  await callRpc<string>(userDb(c), 'rpt_save_report', saveArgs(c, merged, id));
+  await saveReport(c, saveArgs(c, merged, id));
   return ok<{ id: string }>(c, { id });
 });
 

@@ -14,6 +14,7 @@ async function otherTables(): Promise<Record<string, string>[]> {
   const mods = await Promise.all([
     import('./i18nNav'), import('./i18nScreens'), import('./i18nAudit'), import('./i18nErrors'), import('./i18nUxAudit'),
     import('./i18nDecisions'), import('./i18nMasterData'), import('./i18nPeople'), import('./i18nPrinting'), import('./i18nScanning'),
+    import('./i18nPeriods'),
   ]);
   return mods.flatMap((m) => Object.values(m).filter((t): t is Record<string, string> => !!t && typeof t === 'object'));
 }
