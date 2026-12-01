@@ -8,6 +8,9 @@ export type Bindings = {
   API_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
   /** Per-IP limiter used before sign-in (higher limit than API_LIMITER). Absent in tests and local dev. */
   IP_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  /** Word templates as PDF (on-prem only for now, Ben 1 Dec Q1 = C): the internal Gotenberg converter, and its secret. */
+  GOTENBERG_URL?: string;
+  GOTENBERG_SECRET?: string;
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
   SUPABASE_SECRET_KEY?: string;

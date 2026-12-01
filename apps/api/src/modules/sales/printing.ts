@@ -8,6 +8,7 @@ import {
   SEND_DOC_TYPES,
   looksLikeEmail,
   waPhone,
+  wordTemplateValues,
   type DocPrintData,
   type DocQueueStatus,
   type PrintDocType,
@@ -16,7 +17,9 @@ import {
 import type { AppEnv } from '../../env';
 import { ISO_DAY, invalid, jsonBody } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
-import { HttpError } from '../../lib/errors';
+import { HttpError, isMissingSchema } from '../../lib/errors';
+import { asArrayBuffer, fillDocx, fromBase64 } from '../../lib/wordDocs';
+import { DOCX_TYPE } from '../core/templateRoutes';
 import { callRpc } from '../../lib/rpc';
 import { ok } from '../../lib/response';
 import { whatsappDocReady } from '../../lib/whatsapp';
@@ -170,6 +173,62 @@ export function registerPrintRoutes(r: Hono<AppEnv>) {
     const data = await callRpc<DocPrintData>(userDb(c), 'sal_doc_print_data', { p_type: printType(c), p_id: idParam(c) });
     c.header('Cache-Control', 'no-store');
     return ok(c, data);
+  });
+
+  // ---- a company's Word template, filled (phase 1e, sql/122): ?template=<id>&as=docx|pdf. Word always; PDF only where this server has
+  // the converter (on-prem for now, Ben 1 Dec Q1 = C), else 503 not_set_up. The values come from the same print data as the
+  // built-in layouts and are escaped by docxtemplater.
+  r.get('/print/:type/:id/word', requirePermission('sales.invoices.read'), async (c) => {
+    const type = printType(c);
+    const templateId = c.req.query('template') ?? '';
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(templateId)) invalid('Choose a Word template');
+    const as = c.req.query('as') === 'pdf' ? 'pdf' : 'docx';
+    if (as === 'pdf' && !c.env.GOTENBERG_URL)
+      throw new HttpError(503, 'PDF from a Word template is not set up on this server. Download the Word file instead.', 'not_set_up');
+    const db = userDb(c);
+    const { data: tpl, error } = await db
+      .from('core_doc_templates')
+      .select('doc_type, language')
+      .eq('org_id', c.var.tenant.orgId)
+      .eq('id', templateId)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (error) {
+      if (isMissingSchema(error)) throw new HttpError(503, 'Word templates need a database update (sql/122).', 'not_set_up');
+      throw error;
+    }
+    if (!tpl) throw new HttpError(404, 'Not found', 'not_found');
+    if ((tpl.doc_type === 'note') !== (type === 'note')) invalid('This template is for another kind of document');
+    const data = await callRpc<DocPrintData>(db, 'sal_doc_print_data', { p_type: type, p_id: idParam(c) });
+    const file = await callRpc<string>(db, 'core_doc_template_file', { p_id: templateId });
+    let filled: Uint8Array;
+    try {
+      filled = fillDocx(
+        fromBase64(file),
+        wordTemplateValues(data, { language: tpl.language, dateFormat: c.var.tenant.dateFormat, digits: data.settings.digits }),
+      );
+    } catch (e) {
+      invalid(`The template could not be filled: ${(e as Error).message}`);
+    }
+    const base = (data.document.number ?? 'draft').replace(/[^A-Za-z0-9._-]/g, '_');
+    c.header('Cache-Control', 'no-store');
+    if (as === 'docx')
+      return c.body(asArrayBuffer(filled), 200, {
+        'Content-Type': DOCX_TYPE,
+        'Content-Disposition': `attachment; filename="${base}.docx"`,
+      });
+    const form = new FormData();
+    form.append('files', new Blob([asArrayBuffer(filled)], { type: DOCX_TYPE }), `${base}.docx`);
+    const res = await fetch(`${c.env.GOTENBERG_URL}/forms/libreoffice/convert`, {
+      method: 'POST',
+      body: form,
+      headers: c.env.GOTENBERG_SECRET ? { Authorization: `Bearer ${c.env.GOTENBERG_SECRET}` } : {},
+    });
+    if (!res.ok) throw new HttpError(502, 'The PDF converter did not answer. Download the Word file instead.', 'converter_failed');
+    return c.body(await res.arrayBuffer(), 200, {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${base}.pdf"`,
+    });
   });
 
   // ---- the customer link
