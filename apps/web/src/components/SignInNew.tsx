@@ -115,7 +115,7 @@ export function SignInNew() {
   const question =
     step === 1
       ? mode === 'forgot' ? tr('Which email should get the reset link?') : mode === 'sign-up' ? tr('What is your work email?') : tr('Welcome back. What is your email?')
-      : mode === 'sign-up' ? tr('Choose a password') : tr('Your password');
+      : mode === 'sign-up' ? tr('Write a strong password') : tr('Your password');
   const action =
     step === 1 && twoSteps ? tr('Continue')
       : mode === 'sign-in' ? (busy ? tr('Signing in…') : tr('Sign in'))

@@ -451,4 +451,6 @@ export const NAMES_AR: Record<string, string> = {
   'Sample values note': 'ملاحظة القيم التجريبية',
   'The fields': 'الحقول',
   'Save bar': 'شريط الحفظ',
+  'Chart you choose': 'رسم بياني تختاره',
+  'C: Search first + icon rail that opens into B': 'C: البحث أولًا + شريط أيقونات يتسع إلى B',
 };

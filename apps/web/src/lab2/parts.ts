@@ -83,6 +83,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
       { id: 'counts.money', label: 'Money counts' },
       { id: 'recent', label: 'Continue where you left off' },
       { id: 'reports', label: 'Reports and insights shortcuts' },
+      { id: 'chart', label: 'Chart you choose' },
       { id: 'sample', label: 'Sample figures note' },
       { id: 'customise', label: 'Arrange my home page' },
     ],
@@ -98,7 +99,7 @@ export const LAB2_SCREENS: Lab2Screen[] = [
     versions: [
       { value: 'A', label: 'A: Areas on top (Business Central)' },
       { value: 'B', label: 'B: Left menu, Home / Recent / Pinned' },
-      { value: 'C', label: 'C: Search first + icon rail' },
+      { value: 'C', label: 'C: Search first + icon rail that opens into B' },
       { value: 'D', label: 'D: Search first + Dynamics navigation pane' },
       { value: 'E', label: 'E: Site map and breadcrumb' },
       { value: 'F', label: 'F: Dock at the bottom' },

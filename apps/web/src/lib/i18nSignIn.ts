@@ -6,6 +6,7 @@ export const SIGNIN_AR: Record<string, string> = {
   'What is your work email?': 'ما بريد عملك الإلكتروني؟',
   'Welcome back. What is your email?': 'مرحبًا بعودتك. ما بريدك الإلكتروني؟',
   'Choose a password': 'اختر كلمة مرور',
+  'Write a strong password': 'اكتب كلمة مرور قوية',
   'Your password': 'كلمة المرور',
   'Step {n} of 2': 'الخطوة {n} من 2',
   'If an account exists for that email, a reset link is on its way. Check your inbox.': 'إذا كان هناك حساب بهذا البريد، فرابط إعادة التعيين في الطريق. افحص بريدك الوارد.',

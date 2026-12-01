@@ -221,12 +221,12 @@ function MenuItem({ l, path, folded, pins, onPins }: { l: SectionLink; path: str
   );
 }
 
-function LeftMenu({ sections, current, path, folded, onFold, onExpand, foldLabel }: { sections: Section[]; current: SectionKey; path: string; folded: boolean; onFold: () => void; onExpand?: () => void; foldLabel?: string }) {
+function LeftMenu({ sections, current, path, folded, onFold, onExpand, foldLabel, start }: { sections: Section[]; current: SectionKey; path: string; folded: boolean; onFold: () => void; onExpand?: () => void; foldLabel?: string; start?: SectionKey }) {
   const links = useMemo(() => allLinks(sections), [sections]);
   const byPath = (p: string) => links.find((l) => l.to === p);
-  const [openKey, setOpenKey] = useState<SectionKey | null>(current);
+  const [openKey, setOpenKey] = useState<SectionKey | null>(start ?? current);
   const [pins, setPins] = useState(pinnedPaths);
-  useEffect(() => setOpenKey(current), [current]);
+  useEffect(() => setOpenKey(start ?? current), [current, start]);
   const recent = recentPaths().map(byPath).filter((l): l is SectionLink => !!l).slice(0, 5);
   const pinned = pins.map(byPath).filter((l): l is SectionLink => !!l);
   return (
@@ -365,21 +365,37 @@ function Dock({ sections, current, path }: { sections: Section[]; current: Secti
 }
 
 /* C: rail + search first */
+/* C: the icon rail. Ben (30 Nov and 1 Dec 2026): "C, and it expands to B on demand (hover or click)". Hovering opens the full B menu
+   over the rail and it folds back when the pointer leaves; a click opens it at that section and keeps it open until a click outside,
+   Escape or the fold button. On a phone the rail is the drawer and a section opens its fly-out, as before. */
 function Rail({ sections, current, path }: { sections: Section[]; current: SectionKey; path: string }) {
   const [open, setOpen] = useState<SectionKey | null>(null);
+  const [wide, setWide] = useState<{ start: SectionKey; stuck: boolean } | null>(null);
+  const phone = useMedia('(max-width: 760px)');
+  const timer = useRef<number | undefined>(undefined);
   const ref = useRef<HTMLElement>(null);
-  useDismiss(open !== null, () => setOpen(null), ref);
+  const later = (fn: () => void, ms: number) => { window.clearTimeout(timer.current); timer.current = window.setTimeout(fn, ms); };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => setWide(null), [path]);
+  useDismiss(open !== null || wide !== null, () => { setOpen(null); setWide(null); }, ref);
   const sec = sections.find((s) => s.key === open);
   return (
-    <nav className="fr-rail" ref={ref} aria-label={tr('Menu')} {...fpart('frame', 'rail')}>
+    <nav className={wide ? 'fr-rail wide' : 'fr-rail'} ref={ref} aria-label={tr('Menu')} {...fpart('frame', 'rail')}
+      onMouseEnter={() => { if (!phone) later(() => setWide((w) => w ?? { start: current, stuck: false }), 200); }}
+      onMouseLeave={() => { if (!phone) later(() => setWide((w) => (w?.stuck ? w : null)), 280); }}>
       {sections.map((s) => (
-        <button key={s.key} type="button" className={current === s.key ? 'fr-rail-btn active' : 'fr-rail-btn'} aria-expanded={s.key === 'home' ? undefined : open === s.key}
-          onClick={() => (s.key === 'home' ? (setOpen(null), navigate('/')) : setOpen(open === s.key ? null : s.key))}>
+        <button key={s.key} type="button" className={current === s.key ? 'fr-rail-btn active' : 'fr-rail-btn'} aria-expanded={s.key === 'home' ? undefined : phone ? open === s.key : wide?.start === s.key}
+          onClick={() => (s.key === 'home' ? (setOpen(null), setWide(null), navigate('/')) : phone ? setOpen(open === s.key ? null : s.key) : (window.clearTimeout(timer.current), setWide({ start: s.key, stuck: true })))}>
           <span className="fr-rail-icon"><SectionIcon k={s.key} /></span>
           <span className="fr-rail-text">{tr(s.label)}</span>
         </button>
       ))}
-      {sec && (
+      {wide && !phone && (
+        <div className="fr-rail-wide" {...fpart('frame', 'left')}>
+          <LeftMenu sections={sections} current={current} path={path} folded={false} start={wide.start} onFold={() => setWide(null)} foldLabel="«" />
+        </div>
+      )}
+      {sec && phone && (
         <div className="fr-flyout" {...fpart('frame', 'flyout')}>
           <p className="fr-flyout-title">{tr(sec.label)}</p>
           <SectionPanel section={sec} current={path} onPick={() => setOpen(null)} />

@@ -253,27 +253,36 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
     body = <HomeMore version={version} d={d} quick={quick || null} quickBare={d.candidates.length ? <QuickActions d={d} bare /> : null} recent={recent.map((l) => ({ to: l.to, label: t(l.page.label), app: t(l.app.name), appKey: l.app.key, path: l.page.path }))} noMoney={noMoney || null} part={part} />;
   } else if (version === 'B') {
     // Count tiles grouped by section; each opens the list behind it.
+    // Ben (1 Dec 2026): reports and insights half tiles, half a chart he chooses; every card can be hidden or moved (Arrange).
     const tiles: { group: string; items: { label: string; n: string; to: string }[] }[] = d.s
       ? [
           { group: tr('Stock'), items: [{ label: tr('Requests to approve'), n: String(d.s.decisions.submitted), to: '/inventory/requests' }, { label: tr('Approved, not sent out'), n: String(d.s.decisions.approvedNotIssued), to: '/inventory/requests' }, { label: tr('Items low'), n: String(d.s.itemsLow), to: '/inventory/restock' }, { label: tr('Expired batches'), n: String(d.s.expiry.expired.batches), to: '/inventory/batches' }] },
           { group: tr('Money'), items: [{ label: tr('Late customer money'), n: formatWhole(d.s.overdueMinor, d.s.currency), to: '/finance/owed' }, { label: tr('Expiring in 30 days'), n: String(d.s.expiry.in30.batches), to: '/inventory/batches' }] },
         ]
       : [];
+    const cards: Record<string, ReactNode> = {
+      quick: quick && <section className="hm-box">{quick}</section>,
+      reports: (reportsBlock || d.s) && (
+        <section className="hm-box hm-halves">
+          <div>{reportsBlock}</div>
+          {d.s ? <HomeChart months={d.s.months} currency={d.s.currency} part={part} /> : null}
+        </section>
+      ),
+      figures: d.s && <section className="hm-box" {...part('figures')}><h2 className="hm-h2">{tr('Activities')}</h2><Figures figures={d.figures} /></section>,
+      ...Object.fromEntries(tiles.map((g, gi) => [gi === 0 ? 'stock' : 'money', (
+        <section key={g.group} className="hm-counts-group" {...part(gi === 0 ? 'counts.stock' : 'counts.money')}>
+          <h2 className="hm-h2">{g.group}</h2>
+          <ul className="hm-counts">
+            {g.items.map((i) => (
+              <li key={i.label}><Link to={i.to} className="hm-count"><span>{i.label}</span><span className="hm-count-n">{i.n}</span></Link></li>
+            ))}
+          </ul>
+        </section>
+      )])),
+    };
     body = (
       <>
-        {quick && <section className="hm-box">{quick}</section>}
-        {reportsBlock && <section className="hm-box">{reportsBlock}</section>}
-        {d.s && <section className="hm-box" {...part('figures')}><h2 className="hm-h2">{tr('Activities')}</h2><Figures figures={d.figures} /></section>}
-        {tiles.map((g, gi) => (
-          <section key={g.group} className="hm-counts-group" {...part(gi === 0 ? 'counts.stock' : 'counts.money')}>
-            <h2 className="hm-h2">{g.group}</h2>
-            <ul className="hm-counts">
-              {g.items.map((i) => (
-                <li key={i.label}><Link to={i.to} className="hm-count"><span>{i.label}</span><span className="hm-count-n">{i.n}</span></Link></li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <ArrangeCards userId={session.userId ?? 'me'} cards={cards} part={part} />
         {noMoney}
       </>
     );
@@ -326,5 +335,78 @@ export function HomeNew({ apps }: { apps: AppDef[] }) {
         <p className="notice">{tr('No business apps are switched on yet.')} <Link to="/settings/apps">{tr('Switch on Inventory')}</Link> {tr('to start managing stock.')}</p>
       )}
     </section>
+  );
+}
+
+const CHARTS = [
+  { key: 'revenue', label: 'Sales by month', get: (m: Month) => m.revenue },
+  { key: 'net', label: 'Profit by month', get: (m: Month) => m.net },
+  { key: 'costs', label: 'Costs by month', get: (m: Month) => m.cogs + m.expenses },
+] as const;
+
+/** Home B: the chart beside the report tiles. Ben chooses which one; the choice is kept on this computer. */
+function HomeChart({ months, currency, part }: { months: Month[]; currency: string; part: (id: string) => { 'data-part': string } }) {
+  const [key, setKey] = useState<string>(() => { try { return localStorage.getItem('erp.home.chart') ?? 'revenue'; } catch { return 'revenue'; } });
+  const c = CHARTS.find((x) => x.key === key) ?? CHARTS[0];
+  const pick = (k: string) => { setKey(k); try { localStorage.setItem('erp.home.chart', k); } catch { /* private mode */ } };
+  const list = months.slice(-6);
+  const max = Math.max(1, ...list.map((m) => Math.abs(c.get(m))));
+  return (
+    <figure className="hm-chart" {...part('chart')}>
+      <div className="hm-chart-head">
+        <figcaption className="hm-h2">{tr(c.label)}</figcaption>
+        <select value={c.key} onChange={(e) => pick(e.target.value)} aria-label={tr('Choose the chart')}>
+          {CHARTS.map((x) => <option key={x.key} value={x.key}>{tr(x.label)}</option>)}
+        </select>
+      </div>
+      <ul className="hm-chart-bars">
+        {list.map((m) => {
+          const v = c.get(m);
+          return (
+            <li key={m.month} title={formatWhole(v, currency)}>
+              <span className="hm-chart-bar" style={{ blockSize: `${Math.max(2, (Math.abs(v) / max) * 100)}%` }} data-neg={v < 0 ? '1' : undefined} />
+              <span className="hm-chart-m">{m.month.slice(5, 7)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="hm-chart-last"><bdi>{formatWhole(c.get(list[list.length - 1] ?? months[0] as Month), currency)}</bdi> · {tr('this month')}</p>
+    </figure>
+  );
+}
+
+const CARD_NAMES: Record<string, string> = { quick: 'Start something', reports: 'Reports and insights', figures: 'Activities', stock: 'Stock', money: 'Money' };
+
+/** Home B: every card can be hidden or moved (Ben, 1 Dec 2026). Kept per person on this computer. */
+function ArrangeCards({ userId, cards, part }: { userId: string; cards: Record<string, ReactNode>; part: (id: string) => { 'data-part': string } }) {
+  const store = `erp.home.cards.${userId}`;
+  const all = Object.keys(cards).filter((k) => cards[k]);
+  const [cfg, setCfg] = useState<{ order: string[]; hidden: string[] }>(() => { try { const v = localStorage.getItem(store); if (v) return JSON.parse(v) as { order: string[]; hidden: string[] }; } catch { /* private mode */ } return { order: [], hidden: [] }; });
+  const [editing, setEditing] = useState(false);
+  const order = [...cfg.order.filter((k) => all.includes(k)), ...all.filter((k) => !cfg.order.includes(k))];
+  const save = (next: { order: string[]; hidden: string[] }) => { setCfg(next); try { localStorage.setItem(store, JSON.stringify(next)); } catch { /* private mode */ } };
+  const move = (k: string, by: number) => { const o = [...order]; const i = o.indexOf(k); const j = i + by; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j] as string, o[i] as string]; save({ ...cfg, order: o }); };
+  const toggle = (k: string) => save({ ...cfg, order, hidden: cfg.hidden.includes(k) ? cfg.hidden.filter((x) => x !== k) : [...cfg.hidden, k] });
+  return (
+    <>
+      <div className="hm-arrange-bar" {...part('customise')}>
+        <button type="button" className="hm-choose" aria-expanded={editing} onClick={() => setEditing((e) => !e)}>{editing ? tr('Done') : tr('Arrange my home page')}</button>
+      </div>
+      {editing && (
+        <ol className="hm-arrange">
+          {order.map((k, i) => (
+            <li key={k}>
+              <label><input type="checkbox" checked={!cfg.hidden.includes(k)} onChange={() => toggle(k)} /> {tr(CARD_NAMES[k] ?? k)}</label>
+              <span>
+                <button type="button" className="hm-choose" disabled={i === 0} onClick={() => move(k, -1)} aria-label={trf('Move {name} up', { name: tr(CARD_NAMES[k] ?? k) })}>↑</button>
+                <button type="button" className="hm-choose" disabled={i === order.length - 1} onClick={() => move(k, 1)} aria-label={trf('Move {name} down', { name: tr(CARD_NAMES[k] ?? k) })}>↓</button>
+              </span>
+            </li>
+          ))}
+          {cfg.order.length || cfg.hidden.length ? <li><button type="button" className="hm-choose" onClick={() => save({ order: [], hidden: [] })}>{tr('Back to the usual ones')}</button></li> : null}
+        </ol>
+      )}
+      {order.filter((k) => !cfg.hidden.includes(k)).map((k) => <div key={k}>{cards[k]}</div>)}
+    </>
   );
 }

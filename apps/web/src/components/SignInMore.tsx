@@ -61,7 +61,7 @@ function PasswordBoxes({ k }: { k: SignInKit }) {
 export function SignInMore({ version, k }: { version: 'D' | 'E' | 'F'; k: SignInKit }) {
   if (version === 'D') {
     const askEmail = k.mode === 'forgot' ? tr('Which email should get the reset link?') : k.mode === 'sign-up' ? tr('What is your work email?') : tr('Welcome back. What is your email?');
-    const askPass = k.mode === 'sign-up' ? tr('Choose a password') : tr('Your password');
+    const askPass = k.mode === 'sign-up' ? tr('Write a strong password') : tr('Your password');
     return (
       <main className="si1 si1-d">
         <header className="si1-ctop si1-dtop">{k.logo}<span {...k.part('language')}>{k.language}</span></header>
@@ -97,7 +97,7 @@ export function SignInMore({ version, k }: { version: 'D' | 'E' | 'F'; k: SignIn
           {k.step === 2 && k.mode !== 'forgot' ? (
             <button type="button" className="si1-eback" onClick={() => k.setStep(1)}><span aria-hidden="true">←</span> <bdi>{k.email}</bdi></button>
           ) : null}
-          <h1 {...k.part('title')}>{k.step === 2 && k.mode !== 'forgot' ? (k.mode === 'sign-up' ? tr('Choose a password') : tr('Enter your password')) : k.oneTitle}</h1>
+          <h1 {...k.part('title')}>{k.step === 2 && k.mode !== 'forgot' ? (k.mode === 'sign-up' ? tr('Write a strong password') : tr('Enter your password')) : k.oneTitle}</h1>
           {k.step === 1 || k.mode === 'forgot' ? (
             <input ref={k.field} className="si1-eline" type="email" autoComplete="email" required aria-label={tr('Email')} placeholder={tr('Email')} value={k.email}
               onChange={(e) => k.setEmail(e.target.value)} {...k.part('email')} />
