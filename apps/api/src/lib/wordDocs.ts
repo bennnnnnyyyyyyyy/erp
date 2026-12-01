@@ -17,6 +17,9 @@ export function fromBase64(b64: string): Uint8Array {
   return out;
 }
 
+/** The bytes as an ArrayBuffer of their own (a Response body). */
+export const asArrayBuffer = (b: Uint8Array): ArrayBuffer => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+
 export function toBase64(bytes: Uint8Array): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

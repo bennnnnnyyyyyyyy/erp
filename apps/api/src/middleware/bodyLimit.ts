@@ -32,6 +32,7 @@ export const BIGGER_BODIES: readonly { method: string; path: RegExp; max: number
   { method: 'POST', path: /^\/v1\/purchasing\/bills\/scan\/?$/, max: UPLOAD, why: 'a supplier bill to read (10 MB)' },
   { method: 'POST', path: /^\/v1\/core\/ai\/transcribe\/?$/, max: 5 * MB + 64 * KB, why: 'a voice note (5 MB)' },
   { method: 'PUT', path: /^\/v1\/core\/doc-settings\/?$/, max: 3 * MB, why: 'the logo and the letterhead as pictures (about 2.6 MB)' },
+  { method: 'POST', path: /^\/v1\/core\/templates\/?$/, max: 3 * MB, why: 'a Word template of up to 2 MB, as base64 (sql/122)' },
   {
     method: 'POST',
     path: /^\/v1\/treasury\/statements\/accounts\/[^/]+\/imports\/?$/,

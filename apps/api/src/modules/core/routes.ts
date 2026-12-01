@@ -18,6 +18,7 @@ import { moduleRoutes } from './moduleRoutes';
 import { orgRoutes } from './org';
 import { reportLinkRoutes } from './reportLinkRoutes';
 import { docSettingsRoutes } from './docSettingsRoutes';
+import { templateRoutes } from './templateRoutes';
 import { licenceRoutes } from './licenceRoutes';
 import { readLicence } from '../../lib/licence';
 
@@ -35,6 +36,7 @@ coreRoutes.route('/scan-sessions', scanRoutes);
 coreRoutes.route('/fx', fxRoutes);
 coreRoutes.route('/report-links', reportLinkRoutes);
 coreRoutes.route('/doc-settings', docSettingsRoutes);
+coreRoutes.route('/templates', templateRoutes);
 coreRoutes.route('/ai', aiRoutes);
 
 // The person's own saved language (sql/038). A display preference, not essential: if it cannot be read (for example the migration is not
