@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, chev, custName, invTotal, type Invoice, Lnk } from './shared';
+import { allInvoices, chev, custName, invTotal, type Invoice, Lnk, useTn } from './shared';
 import { SW } from './words';
 
 // Invoices, version F: a calendar of due dates (after Xero's and Zoho Books' "when will the money come in" views: behaviour only).
@@ -13,6 +13,7 @@ const ymd = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart
 
 export function InvoicesF({ d, go }: AltProps) {
   const { t, ar } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const [shift, setShift] = useState(0);
   const [day, setDay] = useState<string | null>(null);
@@ -54,9 +55,9 @@ export function InvoicesF({ d, go }: AltProps) {
         <label className="xsl-check" data-part="bxinvoices.filters"><input type="checkbox" checked={hidePaid} onChange={(e) => setHidePaid(e.target.checked)} />{t('hidePaid')}</label>
       </div>
       <section className="xsl-calband" data-part="bxinvoices.band">
-        <div><span className="bx-kpi-label">{t('dueThisMonthL')}</span><b className="bx-num">{whole(sum(inMonth.filter((i) => i.status !== 'paid')))}</b><small>{t('countN', { n: inMonth.filter((i) => i.status !== 'paid').length })}</small></div>
-        <div><span className="bx-kpi-label">{t('lateInMonth')}</span><b className="bx-num bx-bad">{whole(sum(inMonth.filter((i) => i.status === 'overdue')))}</b><small>{t('countN', { n: inMonth.filter((i) => i.status === 'overdue').length })}</small></div>
-        <div><span className="bx-kpi-label">{t('paidInMonth')}</span><b className="bx-num bx-good">{whole(sum(inMonth.filter((i) => i.status === 'paid')))}</b><small>{t('countN', { n: inMonth.filter((i) => i.status === 'paid').length })}</small></div>
+        <div><span className="bx-kpi-label">{t('dueThisMonthL')}</span><b className="bx-num">{whole(sum(inMonth.filter((i) => i.status !== 'paid')))}</b><small>{tn('countN', inMonth.filter((i) => i.status !== 'paid').length)}</small></div>
+        <div><span className="bx-kpi-label">{t('lateInMonth')}</span><b className="bx-num bx-bad">{whole(sum(inMonth.filter((i) => i.status === 'overdue')))}</b><small>{tn('countN', inMonth.filter((i) => i.status === 'overdue').length)}</small></div>
+        <div><span className="bx-kpi-label">{t('paidInMonth')}</span><b className="bx-num bx-good">{whole(sum(inMonth.filter((i) => i.status === 'paid')))}</b><small>{tn('countN', inMonth.filter((i) => i.status === 'paid').length)}</small></div>
       </section>
       <p className="xsl-says">{t('calSays', { late: whole(sum(inMonth.filter((i) => i.status === 'overdue'))), open: whole(sum(inMonth.filter((i) => i.status === 'unpaid'))) })}</p>
       <div className="xsl-cal-grid">
@@ -69,7 +70,7 @@ export function InvoicesF({ d, go }: AltProps) {
               const list = dueOn(key);
               return (
                 <button key={key} type="button" className={`xsl-cal-day${key === today ? ' xsl-cal-today' : ''}${list.length ? '' : ' xsl-cal-empty'}${day === key ? ' on' : ''}`} aria-pressed={day === key}
-                  aria-label={`${c.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}: ${list.length ? t('countN', { n: list.length }) : t('nothingDue')}`} onClick={() => setDay(day === key ? null : key)}>
+                  aria-label={`${c.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}: ${list.length ? tn('countN', list.length) : t('nothingDue')}`} onClick={() => setDay(day === key ? null : key)}>
                   <span className="xsl-cal-n">{c.getDate()}<span className="xsl-cal-wdn">{c.toLocaleDateString(loc, { weekday: 'short' })}</span>{key === today ? <span className="xsl-cal-todayw">{t('todayWord')}</span> : null}</span>
                   {list.slice(0, 3).map((i) => <span key={i.id} className={`xsl-cal-inv xsl-ci-${tone(i)}`}>{i.status === 'overdue' ? <Icon name="alert" size={12} /> : i.status === 'paid' ? <Icon name="check" size={12} /> : null}<span>{i.number.replace('INV-', '')}</span><b>{whole(invTotal(i)).replace('EGP ', '')}</b></span>)}
                   {list.length > 3 ? <span className="xsl-cal-more">{t('moreN', { n: list.length - 3 })}</span> : null}
@@ -83,7 +84,7 @@ export function InvoicesF({ d, go }: AltProps) {
           {day ? (
             <>
               <h2 className="bx-h2">{new Date(`${day}T12:00:00`).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-              <p className="bx-muted">{picked.length ? t('dayTotal', { n: picked.length, amount: whole(sum(picked)) }) : t('nothingDue')}</p>
+              <p className="bx-muted">{picked.length ? tn('dayTotal', picked.length, { amount: whole(sum(picked)) }) : t('nothingDue')}</p>
               <ul className="xsl-daylist">
                 {picked.map((i) => (
                   <li key={i.id}>

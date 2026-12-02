@@ -2,7 +2,7 @@ import { Icon, type IconName } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, custName, daysTo, facts, invTotal, itemName, Lnk, useSeller } from './shared';
+import { allInvoices, custName, daysTo, facts, invTotal, itemName, Lnk, useSeller, useTn } from './shared';
 import { Missing } from './Missing';
 import { etaState, etaUuid, paidOn } from './facts';
 import { SW } from './words';
@@ -12,6 +12,7 @@ import { SW } from './words';
 // (made, sent to the tax authority, due, paid or late) and what comes next; the lines and the payments follow; details on the side.
 export function InvoiceE({ d, id, go }: AltProps) {
   const { t, ar } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const seller = useSeller();
   const i = allInvoices(d).find((x) => x.id === id);
@@ -25,8 +26,8 @@ export function InvoiceE({ d, id, go }: AltProps) {
     { done: true, icon: 'file', text: t('tlMade', { n: i.order.number }), at: i.date },
     { done: eta !== 'not_sent', icon: 'send', text: eta === 'valid' ? t('tlEtaValid') : eta === 'submitted' ? t('tlEtaSent') : t('tlEtaNotYet') },
     i.status === 'paid' ? { done: true, icon: 'wallet', text: t('tlPaidOn'), at: paidOn(i) }
-      : i.status === 'overdue' ? { done: false, late: true, icon: 'alert', text: t('tlLate', { n: -n }), at: i.due }
-      : { done: false, icon: 'clock', text: t('tlDue', { n }), at: i.due },
+      : i.status === 'overdue' ? { done: false, late: true, icon: 'alert', text: tn('tlLate', -n), at: i.due }
+      : { done: false, icon: 'clock', text: tn('tlDue', n), at: i.due },
   ];
 
   return (

@@ -4,7 +4,7 @@ import { Spark } from '../../kit/viz';
 import { useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { AgeKey, AgeWords, facts, Lnk, orderProfit, OwedTiles, SortTh, useSort, withVat } from './shared';
+import { AgeKey, AgeWords, facts, Lnk, orderProfit, OwedTiles, SortTh, useSort, withVat, useTn } from './shared';
 import { SW } from './words';
 
 // Customers, version G: ranked by sales, in A, B and C classes (after SAP's ABC analysis of customers: behaviour only). Ben (2 Dec
@@ -17,6 +17,7 @@ const CLS_KEY: Record<Cls, keyof typeof SW> = { A: 'classA', B: 'classB', C: 'cl
 
 export function CustomersG({ d, go }: AltProps) {
   const { t } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const [aCut, setACut] = useState(70);
   const [bCut, setBCut] = useState(90);
@@ -52,7 +53,9 @@ export function CustomersG({ d, go }: AltProps) {
   // The Pareto chart: bars for each customer's sales, a line for the running share, dashed lines at the class limits.
   const W = 100; const H = 40; const bw = W / Math.max(1, rows.length);
   const maxSales = Math.max(1, ...rows.map((r) => r.sales));
-  const pts = rows.map((r, i) => `${i * bw + bw / 2},${H - (r.cum / 100) * H}`).join(' ');
+  // The running share is drawn to 92% of the height, so 100% has headroom and the line is not clipped at the top.
+  const yOf = (pct: number) => H - (pct / 100) * H * 0.92;
+  const pts = rows.map((r, i) => `${i * bw + bw / 2},${yOf(r.cum)}`).join(' ');
   const top = rows[0];
   return (
     <div className="bx-page bx-wide xsl-page xsl-ci">
@@ -79,8 +82,7 @@ export function CustomersG({ d, go }: AltProps) {
           return (
             <button key={k} type="button" className={`xsl-abc-tile xsl-abc-${k}`} aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)}>
               <span className="xsl-abc-letter" aria-hidden="true">{k}</span>
-              <span className="xsl-abc-txt"><b>{t(CLS_KEY[k])}</b><small>{t('clsLine', { n: l.length, share: Math.round((s / total) * 100) })}</small></span>
-              <b className="bx-num">{whole(s)}</b>
+              <span className="xsl-abc-txt"><b>{t(CLS_KEY[k])}</b><small>{tn('clsLine', l.length, { share: Math.round((s / total) * 100) })}</small><b className="xsl-abc-amt">{whole(s)}</b></span>
             </button>
           );
         })}
@@ -90,8 +92,8 @@ export function CustomersG({ d, go }: AltProps) {
         <div className="xsl-pareto-wrap">
           <figure className="xsl-pareto-fig">
             <svg className="xsl-pareto" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={t('paretoAbout')}>
-              {[aCut, bCut].map((p) => <line key={p} x1={0} x2={W} y1={H - (p / 100) * H} y2={H - (p / 100) * H} className="xsl-pareto-cut" />)}
-              {rows.map((r, i) => <rect key={r.c.id} x={i * bw + bw * 0.15} width={bw * 0.7} y={H - (r.sales / maxSales) * H * 0.95} height={(r.sales / maxSales) * H * 0.95} className={`xsl-pareto-bar xsl-pb-${r.cls}${sel === r.c.id ? ' on' : ''}`}><title>{`${r.c.name}: ${whole(r.sales)} (${r.cls})`}</title></rect>)}
+              {[aCut, bCut].map((p) => <line key={p} x1={0} x2={W} y1={yOf(p)} y2={yOf(p)} className="xsl-pareto-cut" />)}
+              {rows.map((r, i) => <rect key={r.c.id} x={i * bw + bw * 0.15} width={bw * 0.7} y={H - (r.sales / maxSales) * H * 0.85} height={(r.sales / maxSales) * H * 0.85} className={`xsl-pareto-bar xsl-pb-${r.cls}${sel === r.c.id ? ' on' : ''}`}><title>{`${r.c.name}: ${whole(r.sales)} (${r.cls})`}</title></rect>)}
               <polyline points={pts} className="xsl-pareto-line" />
             </svg>
             <div className="xsl-pareto-x" style={{ gridTemplateColumns: `repeat(${Math.max(1, rows.length)}, minmax(0, 1fr))` }}>
@@ -102,7 +104,7 @@ export function CustomersG({ d, go }: AltProps) {
           <div className="xsl-pareto-says">
             {top ? <p><b>{t('paretoTop', { name: top.c.name, share: top.share })}</b></p> : null}
             <ul>
-              {(['A', 'B', 'C'] as const).map((k) => { const l = byCls(k); const s = l.reduce((n, r) => n + r.sales, 0); return l.length ? <li key={k}><span className={`xsl-cls xsl-cls-${k}`} aria-hidden="true">{k}</span>{t('paretoSays', { cls: k, n: l.length, share: Math.round((s / total) * 100), amount: whole(s) })}</li> : null; })}
+              {(['A', 'B', 'C'] as const).map((k) => { const l = byCls(k); const s = l.reduce((n, r) => n + r.sales, 0); return l.length ? <li key={k}><span className={`xsl-cls xsl-cls-${k}`} aria-hidden="true">{k}</span>{tn('paretoSays', l.length, { cls: k, share: Math.round((s / total) * 100), amount: whole(s) })}</li> : null; })}
             </ul>
             <p className="bx-small bx-muted">{t('lineSays')}</p>
           </div>
@@ -118,7 +120,7 @@ export function CustomersG({ d, go }: AltProps) {
                 <tr key={r.c.id} className={sel === r.c.id ? 'sel' : undefined} onMouseEnter={() => setSel(r.c.id)} onMouseLeave={() => setSel(null)} onClick={() => go(`/bx/sales/customers/${r.c.id}`)}>
                   <td className="bx-num bx-muted">{r.rank}</td>
                   <td><span className={`xsl-cls xsl-cls-${r.cls}`}>{r.cls}<span className="bx-sr"> {t(CLS_KEY[r.cls])}</span></span></td>
-                  <td><Lnk to={`/bx/sales/customers/${r.c.id}`} go={go}>{r.c.name}</Lnk><span className="xsl-sub">{t('ordersN', { n: r.orders })}</span></td>
+                  <td><Lnk to={`/bx/sales/customers/${r.c.id}`} go={go}>{r.c.name}</Lnk><span className="xsl-sub">{tn('ordersN', r.orders)}</span></td>
                   <td className="bx-num"><b>{whole(r.sales)}</b><span className="xsl-sub">{r.share}%</span></td>
                   <td className="bx-num">{r.cum}%</td>
                   <td className="xsl-sparkcell" title={months.map((m, i) => `${f.month(m)}: ${whole(r.spark[i] ?? 0)}`).join(' · ')}><Spark values={r.spark} /><span className="xsl-sub">{whole(r.six)}</span></td>

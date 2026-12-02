@@ -5,7 +5,7 @@ import { Initial } from '../../kit/viz';
 import { useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { AgeKey, AgeWords, cityName, CreditWords, daysSince, facts, Lnk, OwedTiles, personName, withVat } from './shared';
+import { AgeKey, AgeWords, cityName, CreditWords, daysSince, facts, Lnk, OwedTiles, personName, withVat, useTn } from './shared';
 import { SW } from './words';
 
 // Customers, version E: cards you can group (after Odoo's contacts kanban with "Group by": behaviour only). Ben (2 Dec 2026) liked
@@ -17,6 +17,7 @@ type Sort = 'balance' | 'late' | 'name' | 'recent';
 
 export function CustomersE({ d, go }: AltProps) {
   const { t, ar } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const [q, setQ] = useState('');
   const [group, setGroup] = useState<Group>('none');
@@ -76,7 +77,7 @@ export function CustomersE({ d, go }: AltProps) {
     <div className="bx-page bx-wide xsl-page xsl-ci">
       <header data-part="bxcustomers.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('sales') }, { label: t('customers') }]} />
-        <div className="xsl-title"><h1 className="bx-h1">{t('customers')}</h1><span className="bx-muted">{t('nCustomers', { n: d.customers.length })}</span></div>
+        <div className="xsl-title"><h1 className="bx-h1">{t('customers')}</h1><span className="bx-muted">{tn('nCustomers', d.customers.length)}</span></div>
       </header>
       <div data-part="bxcustomers.band">
         <OwedTiles d={d} lateOn={onlyLate} onLate={() => setOnlyLate(!onlyLate)} />

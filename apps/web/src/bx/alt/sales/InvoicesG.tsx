@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, custName, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort } from './shared';
+import { allInvoices, custName, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort, useTn } from './shared';
 import { type EtaState, etaState } from './facts';
 import { SW } from './words';
 
@@ -19,6 +19,7 @@ type Col = 'number' | 'date' | 'due' | 'eta' | 'pay' | 'total';
 
 export function InvoicesG({ d, go }: AltProps) {
   const { t } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const [eta, setEta] = useState<EtaState | 'all'>('all');
   const [openOnly, setOpenOnly] = useState(false);
@@ -33,7 +34,7 @@ export function InvoicesG({ d, go }: AltProps) {
   const tick = (ids: string[], on: boolean) => setTicked(on ? [...new Set([...ticked, ...ids])] : ticked.filter((x) => !ids.includes(x)));
   const status = (i: Invoice) => {
     if (i.status === 'paid') return <span className="bx-badge bx-badge-ok">{t('pPaid')}</span>;
-    if (i.status === 'overdue') return <span className="bx-badge bx-badge-bad">{t('lateDays', { n: -daysTo(i.due) })}</span>;
+    if (i.status === 'overdue') return <span className="bx-badge bx-badge-bad">{tn('lateDays', -daysTo(i.due))}</span>;
     return <span className="bx-badge bx-badge-info">{t('pUnpaid')}</span>;
   };
 
@@ -100,7 +101,7 @@ export function InvoicesG({ d, go }: AltProps) {
               </tbody>
             );
           })}
-          <tfoot><tr><td /><td colSpan={5}>{t('rowsN', { n: rows.length })}{ticked.length ? ` · ${t('tickedN', { n: ticked.length })}` : ''}</td><td className="bx-num">{money(rows.reduce((s, i) => s + invTotal(i), 0))}</td></tr></tfoot>
+          <tfoot><tr><td /><td colSpan={5}>{tn('rowsN', rows.length)}{ticked.length ? ` · ${t('tickedN', { n: ticked.length })}` : ''}</td><td className="bx-num">{money(rows.reduce((s, i) => s + invTotal(i), 0))}</td></tr></tfoot>
         </table>
         </div>
         {!rows.length ? <p className="bx-empty">{t('noResults')}</p> : null}

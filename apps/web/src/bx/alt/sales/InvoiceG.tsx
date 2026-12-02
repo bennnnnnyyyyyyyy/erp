@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, useFmt } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, daysTo, invTotal, itemName, Lnk, useSeller } from './shared';
+import { allInvoices, daysTo, invTotal, itemName, Lnk, useSeller, useTn } from './shared';
 import { Missing } from './Missing';
 import { paidOn } from './facts';
 import { SW } from './words';
@@ -19,6 +19,7 @@ const ACCOUNT_KEY: Record<Method, keyof typeof SW> = { bank: 'accBank', cash: 'a
 
 export function InvoiceG({ d, id, go }: AltProps) {
   const { t, ar } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const seller = useSeller();
   const i = allInvoices(d).find((x) => x.id === id);
@@ -51,7 +52,7 @@ export function InvoiceG({ d, id, go }: AltProps) {
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('invoices'), to: '/bx/sales/invoices' }, { label: i.number }]} />
         <div className="xsl-title">
           <h1 className="bx-h1">{i.number}</h1>
-          {left <= 0 ? <span className="bx-badge bx-badge-ok">{t('pPaid')}</span> : paidSum ? <span className="bx-badge bx-badge-warn">{t('partPaid')}</span> : i.status === 'overdue' ? <span className="bx-badge bx-badge-bad">{t('lateDays', { n: -n })}</span> : <span className="bx-badge bx-badge-info">{t('dueInDays', { n: Math.max(0, n) })}</span>}
+          {left <= 0 ? <span className="bx-badge bx-badge-ok">{t('pPaid')}</span> : paidSum ? <span className="bx-badge bx-badge-warn">{t('partPaid')}</span> : i.status === 'overdue' ? <span className="bx-badge bx-badge-bad">{tn('lateDays', -n)}</span> : <span className="bx-badge bx-badge-info">{tn('dueInDays', Math.max(0, n))}</span>}
         </div>
       </header>
       <div className="bx-cmd" role="toolbar" aria-label={t('actions')} data-part="bxinvoice.actions">
@@ -94,11 +95,11 @@ export function InvoiceG({ d, id, go }: AltProps) {
               {err ? <p className="bx-small bx-bad" role="alert"><Icon name="alert" size={12} /> {err}</p> : <p className="bx-small">{minor === left ? t('willBePaid') : t('willBeLeft', { amount: money(left - minor) })}</p>}
               <section className="xsl-posting" aria-label={t('postingPreview')}>
                 <h3 className="bx-h3">{t('postingPreview')}</h3>
-                <table className="bx-table">
+                <table className="bx-table xsl-posting-t">
                   <thead><tr><th scope="col">{t('account')}</th><th scope="col" className="bx-num">{t('debit')}</th><th scope="col" className="bx-num">{t('credit')}</th></tr></thead>
                   <tbody>
                     <tr><td>{t(ACCOUNT_KEY[method])}</td><td className="bx-num">{err ? '—' : money(minor)}</td><td /></tr>
-                    <tr><td>{t('accCustomers')} · {c?.name}</td><td /><td className="bx-num">{err ? '—' : money(minor)}</td></tr>
+                    <tr><td>{t('accCustomers')}<span className="xsl-sub">{c?.name}</span></td><td /><td className="bx-num">{err ? '—' : money(minor)}</td></tr>
                   </tbody>
                 </table>
               </section>

@@ -4,7 +4,7 @@ import { Bars } from '../../kit/viz';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { AgeKey, AgeWords, allInvoices, cityName, CreditWords, daysTo, facts, invTotal, Lnk, personName, SortTh, useSort, withVat } from './shared';
+import { AgeKey, AgeWords, allInvoices, cityName, CreditWords, daysTo, facts, invTotal, Lnk, personName, SortTh, useSort, withVat, useTn } from './shared';
 import { Missing } from './Missing';
 import { paidOn } from './facts';
 import { SW } from './words';
@@ -18,6 +18,7 @@ const STATUS_RANK = { overdue: 3, unpaid: 2, paid: 1 } as const;
 
 export function CustomerD({ d, id, go }: AltProps) {
   const { t, ar } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const [cut, setCut] = useState<Cut>('all');
   const { s: sort, by, press } = useSort<Col>('date');
@@ -53,7 +54,7 @@ export function CustomerD({ d, id, go }: AltProps) {
             <div className="bx-panel xsl-pad">
               <span className="bx-kpi-label">{t('outstanding')}</span>
               <b className="xsl-big bx-num">{whole(outstanding)}</b>
-              <small className="bx-muted">{t('openInvoicesN', { n: inv.filter((i) => i.status !== 'paid').length })}</small>
+              <small className="bx-muted">{tn('openInvoicesN', inv.filter((i) => i.status !== 'paid').length)}</small>
             </div>
             <div className={`bx-panel xsl-pad${late ? ' xsl-cm-late' : ''}`}>
               <span className="bx-kpi-label">{t('overdueWord')}</span>
@@ -69,7 +70,6 @@ export function CustomerD({ d, id, go }: AltProps) {
               { name: t('invoiced'), values: invoicedM, tone: 'a' },
               { name: t('paidWord'), values: paidM, tone: 'c' },
             ]} />
-            <p className="bx-legend"><span><i className="bx-bar-k-a" />{t('invoiced')}</span><span><i className="bx-bar-k-c" />{t('paidWord')}</span></p>
           </section>
           <section className="bx-panel" data-part="bxcustomer.lines">
             <header className="bx-panel-head">
@@ -88,7 +88,7 @@ export function CustomerD({ d, id, go }: AltProps) {
                       <td className="xsl-nowrap">{f.date(i.date)}</td>
                       <td><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk></td>
                       <td className="xsl-nowrap">{f.date(i.due)}</td>
-                      <td>{i.status === 'paid' ? <span className="bx-badge bx-badge-ok">{t('pPaid')}</span> : i.status === 'overdue' ? <span className="bx-badge bx-badge-bad">{t('lateDays', { n: -n })}</span> : <span className="bx-badge bx-badge-info">{n < 0 ? t('pUnpaid') : t('dueInDays', { n })}</span>}</td>
+                      <td>{i.status === 'paid' ? <span className="bx-badge bx-badge-ok">{t('pPaid')}</span> : i.status === 'overdue' ? <span className="bx-badge bx-badge-bad">{tn('lateDays', -n)}</span> : <span className="bx-badge bx-badge-info">{n < 0 ? t('pUnpaid') : t('dueInDays', { n })}</span>}</td>
                       <td className="bx-num">{money(invTotal(i))}</td>
                     </tr>
                   );

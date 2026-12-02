@@ -86,8 +86,11 @@ export function OrdersF({ d, go, reload }: AltProps) {
   // Eight weeks of order value (with VAT) of the rows shown: still needs someone vs done.
   const weeks = Array.from({ length: 8 }, (_, k) => 7 - k);
   const inWeek = (back: number) => rows.filter((o) => { const age = (Date.now() - new Date(o.createdAt).getTime()) / DAY; return age >= back * 7 && age < back * 7 + 7; });
-  const labels = weeks.map((b) => (b === 0 ? t('thisWeek') : t('weeksAgo', { n: b })));
-  const thisWeek = inWeek(0).reduce((s, o) => s + withVat(o), 0);
+  const labels = weeks.map((b) => (b === 0 ? w('wkNow') : w('wkBack', { n: b })));
+  // The same sums feed the bars and the words under them, so they always agree.
+  const needSum = weeks.map((b) => inWeek(b).filter(isActive).reduce((s, o) => s + withVat(o), 0));
+  const doneSum = weeks.map((b) => inWeek(b).filter((o) => !isActive(o)).reduce((s, o) => s + withVat(o), 0));
+  const biggest = Math.max(0, ...weeks.map((_, i) => (needSum[i] ?? 0) + (doneSum[i] ?? 0)));
 
   const head = (col: Col, label: string, num = false) => (
     <th scope="col" className={num ? 'bx-num' : undefined} aria-sort={sort.col === col ? (sort.asc ? 'ascending' : 'descending') : 'none'}>
@@ -143,10 +146,10 @@ export function OrdersF({ d, go, reload }: AltProps) {
         <section className="bx-panel xsl-o-pad xsl-o-weeks" data-part="bxorders.side" aria-label={t('lastWeeks')}>
           <h2 className="bx-h3">{t('lastWeeks')}</h2>
           <Bars labels={labels} height={110} series={[
-            { name: t('needsSomeone'), values: weeks.map((b) => inWeek(b).filter(isActive).reduce((s, o) => s + withVat(o), 0)), tone: 'a' },
-            { name: t('doneOrCancelled'), values: weeks.map((b) => inWeek(b).filter((o) => !isActive(o)).reduce((s, o) => s + withVat(o), 0)), tone: 'b' },
+            { name: t('needsSomeone'), values: needSum, tone: 'a' },
+            { name: t('doneOrCancelled'), values: doneSum, tone: 'b' },
           ]} />
-          <p className="bx-small bx-muted">{w('weekTotal', { week: t('thisWeek'), amount: whole(thisWeek) })}</p>
+          <p className="bx-small bx-muted">{w('weekSplit', { a: whole(needSum[7] ?? 0), b: whole(doneSum[7] ?? 0), max: whole(biggest) })}</p>
         </section>
       </div>
       <section className="bx-panel" data-part="bxorders.table" aria-label={t('results')}>
@@ -155,7 +158,7 @@ export function OrdersF({ d, go, reload }: AltProps) {
             <thead>
               <tr>
                 <th scope="col" className="bx-check"><input type="checkbox" aria-label={t('tickAllOpen')} disabled={!openRows.length} checked={openRows.length > 0 && openRows.every((o) => ticked.includes(o.id))} onChange={(e) => setTicked(e.target.checked ? openRows.map((o) => o.id) : [])} /></th>
-                {head('number', t('number'))}{head('customer', w('customerWh'))}{head('status', t('status'))}{head('needs', t('needs'))}{head('date', t('orderDate'))}{head('total', t('totalWithVat'), true)}
+                {head('number', t('number'))}{head('customer', t('customer'))}{head('status', t('status'))}{head('needs', t('needs'))}{head('date', t('orderDate'))}{head('total', t('totalWithVat'), true)}
               </tr>
             </thead>
             <tbody>

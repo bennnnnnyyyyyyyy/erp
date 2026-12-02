@@ -13,11 +13,11 @@ export const WO = {
   sortHint: ['Click a column title to sort by it; click again to turn the order round. The list opens newest first.', 'اضغط عنوان أي عمود للترتيب حسبه، واضغط مرة أخرى لعكس الترتيب. تفتح القائمة بالأحدث أولًا.'],
   boldActive: ['Bold rows with a dark label still need someone ({list}).', 'الصفوف العريضة ذات العلامة الداكنة ما زالت تحتاج شخصًا ({list}).'],
   waitCol: ['Waiting', 'الانتظار'],
-  customerWh: ['Customer and warehouse', 'العميل والمخزن'],
-  statusNeeds: ['Status and who is next', 'الحالة ومن عليه الدور'],
   slowLegend: ['A clock and bold brown words: waiting 3 days or more.', 'ساعة وكلمات بنية عريضة: ينتظر 3 أيام أو أكثر.'],
   doneWord: ['Done', 'منتهٍ'],
-  weekTotal: ['{week}: {amount}', '{week}: {amount}'],
+  wkNow: ['Now', 'الآن'],
+  wkBack: ['−{n}', '−{n}'],
+  weekSplit: ['Each pair of bars is 7 days, oldest first; "Now" is the last 7 days: {a} need someone, {b} done or cancelled. The biggest week holds {max}.', 'كل زوج من الأعمدة يمثل 7 أيام، الأقدم أولًا؛ "الآن" هي آخر 7 أيام: {a} تحتاج شخصًا، و{b} مكتملة أو ملغاة. أكبر أسبوع فيه {max}.'],
   youWord: ['You', 'أنت'],
 } as const;
 

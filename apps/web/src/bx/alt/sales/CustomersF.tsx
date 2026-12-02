@@ -4,7 +4,7 @@ import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { AgeKey, AgeWords, cityName, daysSince, downloadCsv, facts, Lnk, OwedTiles, SortTh, useSort, withVat } from './shared';
+import { AgeKey, AgeWords, cityName, daysSince, downloadCsv, facts, Lnk, OwedTiles, SortTh, useSort, withVat, useTn } from './shared';
 import { CUSTOMER_SINCE } from './facts';
 import { SW } from './words';
 
@@ -26,6 +26,7 @@ const stats = (d: Data, c: Customer) => {
 
 export function CustomersF({ d, go }: AltProps) {
   const { t, ar } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const [seg, setSeg] = useState<Seg>('all');
   const { s: sort, by, press } = useSort<Col>('owed');
@@ -83,7 +84,7 @@ export function CustomersF({ d, go }: AltProps) {
               <span className="xsl-share" aria-hidden="true"><span style={{ inlineSize: `${share}%` }} /></span>
               <small>{whole(segSpent)}</small>
             </div>
-            <div><span className="bx-kpi-label">{t('avgOrder')}</span><b className="bx-num">{whole(segOrders ? Math.round(segSpent / segOrders) : 0)}</b><small>{t('ordersN', { n: segOrders })}</small></div>
+            <div><span className="bx-kpi-label">{t('avgOrder')}</span><b className="bx-num">{whole(segOrders ? Math.round(segSpent / segOrders) : 0)}</b><small>{tn('ordersN', segOrders)}</small></div>
             <div><span className="bx-kpi-label">{t('owedCol')}</span><b className="bx-num">{whole(segOwed)}</b><small className={segLate ? 'bx-bad' : undefined}>{segLate ? `${t('lateTotal')}: ${whole(segLate)}` : t('nothingLate')}</small></div>
           </section>
           <section className="bx-panel" data-part="bxcustomers.table">
@@ -101,12 +102,12 @@ export function CustomersF({ d, go }: AltProps) {
                         <td className="bx-num">{r.orders}</td>
                         <td className="bx-num">{whole(r.spent)}</td>
                         <td><AgeWords id={r.c.id} /></td>
-                        <td className="xsl-nowrap">{r.last ? <span title={t('daysAgo', { n: daysSince(r.last) })}>{f.short(r.last)}</span> : '—'}</td>
+                        <td className="xsl-nowrap">{r.last ? <span title={tn('daysAgo', daysSince(r.last))}>{f.short(r.last)}</span> : '—'}</td>
                       </tr>
                     );
                   })}
                 </tbody>
-                {shown.length ? <tfoot><tr><td colSpan={2}>{t('nCustomers', { n: shown.length })}</td><td className="bx-num">{segOrders}</td><td className="bx-num">{whole(segSpent)}</td><td className="bx-num xsl-start">{whole(segOwed)}</td><td /></tr></tfoot> : null}
+                {shown.length ? <tfoot><tr><td colSpan={2}>{tn('nCustomers', shown.length)}</td><td className="bx-num">{segOrders}</td><td className="bx-num">{whole(segSpent)}</td><td className="bx-num xsl-start">{whole(segOwed)}</td><td /></tr></tfoot> : null}
               </table>
             </div>
             {!shown.length ? <p className="bx-empty">{t('segEmpty')}</p> : null}

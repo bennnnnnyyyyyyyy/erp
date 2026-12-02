@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, custName, DAY, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort } from './shared';
+import { allInvoices, custName, DAY, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort, useTn } from './shared';
 import { paidOn } from './facts';
 import { SW } from './words';
 
@@ -17,6 +17,7 @@ type Col = 'date' | 'number' | 'customer' | 'where' | 'amount' | 'open';
 
 export function InvoicesE({ d, go }: AltProps) {
   const { t } = useW(SW);
+  const tn = useTn();
   const f = useFmt();
   const [block, setBlock] = useState<Block>(null);
   const [range, setRange] = useState<Range>(365);
@@ -43,7 +44,7 @@ export function InvoicesE({ d, go }: AltProps) {
   const where = (i: Invoice) => {
     const n = daysTo(i.due);
     if (i.status === 'paid') return <span className="xsl-where xsl-where-paid"><Icon name="check" size={14} />{t('paidOnDate', { date: f.short(paidOn(i)) })}</span>;
-    if (i.status === 'overdue') return <span className="xsl-where xsl-where-late"><Icon name="alert" size={14} />{t('lateDays', { n: -n })}</span>;
+    if (i.status === 'overdue') return <span className="xsl-where xsl-where-late"><Icon name="alert" size={14} />{tn('lateDays', -n)}</span>;
     return <span className={`xsl-where${n <= 7 ? ' xsl-where-soon' : ''}`}><Icon name="clock" size={14} />{n <= 0 ? t('dueToday') : t('dueInDays', { n })}</span>;
   };
 
@@ -62,7 +63,7 @@ export function InvoicesE({ d, go }: AltProps) {
           {blocks.map((b) => (
             <button key={b.k} type="button" className={`xsl-mnyb xsl-mnyb-${b.tone}`} style={{ flexGrow: Math.max(sum(b.list) / barTotal, 0.14) }} aria-pressed={block === b.k} onClick={() => setBlock(block === b.k ? null : b.k)}>
               <b className="bx-num">{whole(sum(b.list))}</b>
-              <span>{t(b.label)} · {t('countN', { n: b.list.length })}</span>
+              <span>{t(b.label)} · {tn('countN', b.list.length)}</span>
             </button>
           ))}
         </div>
@@ -76,8 +77,8 @@ export function InvoicesE({ d, go }: AltProps) {
       </div>
       <div className="xsl-toolrow" data-part="bxinvoices.filters">
         {block ? <button type="button" className="bx-chip" onClick={() => setBlock(null)} aria-label={t('clearFilter')}>{t(blocks.find((b) => b.k === block)!.label)} <Icon name="x" size={14} /></button> : null}
-        <label className="bx-f xsl-f-inline"><span>{t('dates')}</span><select value={range} onChange={(e) => setRange(Number(e.target.value) as Range)}><option value={30}>{t('last30')}</option><option value={90}>{t('last90')}</option><option value={365}>{t('lastYear')}</option></select></label>
-        <span className="bx-muted bx-small">{t('rowsN', { n: rows.length })} · {whole(sum(rows))}</span>
+        <label className="xsl-f-inline"><span>{t('dates')}</span><select value={range} onChange={(e) => setRange(Number(e.target.value) as Range)}><option value={30}>{t('last30')}</option><option value={90}>{t('last90')}</option><option value={365}>{t('lastYear')}</option></select></label>
+        <span className="bx-muted bx-small xsl-nowrap">{tn('rowsN', rows.length)} · {whole(sum(rows))}</span>
       </div>
       <section className="bx-panel" data-part="bxinvoices.table">
         <p className="bx-small bx-muted xsl-tablehint">{t('newestFirst')}</p>
@@ -101,7 +102,7 @@ export function InvoicesE({ d, go }: AltProps) {
               </tr>
             ))}
           </tbody>
-          {rows.length ? <tfoot><tr><td colSpan={4}>{t('rowsN', { n: rows.length })}</td><td className="bx-num">{money(sum(rows))}</td><td className="bx-num">{money(sum(rows.filter((i) => i.status !== 'paid')))}</td><td /></tr></tfoot> : null}
+          {rows.length ? <tfoot><tr><td colSpan={4}>{tn('rowsN', rows.length)}</td><td className="bx-num">{money(sum(rows))}</td><td className="bx-num">{money(sum(rows.filter((i) => i.status !== 'paid')))}</td><td /></tr></tfoot> : null}
         </table>
         </div>
         {!rows.length ? <p className="bx-empty">{t('noResults')}</p> : null}

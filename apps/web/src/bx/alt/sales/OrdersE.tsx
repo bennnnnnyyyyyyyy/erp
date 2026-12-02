@@ -140,7 +140,7 @@ export function OrdersE({ d, go, reload }: AltProps) {
           <table className="bx-table bx-table-rows xsl-o-results">
             <thead>
               <tr>
-                {head('number', t('number'))}{head('date', t('orderDate'))}{head('customer', w('customerWh'))}{head('status', w('statusNeeds'))}
+                {head('number', t('number'))}{head('date', t('orderDate'))}{head('customer', t('customer'))}{head('status', t('status'))}
                 {head('wait', w('waitCol'), true)}{head('total', t('totalWithVat'), true)}<th scope="col"><span className="bx-sr">{t('actions')}</span></th>
               </tr>
             </thead>

@@ -137,6 +137,7 @@ export function AgeKey() {
 /** The three figures Ben liked on customers D, each with its point in words. Pressing "Late" or "Late payers" can filter the page. */
 export function OwedTiles({ d, onLate, lateOn = false }: { d: Data; onLate?: () => void; lateOn?: boolean }) {
   const { t } = useW(SW);
+  const tn = useTn();
   const o = owedFigures(d);
   const pct = o.owed ? Math.round((o.late / o.owed) * 100) : 0;
   const tile = (label: string, value: ReactNode, sub: string, tone?: 'bad', click = false) => {
@@ -145,11 +146,20 @@ export function OwedTiles({ d, onLate, lateOn = false }: { d: Data; onLate?: () 
   };
   return (
     <div className="xsl-tiles">
-      {tile(t('owedToYou'), whole(o.owed), t('owedSub', { n: o.owing }))}
+      {tile(t('owedToYou'), whole(o.owed), tn('owedSub', o.owing))}
       {tile(t('overdueWord'), whole(o.late), t('lateSub', { pct }), 'bad', true)}
       {tile(t('latePayers'), o.payers.length, o.payers.map((c) => c.name).join(t('listSep')) || t('nothingLate'), undefined, true)}
     </div>
   );
+}
+
+/** t() with a singular form: for n = 1 it uses the key's "One" twin when words.ts has one ("1 invoice", not "1 invoices"). */
+export function useTn() {
+  const { t } = useW(SW);
+  return (k: keyof typeof SW, n: number, v: Record<string, string | number> = {}) => {
+    const one = `${String(k)}One`;
+    return n === 1 && one in SW ? t(one as keyof typeof SW, { ...v, n }) : t(k, { ...v, n });
+  };
 }
 
 /** A link inside the app (keeps the address bar right, opens in a new tab with the middle button). */
