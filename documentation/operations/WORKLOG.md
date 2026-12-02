@@ -11,6 +11,24 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 (evening) — New ERP screens: Purchasing versions, sample bills agree with supplier balances (track-c; no SQL)
+
+**Objective:** finish the Purchasing new versions (stopped half-way in the WIP commit) and release them without the other unfinished work.
+
+**Actions Completed:**
+- Purchase orders E-G, a purchase order E-G, bills D-F, a bill D-F, suppliers E-G, a supplier E-G finished by two helpers, each with
+  its own CSS file and class prefix (`orders.css` `xp-o-`, `purchasing.css` `xp-`) and words file (`wordsOrders.ts`, `words.ts`).
+- Sample bills (`bills()` in `bx/areas/purchasing.tsx`) get `openMinor` / `paidMinor` / `paidAt` (erp-master's go, 2 Dec): each
+  supplier's open bills add up to `SUPPLIER_FACTS` (s1 28,500, s2 68,600, s3 0) and fall due on the `BILLS_DUE` day (2 and 5 days), so
+  Home, the suppliers list and the bill pages agree. No overdue bills (the facts have none). Part paid bills show "Part paid".
+  Money's payments and cash flows use the paid and open parts.
+- Review by pictures: aging counted paid bills (fixed), paid dates came from due dates (fixed), tables wrapped or were cut (fixed).
+- Commits 704042e, ce93171, ab606ca and one more; release tag `lab-release-6` = `lab-release-5` + Purchasing (no Stock items WIP).
+
+**Database / System Result:** no database change. Lab (bellvox-lab.pages.dev) released, `live: 200 200`.
+
+**Safety Status:** sample data only; old UI, backend and SQL unchanged; nothing pushed.
+
 ## 2026-12-02 (later) — New ERP screens: Ben's comments, Sales versions, sample invoices agree with balances (track-c; no SQL)
 
 **Objective:** build Ben's Lab comments of 2 Dec into the screens, make his new picks the defaults, finish and release the Sales
