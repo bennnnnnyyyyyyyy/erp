@@ -1381,6 +1381,10 @@ export const SCREENS_AR: Record<string, string> = {
   "Opening VAT balance entered.": "تم إدخال الرصيد الافتتاحي للضريبة.",
   "Enter the opening balance": "إدخال الرصيد الافتتاحي",
   "VAT settlement (due to or from the tax authority)": "تسوية ضريبة القيمة المضافة (مستحقة للمصلحة أو منها)",
+  // Account roles added by sql/127 (Grant's chart additions)
+  "Sales discounts allowed": "خصم مسموح به",
+  "Withholding tax payable": "ضريبة الخصم والإضافة المستحقة",
+  "Withholding tax deducted by customers": "ضريبة الخصم والإضافة المخصومة بمعرفة العملاء",
   // VAT summary (sql/089)
   "The company is not VAT registered: this shows the VAT on the documents, not a return.": "الشركة غير مسجلة في ضريبة القيمة المضافة: هذا يعرض الضريبة على المستندات وليس إقرارًا.",
   "The period starts before the company became VAT registered: documents before that carry no VAT.": "تبدأ الفترة قبل تسجيل الشركة في الضريبة: المستندات السابقة لذلك بدون ضريبة.",
