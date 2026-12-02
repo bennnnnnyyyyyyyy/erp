@@ -15,7 +15,7 @@ import type { Go } from '../Shell';
 
 export type AltProps = { d: Data; id?: string; go: Go; reload: () => void };
 export type AltPage = ComponentType<AltProps>;
-export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'] as const;
+export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'] as const;
 type Letter = (typeof LETTERS)[number];
 
 /** Words for one section: English and Arabic side by side; {x} marks a value. */
