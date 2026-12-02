@@ -1,4 +1,4 @@
-import { COST, type Data, freeQty, type Item, onHand, PRICE, type Warehouse } from '../../data';
+import { COST, type Data, freeQty, type Item, LEAD_DAYS, onHand, PRICE, type Warehouse } from '../../data';
 
 // Figures for the stock section's new versions (bx/alt/stock), all computed from the sample data `d`.
 // Words used here: "on hand" is the physical stock in the warehouses (onHand); "free" is on hand minus what is reserved for an
@@ -7,7 +7,7 @@ import { COST, type Data, freeQty, type Item, onHand, PRICE, type Warehouse } fr
 const DAY = 86_400_000;
 
 /** Sample facts the sample build does not keep: days a supplier needs to deliver, and the most we want to hold. */
-export const LEAD_DAYS: Record<string, number> = { i1: 7, i2: 5, i3: 10, i4: 14, i5: 6 };
+export { LEAD_DAYS };
 export const maxLevel = (i: Item) => (i.reorderLevel === null ? null : i.reorderLevel * 3);
 
 /** A warehouse as the real product may send it (sql/105 Arabic name, sql/124 hold area). */

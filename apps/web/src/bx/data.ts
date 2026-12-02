@@ -220,3 +220,31 @@ export const act = {
   decide: (id: string, action: 'approve' | 'reject') => api<Req>(`/v1/inventory/requests/${id}/${action}`, { method: 'POST', body: JSON.stringify({ comment: '' }) }),
 };
 export const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Sample: days each item's usual supplier needs to deliver (the sample build keeps no lead times). */
+export const LEAD_DAYS: Record<string, number> = { i1: 7, i2: 5, i3: 10, i4: 14, i5: 6 };
+/** Units that went out in the last 30 days, from the stock's own movements (so the pace agrees with the stock levels). Company-wide:
+ *  issues only (a transfer moves stock, it is not used). One branch: issues and transfers out of it. */
+export function usedOut30(d: Data, itemId: string, warehouseId?: string) {
+  const from = Date.now() - 30 * DAY;
+  return d.ledger.filter((m) => m.itemId === itemId && m.qty < 0 && new Date(m.postedAt).getTime() >= from
+    && (warehouseId ? m.warehouseId === warehouseId && (m.kind === 'issue' || m.kind === 'transfer_out') : m.kind === 'issue'))
+    .reduce((n, m) => n - m.qty, 0);
+}
+/** Days the free stock lasts at the last 30 days' pace; null when nothing went out in 30 days (no guess). */
+export function coverDays(d: Data, itemId: string, warehouseId?: string) {
+  const perDay = usedOut30(d, itemId, warehouseId) / 30;
+  return perDay > 0 ? Math.floor(freeQty(d, itemId, warehouseId) / perDay) : null;
+}
+export type StockVerdict = 'problem' | 'watch' | 'ok';
+/** The one stock verdict for the new screens (erp-master, 2 Dec 2026), using both signals so "Enough" never sits next to "lasts 2
+ *  days": Problem when on hand is at or below the reorder level, or the stock lasts less than the supplier's lead time; Watch when it
+ *  lasts less than the lead time plus 7 days; otherwise Enough. With no use in 30 days, only the reorder level counts. */
+export function stockVerdict(d: Data, itemId: string, warehouseId?: string): { v: StockVerdict; days: number | null; lead: number } {
+  const item = itemOf(d, itemId);
+  const lead = LEAD_DAYS[itemId] ?? 7;
+  const days = coverDays(d, itemId, warehouseId);
+  const atReorder = item?.reorderLevel != null && onHand(d, itemId, warehouseId) <= item.reorderLevel;
+  const v: StockVerdict = atReorder || (days !== null && days < lead) ? 'problem' : days !== null && days < lead + 7 ? 'watch' : 'ok';
+  return { v, days, lead };
+}
