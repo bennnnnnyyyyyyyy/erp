@@ -1,6 +1,7 @@
+import { LABELS_P2B } from './labelsP2B';
 // The purchasing section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows.
-export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = {
+const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   bxpos: [
     { value: 'E', label: 'E: Odoo-style purchase dashboard, with receipt and billing status per order', ar: 'E: لوحة مشتريات على طريقة Odoo، مع حالة الاستلام والفوترة لكل أمر' },
     { value: 'F', label: 'F: Dynamics 365-style procurement lanes, from waiting for goods to paid', ar: 'F: مسارات مشتريات على طريقة Dynamics 365، من انتظار البضاعة حتى الدفع' },
@@ -32,3 +33,9 @@ export const LABELS: Record<string, { value: string; label: string; ar: string }
     { value: 'G', label: 'G: SAP-style supplier scorecard: on time, full quantity and prices, delivery by delivery', ar: 'G: بطاقة تقييم المورد على طريقة SAP: الموعد والكمية والأسعار، توريدًا بتوريد' },
   ],
 };
+
+/** Round 1 plus round 2 (2 Dec 2026, night: three more from each of Ben's picks; .temp/track-c/critique-purchasing.md). */
+const ROUND2 = [LABELS_P2B];
+export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
+  [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
+);
