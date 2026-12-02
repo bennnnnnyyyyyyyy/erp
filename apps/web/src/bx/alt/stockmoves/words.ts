@@ -46,6 +46,7 @@ export const W = {
   lines: ['Lines', 'السطور'],
   linesWord: ['Lines', 'السطور'],
   linesN: ['{n} lines', '{n} سطور'],
+  line1: ['1 line', 'سطر واحد'],
   unitsN: ['{n} units', '{n} وحدة'],
   general: ['General', 'عام'],
   comment: ['Comment', 'تعليق'],
@@ -168,7 +169,7 @@ export const W = {
   pickEmpty: ['Nothing approved waits to be picked.', 'لا يوجد شيء معتمد ينتظر التجهيز.'],
 
   // Request record
-  sentence: ['{who} asks for {n} units ({lines} lines) from {where}.', '{who} يطلب {n} وحدة ({lines} سطور) من {where}.'],
+  sentence: ['{who} asks for {n} units ({lines}) from {where}.', '{who} يطلب {n} وحدة ({lines}) من {where}.'],
   whatIsAsked: ['What is asked, and is it there?', 'ما المطلوب، وهل هو متوفر؟'],
   hereAfter: ['Here: {here}, after: {after}', 'هنا: {here}، بعد الصرف: {after}'],
   inOther: ['{where}: {n}', '{where}: {n}'],

@@ -47,7 +47,7 @@ export function EntriesD({ d, go }: AltProps) {
         </div>
       </Head>
       <p className="bx-muted xa-lead">{t('glLead')}</p>
-      <div className="xa-split">
+      <div className={find ? 'xa-split' : 'xa-split xa-split-one'}>
         <div>
           <div className="xa-filterbar" data-part="bxentries.filters">
             <label className="xa-fld"><span>{t('account')}</span>

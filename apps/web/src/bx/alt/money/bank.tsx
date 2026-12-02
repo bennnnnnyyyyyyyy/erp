@@ -58,14 +58,14 @@ export function BankD({ d, go }: AltProps) {
               <dl className="xy-card-figs">
                 <div><dt>{m.t('inBooks')}</dt><dd className="bx-num">{whole(r.closingMinor)}</dd></div>
                 {s.cash ? <div><dt>{m.t('statement')}</dt><dd className="bx-muted bx-small">{m.t('noStatementCash')}</dd></div> : <div><dt>{m.t('bankSays')}</dt><dd className="bx-num">{whole(s.bankSays ?? 0)}</dd></div>}
-                {s.cash ? null : <div><dt>{m.t('difference')}</dt><dd className="bx-num">{s.diff ? <Signed m={m} minor={s.diff} whole /> : <span className="xy-tick">✓ {m.t('agrees')}</span>}</dd></div>}
+                {s.cash ? null : <div><dt>{m.t('difference')}</dt><dd className="bx-num">{s.diff ? <span className="xy-warn-amt">{whole(Math.abs(s.diff))}</span> : <span className="xy-tick">✓ {m.t('agrees')}</span>}</dd></div>}
               </dl>
               <div className="xy-card-trend"><span className="bx-small bx-muted">{m.t('net8Weeks')}</span><Spark values={trend} /></div>
               <footer className="xy-card-foot">
                 {s.cash
                   ? <button type="button" className="bx-btn" onClick={() => go(`/bx/money/bank/${r.accountId}`)}>{m.t('openAccount')}</button>
                   : <button type="button" className={`bx-btn ${s.toMatch ? 'bx-btn-primary' : ''}`} onClick={() => go('/bx/soon/reconcile')}>{s.toMatch ? m.t('matchN', { n: s.toMatch }) : m.t('nothingToMatch')}</button>}
-                <span className="bx-muted bx-small">{s.cash ? m.t('paymentsN', { n: s.ps.length }) : m.t('lastMatched', { date: m.f.date(s.matchedAt) })}</span>
+                <span className="bx-muted bx-small">{s.cash ? m.t(s.ps.length === 1 ? 'payment1' : 'paymentsN', { n: s.ps.length }) : m.t('lastMatched', { date: m.f.date(s.matchedAt) })}</span>
               </footer>
             </article>
           );

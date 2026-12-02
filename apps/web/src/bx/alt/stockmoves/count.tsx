@@ -199,7 +199,6 @@ export function CountHistory({ d, id, go, reload }: AltProps) {
           <section className="bx-panel xm-pad" data-part="bxcount.general">
             <h2 className="bx-h3">{t('sinceCount')}</h2>
             {since.length ? <ul className="xm-log">{since.slice(0, 8).map((m) => <li key={m.id}><span className="bx-muted bx-small">{f.short(m.postedAt)}</span> <b className={m.qty < 0 ? 'bx-bad' : 'bx-good'}>{signed(m.qty)}</b> <span className="bx-small">{m.requestNumber ?? m.ref ?? ''}</span></li>)}</ul> : <p className="bx-muted bx-small">{t('noMoves')}</p>}
-            <p className="bx-small">{t('onHandNow')}: <b>{have} {uom(d, c.itemId)}</b></p>
           </section>
           <section className="bx-panel xm-pad" data-part="bxcount.side">
             <Note msg={msg} />

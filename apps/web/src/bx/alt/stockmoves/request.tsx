@@ -82,7 +82,7 @@ export function RequestApproval({ d, id, go, reload }: AltProps) {
       <header className="xm-head" data-part="bxrequest.title">
         <div>
           <h1 className="bx-h1">{r.number} <Badge map={RQ} s={r.status} /></h1>
-          <p className="bx-lead">{t('sentence', { who: person(r.requesterId, ar, r.requesterName), n: sumQty(r.lines), lines: r.lines.length, where: wh(d, r.warehouseId) })}</p>
+          <p className="bx-lead">{t('sentence', { who: person(r.requesterId, ar, r.requesterName), n: sumQty(r.lines), lines: t(r.lines.length === 1 ? 'line1' : 'linesN', { n: r.lines.length }), where: wh(d, r.warehouseId) })}</p>
         </div>
       </header>
       <div className="xm-split">
@@ -192,7 +192,7 @@ export function RequestDocument({ d, id, go, reload }: AltProps) {
           </section>
           <section className="bx-panel xm-fasttab" data-part="bxrequest.lines">
             <button type="button" className="xm-fasttab-head" aria-expanded={linesOpen} onClick={() => setLinesOpen(!linesOpen)}>
-              <Icon name="chevDown" size={14} className={linesOpen ? undefined : 'bx-rot-start'} /><span>{t('lines')}</span><span className="bx-muted xm-fold-sum">{t('linesN', { n: r.lines.length })}</span>
+              <Icon name="chevDown" size={14} className={linesOpen ? undefined : 'bx-rot-start'} /><span>{t('lines')}</span><span className="bx-muted xm-fold-sum">{t(r.lines.length === 1 ? 'line1' : 'linesN', { n: r.lines.length })}</span>
             </button>
             {linesOpen ? (
               <div className="bx-tablewrap"><table className="bx-table bx-table-rows xm-dense">

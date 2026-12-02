@@ -103,7 +103,8 @@ export function CountsReview({ d, go, reload }: AltProps) {
   const { t, ar } = useX();
   const f = useFmt();
   const all = allCounts(d);
-  const [tab, setTab] = useState<'waiting' | 'decided'>('waiting');
+  // Open on what waits; when nothing waits, open on the decided counts so the page is never empty.
+  const [tab, setTab] = useState<'waiting' | 'decided'>(() => (all.some((c) => c.status === 'submitted') ? 'waiting' : 'decided'));
   const [limit, setLimit] = useState(5);
   const [sel, setSel] = useState<string[]>([]);
   const { msg, runMany, busy } = useRun(reload);
@@ -184,7 +185,7 @@ export function CountsAccuracy({ d, go, reload }: AltProps) {
       </div>
       <div className="xm-kpis" data-part="bxcounts.band">
         <div className="xm-kpi"><span>{t('booksMatched')}</span><b>{acc(counts) === null ? '—' : `${acc(counts)}%`}</b><small>{t('countsN', { n: counts.length })}</small></div>
-        <div className="xm-kpi"><span>{t('lostValue')}</span><b className="bx-bad">{whole(lost)}</b><small>{t('appliedOnly')}</small></div>
+        <div className="xm-kpi"><span>{t('lostValue')}</span><b className="bx-bad">{whole(Math.abs(lost))}</b><small>{t('appliedOnly')}</small></div>
         <div className="xm-kpi"><span>{t('foundValue')}</span><b className="bx-good">{whole(found)}</b><small>{t('appliedOnly')}</small></div>
         <div className="xm-kpi"><span>{t('dueCount')}</span><b className={due.length ? 'bx-bad' : undefined}>{due.length}</b><small>{t('dueRule')}</small></div>
       </div>

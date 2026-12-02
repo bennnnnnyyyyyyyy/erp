@@ -184,7 +184,7 @@ export function EntryE({ d, id, go }: AltProps) {
           <div><dt>{t('currency')}</dt><dd>{meta.currency}</dd></div>
           <div className="xa-span2"><dt>{t('memo')}</dt><dd>{meta.memo ?? '—'}</dd></div>
           <div><dt>{t('source')}</dt><dd>{t(sk)}</dd></div>
-          <div><dt>{t('approvalStatus')}</dt><dd><Badge tone="ok">{meta.approvedBy ? t('approvedWord') : manual ? t('directPost') : t('byDocument')}</Badge></dd></div>
+          <div><dt>{t('approvalStatus')}</dt><dd className="xa-wrapbadge"><Badge tone="ok">{meta.approvedBy ? t('approvedWord') : manual ? t('directPost') : t('byDocument')}</Badge></dd></div>
         </dl>
       </section>
       <div className="bx-tabs" role="tablist" aria-label={t('journalEntry')}>
@@ -251,7 +251,7 @@ export function EntryF({ d, id, go }: AltProps) {
         <div><span>{t('amount')}</span><b className="bx-num">{money(meta.totalMinor)}</b></div>
         <div><span>{t('lines')}</span><b>{lines.length || '…'}</b></div>
         <div><span>{t('accountsTouched')}</span><b>{accts.length || '…'}</b></div>
-        <div><span>{t('check')}</span><b className={dr === cr ? 'bx-good' : 'xa-bad'}>{dr === cr ? `✓ ${t('balanced')}` : `✗ ${t('notBalanced')}`}</b></div>
+        <div><span>{t('check')}</span><b className={dr === cr ? 'bx-good' : 'xa-bad'}>{dr === cr ? `✓ ${t('balancedShort')}` : `✗ ${t('notBalanced')}`}</b></div>
         <div><span>{t('source')}</span><b><Badge tone={tone}>{t(sk)}</Badge></b></div>
       </div>
       <div className="xa-row-between" data-part="bxentry.general">

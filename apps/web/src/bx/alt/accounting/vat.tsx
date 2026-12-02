@@ -145,7 +145,7 @@ export function VatE({ d, go, reload }: AltProps) {
             <button key={m} type="button" className={`xa-cal-tile xa-cal-${s}`} onClick={() => go(`/bx/acc/vat/${m}`)}>
               <b>{monthShort(m, ar)}</b>
               <Badge tone={VSTEP[s][1]}>{t(VSTEP[s][0])}</Badge>
-              <span className="bx-num bx-small">{dueText(v.ledgerDueMinor, t)}</span>
+              <span className="bx-num bx-small">{v.ledgerDueMinor < 0 ? dueText(v.ledgerDueMinor, t) : whole(c.get(m)?.toPay ?? v.ledgerDueMinor)}</span>
             </button>
           );
         })}

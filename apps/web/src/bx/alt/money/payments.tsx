@@ -49,7 +49,7 @@ export function PaymentsD({ d, go }: AltProps) {
         <label className="xy-field xy-grow"><span>{m.t('search')}</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={m.t('searchPay')} /></label>
       </div>
       <p className="xy-strip" data-part={`${S}.band`}>
-        <span>{m.t('linesN', { n: rows.length })}</span><span>{m.t('moneyIn')}: <b className="xy-in">{whole(tin)}</b></span><span>{m.t('moneyOut')}: <b>{whole(tout)}</b></span><span>{m.t('net')}: <b>{whole(tin - tout)}</b></span>
+        <span>{m.t(rows.length === 1 ? 'line1' : 'linesN', { n: rows.length })}</span><span>{m.t('moneyIn')}: <b className="xy-in">{whole(tin)}</b></span><span>{m.t('moneyOut')}: <b>{whole(tout)}</b></span><span>{m.t('net')}: <b>{whole(tin - tout)}</b></span>
       </p>
       <div className="bx-panel bx-tablewrap" data-part={`${S}.table`}>
         <table className="bx-table xy-journal">
@@ -62,7 +62,7 @@ export function PaymentsD({ d, go }: AltProps) {
               const net = sum(g.ps, signed);
               return (
                 <Fragment key={g.key}>
-                  <tr className="xy-dayrow"><th scope="colgroup" colSpan={5}>{m.f.date(g.ps[0]!.date)} <span className="bx-muted">· {m.t('linesN', { n: g.ps.length })}</span></th><td colSpan={3} className="bx-num">{m.t('dayNet')}: <Signed m={m} minor={net} /></td></tr>
+                  <tr className="xy-dayrow"><th scope="colgroup" colSpan={5}>{m.f.date(g.ps[0]!.date)} <span className="bx-muted">· {m.t(g.ps.length === 1 ? 'line1' : 'linesN', { n: g.ps.length })}</span></th><td colSpan={3} className="bx-num">{m.t('dayNet')}: <Signed m={m} minor={net} /></td></tr>
                   {g.ps.map((p) => (
                     <tr key={p.id} className="xy-click" onClick={() => go(`/bx/money/payments/${p.id}`)}>
                       <td><To go={go} to={`/bx/money/payments/${p.id}`}>{p.number}</To></td>
@@ -98,7 +98,7 @@ export function PaymentsE({ d, go }: AltProps) {
     <section className="bx-panel xy-col" aria-labelledby={`xy-col-${dir}`} data-part={dir === 'in' ? `${S}.table` : `${S}.side`}>
       <header className="xy-col-head">
         <h2 className="bx-h2" id={`xy-col-${dir}`}><span className={`xy-dot xy-dot-${dir}`} aria-hidden="true">{dir === 'in' ? '↓' : '↑'}</span>{m.t(dir === 'in' ? 'receivedFrom' : 'paidTo')}</h2>
-        <p className="xy-col-total"><b className="bx-num">{whole(total)}</b><span className="bx-muted bx-small">{m.t('paymentsN', { n: xs.length })}</span></p>
+        <p className="xy-col-total"><b className="bx-num">{whole(total)}</b><span className="bx-muted bx-small">{m.t(xs.length === 1 ? 'payment1' : 'paymentsN', { n: xs.length })}</span></p>
       </header>
       {xs.length ? (
         <ul className="xy-plist">

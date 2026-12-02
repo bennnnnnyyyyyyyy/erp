@@ -72,7 +72,7 @@ export function BankAccD({ d, id, go }: AltProps) {
       <section className="xy-tiles xy-tiles-3" data-part={`${S}.totals`} aria-label={m.t('totals')}>
         <div className="xy-tile"><span>{m.t('inBooks')}</span><b className="bx-num">{money(r.closingMinor)}</b></div>
         <div className="xy-tile"><span>{m.t('bankSays')}</span><b className="bx-num">{money(s.bankSays ?? 0)}</b><small className="bx-muted">•••• {s.last4}</small></div>
-        <div className="xy-tile"><span>{m.t('difference')}</span><b className="bx-num">{s.diff ? <Signed m={m} minor={s.diff} /> : '✓ 0'}</b><small className="bx-muted">{m.t('explainedBelow')}</small></div>
+        <div className="xy-tile"><span>{m.t('difference')}</span><b className="bx-num">{s.diff ? <span className="xy-warn-amt">{money(Math.abs(s.diff))}</span> : '✓ 0'}</b><small className="bx-muted">{m.t('explainedBelow')}</small></div>
       </section>
       <div className="xy-two" data-part={`${S}.lines`}>
         <section className="bx-panel" aria-labelledby="xy-ws-books">
@@ -134,9 +134,13 @@ export function BankAccE({ d, id, go }: AltProps) {
   const name = accName(r, r.code, m.ar);
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const inPeriod = s.ps.filter((p) => (period === 'all' ? true : period === '30' ? daysAgo(p.date) < 30 : new Date(p.date) >= monthStart));
-  const lines = [...inPeriod].reverse().filter((p) => `${p.number} ${p.party} ${p.docNumber}`.toLowerCase().includes(q.trim().toLowerCase()));
-  let run = 0;
-  const withRun = lines.map((p) => ({ p, run: (run += signed(p)) }));
+  // The balance at the start of the period is the balance in the books less what moved since; the running balance is worked out
+  // over the whole period, then the search only hides lines.
+  const opening = r.closingMinor - sum(inPeriod, signed);
+  let run = opening;
+  const needle = q.trim().toLowerCase();
+  const withRun = [...inPeriod].reverse().map((p) => ({ p, run: (run += signed(p)) })).filter(({ p }) => `${p.number} ${p.party} ${p.docNumber}`.toLowerCase().includes(needle));
+  const lines = withRun.map((x) => x.p);
   const tin = sum(lines.filter((p) => p.dir === 'in'), (p) => p.amountMinor), tout = sum(lines.filter((p) => p.dir === 'out'), (p) => p.amountMinor);
   return (
     <div className="bx-page bx-wide xy-page">
@@ -160,17 +164,17 @@ export function BankAccE({ d, id, go }: AltProps) {
         <table className="bx-table xy-statement">
           <thead><tr><th scope="col">{m.t('date')}</th><th scope="col">{m.t('payment')}</th><th scope="col">{m.t('party')}</th><th scope="col">{m.t('forDoc')}</th><th scope="col" className="bx-num">{m.t('moneyIn')}</th><th scope="col" className="bx-num">{m.t('moneyOut')}</th><th scope="col" className="bx-num">{m.t('netSoFar')}</th>{s.cash ? null : <th scope="col">{m.t('statement')}</th>}</tr></thead>
           <tbody>
-            <tr className="xy-dayrow"><td colSpan={6}>{m.t('periodStart')}</td><td className="bx-num">{money(0)}</td>{s.cash ? null : <td />}</tr>
+            <tr className="xy-dayrow"><td colSpan={6}>{m.t('periodStart')}</td><td className="bx-num">{money(opening)}</td>{s.cash ? null : <td />}</tr>
             {withRun.map(({ p, run: n }) => (
               <tr key={p.id} className="xy-click" onClick={() => go(`/bx/money/payments/${p.id}`)}>
-                <td>{m.f.date(p.date)}</td><td><To go={go} to={`/bx/money/payments/${p.id}`}>{p.number}</To></td><td>{p.party}</td><td className="bx-muted">{p.docNumber}</td>
+                <td className="xy-nowrap">{m.f.date(p.date)}</td><td className="xy-nowrap"><To go={go} to={`/bx/money/payments/${p.id}`}>{p.number}</To></td><td>{p.party}</td><td className="bx-muted xy-nowrap">{p.docNumber}</td>
                 <td className="bx-num xy-in">{p.dir === 'in' ? money(p.amountMinor) : ''}</td><td className="bx-num">{p.dir === 'out' ? money(p.amountMinor) : ''}</td><td className="bx-num">{money(n)}</td>
                 {s.cash ? null : <td>{cleared(p) ? <span className="xy-tick">✓ {m.t('onStatement')}</span> : <span className="bx-muted">○ {m.t('waiting')}</span>}</td>}
               </tr>
             ))}
             {withRun.length ? null : <tr><td colSpan={8} className="bx-muted">{m.t('noneInPeriod')}</td></tr>}
           </tbody>
-          <tfoot data-part={`${S}.totals`}><tr><td colSpan={4}>{m.t('periodEnd')} · {m.t('linesN', { n: lines.length })}</td><td className="bx-num">{money(tin)}</td><td className="bx-num">{money(tout)}</td><td className="bx-num">{money(tin - tout)}</td>{s.cash ? null : <td />}</tr></tfoot>
+          <tfoot data-part={`${S}.totals`}><tr><td colSpan={4}>{m.t('periodEnd')} · {m.t(lines.length === 1 ? 'line1' : 'linesN', { n: lines.length })}</td><td className="bx-num">{money(tin)}</td><td className="bx-num">{money(tout)}</td><td className="bx-num">{money(needle ? tin - tout : r.closingMinor)}</td>{s.cash ? null : <td />}</tr></tfoot>
         </table>
       </div>
       <SampleNote m={m} text={m.t('statementNote')} />
@@ -229,7 +233,7 @@ export function BankAccF({ d, id, go }: AltProps) {
           </section>
           <section className="bx-panel xy-pad">
             <h2 className="bx-h3">{m.t('byMethod')}</h2>
-            <ul className="xy-mini">{methods.map((g) => <li key={g.k}><span>{methodWord(m, g.ps[0]!)} <small className="bx-muted">· {m.t('paymentsN', { n: g.ps.length })}</small></span><Signed m={m} minor={sum(g.ps, signed)} whole /></li>)}</ul>
+            <ul className="xy-mini">{methods.map((g) => <li key={g.k}><span>{methodWord(m, g.ps[0]!)} <small className="bx-muted">· {m.t(g.ps.length === 1 ? 'payment1' : 'paymentsN', { n: g.ps.length })}</small></span><Signed m={m} minor={sum(g.ps, signed)} whole /></li>)}</ul>
           </section>
           <section className="bx-panel xy-pad" data-part={`${S}.next`}>
             <h2 className="bx-h3">{m.t('latest')}</h2>

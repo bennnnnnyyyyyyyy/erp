@@ -155,7 +155,7 @@ export function TransfersOverview({ d, go, reload }: AltProps) {
             <tr key={x.id} onClick={() => open(go, x)}>
               <td><a href={`/bx/stock/transfers/${x.id}`} onClick={(e) => { e.preventDefault(); open(go, x); }}>{x.number}</a></td>
               <td><Route from={wh(d, x.fromWarehouseId)} to={wh(d, x.toWarehouseId)} /></td>
-              <td className="xm-clip">{reasonOf(x, ar)}</td><td className="bx-muted">{f.date(x.createdAt)}</td><td className="bx-num">{sumQty(x.lines)}</td>
+              <td className="xm-clip">{reasonOf(x, ar)}</td><td className="bx-muted xm-date">{f.date(x.createdAt)}</td><td className="bx-num">{sumQty(x.lines)}</td>
               <td><Badge map={TR} s={x.status} />{isLate(x) ? <span className="bx-badge bx-badge-bad xm-ms">{t('late')}</span> : null}</td>
               <td onClick={(e) => e.stopPropagation()}><StepAction tr={x} run={run} busy={busy} /></td>
             </tr>

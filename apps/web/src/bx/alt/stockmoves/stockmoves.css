@@ -19,7 +19,7 @@
 .xm-input { box-sizing: border-box; inline-size: 100%; min-block-size: 32px; padding: 6px 10px; border: 1px solid var(--bx-line-2); border-radius: var(--bx-r); background: var(--bx-surface); font: inherit; color: var(--bx-ink); }
 .xm-input:focus { outline: 2px solid var(--bx-ink); outline-offset: 1px; }
 .xm-label { display: block; font-size: 12px; color: var(--bx-mute); margin-block: 8px 4px; }
-.xm-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--bx-ink-2); }
+.xm-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; color: var(--bx-ink-2); }
 .xm-inline select, .xm-filterrow select, .xm-quick select { min-block-size: 32px; padding-inline: 8px; border: 1px solid var(--bx-line-2); border-radius: var(--bx-r); background: var(--bx-surface); }
 .xm-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 .xm-num-in { inline-size: 88px; min-block-size: 32px; padding-inline: 8px; text-align: end; border: 1px solid var(--bx-line-2); border-radius: var(--bx-r); background: var(--bx-surface); font-variant-numeric: tabular-nums; }
@@ -306,3 +306,4 @@
   .xm-inbox-rows { max-block-size: none; }
   .xm-page .bx-btn { min-block-size: 44px; }
 }
+.xm-page .bx-table td:first-child, .xm-page .bx-table td.xm-date { white-space: nowrap; }

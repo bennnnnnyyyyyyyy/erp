@@ -151,3 +151,6 @@ button.xy-tile[aria-pressed='true'] { border-color: var(--bx-ink); box-shadow: i
 @media print {
   .xy-acts, .xy-selbar { display: none; }
 }
+
+.xy-nowrap { white-space: nowrap; }
+.xy-warn-amt { font-weight: 600; }

@@ -31,7 +31,7 @@ export function RequestsInbox({ d, go, reload }: AltProps) {
   const { msg, run, runMany, busy } = useRun(reload);
   const tabs: { k: InboxTab; label: WKey; test: (r: XReq) => boolean }[] = [
     { k: 'decide', label: 'tabToDecide', test: (r) => !r.past && r.status === 'submitted' },
-    { k: 'issue', label: 'tabToIssue', test: (r) => !r.past && r.status === 'approved' },
+    { k: 'issue', label: 'tabToIssue', test: (r) => r.status === 'approved' },
     { k: 'mine', label: 'tabMine', test: (r) => r.requesterId === ME },
     { k: 'all', label: 'tabAll', test: () => true },
   ];
@@ -243,7 +243,8 @@ export function RequestsWorkspace({ d, go, reload }: AltProps) {
   const { msg, run, runMany, busy } = useRun(reload);
   const live = all.filter((r) => !r.past && (!whFilter || r.warehouseId === whFilter));
   const toApprove = live.filter((r) => r.status === 'submitted');
-  const toPick = live.filter((r) => r.status === 'approved');
+  // Every approved request waits to be picked, the sample history's too (those are read only: no button).
+  const toPick = all.filter((r) => r.status === 'approved' && (!whFilter || r.warehouseId === whFilter));
   const done = all.filter((r) => r.status === 'issued' && (!whFilter || r.warehouseId === whFilter)).slice(0, 8);
   const week = all.filter((r) => r.status === 'issued' && daysAgo(r.issuedAt ?? r.createdAt) <= 7).length;
   // The pick list: every approved request's lines, added up per warehouse and item, against what is on the shelf.
@@ -252,7 +253,7 @@ export function RequestsWorkspace({ d, go, reload }: AltProps) {
   const pickRows = [...pick.values()].sort((a, b) => a.wh.localeCompare(b.wh) || a.item.localeCompare(b.item));
   const tiles: { k: WsTab; label: WKey; n: number; sub: string; tone?: string }[] = [
     { k: 'approve', label: 'tileApprove', n: toApprove.length, sub: t('unitsN', { n: toApprove.reduce((s, r) => s + sumQty(r.lines), 0) }), tone: toApprove.length ? 'warn' : undefined },
-    { k: 'pick', label: 'tilePick', n: toPick.length, sub: t('linesN', { n: pickRows.length }) },
+    { k: 'pick', label: 'tilePick', n: toPick.length, sub: t(pickRows.length === 1 ? 'line1' : 'linesN', { n: pickRows.length }) },
     { k: 'done', label: 'tileIssuedWeek', n: week, sub: t('lastSeven') },
   ];
   return (
@@ -294,7 +295,7 @@ export function RequestsWorkspace({ d, go, reload }: AltProps) {
                         <button type="button" className="bx-btn bx-btn-no" disabled={busy} onClick={() => void run(() => call.decideReq(r.id, 'reject'), t('rejectedMsg', { n: r.number }))}><Icon name="x" size={16} />{t('reject')}</button>
                       </>
                     ) : tab === 'approve' && g === 'own' ? <span className="bx-small bx-muted">{t('ownReq')}</span>
-                    : tab === 'pick' ? <button type="button" className="bx-btn" disabled={busy} onClick={() => void run(() => call.issue(r.id), t('issuedMsg', { n: r.number }))}><Icon name="truck" size={16} />{t('issueGoods')}</button>
+                    : tab === 'pick' && !r.past ? <button type="button" className="bx-btn" disabled={busy} onClick={() => void run(() => call.issue(r.id), t('issuedMsg', { n: r.number }))}><Icon name="truck" size={16} />{t('issueGoods')}</button>
                     : <Badge map={RQ} s={r.status} />}
                   </div>
                 </li>

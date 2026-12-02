@@ -4,7 +4,7 @@ import { money } from '../../Shell';
 import { type AltProps, useCompanyName } from '../kit';
 import { useT } from '../../words';
 import { Head, type M, methodWord, NotFound, SampleNote, Signed, To, useM } from './common';
-import { accName, accountOfCode, allPayments, cleared, DAY, type Doc, docOf, type Payment, partyDocs, partyIdOf, partyOwes } from './facts';
+import { accName, accountOfCode, allPayments, cleared, DAY, type Doc, docOf, type Payment, partyDocs } from './facts';
 
 // A payment, three new versions:
 // D: NetSuite-style payment application: which invoices or bills it pays, what is applied and what is left.
@@ -37,7 +37,8 @@ export function PaymentD({ d, id, go }: AltProps) {
   const docs = partyDocs(d, p);
   const rows = show === 'applied' ? docs.filter((k) => k.id === doc?.id) : docs;
   const open = docs.filter((k) => k.status !== 'paid');
-  const owes = partyOwes(p, partyIdOf(p));
+  // What is still owed is the sum of the open documents shown beside it, so the two always agree.
+  const owes = { balance: open.reduce((s, k) => s + k.totalMinor, 0), late: open.filter((k) => k.status === 'overdue').reduce((s, k) => s + k.totalMinor, 0) };
   return (
     <div className="bx-page bx-wide xy-page">
       <Head m={m} go={go} screen={S} crumbs={crumbsOf(m, p)} kicker={m.t(p.dir === 'in' ? 'customerPayment' : 'supplierPayment')} title={`${p.number} · ${p.party}`}
@@ -72,13 +73,13 @@ export function PaymentD({ d, id, go }: AltProps) {
             </header>
             <div className="bx-tablewrap">
               <table className="bx-table">
-                <thead><tr><th scope="col">{m.t('applied')}</th><th scope="col">{docWord(m, p)}</th><th scope="col">{m.t('date')}</th><th scope="col">{m.t('dueOn')}</th><th scope="col">{m.t('status')}</th><th scope="col" className="bx-num">{m.t('docTotal')}</th><th scope="col" className="bx-num">{m.t('stillOpen')}</th><th scope="col" className="bx-num">{m.t('paidByThis')}</th></tr></thead>
+                <thead><tr><th scope="col">{m.t('applied')}</th><th scope="col">{docWord(m, p)}</th><th scope="col">{m.t('dueOn')}</th><th scope="col">{m.t('status')}</th><th scope="col" className="bx-num">{m.t('docTotal')}</th><th scope="col" className="bx-num">{m.t('stillOpen')}</th><th scope="col" className="bx-num">{m.t('paidByThis')}</th></tr></thead>
                 <tbody>{rows.map((k) => {
                   const mine = k.id === doc?.id;
                   return (
                     <tr key={k.id} className={mine ? 'xy-picked' : undefined}>
                       <td>{mine ? <span className="xy-tick"><Icon name="check" size={14} />{m.t('yes')}</span> : <span className="bx-muted">—</span>}</td>
-                      <td><To go={go} to={k.to}>{k.number}</To></td><td>{m.f.date(k.date)}</td><td>{m.f.date(k.due)}</td>
+                      <td className="xy-nowrap"><To go={go} to={k.to}>{k.number}</To></td><td className="xy-nowrap">{m.f.date(k.due)}</td>
                       <td><span className={`bx-badge bx-badge-${statusTone(k)}`}>{statusWord(m, k)}</span></td>
                       <td className="bx-num">{money(k.totalMinor)}</td><td className="bx-num">{k.status === 'paid' ? '—' : money(k.totalMinor)}</td><td className="bx-num">{mine ? <b>{money(applied)}</b> : '—'}</td>
                     </tr>

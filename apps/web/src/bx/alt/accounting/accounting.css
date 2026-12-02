@@ -14,6 +14,7 @@
 .xa-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
 .xa-split > div { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
 .xa-split-even { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.xa-split-one { grid-template-columns: minmax(0, 1fr); }
 .xa-side { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .xa-side .bx-h2, .xa-side p { margin: 0; }
 
@@ -214,3 +215,7 @@
 @media print {
   .xa-acts, .xa-filterbar, .bx-crumbs { display: none; }
 }
+.xa-wrapbadge .bx-badge { white-space: normal; text-align: start; }
+.xa-page .bx-table .xa-link, .xa-page .bx-tablewrap .bx-table td:first-child { white-space: nowrap; }
+.xa-side .bx-table { font-size: 13px; }
+.xa-side .bx-table th, .xa-side .bx-table td { padding-inline: 6px; }

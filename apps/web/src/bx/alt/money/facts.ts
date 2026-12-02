@@ -2,7 +2,7 @@ import type { TrialBalanceRow } from '@erp/shared';
 import { type Payment, payments } from '../../areas/money';
 import { type Bill, bills } from '../../areas/purchasing';
 import { type Invoice, invoices } from '../../areas/sales';
-import { CUSTOMER_FACTS, type Data, SUPPLIER_FACTS } from '../../data';
+import type { Data } from '../../data';
 
 // Money section, new versions: figures worked out from the sample data. The sample build keeps no bank statements; so a few bank
 // facts are fixed sample values here (marked), and "on the bank statement" is worked out by a plain rule: a cheque takes up to 15
@@ -41,13 +41,6 @@ export function partyDocs(d: Data, p: Payment): Doc[] {
   if (!doc) return [];
   return p.dir === 'in' ? invoices(d).filter((i) => i.customerId === doc.partyId).map(invDoc) : bills(d).filter((b) => b.supplierId === doc.partyId).map(billDoc);
 }
-/** What the customer still owes us, or what we still owe the supplier (sample facts). */
-export function partyOwes(p: Payment, partyId: string) {
-  if (p.dir === 'in') { const c = CUSTOMER_FACTS[partyId]; return { balance: c?.balanceMinor ?? 0, late: c?.overdueMinor ?? 0 }; }
-  const s = SUPPLIER_FACTS[partyId];
-  return { balance: s?.owedMinor ?? 0, late: 0 };
-}
-export const partyIdOf = (p: Payment) => p.partyTo.split('/').pop() ?? '';
 
 /** Sample bank facts (no real bank): the last four digits of the account, when it was last matched, a fee the bank took that is not
  * in the books yet. */
