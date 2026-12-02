@@ -30,6 +30,9 @@ type OpenItem = { value: string; kind: 'customer_invoice' | 'supplier_invoice' |
 type Named = { id: string; name: string };
 
 const today = () => todayIn();   // company time zone (decision D11)
+// Live updates (lib/liveChanges.ts): the kinds of record that change these lists.
+const LIVE_EXPENSES = ['finance_expense', 'finance_payment'] as const;
+const LIVE_OPEN_ITEMS = ['finance_payment', 'finance_expense', 'sales_invoice', 'sales_note', 'supplier_invoice', 'supplier_note'] as const;
 /** The cash box or bank account this browser last used for a payment method (a convenience only; the database checks the choice). */
 const lastBox = (method: string) => {
   try {
@@ -63,7 +66,7 @@ export function ExpensesPage() {
   const categories = useLoad(() => api<Category[]>('/v1/finance/categories'));
   // Paged and searched on the server (Ben, 25 Nov 2026). Save waits while the date box holds a bad date.
   const [search, setSearch] = useState('');
-  const expenses = usePaged<Expense>(`/v1/finance/expenses${search ? `?q=${encodeURIComponent(search)}` : ''}`, 300);
+  const expenses = usePaged<Expense>(`/v1/finance/expenses${search ? `?q=${encodeURIComponent(search)}` : ''}`, 300, undefined, LIVE_EXPENSES);
   const dates = useDateGuard();
   const suppliers = useLoad(() => api<Named[]>('/v1/purchasing/suppliers').catch(() => [] as Named[]));   // purchasing may be off
   const { message, busy, run, clear } = useNotice();
@@ -195,12 +198,12 @@ export function PaymentsPage() {
   const session = useSession();
   // Paged and searched on the server (number or note; Ben, 25 Nov 2026). Save waits while the date box holds a bad date.
   const [search, setSearch] = useState('');
-  const payments = usePaged<Payment>(`/v1/finance/payments${search ? `?q=${encodeURIComponent(search)}` : ''}`, 300);
+  const payments = usePaged<Payment>(`/v1/finance/payments${search ? `?q=${encodeURIComponent(search)}` : ''}`, 300, undefined, ['finance_payment']);
   const dates = useDateGuard();
   // What can still be paid, with the outstanding balance worked out on the server over ALL payments (audit finding 1). Both
   // directions are loaded once, so switching the direction needs no second request.
-  const openIn = useLoad(() => api<OpenItem[]>('/v1/finance/open-items?direction=in'));
-  const openOut = useLoad(() => api<OpenItem[]>('/v1/finance/open-items?direction=out'));
+  const openIn = useLoad(() => api<OpenItem[]>('/v1/finance/open-items?direction=in'), { live: LIVE_OPEN_ITEMS });
+  const openOut = useLoad(() => api<OpenItem[]>('/v1/finance/open-items?direction=out'), { live: LIVE_OPEN_ITEMS });
   const customers = useLoad(() => api<Named[]>('/v1/sales/customers').catch(() => [] as Named[]));   // sales may be off
   const suppliers = useLoad(() => api<Named[]>('/v1/purchasing/suppliers').catch(() => [] as Named[]));   // purchasing may be off
   const { message, busy, run, clear } = useNotice();

@@ -34,7 +34,7 @@ export function SupplierNotes({ billId, currency, lines, itemOf, onChanged }: { 
   const canRead = hasPermission(session.permissions, 'purchasing.notes.read');
   const canCreate = hasPermission(session.permissions, 'purchasing.notes.create');
   const canApprove = hasPermission(session.permissions, 'purchasing.notes.approve');
-  const notes = useLoad(() => (canRead ? api<Note[]>(`/v1/purchasing/supplier-invoices/${billId}/notes`).catch(() => [] as Note[]) : Promise.resolve([] as Note[])));
+  const notes = useLoad(() => (canRead ? api<Note[]>(`/v1/purchasing/supplier-invoices/${billId}/notes`).catch(() => [] as Note[]) : Promise.resolve([] as Note[])), { live: ['supplier_note'] });
   const [kind, setKind] = useState<'credit' | 'debit' | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [cost, setCost] = useState<Record<string, string>>({});

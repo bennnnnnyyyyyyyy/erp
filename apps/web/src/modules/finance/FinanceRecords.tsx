@@ -39,7 +39,7 @@ export function PaymentsAgainst({ field, id, totalMinor, currency }: { field: 'c
   const allowed = session.modules.includes('finance') && hasPermission(session.permissions, 'finance.reports.view');
   const prefix = field === 'customerInvoiceId' ? 'c' : field === 'supplierInvoiceId' ? 's' : 'e';
   // Every payment against this one record, from the server (the general list holds the newest 300 only).
-  const payments = useLoad(() => (allowed ? api<Payment[]>(`/v1/finance/payments?for=${prefix}:${id}`) : none<Payment>()));
+  const payments = useLoad(() => (allowed ? api<Payment[]>(`/v1/finance/payments?for=${prefix}:${id}`) : none<Payment>()), { live: ['finance_payment'] });
   if (!allowed) return null;
   const rows = payments.data ?? [];
   const paid = rows.filter((p) => p.status === 'recorded').reduce((n, p) => n + p.amountMinor, 0);
@@ -87,7 +87,7 @@ export function PaymentPage() {
         ? (await api<SupplierInvoice>(`/v1/purchasing/supplier-invoices/${pay.supplierInvoiceId}`).catch(() => null))?.supplierId
         : pay.expenseId ? (await api<Expense>(`/v1/finance/expenses/${pay.expenseId}`).catch(() => null))?.supplierId : null;
     return { pay, partyId: partyId ?? null };
-  });
+  }, { live: ['finance_payment'] });
   const customers = useLoad(() => (hasPermission(session.permissions, 'sales.customers.read') ? api<Named[]>('/v1/sales/customers') : none<Named>()));
   const suppliers = useLoad(() => api<Named[]>('/v1/purchasing/suppliers').catch(() => [] as Named[]));
   const voiding = useVoid(`/v1/finance/payments/${id}/void`, () => record.reload());
@@ -134,7 +134,7 @@ export function PaymentPage() {
 export function ExpensePage() {
   const id = useParam('id');
   const session = useSession();
-  const expense = useLoad(() => api<Expense>(`/v1/finance/expenses/${id}`));
+  const expense = useLoad(() => api<Expense>(`/v1/finance/expenses/${id}`), { live: ['finance_expense'] });
   const categories = useLoad(() => api<Named[]>('/v1/finance/categories'));
   const suppliers = useLoad(() => api<Named[]>('/v1/purchasing/suppliers').catch(() => [] as Named[]));
   const voiding = useVoid(`/v1/finance/expenses/${id}/void`, () => expense.reload());

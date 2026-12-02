@@ -38,7 +38,7 @@ export function DraftInvoices({
 }) {
   const session = useSession();
   // Before migration 103 is applied the route answers 503: then there are simply no drafts to show.
-  const drafts = useLoad(() => api<InvoiceDraft[]>('/v1/sales/invoice-drafts').catch(() => [] as InvoiceDraft[]));
+  const drafts = useLoad(() => api<InvoiceDraft[]>('/v1/sales/invoice-drafts').catch(() => [] as InvoiceDraft[]), { live: ['sales_invoice_draft', 'sales_invoice'] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

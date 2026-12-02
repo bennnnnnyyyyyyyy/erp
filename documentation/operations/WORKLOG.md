@@ -11,6 +11,25 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 — Live updates on invoices, supplier bills, payments, purchase orders and expenses
+
+**Objective.** Ben's queue (2 Dec, via erp-master): more screens update by themselves when someone else changes a record (live
+updates, sql/123, about 10 s).
+
+**Actions Completed.** Only the `live` option on existing loads (the audit entity types seen on live, read-only):
+- Sales invoices (`CustomerInvoices.tsx`, list and page): `sales_invoice`, `sales_invoice_draft`, `sales_note`, `finance_payment`,
+  `finance_payment_link`; invoice notes, drafts and payment links too.
+- Supplier bills (`SupplierInvoices.tsx`, list, lines to bill and page; `SupplierNotes.tsx`, `UnpaidBills.tsx`): `supplier_invoice`,
+  `supplier_note`, `finance_payment`, `purchase_order`.
+- Payments and expenses (`Finance.tsx` lists and open items, `FinanceRecords.tsx` pages): `finance_payment`, `finance_expense`.
+- Purchase orders (`PurchasingDemo.tsx`, list and page): `purchase_order`, `supplier_invoice`. While the receive form is open, a
+  change shows "This changed: reload" (`ChangedNotice`) instead of reloading.
+
+**Database / System Result.** None.
+
+**Safety Status.** web typecheck, vitest (255) and biome pass. Not yet seen in two browsers on the real app. The new UI uses the same
+`useLoad`, so its screens get this when they pass `live`.
+
 ## 2026-12-01 — Errors that say which state is needed, orders and invoices (sql/125 + test 122, applied to live)
 
 **Objective.** Ben's option a (25 Nov 2026), batch 2. Batch 1 (sql/120) did the stock flows. Now the same for sales orders, sales
