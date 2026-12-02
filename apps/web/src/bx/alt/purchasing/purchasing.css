@@ -280,3 +280,4 @@
   .xp-log time { grid-column: 2; }
 }
 .xp-table td, .xp-table th { white-space: nowrap; }
+@media (max-width: 1500px) { .xp-pl { grid-template-columns: minmax(0, 1fr); } }
