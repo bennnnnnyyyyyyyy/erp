@@ -11,6 +11,35 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 — Price-only credit notes and a discount on the whole invoice (sql/129 + test 126, applied to live)
+
+**Objective.** Accounting plan job 5 (Ben's answers of 2 Dec 2026, Q8: a new account 413 Sales discounts). A company can give a
+customer a discount or allowance after the invoice, without pretending goods came back, and can take an amount or a percent off
+the whole invoice. ETA needs a credit note to use the lines of its invoice, so a whole-invoice discount is spread over the lines.
+
+**Actions Completed.**
+- `sql/129_sal_price_notes.sql`: `sal_notes.adjusts` ('goods' or 'price'; a check keeps 'price' to credit notes).
+  `sal__submit_note` (sql/125's function with the type; closed to users), `sal_submit_note` keeps its 4 arguments and makes goods
+  notes, new `sal_submit_price_note` and `sal_submit_invoice_discount`. Goods notes count against the invoiced quantity; every
+  credit note on a line together never takes more than the line's value. The whole-invoice discount gives each line the whole
+  part of its share and the largest remainders the last piasters. `acc__post_note` posts a price-only note to 413 (role
+  `sales_discounts`, sql/127), or to 412 if a company's chart has no such role. `rpt_sales_forecast` takes value, not quantity,
+  for a price-only note. Approval is unchanged (same function, same self-decided rules).
+- `sql/tests/126_sal_price_notes.sql`: P1-P12 (VAT per line, goods and value limits, the spread to the piaster, too much refused,
+  posting to 413 and to 412, amount or percent rules, another company, the inner function closed, the forecast).
+- API `apps/api/src/modules/sales/notes.ts`: `POST /v1/sales/invoices/:id/price-notes` and `POST /v1/sales/invoices/:id/discount`
+  (`sales.notes.create`); each note returns `adjusts`. `apps/api/test/einvoicing.test.ts`: note routes 6 -> 8.
+- Old UI `apps/web/src/modules/sales/InvoiceNotes.tsx`: the credit note form asks what the note credits (goods, price only, a
+  discount on the whole invoice); the list shows "Credit note (price only)". `noteMath.ts`: `spreadDiscount` (the same spread as
+  the database) and price-only notes do not count as goods credited. Arabic drafts in `apps/web/src/lib/i18nAccounting.ts`.
+
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master; test 126 on live: ALL TESTS PASSED (everything rolled
+back). Before that, a rolled-back dry run on live: the migration's end checks all true, test 126
+passed, and 14 older tests passed with 129 in place (031 038 041 042 060 061 082 085 088 100 107 111 122 125).
+
+**Safety Status.** Not destructive: one new column with a default, functions replaced from their latest versions, nothing dropped.
+Typecheck, tests and biome as in the hand-over. Arabic texts need native review.
+
 ## 2026-12-02 — Tax Authority sending, part 1a: queue, send job, callback, one tax number (sql/128 + test 125, applied to live)
 
 **Objective.** Accounting plan job 1a (Ben's answers of 2 Dec 2026, through erp-master): everything for sending invoices and notes
