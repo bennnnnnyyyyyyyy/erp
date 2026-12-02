@@ -1315,6 +1315,86 @@ the Lab 2 comments on the three report questions.
 - tsc: 0 errors in web, api and shared.
 - Tests: web 243, api 840 (7 skipped), shared 128 (1 skipped); all pass.
 - Not pushed; Ben pushes. Never to be merged into main.
+## 2026-12-02 — Central Bank of Egypt rates, typed by the company (sql/132 + test 129, applied to live)
+
+**Objective.** Accounting plan job 6 (Ben, Q9 = A). Companies in Egypt book foreign currency at the Central Bank of Egypt (CBE)
+rate. Before, the app only had a free reference service (Frankfurter). erp-master: buy, sell or mid is a company setting, default
+mid, so Grant's answer only changes a setting.
+
+**Actions Completed.**
+- Checked the CBE website first: robots.txt and the rates page both answer "Request Rejected ... support ID" (their web firewall)
+  to a program, so its terms could not be read. We do not get around this. The automatic CBE reader in `jobs/fx.ts` is not built;
+  the company types the day's rate instead. Asking CBE for permission or a feed is a question for Ben.
+- `sql/132_core_cbe_rates.sql`: tables `core_fx_cbe_rates` and `core_fx_settings` (org_id, RLS, `revoke all`, `grant select`);
+  `core_save_cbe_rate`, `core_remove_cbe_rate` (soft), `core_save_fx_settings` (owner or head accountant, each audited in the
+  same transaction), `core_get_fx_settings`. `core_fx_rate` (same signature) now prefers the company's typed CBE rate for pairs with
+  EGP when it is at least as recent as the reference rate; otherwise the reference rate, source marked `:fallback`.
+- `sql/tests/129_core_cbe_rates.sql` C1-C11.
+- API `apps/api/src/modules/core/integrationRoutes.ts`: `GET/PUT /v1/core/fx/settings`, `GET/POST /v1/core/fx/cbe`,
+  `DELETE /v1/core/fx/cbe/:id` (reads `core.org.read`, changes `core.org.manage`; the database narrows to the owner or head
+  accountant). Types in `packages/shared/src/integrations.ts`. Tests in `apps/api/test/integrations.test.ts`.
+- Old UI: Settings → Integrations → Exchange rates shows each rate's source and a new "Central Bank of Egypt rates" part
+  (`apps/web/src/modules/core/settings/CbeRates.tsx`): the two settings, a form to type a rate, the typed rates with Remove.
+  Arabic drafts in `apps/web/src/lib/i18nAccounting.ts`.
+- No document stores a rate yet. The first one (ETA foreign-currency invoices, job 1b-3) copies the rate and its source from
+  `core_fx_rate`.
+
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master: the end checks all true; test 129 on live: ALL TESTS
+PASSED (everything rolled back). Before that, a rolled-back dry run on live: the end checks all true, test 129 passed, older test
+048 (exchange rates) passed with 132 in place.
+
+**Safety Status.** Not destructive: two new tables, new functions, `core_fx_rate` replaced with the same signature and answer
+shape; nothing dropped, no rows changed. Shared, API and web typecheck and tests pass locally (GitHub Actions is down).
+Later (Ben, 2 Dec 2026: not now): automatic CBE rates via AllRatesToday. Needs its paid plan (EUR 4.99 a month) and its written
+permission to show rates to our customers (the free key forbids commercial use). Design: a shared table for automatic rates
+(migration), `runCbePass` in `jobs/fx.ts`, a 10% sanity check against the last good rate, label "Central Bank of Egypt (via
+AllRatesToday)"; typed rates stay the backup.
+## 2026-12-02 — Withholding tax (sql/131 + test 128, applied to live)
+
+**Objective.** Accounting plan job 2. Ben's answers of 2 Dec 2026: Q5 each payment keeps back its share of the tax (pro rata);
+Q6 the tax category is on the supplier and a bill can change it. Grant's numbers are seed data and settings: 1% contracting and
+supplies, 3% services, 5% commissions; tax only when the bill before VAT is over EGP 300; the base is the bill before VAT.
+
+**Actions Completed.**
+- `sql/131_fin_withholding_tax.sql`:
+  - Settings in `organizations.settings` (`wht_on`, `wht_threshold_minor`, default 30000). Rates are `tax_rates` of type T4 (ETA
+    W001-W016). `fin_set_wht` adds the four rates the first time it is switched on, if the company has none.
+    `fin_save_wht_rate`, `fin_remove_wht_rate` (refused while a supplier uses the rate), `fin_wht_settings`.
+  - `pur_suppliers.wht_rate_id` (null = not subject) with `pur_set_supplier_wht`. `pur_supplier_invoices.wht_override` and
+    `wht_rate_id` with `pur_set_bill_wht` (only before the bill's first payment). `pur__bill_wht` / `pur_bill_wht`: base = net
+    with approved supplier notes; tax when WHT is on and the base is over the threshold.
+  - `fin_payments`: `wht_minor`, `wht_base_minor`, `wht_rate`, `wht_rate_id`, `wht_certificate`. `amount_minor` stays what the
+    payment settles (cash + tax), so every "paid / still owed" sum is unchanged; the cash is `amount_minor - wht_minor`.
+  - `fin_record_payment` keeps its signature and calls the new internal `fin__record_payment` (sql/094's body). On a supplier
+    bill it keeps back the payment's share; the payment that clears the bill takes the rest. `fin_record_receipt_wht`: a
+    customer receipt with the tax the customer withheld and its certificate number (the cash may be 0).
+  - `acc__post_payment` (from 051): Cr 2873 WHT payable on a supplier payment; Dr 1813 WHT deducted by customers on a receipt.
+    The money line is the cash only, so bank statement matching (ledger lines) needs no change.
+  - New table `fin_wht_remittances` (org_id, RLS owner/admin, select only, append-only, lock date, the same cash box / bank
+    rules as a payment); `fin_pay_wht` (never more than is still owed for the quarter), posted Dr 2873 / Cr money.
+  - `fin_wht_report(quarter start)`: per payment and per rate, what customers withheld with certificates, paid, still owed.
+- `sql/tests/128_fin_withholding_tax.sql` W1-W12 (rates seeded once; bill tax; pro-rata share; last payment; overpayment;
+  posting; fixed after payment; threshold and "none"; customer certificate; paying the Tax Authority; report; isolation,
+  append-only, internal function closed).
+- API: finance `GET/PUT /wht`, `POST /wht/rates`, `PUT/DELETE /wht/rates/:id`, `POST /wht/payments`, `GET /wht/report`
+  (`?format=csv`); `POST /payments` takes `whtMinor` + `whtCertificate` on a customer receipt; payments show `whtMinor`,
+  `cashMinor`, `whtCertificate` (read on their own, so lists still work before the update). Purchasing `GET /wht`,
+  `PUT /suppliers/:id/wht`, `GET/PUT /supplier-invoices/:id/wht`. Test `apps/api/test/wht.test.ts`.
+- Old UI: Finance → Withholding tax (`apps/web/src/modules/finance/Wht.tsx`: settings, rates, quarterly report with CSV, pay the
+  Tax Authority); the payment form shows the tax kept back and asks for the cash, and a receipt takes the customer's tax and
+  certificate (`Finance.tsx`); the supplier dialog has a WHT rate (`trade/common.tsx`); the bill page shows its WHT and can
+  change it (`purchasing/BillWht.tsx`). Arabic drafts in `apps/web/src/lib/i18nAccounting.ts` and `i18nNav.ts`.
+
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master (`fin_wht_remittances` exists); test 128 on live: ALL
+TESTS PASSED (everything rolled back). Before that, a rolled-back dry run on live: the end checks all true (5 payment
+columns, supplier column, RLS on, insert not granted, inner function closed, payment function callable, 0 payments with WHT);
+test 128 passed; 30 older tests passed with 131 in place (020 023 024 030 034 035 041 042 045 046 052 053 054 057 061 064 066
+072 078 082 083 084 085 086 087 088 089 113 126 127).
+
+**Safety Status.** Not destructive: new columns with defaults, one new table, functions replaced from their latest versions,
+nothing dropped, no existing rows changed, nothing switched on (WHT stays off until an owner or admin switches it on). Existing
+payments keep `wht_minor = 0`, so their entries and totals are the same. Not done here: sending WHT to the ETA (form 41) and
+a printed certificate for suppliers; the new-UI version of these screens (line sent to erp-master for the plan, §2.4).
 
 ## 2026-12-02 — Price differences: goods in stock and goods sold (sql/130 + test 127, applied to live)
 

@@ -114,6 +114,7 @@ The earlier table covers tests through 055. These later scripts are also part of
 | 092_column_grants.sql | Guard for column-level grants on signed-in reads |
 | 093_sal_prices.sql | Supplier costs, sales prices, price lists, roles and isolation |
 | 124_acc_chart_additions.sql | Grant's 19 chart additions (sql/127): new and older charts, three roles, skipped codes, statement lines, users cannot run it, isolation |
+| 129_core_cbe_rates.sql | Typed Central Bank of Egypt rates (sql/132): defaults, fallback to the reference rate, mid/sell setting, newer reference wins, retyping and removal audited, owner or head accountant only, isolation, direct writes refused, jobs unchanged |
 
 Not covered here: the real-login path through PostgREST. That is checked by [`scripts/real-login-check.mjs`](../../scripts/real-login-check.mjs) (needs a real user; see its header).
 

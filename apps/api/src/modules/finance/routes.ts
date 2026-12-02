@@ -225,13 +225,39 @@ async function targetNumbers(c: Context<AppEnv>, rows: PaymentRow[]): Promise<Ma
   return numbers;
 }
 
-function shapePayment(p: PaymentRow, numbers: Map<string, string>) {
+type Wht = { whtMinor: number; certificate: string | null };
+/** sql/131: the withholding tax on these payments. Read on its own: before the database update there is none. */
+async function whtOf(c: Context<AppEnv>, ids: string[]): Promise<Map<string, Wht>> {
+  const out = new Map<string, Wht>();
+  try {
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data, error } = await userDb(c)
+        .from('fin_payments')
+        .select('id, wht_minor, wht_certificate')
+        .eq('org_id', orgOf(c))
+        .in('id', ids.slice(i, i + 150))
+        .gt('wht_minor', 0);
+      if (error) throw error;
+      for (const r of (data ?? []) as { id: string; wht_minor: number; wht_certificate: string | null }[])
+        out.set(r.id, { whtMinor: Number(r.wht_minor), certificate: r.wht_certificate });
+    }
+  } catch (e) {
+    if (!isMissingSchema(e)) throw e;
+  }
+  return out;
+}
+
+function shapePayment(p: PaymentRow, numbers: Map<string, string>, wht?: Wht) {
   const target = p.customer_invoice_id ?? p.supplier_invoice_id ?? p.expense_id;
   return {
     id: p.id,
     number: p.number,
     direction: p.direction,
+    // amountMinor is what the payment settles; with withholding tax (sql/131) the cash is amountMinor - whtMinor.
     amountMinor: Number(p.amount_minor),
+    whtMinor: wht?.whtMinor ?? 0,
+    cashMinor: Number(p.amount_minor) - (wht?.whtMinor ?? 0),
+    whtCertificate: wht?.certificate ?? null,
     currency: p.currency,
     paidOn: p.paid_on,
     method: p.method,
@@ -269,9 +295,13 @@ financeRoutes.get('/payments', requirePermission('finance.reports.view'), async 
         return (data ?? []) as PaymentRow[];
       })();
   const numbers = await targetNumbers(c, rows);
+  const wht = await whtOf(
+    c,
+    rows.map((r) => r.id),
+  );
   return ok(
     c,
-    rows.map((p) => shapePayment(p, numbers)),
+    rows.map((p) => shapePayment(p, numbers, wht.get(p.id))),
   );
 });
 
@@ -281,7 +311,7 @@ financeRoutes.get('/payments/:id', requirePermission('finance.reports.view'), as
   if (error) throw error;
   if (!data) throw new HttpError(404, 'Payment not found', 'not_found');
   const row = data as PaymentRow;
-  return ok(c, shapePayment(row, await targetNumbers(c, [row])));
+  return ok(c, shapePayment(row, await targetNumbers(c, [row]), (await whtOf(c, [row.id])).get(row.id)));
 });
 
 financeRoutes.get('/expenses/:id', requirePermission('finance.reports.view'), async (c) => {
@@ -528,7 +558,11 @@ financeRoutes.get('/open-items', requirePermission('finance.reports.view'), asyn
 financeRoutes.post('/payments', requirePermission('finance.entries.manage'), async (c) => {
   const b = await jsonBody(c);
   const direction = text(b.direction);
-  const amount = minor(b.amountMinor);
+  // sql/131: a customer receipt may carry the tax the customer withheld (whtMinor) and its certificate; the cash may then be 0.
+  // On a supplier bill the database works out the tax to keep back: amountMinor is the cash paid.
+  const wht = b.whtMinor === undefined || b.whtMinor === null || b.whtMinor === 0 ? 0 : minor(b.whtMinor);
+  if (wht === null) invalid('The tax withheld must be a whole number of minor units above zero');
+  const amount = wht && b.amountMinor === 0 ? 0 : minor(b.amountMinor);
   const paidOn = text(b.paidOn);
   const method = text(b.method);
   const ids = { customer: text(b.customerInvoiceId), supplier: text(b.supplierInvoiceId), expense: text(b.expenseId) };
@@ -538,6 +572,22 @@ financeRoutes.post('/payments', requirePermission('finance.entries.manage'), asy
   // sql/051: the cash box or bank account the money went through (required by the database for cash and bank once treasury is on).
   const treasuryAccountId = text(b.treasuryAccountId);
   if (treasuryAccountId && !UUID_RE.test(treasuryAccountId)) invalid('Invalid treasury account');
+  if (wht) {
+    if (direction !== 'in' || !ids.customer) invalid('Tax withheld by a customer goes on a receipt for a sales invoice');
+    const certificate = textUpTo(b.whtCertificate, 100, 'Certificate number');
+    if (!certificate) invalid('Enter the number of the withholding tax certificate from the customer');
+    const made = await callRpc<Record<string, unknown>>(userDb(c), 'fin_record_receipt_wht', {
+      p_invoice_id: ids.customer,
+      p_cash_minor: amount,
+      p_wht_minor: wht,
+      p_certificate: certificate,
+      p_paid_on: paidOn,
+      p_method: method,
+      p_note: textUpTo(b.note, 500, 'Note'),
+      p_treasury_account_id: treasuryAccountId || null,
+    });
+    return ok(c, made, 201);
+  }
   const made = await callRpc<{ id: string; number: string }>(userDb(c), 'fin_record_payment', {
     p_direction: direction,
     p_amount_minor: amount,
@@ -561,6 +611,103 @@ financeRoutes.post('/payments/:id/void', requirePermission('finance.entries.mana
 // The owner home numbers (sql/027): read-only, computed in the database, owner/admin only.
 financeRoutes.get('/insights', requirePermission('finance.reports.view'), async (c) => {
   return ok(c, await callRpc<Record<string, unknown>>(userDb(c), 'insights_home', {}));
+});
+
+// ---- withholding tax (sql/131): settings, rates, paying the Tax Authority and the quarterly report. Owners and admins.
+const quarterStart = (v: unknown) => {
+  const d = text(v);
+  return DATE_RE.test(d) && d.endsWith('-01') && ['01', '04', '07', '10'].includes(d.slice(5, 7)) ? d : null;
+};
+financeRoutes.get('/wht', requirePermission('finance.reports.view'), async (c) => {
+  return ok(c, await callRpc<Record<string, unknown>>(userDb(c), 'fin_wht_settings', {}));
+});
+financeRoutes.put('/wht', requirePermission('finance.entries.manage'), async (c) => {
+  const b = await jsonBody(c);
+  if (typeof b.on !== 'boolean') invalid('on must be true or false');
+  const threshold = b.thresholdMinor === undefined || b.thresholdMinor === null ? null : Number(b.thresholdMinor);
+  if (threshold !== null && (!Number.isInteger(threshold) || threshold < 0 || threshold > MAX_MINOR))
+    invalid('The threshold must be a whole number of minor units, not negative');
+  return ok(c, await callRpc<Record<string, unknown>>(userDb(c), 'fin_set_wht', { p_on: b.on, p_threshold_minor: threshold }));
+});
+const whtRateBody = (b: Record<string, unknown>) => {
+  const subType = text(b.subType);
+  const rate = Number(b.rate);
+  if (!/^W0(0[1-9]|1[0-6])$/.test(subType)) invalid('Choose a withholding tax type (W001-W016)');
+  if (!Number.isFinite(rate) || rate <= 0 || rate > 100) invalid('The rate must be above 0 and up to 100');
+  return { p_sub_type: subType, p_rate: rate, p_label: textUpTo(b.label, 100, 'Name') };
+};
+financeRoutes.post('/wht/rates', requirePermission('finance.entries.manage'), async (c) => {
+  const id = await callRpc<string>(userDb(c), 'fin_save_wht_rate', { p_id: null, ...whtRateBody(await jsonBody(c)) });
+  return ok(c, { id }, 201);
+});
+financeRoutes.put('/wht/rates/:id', requirePermission('finance.entries.manage'), async (c) => {
+  const id = idParam(c);
+  await callRpc<string>(userDb(c), 'fin_save_wht_rate', { p_id: id, ...whtRateBody(await jsonBody(c)) });
+  return ok(c, { id });
+});
+financeRoutes.delete('/wht/rates/:id', requirePermission('finance.entries.manage'), async (c) => {
+  const id = idParam(c);
+  await callRpc<void>(userDb(c), 'fin_remove_wht_rate', { p_id: id });
+  return ok(c, { id });
+});
+// Pay the Tax Authority the WHT kept back in a quarter (never more than is still owed for it).
+financeRoutes.post('/wht/payments', requirePermission('finance.entries.manage'), async (c) => {
+  const b = await jsonBody(c);
+  const period = quarterStart(b.periodStart);
+  const amount = minor(b.amountMinor);
+  const paidOn = text(b.paidOn);
+  const method = text(b.method);
+  if (!period) invalid('The quarter starts on 1 January, April, July or October');
+  if (amount === null || !DATE_RE.test(paidOn) || !['cash', 'bank', 'cheque', 'other'].includes(method))
+    invalid('An amount above zero, a date and a method are required');
+  const treasuryAccountId = text(b.treasuryAccountId);
+  if (treasuryAccountId && !UUID_RE.test(treasuryAccountId)) invalid('Invalid treasury account');
+  const made = await callRpc<{ id: string; number: string }>(userDb(c), 'fin_pay_wht', {
+    p_period_start: period,
+    p_amount_minor: amount,
+    p_paid_on: paidOn,
+    p_method: method,
+    p_treasury_account_id: treasuryAccountId || null,
+    p_reference: textUpTo(b.reference, 100, 'Reference'),
+    p_note: textUpTo(b.note, 500, 'Note'),
+  });
+  return ok(c, made, 201);
+});
+type WhtLine = {
+  payment: string;
+  paidOn: string;
+  supplier: string;
+  taxNumber: string | null;
+  bill: string;
+  baseMinor: number;
+  rate: number;
+  subType: string | null;
+  whtMinor: number;
+  currency: string;
+};
+// The quarter's report: ?quarter=YYYY-01-01 (or -04-01, -07-01, -10-01). ?format=csv downloads the withheld list.
+financeRoutes.get('/wht/report', requirePermission('finance.reports.view'), async (c) => {
+  const period = quarterStart(c.req.query('quarter'));
+  if (!period) invalid('quarter must be the first day of a quarter (YYYY-01-01, -04-01, -07-01 or -10-01)');
+  const r = await callRpc<{ withheld: WhtLine[] } & Record<string, unknown>>(userDb(c), 'fin_wht_report', { p_period_start: period });
+  if (c.req.query('format') !== 'csv') return ok(c, r);
+  return csvResponse(
+    c,
+    `withholding-tax-${period}.csv`,
+    ['Payment', 'Date', 'Supplier', 'Tax number', 'Bill', 'Type', 'Base', 'Rate %', 'Tax withheld', 'Currency'],
+    r.withheld.map((l) => [
+      l.payment,
+      l.paidOn,
+      l.supplier,
+      l.taxNumber,
+      l.bill,
+      l.subType,
+      minorToText(l.baseMinor, l.currency),
+      l.rate,
+      minorToText(l.whtMinor, l.currency),
+      l.currency,
+    ]),
+  );
 });
 
 // ---- statements of account (كشف حساب; TREASURY_PLAN.md S1, sql/052). Read-only, computed in the database. ?format=csv downloads.
