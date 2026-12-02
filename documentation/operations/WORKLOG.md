@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-02 — Chart of accounts: Grant's additions (sql/127 + test 124, not applied)
+## 2026-12-02 — Chart of accounts: Grant's additions (sql/127 + test 124, applied to live)
 
 **Objective.** Grant's answers to part 6 of the accounting review: the chart lacks accounts that Egyptian companies need (cheques,
 advances, sales discounts, goods in transit, letters of credit, factory accounts, withholding tax on both sides, provisions, payroll
@@ -31,7 +31,9 @@ now and send Grant the full list.
 - For Grant (outside git, erp-master forwards): `.temp/2026-12-02-chart-of-accounts-for-grant.md` and `.xlsx` in the accounting
   worktree: all 60 accounts, the 19 new ones marked, with what posts to each and three questions.
 
-**Database / System Result.** Not applied. Rolled-back dry run on live (ggoerp) 2 Dec: migration + test 124, and migration + test 040,
+**Database / System Result.** **Applied to live (ggoerp) 2 Dec by erp-master via CLI**; tests 124 and 040 on live: ALL TESTS
+PASSED (rolled back); a read-only query then found 2873 on all 3 charts, `acc__ensure_more_accounts` present and 3 audit rows
+`accounting.chart.accounts_added`. Before that, a rolled-back dry run on live (ggoerp) 2 Dec: migration + test 124, and migration + test 040,
 both ALL TESTS PASSED; read-only checks inside the dry run: 3 charts, 0 without 413, 3 with all three roles, users cannot run the
 add; each of the 3 charts got 19 accounts, none skipped. A read-only query afterwards: no 2873 and no new function on live.
 
