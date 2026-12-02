@@ -19,14 +19,14 @@ const START: Layout = { branch: 'all', starts: ['newSale', 'newPurchase', 'recei
 
 type Row = { id: string; name: string; n: number; v: number; vLast: number; waiting: number; ship: number; reqs: number; out: number };
 function branchRows(d: Data): Row[] {
-  const m = d.months[d.months.length - 1]?.month ?? '';
-  const ml = d.months[d.months.length - 2]?.month ?? '';
+  const DAY = 86_400_000;
+  const age = (iso: string) => (Date.now() - new Date(iso).getTime()) / DAY;
   return d.warehouses.map((w) => {
     const os = d.orders.filter((o) => o.warehouseId === w.id && o.status !== 'cancelled');
-    const now = os.filter((o) => o.createdAt.slice(0, 7) === m);
+    const now = os.filter((o) => age(o.createdAt) < 30);
     return {
       id: w.id, name: warehouseName(d, w.id), n: now.length, v: now.reduce((s, o) => s + o.totalMinor, 0),
-      vLast: os.filter((o) => o.createdAt.slice(0, 7) === ml).reduce((s, o) => s + o.totalMinor, 0),
+      vLast: os.filter((o) => age(o.createdAt) >= 30 && age(o.createdAt) < 60).reduce((s, o) => s + o.totalMinor, 0),
       waiting: os.filter((o) => o.status === 'stock_requested').length, ship: os.filter((o) => o.status === 'approved').length,
       reqs: d.reqs.filter((r) => r.warehouseId === w.id && r.status === 'submitted').length,
       out: d.items.filter((i) => onHand(d, i.id, w.id) <= 0 && onHand(d, i.id) > 0).length,
@@ -73,7 +73,7 @@ export function PageK({ d, go, reload }: AltProps) {
   return (
     <div className="bx-page xh2 xh-k">
       <header className="bx-rc-head" data-part="bxhome.head">
-        <div><h1 className="bx-h1">{tt('hello', { name: first })}</h1><p className="bx-lead">{branchName}</p></div>
+        <div><h1 className="bx-h1">{tt('hello', { name: first })}</h1><p className="bx-lead">{needs.length === 0 ? tt('needsNone') : needs.length === 1 ? tt('needsOne') : tt('needsCount', { n: needs.length })}</p></div>
         <span className="bx-muted bx-small">{f.date(new Date().toISOString())}</span>
       </header>
       <div className="xh-k-switch" role="group" aria-label={t('pickBranch')}>
@@ -110,7 +110,7 @@ export function PageK({ d, go, reload }: AltProps) {
         <p className="bx-small bx-muted">{t('branchTableNote')}</p>
         <div className="xh-k-scroll">
           <table className="bx-table xh-k-table">
-            <thead><tr><th scope="col">{t('branch')}</th><th scope="col" className="bx-num">{t('ordersMonth')}</th><th scope="col" className="bx-num">{t('orderValue')}</th><th scope="col" className="bx-num">{t('vsLast')}</th><th scope="col" className="bx-num">{t('waiting')}</th><th scope="col" className="bx-num">{t('toShip')}</th><th scope="col" className="bx-num">{t('toApprove')}</th><th scope="col" className="bx-num">{t('outHere')}</th></tr></thead>
+            <thead><tr><th scope="col">{t('branch')}</th>{([['hOrders', 'ordersMonth'], ['hValue', 'orderValue'], ['hVs', 'vsLast'], ['hWaiting', 'waiting'], ['hShip', 'toShip'], ['hApprove', 'toApprove'], ['hOut', 'outHere']] as const).map(([h, full]) => <th key={h} scope="col" className="bx-num" title={t(full)}>{t(h)}</th>)}</tr></thead>
             <tbody>
               {rows.map((r) => {
                 const p = pct(r.v, r.vLast);
@@ -131,7 +131,7 @@ export function PageK({ d, go, reload }: AltProps) {
 
       <div className="xh-k-grid">
         <section className="xh-k-col" aria-labelledby="xh-k-here-h" data-part="bxhome.needs">
-          <h2 id="xh-k-here-h" className="bx-h2">{t('needsYou')}: {t('atBranch', { b: branchName })} <span className="bx-count">{here.length}</span></h2>
+          <h2 id="xh-k-here-h" className="bx-h2">{branch === 'all' ? t('needsBranches') : t('needsAt', { b: branchName })} <span className="bx-count">{here.length}</span></h2>
           {needList(here)}
         </section>
         <section className="xh-k-col" aria-labelledby="xh-k-co-h">

@@ -159,3 +159,13 @@
   .xh-i-row { grid-template-columns: minmax(0, 1fr) auto; }
   .xh-j-fig + .xh-j-fig { border-inline-start: 0; border-block-start: 1px solid var(--bx-line); }
 }
+
+/* Fixes after the first pictures */
+.xh2 .xh-i-figv, .xh2 .xh-j-figv, .xh2 .xh-k-fig b { text-align: start; }
+.xh2 .xh-i-rowtext a, .xh2 .xh-j-table td a, .xh2 .xh-k-needtext a, .xh2 .xh2-tile { text-decoration: none; }
+.xh2 .xh-i-rowtext a:hover, .xh2 .xh-j-table td a:hover, .xh2 .xh-k-needtext a:hover { text-decoration: underline; }
+.xh-i-group-decide .xh-i-row { grid-template-columns: minmax(0, 1fr) auto; }
+.xh-i-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
+.xh2 .xh-j-table th, .xh2 .xh-j-table td { padding-block: 4px; }
+.xh-k-table tfoot th { background: transparent; }
+.xh-k-table th[title] { cursor: help; }

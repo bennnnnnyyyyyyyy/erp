@@ -4,7 +4,7 @@ import { useFmt, whole } from '../../Shell';
 import { useT } from '../../words';
 import { type AltProps, useW } from '../kit';
 import { type ChartKey, cuesOf, ME, type Need, useDecide, useNeeds, useStored } from './common';
-import { NeedAction, ReportsAndChart, urgency, useFigures, useWhen, Verdict } from './ijk';
+import { homeFacts, NeedAction, ReportsAndChart, urgency, useFigures, useWhen, Verdict } from './ijk';
 import { HW2 } from './wordsIJK';
 
 // J: Ben's pick A, calmer and distilled. One sentence says the day; the five figures sit in one slim strip without boxes (a mark only
@@ -27,7 +27,9 @@ export function PageJ({ d, go, reload }: AltProps) {
   const first = (ar ? me?.nameAr : me?.name)?.split(' ')[0] ?? '';
   const decisions = needs.filter((n) => n.kind === 'request' && !n.mine).length;
   const fig = (k: string) => figs.find((x) => x.k === k)!;
-  const summary = [fig('sales').say, fig('owedIn').say, fig('owedOut').say, decisions ? (decisions === 1 ? t('jDecide1') : t('jDecideN', { n: decisions })) : ''].filter(Boolean).join('. ');
+  const ch = homeFacts(d).salesChange;
+  const h0 = ch === null ? t('salesNoLast') : ch > 0 ? t('sumUp', { n: ch }) : ch < 0 ? t('sumDown', { n: -ch }) : fig('sales').say;
+  const summary = [h0, fig('owedIn').say, fig('owedOut').say, decisions ? (decisions === 1 ? t('jDecide1') : t('jDecideN', { n: decisions })) : ''].filter(Boolean).join('. ');
   const rows = [...needs].sort(sort === 'amount' ? (a, b) => (b.amount ?? 0) - (a.amount ?? 0) || urgency(a) - urgency(b) : (a, b) => urgency(a) - urgency(b));
   const what = (n: Need) => (n.kind === 'late' ? t('kLate') : n.kind === 'bill' ? t('kBill') : n.title);
   const who = (n: Need) => (n.kind === 'late' || n.kind === 'bill' ? n.who ?? '' : n.kind === 'vat' ? '' : n.meta);
@@ -51,7 +53,7 @@ export function PageJ({ d, go, reload }: AltProps) {
           <a key={x.k} href={x.to} className={`xh-j-fig xh-j-fig-${x.tone}`} onClick={(e) => { e.preventDefault(); go(x.to); }}>
             <span className="bx-kpi-label">{x.label}</span>
             <span className="xh-j-figv bx-num">{x.value}</span>
-            <span className="xh-j-figsay"><Verdict tone={x.tone} quiet />{x.tone === 'good' ? x.say : null}</span>
+            <span className="xh-j-figsay"><Verdict tone={x.tone} quiet />{x.say}</span>
           </a>
         ))}
       </section>
@@ -83,7 +85,7 @@ export function PageJ({ d, go, reload }: AltProps) {
             {g.items.map((c, i) => (
               <span key={c.k}>
                 {i ? ' · ' : ''}
-                <a href={c.to} className={c.n === 0 ? 'xh-j-zero' : c.bad ? 'bx-bad' : undefined} onClick={(e) => { e.preventDefault(); go(c.to); }}>{c.n} {tt(c.k).toLowerCase()}</a>
+                <a href={c.to} className={c.n === 0 ? 'xh-j-zero' : c.bad ? 'bx-bad' : undefined} onClick={(e) => { e.preventDefault(); go(c.to); }}>{tt(c.k)}: {c.n}</a>
               </span>
             ))}
           </p>

@@ -88,8 +88,10 @@ export function PageI({ d, go, reload }: AltProps) {
                         <a href={n.to} onClick={(e) => { e.preventDefault(); go(n.to); }}>{title(n)}</a>
                         {n.kind === 'request' ? <small className="bx-muted">{n.meta}</small> : null}
                       </span>
-                      <span className={`xh-i-when${n.days < 0 ? ' xh-i-when-late' : ''}`}>{when(n)}</span>
-                      <span className="bx-num xh-i-amt">{n.amount ? whole(n.amount) : n.kind === 'low' ? n.meta : ''}</span>
+                      {n.kind === 'request' ? null : <>
+                        <span className={`xh-i-when${n.days < 0 ? ' xh-i-when-late' : ''}`}>{when(n)}</span>
+                        <span className="bx-num xh-i-amt">{n.amount ? whole(n.amount) : n.kind === 'low' ? n.meta : ''}</span>
+                      </>}
                       <NeedAction n={n} go={go} decide={decide} />
                     </li>
                   ))}
