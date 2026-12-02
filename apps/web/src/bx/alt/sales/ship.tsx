@@ -28,7 +28,7 @@ export function useCanIssue() {
   return !s || hasPermission(s.permissions, 'inventory.stock.issue');
 }
 
-function ShipConfirm({ d }: { d: Data }) {
+export function ShipConfirm({ d }: { d: Data }) {
   const { t, ar } = useW(SW);
   const a = useSyncExternalStore(subscribe, () => ask);
   const [busy, setBusy] = useState(false);

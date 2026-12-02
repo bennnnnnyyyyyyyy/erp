@@ -3,6 +3,9 @@ import { api } from '../lib/api';
 import { useLabChoice } from '../lib/labChoice';
 import { act, CUSTOMER_FACTS, customerOf, type Data, errText, itemOf, type Order, onHand, PEOPLE, useData, vatOf, warehouseName } from './data';
 import { Icon } from './icons';
+import { askShip, ShipConfirm, useCanIssue } from './alt/sales/ship';
+import { useW } from './alt/kit';
+import { SW } from './alt/sales/words';
 import { type Go, money, useFmt, whole } from './Shell';
 import { Crumbs, customerName, Field, orderHistory, StatusBadge, StepBar, withVat } from './ui';
 import { type Key, useT } from './words';
@@ -48,6 +51,8 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [ask, setAsk] = useState(false);
   const [tab, setTab] = useState<'general' | 'lines' | 'history'>('general');
+  const canIssue = useCanIssue();
+  const sw = useW(SW);
   const c = customerOf(d, o.customerId);
   const facts = CUSTOMER_FACTS[o.customerId];
   const idx = d.orders.findIndex((x) => x.id === o.id);
@@ -59,6 +64,8 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
   const primary = o.past ? null
     : o.status === 'open' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => void run(() => act.requestStock(o.id), t('doneRequested', { n: o.number }))}><Icon name="box" size={16} />{t('requestStock')}</button>
     : o.status === 'stock_requested' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go(o.requestId ? `/bx/stock/requests/${o.requestId}` : '/bx/stock/requests')}><Icon name="file" size={16} />{t('openRequest')}</button>
+    // Ben, 2 Dec 2026: ready to ship ships in one press, for someone who may issue stock (a confirm first; bx/alt/sales/ship.tsx).
+    : o.status === 'approved' && o.requestId && canIssue ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => askShip(o, setMsg, reload)}><Icon name="truck" size={16} />{sw.t('shipNow')}</button>
     : o.status === 'delivered' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go(`/bx/sales/invoices/i-${o.id}`)}><Icon name="file" size={16} />{t('makeInvoice')}</button>
     : null;
   const cmd = (
@@ -83,6 +90,7 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
     </div>
   ) : null;
   const note = msg ? <p className={msg.ok ? 'bx-note bx-note-ok' : 'bx-note bx-note-bad'} role="status">{msg.text}</p> : o.past ? <p className="bx-note bx-note-info">{t('pastOrder')}</p> : null;
+  const shipBox = <ShipConfirm d={d} />;
   const head = (
     <header className="bx-doc-head" {...part('title')}>
       <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('salesOrders'), to: '/bx/sales/orders' }, { label: o.number }]} />
@@ -201,7 +209,7 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
       </div>
     );
   }
-  return <div className={`bx-page bx-wide bx-doc bx-docv-${version.toLowerCase()}`}>{head}{cmd}{askBar}{note}{body}</div>;
+  return <div className={`bx-page bx-wide bx-doc bx-docv-${version.toLowerCase()}`}>{head}{cmd}{askBar}{note}{shipBox}{body}</div>;
 }
 
 /** A new sales order: customer and lines on one short form; saves through the API, then opens the order. */
