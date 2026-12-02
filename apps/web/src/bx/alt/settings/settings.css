@@ -131,7 +131,7 @@
 .xs-d-head { display: flex; flex-direction: column; gap: 16px; margin-block-end: 20px; }
 .xs-d-search { display: flex; align-items: center; gap: 10px; max-inline-size: 640px; padding: 4px 14px; border: 1px solid var(--bx-line-2); border-radius: 999px; background: var(--bx-surface); color: var(--bx-mute); box-shadow: var(--bx-shadow); }
 .xs-d-search:focus-within { border-color: var(--bx-ink); }
-.xs .xs-d-search input { border: 0; min-block-size: 40px; padding: 0; background: none; outline: none; }
+.xs .xs-d-search input:not([type='checkbox']):not([type='radio']) { border: 0; min-block-size: 40px; padding: 0; background: none; outline: none; }
 .xs-cat-ic { inline-size: 36px; block-size: 36px; border-radius: 10px; display: inline-grid; place-items: center; background: var(--bx-sunk); color: var(--bx-ink); flex: none; }
 .xs-d-attn { margin-block-end: 20px; }
 .xs-d-attn ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }

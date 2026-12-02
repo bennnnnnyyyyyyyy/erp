@@ -40,7 +40,7 @@ export const SW = {
   livePreview: ['Live preview: it changes as you type.', 'معاينة حية: تتغير وأنت تكتب.'],
   // company
   companyName: ['Company name', 'اسم الشركة'],
-  sampleCompany: ['Sample Trading Co.', 'شركة التجارة التجريبية'],
+  sampleCompany: ['Demo Trading Co.', 'شركة التجارة التجريبية'],
   legalForm: ['Legal form', 'الشكل القانوني'],
   llc: ['Limited liability company', 'شركة ذات مسؤولية محدودة'],
   taxNo: ['Tax registration number', 'رقم التسجيل الضريبي'],
@@ -133,6 +133,7 @@ export const SW = {
   rCustTax: ['Tax numbers for business customers', 'الأرقام الضريبية للعملاء من الشركات'],
   missingWhy: ['Without it, the Tax Authority rejects the invoice.', 'بدونه ترفض مصلحة الضرائب الفاتورة.'],
   done: ['Done', 'تم'],
+  tokenIn: ['It is plugged in', 'تم توصيله'],
   missing: ['Missing', 'ناقص'],
   partly: ['Partly', 'جزئيًا'],
   // documents

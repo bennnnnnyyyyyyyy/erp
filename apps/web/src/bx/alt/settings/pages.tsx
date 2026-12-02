@@ -321,8 +321,7 @@ const Checklist: AltPage = (p) => {
           {GROUPS.map((g) => (
             <div key={g.k} className="xs-f-allgroup">
               <b><Icon name={g.icon} size={14} /> {w.t(g.title)}</b>
-              <ul>{STEPS.filter((x) => x.group === g.k).map((x) => <li key={x.k}><button type="button" className="bx-link" onClick={() => { setOpen(x.k); if (isDone(x.k)) setShowDone(true); }}>{isDone(x.k) ? '✓ ' : '! '}{w.t(x.title)}</button></li>)}
-                {g.k === 'stock' ? <li><button type="button" className="bx-link" onClick={() => { setOpen('warehouses'); setShowDone(true); }}>{w.t('gStock')}</button></li> : null}</ul>
+              <ul>{STEPS.filter((x) => x.group === g.k).map((x) => <li key={x.k}><button type="button" className="bx-link" onClick={() => { setOpen(x.k); if (isDone(x.k)) setShowDone(true); }}>{isDone(x.k) ? '✓ ' : '! '}{w.t(x.title)}</button></li>)}</ul>
             </div>
           ))}
           <StockRulesMini s={s} set={set} w={w} />

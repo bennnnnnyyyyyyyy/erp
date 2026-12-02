@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Data } from '../../data';
 import { PEOPLE } from '../../data';
+import { Icon } from '../../icons';
 import { useW } from '../kit';
 import { SW } from './words';
 
@@ -209,7 +210,7 @@ export function EinvoiceChecklist({ s, set, d, w }: { s: S; set: Set; d: Data; w
             <span className="xs-ready-mark" aria-hidden="true">{r.done ? '✓' : '!'}</span>
             <span className="xs-ready-text"><span>{r.label}</span><span className="bx-small bx-muted">{r.done ? w.t('done') : `${w.t('missing')}. ${w.t('missingWhy')}`}</span>
               {r.k === 'activity' && !r.done ? <input className="xs-inline-input" placeholder="4690" maxLength={4} inputMode="numeric" aria-label={w.t('rActivity')} onChange={(e) => set({ activity: e.target.value.replace(/[^0-9]/g, '') })} /> : null}
-              {r.k === 'token' && !r.done ? <button type="button" className="bx-btn" onClick={() => set({ token: true })}>{w.t('check')}</button> : null}
+              {r.k === 'token' && !r.done ? <button type="button" className="bx-btn" onClick={() => set({ token: true })}><Icon name="check" size={16} />{w.t('tokenIn')}</button> : null}
             </span>
           </li>
         ))}
