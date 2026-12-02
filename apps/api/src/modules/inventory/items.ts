@@ -1,3 +1,4 @@
+import { barcodeForms, matchBarcode } from '@erp/shared';
 import type { Hono } from 'hono';
 import type { AppEnv } from '../../env';
 import { invalid, jsonBody } from '../../lib/body';
@@ -72,16 +73,18 @@ export function registerItemRoutes(inventoryRoutes: Hono<AppEnv>) {
 
   // Find one live item by its barcode (scanning step 2): the camera reads the code, the form asks here. Row level security keeps it to
   // the signed-in company. Not found: 404 not_found. Before sql/108: 503 not_set_up (the global missing-schema answer).
+  // A product number read with its check digit or other leading zeros also finds the item; the exact text wins (barcodeForms, 2 Dec 2026).
   inventoryRoutes.get('/items/by-barcode/:code', requirePermission('inventory.items.read'), async (c) => {
     const code = decodeURIComponent(c.req.param('code') ?? '').trim();
     if (!BARCODE_RE.test(code)) invalid('A barcode is up to 64 letters, digits or symbols, without spaces');
-    const { data, error } = await userDb(c)
+    const { data: rows, error } = await userDb(c)
       .from('inv_items')
       .select(ITEM_COLUMNS_WITH_BARCODE)
       .eq('org_id', orgOf(c))
-      .eq('barcode', code)
+      .in('barcode', barcodeForms(code))
       .is('deleted_at', null)
-      .maybeSingle();
+      .limit(10);
+    const data = matchBarcode(code, (rows ?? []) as unknown as ItemRow[], (r) => r.barcode);
     if (error) {
       if (isMissingSchema(error) || (error as { code?: string }).code === '42501')
         throw new HttpError(503, 'Barcodes need a database update (sql/108) first.', 'not_set_up');
