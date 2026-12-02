@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-02 — Central Bank of Egypt rates, typed by the company (sql/132 + test 129, not applied)
+## 2026-12-02 — Central Bank of Egypt rates, typed by the company (sql/132 + test 129, applied to live)
 
 **Objective.** Accounting plan job 6 (Ben, Q9 = A). Companies in Egypt book foreign currency at the Central Bank of Egypt (CBE)
 rate. Before, the app only had a free reference service (Frankfurter). erp-master: buy, sell or mid is a company setting, default
@@ -35,8 +35,9 @@ mid, so Grant's answer only changes a setting.
 - No document stores a rate yet. The first one (ETA foreign-currency invoices, job 1b-3) copies the rate and its source from
   `core_fx_rate`.
 
-**Database / System Result.** Not applied. Dry run on live inside a rolled-back transaction, 2 Dec 2026: the end checks all true,
-test 129 passed, older test 048 (exchange rates) passed with 132 in place.
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master: the end checks all true; test 129 on live: ALL TESTS
+PASSED (everything rolled back). Before that, a rolled-back dry run on live: the end checks all true, test 129 passed, older test
+048 (exchange rates) passed with 132 in place.
 
 **Safety Status.** Not destructive: two new tables, new functions, `core_fx_rate` replaced with the same signature and answer
 shape; nothing dropped, no rows changed. Shared, API and web typecheck and tests pass locally (GitHub Actions is down).
