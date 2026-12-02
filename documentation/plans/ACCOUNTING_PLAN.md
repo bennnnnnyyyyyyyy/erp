@@ -121,6 +121,29 @@ cover. Every row is editable after seeding.
 Every role has a seeded account, so a new company can switch accounting on without first editing
 the chart. Each company recodes or renames any row in the chart screen.
 
+**Later additions.** VAT: group 18, 1811 `input_vat`, 2871 `output_vat` (sql/086), 2872 `vat_settlement` (sql/091).
+Grant's answers to part 6 (2 Dec 2026; Ben: "yes, take Grant's word"), sql/127, to new and existing charts (a code a company
+already used is skipped and named in its audit row):
+
+| Code | Arabic | English | Role it fills |
+|---|---|---|---|
+| 162-166 | خامات، مواد تعبئة وتغليف، قطع غيار ومهمات، إنتاج تحت التشغيل، إنتاج تام | Raw materials, packaging, spare parts and supplies, work in progress, finished goods | (manufacturing, later) |
+| 167 | بضاعة بالطريق | Goods in transit | (later) |
+| 168 | اعتمادات مستندية لشراء بضائع | Letters of credit for purchases | (later) |
+| 169 | مخصص المخزون الراكد وبطيء الحركة | Provision for slow-moving stock (reducing asset) | (year end, later) |
+| 173 | أوراق قبض (شيكات آجلة) | Notes receivable (post-dated cheques received) | (cheques, later) |
+| 179 | مخصص الديون المشكوك في تحصيلها | Provision for doubtful debts (reducing asset) | (year end, later) |
+| 1812 | دفعات مقدمة للموردين | Advances to suppliers | (later) |
+| 1813 | ضريبة الخصم والإضافة المخصومة بمعرفة العملاء | Withholding tax deducted by customers | `wht_receivable` |
+| 2873 | ضريبة الخصم والإضافة المستحقة | Withholding tax payable | `wht_payable` |
+| 2874, 2881 | التأمينات الاجتماعية المستحقة، أجور ومرتبات مستحقة | Social insurance payable, salaries and wages payable | (payroll, later) |
+| 2882 | دفعات مقدمة من العملاء | Advances from customers | (later) |
+| 35, 351 | تكاليف صناعية غير مباشرة | Indirect manufacturing costs (group), factory overhead | (manufacturing, later) |
+| 413 | خصم مسموح به | Sales discounts allowed | `sales_discounts` |
+
+The two provisions are reducing asset accounts so the balance sheet nets them against inventory and customers; the unified
+chart also has group 26 Provisions on the liabilities side. Grant checks this and every code (list sent 2 Dec 2026).
+
 ### 3.2 Tables
 
 | Table | Key columns | Rules |
