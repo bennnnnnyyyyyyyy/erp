@@ -11,6 +11,37 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 — Price differences: goods in stock and goods sold (sql/130 + test 127, applied to live)
+
+**Objective.** Accounting plan job 4 (Ben's answers of 2 Dec 2026, Q7: one in-stock / sold rule everywhere). When the supplier bills
+a price different from the received cost, the share for goods still in stock changes the average cost and only the share for goods
+already sold goes to cost of goods sold. Before, the whole difference went to 334 Purchase price differences, and a bill could only
+be saved at the order price.
+
+**Actions Completed.**
+- `sql/130_pur_price_differences.sql`: `inv__price_difference` (one rule: in-stock share = on hand now, at most the quantity
+  concerned; never below an average of 0; history in `inv_cost_log`). `pur_record_supplier_invoice` (from 088): `unitCostMinor` per
+  line, default the order price; the difference and its in-stock share are kept on the line. Non-deductible VAT now uses the same
+  split (it was all-or-nothing). `acc__post_pur_invoice` (from 088) posts Inventory and Cost of goods sold per item; 334 keeps only
+  rounding. Supplier credit and debit notes: split on approval into `pur_notes.cost_split` (a before-update trigger, set once) and
+  posted by `acc__post_pur_note` (from 094). Bills and notes from before keep their entries.
+- `sql/tests/127_pur_price_differences.sql` D1-D9. `sql/tests/089_pur_supplier_notes.sql` N5: the credit note now credits Inventory
+  (all its goods are in stock) instead of 334.
+- API `apps/api/src/modules/purchasing/routes.ts`: `POST /supplier-invoices` passes each line's optional `unitCostMinor`.
+- Old UI `apps/web/src/modules/purchasing/SupplierInvoices.tsx`: a "Price on the bill" column (default the order price) and a
+  warning when a price differs; the bill can still be saved. Arabic drafts in `apps/web/src/lib/i18nAccounting.ts`.
+- This branch includes `feat/acc-price-notes` (sql/129, applied) so both share `i18nAccounting.ts`.
+
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master; tests 127 and 089 (updated) on live: ALL TESTS PASSED
+(everything rolled back). Before that, a rolled-back dry run on live: the end checks all true, test 127 passed, and
+16 older tests passed with 130 in place (014 019 020 038 041 042 059 061 079 083 084 085 089 093 105 122; 089 with N5 updated).
+
+**Safety Status.** Not destructive: new columns with defaults (or null for older rows), functions replaced from their latest
+versions, nothing dropped, no existing rows changed. The average cost is company-wide with no layers, so "on hand now" is an estimate
+of "this receipt still in stock" (the plan's stated method). Scanning a bill (erp-master: no scanning chat any more): the draft
+now carries the bill's own price when it differs (`billMatch.ts`, `packages/shared/src/billScan.ts`), the scan screen has a "Price on
+the bill" box (`ScanBill.tsx`), and the price warning says the bill is saved at its own price (Arabic in `i18nScanning.ts`).
+
 ## 2026-12-02 — Price-only credit notes and a discount on the whole invoice (sql/129 + test 126, applied to live)
 
 **Objective.** Accounting plan job 5 (Ben's answers of 2 Dec 2026, Q8: a new account 413 Sales discounts). A company can give a

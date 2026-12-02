@@ -136,6 +136,7 @@ export type BillScanResult = {
     number: string;
     invoiceDate: string;
     taxMinor: number | null;
-    lines: { orderLineId: string; qty: number }[];
+    /** unitCostMinor: the bill's own price when it differs from the order (sql/130), per order unit, before VAT. */
+    lines: { orderLineId: string; qty: number; unitCostMinor?: number }[];
   };
 };

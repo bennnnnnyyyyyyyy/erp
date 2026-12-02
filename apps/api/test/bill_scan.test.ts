@@ -104,13 +104,15 @@ describe('the draft (the plan example)', () => {
     expect(d.draft).toMatchObject({ supplierId: 'sup-1', orderId: 'po-42', number: 'NC-1001', invoiceDate: '2026-11-20', taxMinor: 99120 });
     expect(d.draft.lines).toEqual([
       { orderLineId: 'ol-1', qty: 10 },
-      { orderLineId: 'ol-2', qty: 4 },
+      { orderLineId: 'ol-2', qty: 4, unitCostMinor: 52000 }, // the bill's own price (sql/130)
     ]);
   });
-  it('shows the price difference and says the order price is kept', () => {
+  it('shows the price difference and saves the bill at its own price (sql/130)', () => {
     const w = d.lines[1]?.warnings.find((x) => x.code === 'price_differs');
     expect(w?.values).toMatchObject({ diff: expect.stringContaining('+') });
-    expect(w?.text).toContain('saved at the order price');
+    expect(w?.text).toContain("saved at the bill's price");
+    const line = d.draft.lines.find((l) => l.orderLineId === d.lines[1]?.orderLineId);
+    expect(line?.unitCostMinor).toBeGreaterThan(0);
     expect(d.lines[0]?.warnings).toEqual([]);
     expect(d.lines[2]?.warnings.map((x) => x.code)).toEqual(['line_not_on_order']);
   });
