@@ -41,6 +41,10 @@ PASSED (everything rolled back). Before that, a rolled-back dry run on live: the
 
 **Safety Status.** Not destructive: two new tables, new functions, `core_fx_rate` replaced with the same signature and answer
 shape; nothing dropped, no rows changed. Shared, API and web typecheck and tests pass locally (GitHub Actions is down).
+Later (Ben, 2 Dec 2026: not now): automatic CBE rates via AllRatesToday. Needs its paid plan (EUR 4.99 a month) and its written
+permission to show rates to our customers (the free key forbids commercial use). Design: a shared table for automatic rates
+(migration), `runCbePass` in `jobs/fx.ts`, a 10% sanity check against the last good rate, label "Central Bank of Egypt (via
+AllRatesToday)"; typed rates stay the backup.
 
 ## 2026-12-02 — Price differences: goods in stock and goods sold (sql/130 + test 127, applied to live)
 
