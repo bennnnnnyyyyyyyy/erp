@@ -50,7 +50,7 @@ describe('e-invoicing and credit / debit note API', () => {
       einvoicingSource.match(
         /einvoicingRoutes\.(get|post|put|delete)\([^\n]*requirePermission\('einvoicing\.settings\.(read|manage)'\)/g,
       ) ?? [];
-    expect(declared.length).toBe(12);
+    expect(declared.length).toBe(18); // sql/128 added connection, callback-key, documents, send-again, items, customers
     expect(guarded.length).toBe(declared.length);
   });
 
@@ -58,7 +58,7 @@ describe('e-invoicing and credit / debit note API', () => {
     const changes =
       einvoicingSource.match(/einvoicingRoutes\.(post|put|delete)\([^\n]*requirePermission\('einvoicing\.settings\.(read|manage)'\)/g) ??
       [];
-    expect(changes.length).toBe(9);
+    expect(changes.length).toBe(11);
     expect(changes.every((x) => x.includes('einvoicing.settings.manage'))).toBe(true);
     const reads = einvoicingSource.match(/einvoicingRoutes\.get\([^\n]*requirePermission\('einvoicing\.settings\.(read|manage)'\)/g) ?? [];
     expect(reads.every((x) => x.includes('einvoicing.settings.read'))).toBe(true);

@@ -11,6 +11,31 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 — Tax Authority sending, part 1a: queue, send job, callback, one tax number (sql/128 + test 125, not applied)
+
+**Objective.** Accounting plan job 1a (Ben's answers of 2 Dec 2026, through erp-master): everything for sending invoices and notes
+to the Egyptian Tax Authority (ETA) that needs no outside access. PreProd registration (Ben) and the e-seal signer are job 1b.
+
+**Actions Completed.**
+- `sql/128_eta_sending.sql` (see sql/README.md) and `sql/tests/125_eta_sending.sql` (E1-E12: provider, callback key, queueing, the
+  job's view, answers, callback, failures, voiding, send again, one tax number, isolation and no direct writes, audit rows).
+- Shared: `eta` provider in `integrations.ts` (group `tax`); `fromInvoice.ts` takes each line's own tax rate and net amount (sql/086,
+  sql/093: a price including VAT is worked back to the price before tax, 5 decimals); tests.
+- API: `jobs/etaSend.ts` (every 5 minutes: build, check, sign, send, record; then status checks; version 0.9 until a real signer
+  exists) and `lib/etaInbound.ts` (`PUT /webhooks/eta/<connection id>/notifications/documents` and `/ping`, ApiKey checked against the
+  stored hash first). Master-key exception, Ben's yes 2 Dec 2026: both files added to agents.md and `ADMIN_DB_ALLOWED`
+  (`boundaries.test.ts`). "Check connection" for `eta` signs in once (`integrationChecks.ts`). Routes `/v1/einvoicing/connection`,
+  `callback-key`, `documents`, `documents/:id/send-again`, `items`, `customers`. `ETA_SENT` error message. Tests `eta_send.test.ts`.
+- Web (old UI): Settings, E-invoicing has the connection card (callback address, key shown once), what was sent with "Send again",
+  and forms for item ETA codes and customer tax identity (`EtaSending.tsx`); the Tax Authority card in Settings, Integrations.
+  Arabic drafts in `i18nEta.ts`.
+
+**Database / System Result.** Rolled-back dry run on live: the migration's checks all true; test 125 passed; 29 older tests that touch
+the same functions passed with 128 in place. Not applied.
+
+**Safety Status.** typecheck, vitest and biome results are in the hand-over to erp-master. Not verified against ETA: nothing has been
+sent (no PreProd login yet). After apply: run test 125 on live; then, with PreProd credentials, job 1b sends a first invoice.
+
 ## 2026-12-02 — Word templates: total in words, and a send record for a Word download (sql/126 + test 123, not applied)
 
 **Objective.** Ben's queue (2 Dec, via erp-master): the two Word template follow-ups.

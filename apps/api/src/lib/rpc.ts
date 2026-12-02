@@ -65,6 +65,12 @@ const REASONS: Record<string, { status: number; message: string; code: string }>
     message: 'Credit or debit notes still refer to this invoice: cancel or reject them first',
     code: 'active_notes',
   },
+  // sql/128: an invoice the Tax Authority has cannot be voided here.
+  ETA_SENT: {
+    status: 409,
+    message: 'The Tax Authority has this invoice: cancel it on the ETA portal or issue a credit note instead',
+    code: 'eta_sent',
+  },
   // Accounting (sql/045-049).
   UNBALANCED: { status: 400, message: 'Debits and credits must be equal', code: 'unbalanced' },
   NOT_LEAF: { status: 400, message: 'Post to a detail account, not a group account', code: 'not_leaf' },

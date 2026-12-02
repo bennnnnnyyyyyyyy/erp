@@ -288,3 +288,177 @@ einvoicingRoutes.put('/items/:id/codes', requirePermission('einvoicing.settings.
   });
   return ok(c, { id, itemType: type, itemCode: text(b.itemCode), unitCode: text(b.unitCode), taxRateId });
 });
+
+// ---------------------------------------------------------------- sending to the Tax Authority (sql/128)
+
+/** The company's callback address for ETA: our public API address, /webhooks/eta/<connection id>. ETA adds its own path to it. */
+const callbackUrl = (c: Context<AppEnv>, connectionId: string) =>
+  `${(c.env.API_PUBLIC_URL ?? new URL(c.req.url).origin).replace(/\/+$/, '')}/webhooks/eta/${connectionId}`;
+
+// The connection as the owners and admins see it (row level security shows core_integrations to them only): the callback address,
+// when its key was made, and whether sending is on. Never the key or its hash.
+einvoicingRoutes.get('/connection', requirePermission('einvoicing.settings.read'), async (c) => {
+  const { data, error } = await userDb(c)
+    .from('core_integrations')
+    .select('enabled, settings')
+    .eq('org_id', orgOf(c))
+    .eq('kind', 'eta')
+    .maybeSingle();
+  if (error) throw error;
+  const row = data as { enabled: boolean; settings: Record<string, unknown> | null } | null;
+  const conn = typeof row?.settings?.eta_connection_id === 'string' ? row.settings.eta_connection_id : null;
+  return ok(c, {
+    sending: row?.enabled ?? false,
+    callbackUrl: conn ? callbackUrl(c, conn) : null,
+    keyMadeAt: typeof row?.settings?.eta_callback_key_at === 'string' ? row.settings.eta_callback_key_at : null,
+  });
+});
+
+// A new callback key (the old one stops working). Shown in this answer only; only its SHA-256 is kept.
+einvoicingRoutes.post('/callback-key', requirePermission('einvoicing.settings.manage'), async (c) => {
+  const r = await callRpc<{ connectionId: string; key: string }>(userDb(c), 'eta_new_callback_key', {});
+  return ok(c, { callbackUrl: callbackUrl(c, r.connectionId), key: r.key });
+});
+
+const ETA_STATUSES = ['queued', 'submitted', 'valid', 'invalid', 'rejected', 'cancelled', 'withdrawn', 'failed'] as const;
+
+// What was sent and what the Tax Authority said, newest first (at most 200). ?status= filters.
+einvoicingRoutes.get('/documents', requirePermission('einvoicing.settings.read'), async (c) => {
+  const status = c.req.query('status');
+  let q = userDb(c)
+    .from('eta_documents')
+    .select(
+      'id, doc_type, invoice_id, note_id, internal_id, status, environment, eta_uuid, long_id, attempts, next_attempt_at, last_error, errors, submitted_at, decided_at, created_at',
+    )
+    .eq('org_id', orgOf(c))
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (status) {
+    if (!(ETA_STATUSES as readonly string[]).includes(status)) invalid('Unknown status');
+    q = q.eq('status', status);
+  }
+  const { data, error } = await q;
+  if (error) throw error;
+  type Row = {
+    id: string;
+    doc_type: string;
+    invoice_id: string | null;
+    note_id: string | null;
+    internal_id: string;
+    status: string;
+    environment: string | null;
+    eta_uuid: string | null;
+    long_id: string | null;
+    attempts: number;
+    next_attempt_at: string;
+    last_error: string | null;
+    errors: unknown;
+    submitted_at: string | null;
+    decided_at: string | null;
+    created_at: string;
+  };
+  return ok(
+    c,
+    ((data ?? []) as Row[]).map((r) => ({
+      id: r.id,
+      kind: r.doc_type,
+      invoiceId: r.invoice_id,
+      noteId: r.note_id,
+      number: r.internal_id,
+      status: r.status,
+      environment: r.environment,
+      etaUuid: r.eta_uuid,
+      longId: r.long_id,
+      attempts: r.attempts,
+      nextAttemptAt: r.next_attempt_at,
+      lastError: r.last_error,
+      errors: Array.isArray(r.errors) ? r.errors : [],
+      submittedAt: r.submitted_at,
+      decidedAt: r.decided_at,
+      createdAt: r.created_at,
+    })),
+  );
+});
+
+// A refused or failed document goes back in the queue (after the company fixed what was wrong).
+einvoicingRoutes.post('/documents/:id/send-again', requirePermission('einvoicing.settings.manage'), async (c) => {
+  const id = idParam(c);
+  await callRpc<void>(userDb(c), 'eta_send_again', { p_id: id });
+  return ok(c, { id, status: 'queued' });
+});
+
+// ---------------------------------------------------------------- ETA data on items and customers (screens for the routes above)
+
+// Items with their ETA codes, at most 300; ?missing=1 lists only the ones without an item code or unit.
+einvoicingRoutes.get('/items', requirePermission('einvoicing.settings.read'), async (c) => {
+  let q = userDb(c)
+    .from('inv_items')
+    .select('id, sku, name, eta_item_type, eta_item_code, eta_unit_code')
+    .eq('org_id', orgOf(c))
+    .is('deleted_at', null)
+    .order('sku')
+    .limit(300);
+  if (c.req.query('missing') === '1') q = q.or('eta_item_code.is.null,eta_unit_code.is.null');
+  const { data, error } = await q;
+  if (error) throw error;
+  type Row = {
+    id: string;
+    sku: string;
+    name: string;
+    eta_item_type: string | null;
+    eta_item_code: string | null;
+    eta_unit_code: string | null;
+  };
+  return ok(
+    c,
+    ((data ?? []) as Row[]).map((r) => ({
+      id: r.id,
+      sku: r.sku,
+      name: r.name,
+      itemType: r.eta_item_type,
+      itemCode: r.eta_item_code,
+      unitCode: r.eta_unit_code,
+    })),
+  );
+});
+
+// Customers with their tax identity, at most 300; ?missing=1 lists only the ones without a type. The tax number is the one field
+// (Ben, 2 Dec 2026): a foreign id with letters is the only one kept in the separate ETA field.
+einvoicingRoutes.get('/customers', requirePermission('einvoicing.settings.read'), async (c) => {
+  let q = userDb(c)
+    .from('sal_customers')
+    .select('id, name, tax_id_type, tax_number, tax_id, country, governate, region_city, street, building_number')
+    .eq('org_id', orgOf(c))
+    .is('deleted_at', null)
+    .order('name')
+    .limit(300);
+  if (c.req.query('missing') === '1') q = q.is('tax_id_type', null);
+  const { data, error } = await q;
+  if (error) throw error;
+  type Row = {
+    id: string;
+    name: string;
+    tax_id_type: 'B' | 'P' | 'F' | null;
+    tax_number: string | null;
+    tax_id: string | null;
+    country: string | null;
+    governate: string | null;
+    region_city: string | null;
+    street: string | null;
+    building_number: string | null;
+  };
+  return ok(
+    c,
+    ((data ?? []) as Row[]).map((r) => ({
+      id: r.id,
+      name: r.name,
+      taxIdType: r.tax_id_type,
+      taxNumber: r.tax_number ?? r.tax_id,
+      country: r.country,
+      governate: r.governate,
+      regionCity: r.region_city,
+      street: r.street,
+      buildingNumber: r.building_number,
+    })),
+  );
+});

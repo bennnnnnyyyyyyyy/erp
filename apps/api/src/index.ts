@@ -3,9 +3,11 @@ import { cors } from 'hono/cors';
 import { findModule } from '@erp/shared';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { AppEnv, Bindings } from './env';
+import { runEtaSendPass } from './jobs/etaSend';
 import { runFxPass } from './jobs/fx';
 import { runHrSyncPass } from './jobs/hrSync';
 import { runOutboxPass } from './jobs/outbox';
+import { processEtaCallback } from './lib/etaInbound';
 import { processHrWebhook } from './lib/hr/hrWebhook';
 import { processShopifyWebhook } from './lib/store/shopify';
 import { processBostaWebhook } from './lib/shipping/bosta';
@@ -54,6 +56,7 @@ app.use('/webhooks/*', rateLimit('webhook'));
 // Body caps before any handler reads the body (repo audit 2026-11-06, finding 8). Shopify order payloads are larger than the rest.
 for (const hook of ['whatsapp', 'telegram', 'paymob', 'fawry', 'bosta']) app.use(`/webhooks/${hook}`, limitBody(100 * KB));
 app.use('/webhooks/hr-app', limitBody(64 * KB));
+app.use('/webhooks/eta/*', limitBody(1 * MB));
 app.use('/webhooks/shopify', limitBody(1 * MB));
 // Private report links for Google Sheets (sql/070): no user, the token in the address is the only credential. Read-only CSV. The token
 // format is checked before any database call; every refusal (missing, revoked, expired, module off) is the same bare 404.
@@ -174,6 +177,17 @@ app.post('/webhooks/hr-app', async (c) => {
   return r.status === 200 ? c.json({ success: true, data: r.body }) : fail(c, r.status, 'Rejected', r.body.handled);
 });
 
+// Tax Authority (sql/128): ETA adds its own path to the company's address. The company is found by our connection id; the
+// ApiKey header is checked against that company's key before anything else.
+for (const what of ['documents', 'ping'] as const) {
+  app.put(`/webhooks/eta/:conn/${what === 'documents' ? 'notifications/documents' : 'ping'}`, async (c) => {
+    const raw = await c.req.text();
+    if (raw.length > 1024 * 1024) return fail(c, 413, 'Too large', 'too_large');
+    const r = await processEtaCallback(c.env, c.req.param('conn') ?? '', c.req.header('Authorization'), what, raw);
+    return r.status === 200 ? c.json({ success: true, data: r.body }) : fail(c, r.status, 'Rejected', r.body.handled);
+  });
+}
+
 app.notFound((c) => fail(c, 404, 'Not found'));
 
 app.onError((err, c) => {
@@ -209,6 +223,13 @@ export default Object.assign(app, {
       runHrSyncPass(env).then(
         (r) => r.companies > 0 && console.log('hr sync pass', JSON.stringify(r)),
         (e) => console.error('hr sync pass failed', e instanceof Error ? e.message : String(e)),
+      ),
+    );
+    // Tax Authority (sql/128): sends queued invoices and notes, and asks about the ones waiting for a verdict.
+    ctx.waitUntil(
+      runEtaSendPass(env).then(
+        (r) => r.companies > 0 && console.log('eta send pass', JSON.stringify(r)),
+        (e) => console.error('eta send pass failed', e instanceof Error ? e.message : String(e)),
       ),
     );
     // Daily exchange rates (sql/053); fetches at most every 6 hours, so most runs only check.
