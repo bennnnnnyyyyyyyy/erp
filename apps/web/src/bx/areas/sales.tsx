@@ -228,7 +228,7 @@ const invoicesListD: ListCfg<Invoice> = {
     { k: 'total', label: 'total', get: (i) => money(i.subMinor + i.vatMinor), sort: (i) => i.subMinor, num: true },
   ],
   band: (_rows, h) => { const all = invoices(h.d); const sum = (f: (i: Invoice) => boolean) => all.filter(f).reduce((s, i) => s + i.openMinor, 0); const m = new Date().toISOString().slice(0, 7); return <Kpis items={[{ label: h.t('stOverdue'), value: whole(sum((i) => i.status === 'overdue')), tone: 'bad' }, { label: h.t('stUnpaid'), value: whole(sum((i) => i.status === 'unpaid')) }, { label: h.t('dueThisWeek'), value: whole(sum((i) => i.status !== 'paid' && new Date(i.due).getTime() - Date.now() < 7 * DAY)), tone: 'warn' }, { label: h.t('vatThisMonth'), value: whole(all.filter((i) => i.date.startsWith(m)).reduce((s, i) => s + i.vatMinor, 0)) }]} />; },
-  status: { get: (i) => i.status, label: (s, h) => h.t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : 'stUnpaid'), tone: (s) => (s === 'paid' ? 'ok' : s === 'overdue' ? 'bad' : 'info'), order: ['overdue', 'unpaid', 'paid'], active: ['overdue', 'unpaid'] },
+  status: { get: (i) => (i.status === 'unpaid' && partPaid(i) ? 'part' : i.status), label: (s, h) => h.t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : s === 'part' ? 'stPartPaid' : 'stUnpaid'), tone: (s) => (s === 'paid' ? 'ok' : s === 'overdue' ? 'bad' : s === 'part' ? 'warn' : 'info'), order: ['overdue', 'part', 'unpaid', 'paid'], active: ['overdue', 'part', 'unpaid'] },
   total: (i) => i.subMinor + i.vatMinor,
   facts: (i, h) => (
     <>
@@ -250,7 +250,7 @@ export const invoicesList: ListCfg<Invoice> = {
     { k: 'due', label: 'dueOn', get: (i, h) => h.f.date(i.due), sort: (i) => i.due, muted: true },
     { k: 'total', label: 'total', get: (i) => money(i.subMinor + i.vatMinor), sort: (i) => i.subMinor, num: true },
   ],
-  status: { get: (i) => i.status, label: (s, h) => h.t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : 'stUnpaid'), tone: (s) => (s === 'paid' ? 'ok' : s === 'overdue' ? 'bad' : 'info'), order: ['overdue', 'unpaid', 'paid'], active: ['overdue', 'unpaid'] },
+  status: { get: (i) => (i.status === 'unpaid' && partPaid(i) ? 'part' : i.status), label: (s, h) => h.t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : s === 'part' ? 'stPartPaid' : 'stUnpaid'), tone: (s) => (s === 'paid' ? 'ok' : s === 'overdue' ? 'bad' : s === 'part' ? 'warn' : 'info'), order: ['overdue', 'part', 'unpaid', 'paid'], active: ['overdue', 'part', 'unpaid'] },
   total: (i) => i.subMinor + i.vatMinor,
   facts: (i, h) => (
     <>

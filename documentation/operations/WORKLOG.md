@@ -11,6 +11,27 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 (later) — New ERP screens: Ben's comments, Sales versions, sample invoices agree with balances (track-c; no SQL)
+
+**Objective:** build Ben's Lab comments of 2 Dec into the screens, make his new picks the defaults, finish and release the Sales
+versions, and make the sample invoices agree with the customer balances (erp-master's go).
+
+**Actions Completed:**
+- Picks (`bx/picks.ts`): items, on hand, invoices, invoice, POs, PO, requests, suppliers, supplier on D; customer, bill, transfer on B.
+- Shared list (`bx/kit/BxList.tsx`): every column sorts (text of rich cells too), lists open newest first; an optional scope picker.
+- Items D stock bar drawn inside its tube with "Reorder at N"; on hand D for many warehouses (picker, warehouse table, at most 4
+  columns plus "Other warehouses"); requests D one low row per request; customers D charts in words, not-due grey, credit limits
+  marked as sample (no credit-limit feature exists in the system).
+- Sales new versions finished (`bx/alt/sales/`): orders D-F, order D-F, customers E-G, customer D-F, invoices E-G, invoice E-G.
+- Sample invoices (`bx/areas/sales.tsx` `invoices()`): each customer's balance (`CUSTOMER_FACTS`) is spread over its newest invoices
+  (open, paid, part paid); late money on the newest past-due ones; two direct sample invoices where no order could hold the balance.
+  Pages that add up invoice money use the open or paid part (kit sales and money pages, new sales and money versions).
+
+**Database / System Result:** No database change. The Lab is built from tags `lab-release-3`, `lab-release-4`, `lab-release-5`, which
+hold no unfinished work (Purchasing and Stock items stay in the WIP commit 7c8f2d5). The live app is unchanged.
+
+**Safety Status:** Old UI, backend and SQL unchanged. Nothing pushed. Checks: tsc 0, Lab tests 0 on each release snapshot.
+
 ## 2026-12-02 — New ERP screens: three new versions per screen, released section by section (track-c, feat/bellvox-look; no SQL)
 
 **Objective:** Ben (2 Dec): keep his picks; add three new versions to every screen, each based on how a real ERP lays out that page.
