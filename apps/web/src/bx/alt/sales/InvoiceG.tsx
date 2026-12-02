@@ -46,7 +46,7 @@ export function InvoiceG({ d, id, go }: AltProps) {
   };
 
   return (
-    <div className="bx-page bx-wide xsl-page">
+    <div className="bx-page bx-wide xsl-page xsl-ci">
       <header data-part="bxinvoice.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('invoices'), to: '/bx/sales/invoices' }, { label: i.number }]} />
         <div className="xsl-title">
@@ -89,7 +89,7 @@ export function InvoiceG({ d, id, go }: AltProps) {
               <label className="bx-f"><span>{t('amountEgp')}</span><input inputMode="decimal" value={amt} maxLength={12} aria-invalid={!!err && err !== t('errNeeded')} onChange={(e) => { setDone(''); setAmt(e.target.value.replace(/[^\d.]/g, '')); }} /></label>
               <div className="xsl-quick"><button type="button" className="bx-link" onClick={() => setAmt((left / 100).toFixed(2))}>{t('payAll', { amount: money(left) })}</button><button type="button" className="bx-link" onClick={() => setAmt((Math.round(left / 2) / 100).toFixed(2))}>{t('payHalf')}</button></div>
               <label className="bx-f"><span>{t('paidOnL')}</span><input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} /></label>
-              <fieldset className="xsl-checks"><legend>{t('howPaid')}</legend>{(['bank', 'cash', 'cheque'] as const).map((m) => <label key={m}><input type="radio" name="xsl-method" checked={method === m} onChange={() => setMethod(m)} />{t(METHOD_KEY[m])}</label>)}</fieldset>
+              <fieldset className="xsl-radios"><legend>{t('howPaid')}</legend>{(['bank', 'cash', 'cheque'] as const).map((m) => <label key={m}><input type="radio" name="xsl-method" checked={method === m} onChange={() => setMethod(m)} />{t(METHOD_KEY[m])}</label>)}</fieldset>
               <label className="bx-f"><span>{method === 'cheque' ? t('chequeNo') : t('referenceOpt')}</span><input value={ref} maxLength={30} onChange={(e) => setRef(e.target.value)} /></label>
               {err ? <p className="bx-small bx-bad" role="alert"><Icon name="alert" size={12} /> {err}</p> : <p className="bx-small">{minor === left ? t('willBePaid') : t('willBeLeft', { amount: money(left - minor) })}</p>}
               <section className="xsl-posting" aria-label={t('postingPreview')}>

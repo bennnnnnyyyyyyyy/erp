@@ -17,7 +17,8 @@ import { OrderF } from './OrderF';
 import { OrdersD } from './OrdersD';
 import { OrdersE } from './OrdersE';
 import { OrdersF } from './OrdersF';
-import './sales.css';
+import './orders.css';
+import './ci.css';
 
 // The sales section's new versions, by screen and letter (Ben, 2 Dec 2026: three new, ERP-informed versions per screen). The ideas
 // behind each are in .temp/erp-patterns/sales.md; the names the Lab shows are in labels.ts.

@@ -30,3 +30,8 @@ export function paidOn(i: Invoice): string {
 
 /** When a customer first bought from us (sample: before the first order we hold). */
 export const CUSTOMER_SINCE: Record<string, number> = { c1: 2019, c2: 2021, c3: 2023, x4: 2020, x5: 2022, x6: 2024, x7: 2021 };
+
+/** Arabic names of the sample cities (the sample build keeps the English name only). */
+export const CITY_AR: Record<string, string> = {
+  Cairo: 'القاهرة', Giza: 'الجيزة', Alexandria: 'الإسكندرية', Tanta: 'طنطا', Dokki: 'الدقي', Hurghada: 'الغردقة', Mansoura: 'المنصورة', Dubai: 'دبي', Maadi: 'المعادي',
+};

@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, custName, DAY, daysTo, invTotal, type Invoice, Lnk } from './shared';
+import { allInvoices, custName, DAY, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort } from './shared';
 import { paidOn } from './facts';
 import { SW } from './words';
 
@@ -13,6 +13,7 @@ import { SW } from './words';
 // next thing to do.
 type Block = 'late' | 'notdue' | 'paid30' | null;
 type Range = 30 | 90 | 365;
+type Col = 'date' | 'number' | 'customer' | 'where' | 'amount' | 'open';
 
 export function InvoicesE({ d, go }: AltProps) {
   const { t } = useW(SW);
@@ -20,6 +21,7 @@ export function InvoicesE({ d, go }: AltProps) {
   const [block, setBlock] = useState<Block>(null);
   const [range, setRange] = useState<Range>(365);
   const [q, setQ] = useState('');
+  const { s: sort, by, press } = useSort<Col>('date');
   const all = allInvoices(d);
   const late = all.filter((i) => i.status === 'overdue');
   const notdue = all.filter((i) => i.status === 'unpaid');
@@ -31,9 +33,12 @@ export function InvoicesE({ d, go }: AltProps) {
   const unpaidSum = sum(late) + sum(notdue);
   const barTotal = unpaidSum + sum(paid30) || 1;
   const s = q.trim().toLowerCase();
-  const rows = (block === 'late' ? late : block === 'notdue' ? notdue : block === 'paid30' ? paid30 : all)
-    .filter((i) => Date.now() - new Date(i.date).getTime() <= range * DAY && (!s || i.number.toLowerCase().includes(s) || custName(d, i.customerId).toLowerCase().includes(s)))
-    .sort((a, b) => (a.status === 'paid' ? 1 : 0) - (b.status === 'paid' ? 1 : 0) || a.due.localeCompare(b.due));
+  const rows0 = (block === 'late' ? late : block === 'notdue' ? notdue : block === 'paid30' ? paid30 : all)
+    .filter((i) => Date.now() - new Date(i.date).getTime() <= range * DAY && (!s || i.number.toLowerCase().includes(s) || custName(d, i.customerId).toLowerCase().includes(s)));
+  // "Where it stands" sorts by how soon the money is expected: the latest-late first, paid last.
+  const rows = by(rows0, (i, k) => (k === 'date' ? i.date : k === 'number' ? i.number : k === 'customer' ? custName(d, i.customerId)
+    : k === 'where' ? (i.status === 'paid' ? -1e6 : -daysTo(i.due)) : k === 'amount' ? invTotal(i) : i.status === 'paid' ? 0 : invTotal(i)));
+  const th = (col: Col, label: keyof typeof SW, o: { num?: boolean; text?: boolean } = {}) => <SortTh col={col} s={sort} press={press} label={t(label)} num={o.num} text={o.text} />;
 
   const where = (i: Invoice) => {
     const n = daysTo(i.due);
@@ -43,24 +48,25 @@ export function InvoicesE({ d, go }: AltProps) {
   };
 
   return (
-    <div className="bx-page bx-wide xsl-page">
+    <div className="bx-page bx-wide xsl-page xsl-ci">
       <header data-part="bxinvoices.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('sales') }, { label: t('invoices') }]} />
         <div className="xsl-title"><h1 className="bx-h1">{t('invoices')}</h1></div>
       </header>
-      <section className="xsl-mbar-wrap" data-part="bxinvoices.band" aria-label={t('moneyBar')}>
-        <div className="xsl-mbar-heads">
-          <p><b>{whole(unpaidSum)}</b> {t('unpaidWord')}<span className="bx-muted bx-small"> · {t('lastYear')}</span></p>
+      <section className="xsl-mnybar-wrap" data-part="bxinvoices.band" aria-label={t('moneyBar')}>
+        <div className="xsl-mnybar-heads">
+          <p><b>{whole(unpaidSum)}</b> {t('unpaidWord')}</p>
           <p><b>{whole(sum(paid30))}</b> {t('paidWord')}<span className="bx-muted bx-small"> · {t('last30')}</span></p>
         </div>
-        <div className="xsl-mbar" role="group" aria-label={t('moneyBar')}>
+        <div className="xsl-mnybar" role="group" aria-label={t('moneyBar')}>
           {blocks.map((b) => (
-            <button key={b.k} type="button" className={`xsl-mb xsl-mb-${b.tone}`} style={{ flexGrow: Math.max(sum(b.list) / barTotal, 0.14) }} aria-pressed={block === b.k} onClick={() => setBlock(block === b.k ? null : b.k)}>
+            <button key={b.k} type="button" className={`xsl-mnyb xsl-mnyb-${b.tone}`} style={{ flexGrow: Math.max(sum(b.list) / barTotal, 0.14) }} aria-pressed={block === b.k} onClick={() => setBlock(block === b.k ? null : b.k)}>
               <b className="bx-num">{whole(sum(b.list))}</b>
               <span>{t(b.label)} · {t('countN', { n: b.list.length })}</span>
             </button>
           ))}
         </div>
+        <p className="xsl-says">{t('mbSays', { late: whole(sum(late)), notdue: whole(sum(notdue)), paid: whole(sum(paid30)) })}</p>
       </section>
       <div className="bx-cmd" role="toolbar" aria-label={t('actions')} data-part="bxinvoices.actions">
         <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/sales/orders?view=delivered')}><Icon name="plus" size={16} />{t('newInvoice')}</button>
@@ -73,13 +79,15 @@ export function InvoicesE({ d, go }: AltProps) {
         <label className="bx-f xsl-f-inline"><span>{t('dates')}</span><select value={range} onChange={(e) => setRange(Number(e.target.value) as Range)}><option value={30}>{t('last30')}</option><option value={90}>{t('last90')}</option><option value={365}>{t('lastYear')}</option></select></label>
         <span className="bx-muted bx-small">{t('rowsN', { n: rows.length })} · {whole(sum(rows))}</span>
       </div>
-      <section className="bx-panel bx-tablewrap" data-part="bxinvoices.table">
-        <table className="bx-table bx-table-rows">
-          <thead><tr><th scope="col">{t('invoiceDate')}</th><th scope="col">{t('number')}</th><th scope="col">{t('customer')}</th><th scope="col">{t('whereItStands')}</th><th scope="col" className="bx-num">{t('amount')}</th><th scope="col" className="bx-num">{t('openBalance')}</th><th scope="col"><span className="bx-sr">{t('actions')}</span></th></tr></thead>
+      <section className="bx-panel" data-part="bxinvoices.table">
+        <p className="bx-small bx-muted xsl-tablehint">{t('newestFirst')}</p>
+        <div className="bx-tablewrap">
+        <table className="bx-table bx-table-rows xsl-etable">
+          <thead><tr>{th('date', 'invoiceDate')}{th('number', 'number', { text: true })}{th('customer', 'customer', { text: true })}{th('where', 'whereItStands')}{th('amount', 'amount', { num: true })}{th('open', 'openBalance', { num: true })}<th scope="col"><span className="bx-sr">{t('actions')}</span></th></tr></thead>
           <tbody>
             {rows.map((i) => (
               <tr key={i.id} onClick={() => go(`/bx/sales/invoices/${i.id}`)}>
-                <td>{f.date(i.date)}</td>
+                <td className="xsl-nowrap">{f.date(i.date)}</td>
                 <td><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk></td>
                 <td>{custName(d, i.customerId)}</td>
                 <td>{where(i)}</td>
@@ -93,7 +101,9 @@ export function InvoicesE({ d, go }: AltProps) {
               </tr>
             ))}
           </tbody>
+          {rows.length ? <tfoot><tr><td colSpan={4}>{t('rowsN', { n: rows.length })}</td><td className="bx-num">{money(sum(rows))}</td><td className="bx-num">{money(sum(rows.filter((i) => i.status !== 'paid')))}</td><td /></tr></tfoot> : null}
         </table>
+        </div>
         {!rows.length ? <p className="bx-empty">{t('noResults')}</p> : null}
       </section>
       <p className="bx-small bx-muted">{t('sampleInvoices')}</p>

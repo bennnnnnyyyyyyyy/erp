@@ -37,7 +37,7 @@ export function InvoicesF({ d, go }: AltProps) {
   const word = (i: Invoice) => t(i.status === 'paid' ? 'pPaid' : i.status === 'overdue' ? 'pOverdue' : 'pUnpaid');
 
   return (
-    <div className="bx-page bx-wide xsl-page">
+    <div className="bx-page bx-wide xsl-page xsl-ci">
       <header data-part="bxinvoices.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('sales') }, { label: t('invoices') }]} />
         <div className="xsl-title"><h1 className="bx-h1">{t('invoices')}</h1><span className="bx-muted">· {t('dueCalendar')}</span></div>
@@ -58,6 +58,7 @@ export function InvoicesF({ d, go }: AltProps) {
         <div><span className="bx-kpi-label">{t('lateInMonth')}</span><b className="bx-num bx-bad">{whole(sum(inMonth.filter((i) => i.status === 'overdue')))}</b><small>{t('countN', { n: inMonth.filter((i) => i.status === 'overdue').length })}</small></div>
         <div><span className="bx-kpi-label">{t('paidInMonth')}</span><b className="bx-num bx-good">{whole(sum(inMonth.filter((i) => i.status === 'paid')))}</b><small>{t('countN', { n: inMonth.filter((i) => i.status === 'paid').length })}</small></div>
       </section>
+      <p className="xsl-says">{t('calSays', { late: whole(sum(inMonth.filter((i) => i.status === 'overdue'))), open: whole(sum(inMonth.filter((i) => i.status === 'unpaid'))) })}</p>
       <div className="xsl-cal-grid">
         <section className="bx-panel xsl-cal" data-part="bxinvoices.table" aria-label={t('dueCalendar')}>
           <div className="xsl-cal-wd" aria-hidden="true">{weekdays.map((w) => <span key={w}>{w}</span>)}</div>

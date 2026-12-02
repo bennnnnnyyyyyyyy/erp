@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, custName, daysTo, invTotal, type Invoice, Lnk } from './shared';
+import { allInvoices, custName, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort } from './shared';
 import { type EtaState, etaState } from './facts';
 import { SW } from './words';
 
@@ -13,6 +13,9 @@ import { SW } from './words';
 const ETA_KEY: Record<EtaState, keyof typeof SW> = { valid: 'etaValid', submitted: 'etaSubmitted', not_sent: 'etaNotSent' };
 const ETA_TONE: Record<EtaState, string> = { valid: 'ok', submitted: 'info', not_sent: 'warn' };
 const ETA_ICON = { valid: 'check', submitted: 'clock', not_sent: 'alert' } as const;
+const ETA_RANK: Record<EtaState, number> = { not_sent: 3, submitted: 2, valid: 1 };
+const PAY_RANK = { overdue: 3, unpaid: 2, paid: 1 } as const;
+type Col = 'number' | 'date' | 'due' | 'eta' | 'pay' | 'total';
 
 export function InvoicesG({ d, go }: AltProps) {
   const { t } = useW(SW);
@@ -21,8 +24,10 @@ export function InvoicesG({ d, go }: AltProps) {
   const [openOnly, setOpenOnly] = useState(false);
   const [closed, setClosed] = useState<string[]>([]);
   const [ticked, setTicked] = useState<string[]>([]);
+  const { s: sort, by, press } = useSort<Col>('date');
+  const th = (col: Col, label: keyof typeof SW, o: { num?: boolean; text?: boolean } = {}) => <SortTh col={col} s={sort} press={press} label={t(label)} num={o.num} text={o.text} />;
   const all = allInvoices(d);
-  const rows = all.filter((i) => (eta === 'all' || etaState(i) === eta) && (!openOnly || i.status !== 'paid'));
+  const rows = by(all, (i, k) => (k === 'number' ? i.number : k === 'date' ? i.date : k === 'due' ? i.due : k === 'eta' ? ETA_RANK[etaState(i)] : k === 'pay' ? PAY_RANK[i.status] : invTotal(i))).filter((i) => (eta === 'all' || etaState(i) === eta) && (!openOnly || i.status !== 'paid'));
   const custs = [...new Set(rows.map((i) => i.customerId))].sort((a, b) => sumOpen(rows, b) - sumOpen(rows, a));
   const notSent = all.filter((i) => etaState(i) === 'not_sent');
   const tick = (ids: string[], on: boolean) => setTicked(on ? [...new Set([...ticked, ...ids])] : ticked.filter((x) => !ids.includes(x)));
@@ -33,7 +38,7 @@ export function InvoicesG({ d, go }: AltProps) {
   };
 
   return (
-    <div className="bx-page bx-wide xsl-page">
+    <div className="bx-page bx-wide xsl-page xsl-ci">
       <header data-part="bxinvoices.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('sales') }, { label: t('invoices') }]} />
         <div className="xsl-title"><h1 className="bx-h1">{t('invoices')}</h1><span className="bx-muted">· {t('byCustomerWord')}</span></div>
@@ -56,9 +61,11 @@ export function InvoicesG({ d, go }: AltProps) {
         </div>
         <label className="xsl-check"><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />{t('onlyOpen')}</label>
       </div>
-      <section className="bx-panel bx-tablewrap" data-part="bxinvoices.table">
+      <section className="bx-panel" data-part="bxinvoices.table">
+        <p className="bx-small bx-muted xsl-tablehint">{t('newestFirst')}</p>
+        <div className="bx-tablewrap">
         <table className="bx-table xsl-gtable">
-          <thead><tr><th scope="col" className="bx-check"><span className="bx-sr">{t('tick')}</span></th><th scope="col">{t('number')}</th><th scope="col">{t('invoiceDate')}</th><th scope="col">{t('dueOn')}</th><th scope="col">{t('eInvoice')}</th><th scope="col">{t('payment')}</th><th scope="col" className="bx-num">{t('totalWithVat')}</th></tr></thead>
+          <thead><tr><th scope="col" className="bx-check"><span className="bx-sr">{t('tick')}</span></th>{th('number', 'number', { text: true })}{th('date', 'invoiceDate')}{th('due', 'dueOn')}{th('eta', 'eInvoice')}{th('pay', 'payment')}{th('total', 'totalWithVat', { num: true })}</tr></thead>
           {custs.map((cid) => {
             const list = rows.filter((i) => i.customerId === cid);
             const open = !closed.includes(cid);
@@ -82,8 +89,8 @@ export function InvoicesG({ d, go }: AltProps) {
                     <tr key={i.id} className="xsl-gline">
                       <td className="bx-check"><input type="checkbox" aria-label={i.number} checked={ticked.includes(i.id)} onChange={(ev) => tick([i.id], ev.target.checked)} /></td>
                       <td><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk></td>
-                      <td>{f.date(i.date)}</td>
-                      <td>{f.date(i.due)}</td>
+                      <td className="xsl-nowrap">{f.date(i.date)}</td>
+                      <td className="xsl-nowrap">{f.date(i.due)}</td>
                       <td><span className={`bx-badge bx-badge-${ETA_TONE[e]}`}><Icon name={ETA_ICON[e]} size={12} />{t(ETA_KEY[e])}</span></td>
                       <td>{status(i)}</td>
                       <td className="bx-num">{money(invTotal(i))}</td>
@@ -95,6 +102,7 @@ export function InvoicesG({ d, go }: AltProps) {
           })}
           <tfoot><tr><td /><td colSpan={5}>{t('rowsN', { n: rows.length })}{ticked.length ? ` · ${t('tickedN', { n: ticked.length })}` : ''}</td><td className="bx-num">{money(rows.reduce((s, i) => s + invTotal(i), 0))}</td></tr></tfoot>
         </table>
+        </div>
         {!rows.length ? <p className="bx-empty">{t('noResults')}</p> : null}
       </section>
       <p className="bx-small bx-muted">{t('etaSampleNote')}</p>

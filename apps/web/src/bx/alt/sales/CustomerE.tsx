@@ -4,7 +4,7 @@ import { Initial } from '../../kit/viz';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs, StatusBadge } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, facts, invTotal, Lnk, withVat } from './shared';
+import { AgeWords, allInvoices, cityName, CreditWords, facts, invTotal, Lnk, personName, withVat } from './shared';
 import { Missing } from './Missing';
 import { CUSTOMER_SINCE, paidOn } from './facts';
 import { SW } from './words';
@@ -53,10 +53,10 @@ export function CustomerE({ d, id, go }: AltProps) {
   );
 
   return (
-    <div className="bx-page bx-wide xsl-page">
+    <div className="bx-page bx-wide xsl-page xsl-ci">
       <header data-part="bxcustomer.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('customers'), to: '/bx/sales/customers' }, { label: c.name }]} />
-        <h1 className="bx-h1">{c.name}</h1>
+        <div className="xsl-title"><h1 className="bx-h1">{c.name}</h1>{x?.overdueMinor ? <span className="bx-badge bx-badge-bad">{t('tagLate', { n: x.daysLate })}</span> : <span className="bx-badge bx-badge-ok">{t('stOnTime')}</span>}</div>
       </header>
       <div className="bx-cmd" role="toolbar" aria-label={t('actions')} data-part="bxcustomer.actions">
         <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/sales/orders/new')}><Icon name="plus" size={16} />{t('newOrder')}</button>
@@ -69,22 +69,22 @@ export function CustomerE({ d, id, go }: AltProps) {
           <dl className="xsl-dl xsl-dl-stack" data-part="bxcustomer.general">
             <div><dt>{t('contact')}</dt><dd>{c.contact}</dd></div>
             <div><dt>{t('phone')}</dt><dd><bdi>{c.phone}</bdi></dd></div>
-            <div><dt>{t('city')}</dt><dd>{c.city}</dd></div>
-            <div><dt>{t('salesperson')}</dt><dd>{x?.salesperson ?? '—'}</dd></div>
+            <div><dt>{t('city')}</dt><dd>{cityName(c.city, ar)}</dd></div>
+            <div><dt>{t('salesperson')}</dt><dd>{personName(x?.salesperson, ar)}</dd></div>
           </dl>
           <dl className="xsl-dl xsl-dl-stack xsl-mt" data-part="bxcustomer.totals">
-            <div><dt>{t('balance')}</dt><dd className="bx-num">{whole(x?.balanceMinor ?? 0)}</dd></div>
-            <div><dt>{t('overdueWord')}</dt><dd className={x?.overdueMinor ? 'bx-bad' : undefined}>{x?.overdueMinor ? t('lateBy', { amount: whole(x.overdueMinor), n: x.daysLate }) : t('nothingLate')}</dd></div>
-            <div><dt>{t('creditLimit')}</dt><dd className="bx-num">{whole(x?.limitMinor ?? 0)}</dd></div>
+            <div><dt>{t('balance')}</dt><dd><b className="bx-num">{whole(x?.balanceMinor ?? 0)}</b><AgeWords id={c.id} wide /></dd></div>
+            <div><dt>{t('creditLimit')} <span className="bx-muted">{t('sampleWord')}</span></dt><dd><CreditWords id={c.id} /></dd></div>
           </dl>
+          <p className="bx-small bx-muted">{t('creditSampleNote')}</p>
         </aside>
         <div className="xsl-tlmain">
           <section className="bx-panel xsl-pad xsl-composer" data-part="bxcustomer.next">
             <label htmlFor="xsl-ce-note" className="bx-h3">{t('addNote')}</label>
             <textarea id="xsl-ce-note" rows={2} maxLength={500} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t('notePlaceholderCust')} />
-            <div className="xsl-compose-acts"><span className="bx-small bx-muted">{t('notesStayHere')}</span><button type="button" className="bx-btn bx-btn-primary" disabled={!draft.trim()} onClick={add}>{t('saveNote')}</button></div>
+            <div className="xsl-note-acts"><span className="bx-small bx-muted">{t('notesStayHere')}</span><button type="button" className="bx-btn bx-btn-primary" disabled={!draft.trim()} onClick={add}>{t('saveNote')}</button></div>
           </section>
-          <div className="xsl-chiprow" role="group" aria-label={t('show')}>
+          <div className="xsl-kindrow" role="group" aria-label={t('show')}>
             {(['order', 'invoice', 'payment', 'note'] as const).map((k) => (
               <button key={k} type="button" className="bx-chip" aria-pressed={kinds.includes(k)} onClick={() => setKinds(kinds.includes(k) ? kinds.filter((y) => y !== k) : [...kinds, k])}>
                 <Icon name={ICON[k]} size={14} />{t(KIND_KEY[k])}

@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { ages, allInvoices, chev, facts, invTotal, Lnk, withVat } from './shared';
+import { AgeKey, AgeWords, ages, allInvoices, chev, cityName, CreditWords, facts, invTotal, Lnk, notDue, personName, withVat } from './shared';
 import { Missing } from './Missing';
 import { BUYER_TAX_ID, CUSTOMER_SINCE } from './facts';
 import { SW } from './words';
@@ -56,19 +56,19 @@ export function CustomerF({ d, id, go }: AltProps) {
           {opts.suffix ? <span className="bx-muted">{opts.suffix}</span> : null}
           {errs[k] ? <small id={`xsl-bp-${k}-e`} className="bx-bad"><Icon name="alert" size={12} /> {errs[k]}</small> : null}
         </span>
-      ) : <output id={`xsl-bp-${k}`} className="xsl-bp-val">{k === 'phone' ? <bdi>{v[k]}</bdi> : v[k] || '—'}{opts.suffix ? ` ${opts.suffix}` : ''}</output>}
+      ) : <output id={`xsl-bp-${k}`} className="xsl-bp-val">{k === 'phone' ? <bdi>{v[k]}</bdi> : k === 'city' ? cityName(v[k], ar) || '—' : v[k] || '—'}{opts.suffix ? ` ${opts.suffix}` : ''}</output>}
     </div>
   );
   const fixed = (label: keyof typeof SW, value: ReactNode) => <div className="xsl-bp-field"><span className="xsl-bp-l">{t(label)}</span><span className="xsl-bp-val">{value}</span></div>;
 
   return (
-    <div className="bx-page bx-wide xsl-page xsl-bp">
+    <div className="bx-page bx-wide xsl-page xsl-ci xsl-bp">
       <header data-part="bxcustomer.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('customers'), to: '/bx/sales/customers' }, { label: c.name }]} />
         <div className="xsl-title">
           <p className="bx-kicker">{t('bpMaster')}</p>
           <h1 className="bx-h1">{c.name}</h1>
-          <span className="xsl-pager">
+          <span className="xsl-recnav">
             <button type="button" className="bx-icon-btn" disabled={!prev || edit} onClick={() => prev && go(`/bx/sales/customers/${prev.id}`)} aria-label={t('prevRecord')}><Icon name={ch.start} size={16} /></button>
             <button type="button" className="bx-icon-btn" disabled={!next || edit} onClick={() => next && go(`/bx/sales/customers/${next.id}`)} aria-label={t('nextRecord')}><Icon name={ch.end} size={16} /></button>
           </span>
@@ -105,7 +105,7 @@ export function CustomerF({ d, id, go }: AltProps) {
           <div className="xsl-bp-grid">
             {fixed('customer', c.name)}
             {field('city', 'city')}
-            {fixed('salesperson', x?.salesperson ?? '—')}
+            {fixed('salesperson', personName(x?.salesperson, ar))}
             {fixed('customerSinceL', String(CUSTOMER_SINCE[c.id] ?? '—'))}
             {fixed('ordersWord', String(orders.length))}
             {fixed('soldSoFar', whole(orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + withVat(o), 0)))}
@@ -115,14 +115,18 @@ export function CustomerF({ d, id, go }: AltProps) {
         ) : tab === 'address' ? (
           <div className="xsl-bp-grid">{field('address', 'address', { max: 120 })}{field('city', 'city')}{fixed('country', t('egypt'))}</div>
         ) : tab === 'terms' ? (
-          <div className="xsl-bp-grid">{field('terms', 'paymentTerms', { num: true, max: 3, suffix: t('daysWord') })}{field('limit', 'creditLimit', { num: true, max: 9, suffix: 'EGP' })}{fixed('priceList', t('standardPrices'))}</div>
+          <div className="xsl-bp-grid">{field('terms', 'paymentTerms', { num: true, max: 3, suffix: t('daysWord') })}{field('limit', 'creditLimit', { num: true, max: 9, suffix: 'EGP' })}{fixed('creditUsed', <CreditWords id={c.id} />)}{fixed('priceList', t('standardPrices'))}<p className="bx-small bx-muted xsl-bp-wide">{t('creditSampleNote')}</p></div>
         ) : (
           <div data-part="bxcustomer.totals">
+            <div className="bx-tablewrap">
             <table className="bx-table">
               <caption className="xsl-cap">{t('balanceByAge')}</caption>
-              <thead><tr><th scope="col">0–30</th><th scope="col">31–60</th><th scope="col">61–90</th><th scope="col">90+</th><th scope="col" className="bx-num">{t('total')}</th></tr></thead>
-              <tbody><tr>{a.map((n, i) => <td key={i} className={`bx-num${i > 0 && n ? ' bx-bad' : ''}`}>{whole(n)}</td>)}<td className="bx-num"><b>{whole(x?.balanceMinor ?? 0)}</b></td></tr></tbody>
+              <thead><tr><th scope="col" className="bx-num">{t('notDueYet')}</th>{['1–30', '31–60', '61–90', '90+'].map((b) => <th key={b} scope="col" className="bx-num">{t('lateTotal')} {b}</th>)}<th scope="col" className="bx-num">{t('total')}</th></tr></thead>
+              <tbody><tr><td className="bx-num">{whole(notDue(c.id))}</td>{a.map((n, i) => <td key={i} className={`bx-num${n ? ' bx-bad' : ' bx-muted'}`}>{whole(n)}</td>)}<td className="bx-num"><b>{whole(x?.balanceMinor ?? 0)}</b></td></tr></tbody>
             </table>
+            </div>
+            <div className="xsl-mt"><AgeWords id={c.id} wide /></div>
+            <AgeKey />
             <h2 className="bx-h3 xsl-mt">{t('openItems')}</h2>
             <ul className="xsl-mini">
               {inv.filter((i) => i.status !== 'paid').map((i) => <li key={i.id}><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk><span className="bx-muted">{f.date(i.due)}</span><b className={`bx-num${i.status === 'overdue' ? ' bx-bad' : ''}`}>{money(invTotal(i))}</b></li>)}

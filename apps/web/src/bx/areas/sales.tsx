@@ -14,7 +14,8 @@ const DAY = 86_400_000;
 export type Invoice = { id: string; number: string; order: Order; customerId: string; date: string; due: string; subMinor: number; vatMinor: number; status: 'paid' | 'unpaid' | 'overdue' };
 export function invoices(d: Data): Invoice[] {
   return d.orders.filter((o) => o.status === 'delivered').map((o) => {
-    const date = new Date(new Date(o.createdAt).getTime() + DAY).toISOString();
+    // Invoiced the day after the order, but never dated after today (sample dates are never in the future).
+    const date = new Date(Math.min(new Date(o.createdAt).getTime() + DAY, Date.now())).toISOString();
     const due = new Date(new Date(date).getTime() + 30 * DAY).toISOString();
     const late = new Date(due).getTime() < Date.now();
     const owes = (CUSTOMER_FACTS[o.customerId]?.overdueMinor ?? 0) > 0;

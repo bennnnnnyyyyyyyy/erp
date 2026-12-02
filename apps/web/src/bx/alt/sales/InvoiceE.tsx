@@ -30,7 +30,7 @@ export function InvoiceE({ d, id, go }: AltProps) {
   ];
 
   return (
-    <div className="bx-page xsl-page xsl-stripe">
+    <div className="bx-page xsl-page xsl-ci xsl-amt">
       <header data-part="bxinvoice.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('invoices'), to: '/bx/sales/invoices' }, { label: i.number }]} />
         <p className="bx-kicker">{t('invoiceWord')} · {i.number}</p>
@@ -43,15 +43,15 @@ export function InvoiceE({ d, id, go }: AltProps) {
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => window.print()}><Icon name="download" size={16} />{t('downloadPdf')}</button>
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/soon/sendEmail')}><Icon name="send" size={16} />{t('sendByEmail')}</button>
       </div>
-      <dl className="xsl-stripe-sum" data-part="bxinvoice.general">
+      <dl className="xsl-amt-sum" data-part="bxinvoice.general">
         <div><dt>{t('billTo')}</dt><dd><Lnk to={`/bx/sales/customers/${i.customerId}`} go={go}>{c?.name}</Lnk></dd></div>
         <div><dt>{t('invoiceDate')}</dt><dd>{f.date(i.date)}</dd></div>
         <div><dt>{t('dueOn')}</dt><dd>{f.date(i.due)}</dd></div>
         <div><dt>{t('fromOrder')}</dt><dd><Lnk to={`/bx/sales/orders/${i.order.id}`} go={go}>{i.order.number}</Lnk></dd></div>
       </dl>
-      <div className="xsl-stripe-grid">
-        <div className="xsl-stripe-main">
-          <section className="xsl-stripe-sec" data-part="bxinvoice.next" aria-label={t('timeline')}>
+      <div className="xsl-amt-grid">
+        <div className="xsl-amt-main">
+          <section className="xsl-amt-sec" data-part="bxinvoice.next" aria-label={t('timeline')}>
             <h2 className="bx-h2">{t('timeline')}</h2>
             <ol className="xsl-steps2">
               {steps.map((s, k) => (
@@ -63,7 +63,7 @@ export function InvoiceE({ d, id, go }: AltProps) {
               ))}
             </ol>
           </section>
-          <section className="xsl-stripe-sec" data-part="bxinvoice.lines">
+          <section className="xsl-amt-sec" data-part="bxinvoice.lines">
             <h2 className="bx-h2">{t('lineItems')}</h2>
             <div className="bx-tablewrap">
               <table className="bx-table">
@@ -79,14 +79,14 @@ export function InvoiceE({ d, id, go }: AltProps) {
               <div className="bx-totals-big"><dt>{t('amountDue')}</dt><dd>{money(i.status === 'paid' ? 0 : total)}</dd></div>
             </dl>
           </section>
-          <section className="xsl-stripe-sec">
+          <section className="xsl-amt-sec">
             <h2 className="bx-h2">{t('paymentsWord')}</h2>
             {i.status === 'paid' ? (
               <ul className="xsl-mini"><li><span><Icon name="check" size={14} /> {t('bankTransfer')}</span><span className="bx-muted">{f.date(paidOn(i))}</span><b className="bx-num">{money(total)}</b></li></ul>
             ) : <p className="bx-muted">{t('noPaymentsYet')}</p>}
           </section>
         </div>
-        <aside className="xsl-stripe-side" data-part="bxinvoice.side">
+        <aside className="xsl-amt-side" data-part="bxinvoice.side">
           <h2 className="bx-h3">{t('details')}</h2>
           <dl className="xsl-dl xsl-dl-stack">
             <div><dt>{t('from')}</dt><dd>{seller}</dd></div>

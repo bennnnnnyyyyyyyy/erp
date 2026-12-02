@@ -28,7 +28,7 @@ export function InvoiceF({ d, id, go }: AltProps) {
   const taxSum = lines.reduce((s, l) => s + l.tax, 0);
 
   return (
-    <div className="bx-page bx-wide xsl-page xsl-eta">
+    <div className="bx-page bx-wide xsl-page xsl-ci xsl-eta">
       <header data-part="bxinvoice.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('invoices'), to: '/bx/sales/invoices' }, { label: i.number }]} />
         <div className="xsl-title"><h1 className="bx-h1">{t('taxInvoice')} {i.number}</h1><span className={`bx-badge bx-badge-${eta === 'valid' ? 'ok' : eta === 'submitted' ? 'info' : 'warn'}`}>{t(eta === 'valid' ? 'etaValid' : eta === 'submitted' ? 'etaSubmitted' : 'etaNotSent')}</span></div>
@@ -61,16 +61,14 @@ export function InvoiceF({ d, id, go }: AltProps) {
           </div>
           <div className="bx-tablewrap" data-part="bxinvoice.lines">
             <table className="bx-table xsl-eta-lines">
-              <thead><tr><th scope="col">{t('itemCode')}</th><th scope="col">{t('description')}</th><th scope="col">{t('unitWord')}</th><th scope="col" className="bx-num">{t('qty')}</th><th scope="col" className="bx-num">{t('unitPrice')}</th><th scope="col" className="bx-num">{t('netAmount')}</th><th scope="col">{t('taxType')}</th><th scope="col" className="bx-num">{t('taxAmount')}</th><th scope="col" className="bx-num">{t('lineTotal')}</th></tr></thead>
+              <thead><tr><th scope="col">{t('itemCode')}</th><th scope="col">{t('description')}</th><th scope="col" className="bx-num">{t('qty')}</th><th scope="col" className="bx-num">{t('unitPrice')}</th><th scope="col" className="bx-num">{t('netAmount')}</th><th scope="col" className="bx-num">{t('taxAmount')} <span className="xsl-vatpill">T1 · 14%</span></th><th scope="col" className="bx-num">{t('lineTotal')}</th></tr></thead>
               <tbody>{lines.map((l, k) => (
                 <tr key={k}>
                   <td className="xsl-mono">{EGS_CODE[l.itemId] ?? '—'}</td>
                   <td>{ar ? l.it?.nameAr : l.it?.name}</td>
-                  <td>{l.it?.uom}</td>
-                  <td className="bx-num">{l.qty}</td>
+                  <td className="bx-num">{l.qty} <span className="bx-muted bx-small">{l.it?.uom}</span></td>
                   <td className="bx-num">{money(l.unitPriceMinor)}</td>
                   <td className="bx-num">{money(l.net)}</td>
-                  <td><span className="xsl-taxpill">T1 · 14%</span></td>
                   <td className="bx-num">{money(l.tax)}</td>
                   <td className="bx-num">{money(l.net + l.tax)}</td>
                 </tr>
