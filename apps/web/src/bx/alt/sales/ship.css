@@ -1,0 +1,6 @@
+/* Ship now confirm (bx/alt/sales/ship.tsx). Every class starts with xs-ship. */
+.xs-ship-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.35); }
+.xs-ship { inline-size: min(480px, 100%); max-block-size: calc(100vh - 32px); overflow: auto; padding: 20px; background: var(--bx-surface); color: var(--bx-ink); border: 1px solid var(--bx-line-2); border-radius: var(--bx-r-lg); box-shadow: 0 12px 32px rgb(0 0 0 / 0.2); }
+.xs-ship h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.xs-ship p { margin: 8px 0; }
+.xs-ship-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-block-start: 12px; }

@@ -10,6 +10,7 @@ import { withVat } from '../../ui';
 import { useCompanyName, useW } from '../kit';
 import { useT } from '../../words';
 import { SW } from './words';
+import { askShip, useCanIssue } from './ship';
 
 // Small helpers shared by the sales section's new versions (bx/alt/sales). Only this folder uses them.
 
@@ -187,10 +188,13 @@ export type OrderAct = { label: string; icon: IconName; doIt: () => void };
 export function useOrderAct(go: Go, reload: () => void) {
   const { t } = useW(SW);
   const r = useRun(reload);
+  const canIssue = useCanIssue();
   const primary = (o: Order): OrderAct | null => {
     if (o.past) return null;
     if (o.status === 'open') return { label: t('askStock'), icon: 'box', doIt: () => void r.run(() => act.requestStock(o.id), t('doneAsked', { n: o.number })) };
     if (o.status === 'stock_requested') return { label: t('openRequest'), icon: 'file', doIt: () => go(o.requestId ? `/bx/stock/requests/${o.requestId}` : '/bx/stock/requests') };
+    // Ben, 2 Dec 2026: "Ready to ship" ships in one press, for someone who may issue stock. Others still go to the stock request.
+    if (o.status === 'approved' && o.requestId && canIssue) return { label: t('shipNow'), icon: 'truck', doIt: () => askShip(o, r.setMsg, reload) };
     if (o.status === 'approved') return { label: t('shipFromRequest'), icon: 'truck', doIt: () => go(o.requestId ? `/bx/stock/requests/${o.requestId}` : '/bx/stock/requests') };
     if (o.status === 'delivered') return { label: t('openInvoice'), icon: 'file', doIt: () => go(`/bx/sales/invoices/i-${o.id}`) };
     return null;
