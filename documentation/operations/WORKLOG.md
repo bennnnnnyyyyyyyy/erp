@@ -11,6 +11,24 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 — New ERP screens: three new versions per screen, released section by section (track-c, feat/bellvox-look; no SQL)
+
+**Objective:** Ben (2 Dec): keep his picks; add three new versions to every screen, each based on how a real ERP lays out that page.
+
+**Actions Completed:**
+- New versions in `apps/web/src/bx/alt/<section>/` (own words, labels and CSS prefix); `bx/alt/gate.tsx` swaps a page for its new version.
+- Released in the Lab: Settings D-F, Reports E-G, Home F-H, Money D-F, Accounting D-F, Stock moves (requests, transfers, counts).
+- Review fixes on Money, Accounting and Stock moves: figures that did not agree (still owed, opening balance, VAT after credit,
+  approved requests to issue), clipped tables, one competitor name in page text removed.
+- Sample data: the VAT closing entry is never dated after today (`lib/demoAccounting.ts`); the sample warehouses have Arabic names
+  (`lib/demoInventory.ts`), shown on Arabic pages by `warehouseName` (`bx/data.ts`).
+- Sales, Purchasing and Stock items: half-done, in the WIP commit 7c8f2d5; not released.
+
+**Database / System Result:** No database change. The Lab (bellvox-lab.pages.dev) is built from tags `lab-release-money-acc-moves`
+and `lab-release-2`, which hold no unfinished work. The live app is unchanged.
+
+**Safety Status:** Old UI and backend unchanged. Nothing pushed. Checks: tsc 0 and 429 Lab tests passed before each release.
+
 ## 2026-12-01 — New ERP screens: Ben's picks as defaults, his comments, and page-specific versions D (track-c, feat/bellvox-look; no SQL)
 
 **Objective.** Ben voted in Lab v3 and said the pages all look the same, then: "keep what I chose; introduce new versions". Screens 33
