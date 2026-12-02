@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-02 — Price differences: goods in stock and goods sold (sql/130 + test 127, not applied)
+## 2026-12-02 — Price differences: goods in stock and goods sold (sql/130 + test 127, applied to live)
 
 **Objective.** Accounting plan job 4 (Ben's answers of 2 Dec 2026, Q7: one in-stock / sold rule everywhere). When the supplier bills
 a price different from the received cost, the share for goods still in stock changes the average cost and only the share for goods
@@ -32,13 +32,15 @@ be saved at the order price.
   warning when a price differs; the bill can still be saved. Arabic drafts in `apps/web/src/lib/i18nAccounting.ts`.
 - This branch includes `feat/acc-price-notes` (sql/129, applied) so both share `i18nAccounting.ts`.
 
-**Database / System Result.** Not applied. Rolled-back dry run on live (2 Dec 2026): the end checks all true, test 127 passed, and
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master; tests 127 and 089 (updated) on live: ALL TESTS PASSED
+(everything rolled back). Before that, a rolled-back dry run on live: the end checks all true, test 127 passed, and
 16 older tests passed with 130 in place (014 019 020 038 041 042 059 061 079 083 084 085 089 093 105 122; 089 with N5 updated).
 
 **Safety Status.** Not destructive: new columns with defaults (or null for older rows), functions replaced from their latest
 versions, nothing dropped, no existing rows changed. The average cost is company-wide with no layers, so "on hand now" is an estimate
-of "this receipt still in stock" (the plan's stated method). The scanning screen's text "The bill is saved at the order price"
-(`apps/api/src/modules/purchasing/billMatch.ts`, the scanning chat's file) is now out of date: erp-master tells that chat.
+of "this receipt still in stock" (the plan's stated method). Scanning a bill (erp-master: no scanning chat any more): the draft
+now carries the bill's own price when it differs (`billMatch.ts`, `packages/shared/src/billScan.ts`), the scan screen has a "Price on
+the bill" box (`ScanBill.tsx`), and the price warning says the bill is saved at its own price (Arabic in `i18nScanning.ts`).
 
 ## 2026-12-02 — Price-only credit notes and a discount on the whole invoice (sql/129 + test 126, applied to live)
 
