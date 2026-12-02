@@ -2,15 +2,16 @@
 // screen offer sensible quantities and show the amount still owed.
 import { vatLine, vatLineInclusive, vatTotals, type VatLine } from '@erp/shared';
 
-export type NoteForMath = { kind: string; status: string; lines: { invoiceLineId: string; qty: number }[] };
+export type NoteForMath = { kind: string; adjusts?: string; status: string; lines: { invoiceLineId: string; qty: number }[] };
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
-/** Quantity of one invoice line already credited by approved notes or waiting for approval (rejected and cancelled notes free it again). */
+/** Quantity of one invoice line already credited by approved notes or waiting for approval (rejected and cancelled notes free it again).
+ *  A price-only note (sql/129) takes value, not goods, so it does not count here. */
 export function creditedQty(notes: NoteForMath[], invoiceLineId: string): number {
   let sum = 0;
   for (const n of notes) {
-    if (n.kind !== 'credit' || (n.status !== 'submitted' && n.status !== 'approved')) continue;
+    if (n.kind !== 'credit' || n.adjusts === 'price' || (n.status !== 'submitted' && n.status !== 'approved')) continue;
     for (const l of n.lines) if (l.invoiceLineId === invoiceLineId) sum += l.qty;
   }
   return round3(sum);
@@ -19,6 +20,24 @@ export function creditedQty(notes: NoteForMath[], invoiceLineId: string): number
 /** How much of an invoice line can still be credited: invoiced minus already credited or waiting, never below zero. */
 export function creditableLeft(invoicedQty: number, notes: NoteForMath[], invoiceLineId: string): number {
   return Math.max(0, round3(invoicedQty - creditedQty(notes, invoiceLineId)));
+}
+
+/** A discount on the whole invoice spread over its lines in proportion to their value (qty x unit price), exactly as
+ *  sal_submit_invoice_discount does it (sql/129): each line gets the whole part of its share, and the lines with the largest
+ *  remainders get the piasters left over (ties: invoice order). Returns one part per line, in minor units. */
+export function spreadDiscount(values: number[], amountMinor: number): number[] {
+  const total = values.reduce((a, b) => a + b, 0);
+  if (total <= 0 || amountMinor <= 0) return values.map(() => 0);
+  const exact = values.map((v) => (amountMinor * v) / total);
+  const parts = exact.map((e) => Math.floor(e));
+  let rest = amountMinor - parts.reduce((a, b) => a + b, 0);
+  const order = exact.map((e, i) => ({ i, frac: e - Math.floor(e) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (const o of order) {
+    if (rest <= 0) break;
+    parts[o.i] = (parts[o.i] ?? 0) + 1;
+    rest -= 1;
+  }
+  return parts;
 }
 
 /** Money of a note from its lines, in minor units, rounded per the database (quantity times unit price). */

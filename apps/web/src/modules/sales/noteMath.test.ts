@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCancel, canDecide, creditableLeft, creditedQty, netInvoiceMinor, noteTotalMinor, noteVatTotals, type NoteForMath } from './noteMath';
+import { canCancel, canDecide, creditableLeft, creditedQty, netInvoiceMinor, noteTotalMinor, noteVatTotals, spreadDiscount, type NoteForMath } from './noteMath';
 
 const note = (kind: string, status: string, qty: number, id = 'L1'): NoteForMath => ({ kind, status, lines: [{ invoiceLineId: id, qty }] });
 
@@ -44,5 +44,22 @@ describe('note VAT (sql/086)', () => {
   });
   it('is the plain total when the invoice had no VAT', () => {
     expect(noteVatTotals([{ qty: 2, unitPriceMinor: 12550 }])).toEqual({ netMinor: 25100, taxMinor: 0, grossMinor: 25100 });
+  });
+});
+
+describe('price-only notes and a discount on the whole invoice (sql/129)', () => {
+  it('does not count a price-only note as goods credited', () => {
+    const priceOnly: NoteForMath = { kind: 'credit', adjusts: 'price', status: 'approved', lines: [{ invoiceLineId: 'L1', qty: 5 }] };
+    expect(creditedQty([priceOnly, note('credit', 'approved', 2)], 'L1')).toBe(2);
+    expect(creditableLeft(5, [priceOnly], 'L1')).toBe(5);
+  });
+
+  it('spreads a discount as the database does (test 126 P4 and P5)', () => {
+    expect(spreadDiscount([1665, 1050], 272)).toEqual([167, 105]);
+    expect(spreadDiscount([1665, 1050], 100)).toEqual([61, 39]);
+    expect(spreadDiscount([100, 100, 100], 100)).toEqual([34, 33, 33]);
+    expect(spreadDiscount([1665, 1050], 0)).toEqual([0, 0]);
+    const parts = spreadDiscount([333, 777, 1], 999);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(999);
   });
 });
