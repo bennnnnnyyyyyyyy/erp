@@ -49,7 +49,7 @@ export function CountsH({ d, go, reload }: AltProps) {
               return (
                 <tr key={c.id} className={c.status === 'submitted' && !c.past ? 'xs2c-r-wait' : undefined}>
                   <td className="xs2c-nowrap">{f.date(c.createdAt)}</td>
-                  <td><To go={go} to={`/bx/stock/counts/${c.id}`}>{c.number}</To></td>
+                  <td className="xs2c-nowrap"><To go={go} to={`/bx/stock/counts/${c.id}`}>{c.number}</To></td>
                   <td>{itemName(d, c.itemId, ar)}<small className="xs2c-sub">{reasonOf(c, ar)} · {person(c.requesterId, ar)}</small></td>
                   <td>{wh(d, c.warehouseId)}</td>
                   <td className="bx-num"><DeltaWords c={c} unit={uom(d, c.itemId)} /></td>

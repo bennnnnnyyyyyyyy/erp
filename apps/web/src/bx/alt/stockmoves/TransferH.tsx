@@ -40,11 +40,11 @@ export function TransferH({ d, id, go }: AltProps) {
           <div className="xs2c-p-title"><h2>{both('transferNote')}</h2><p className="xs2c-p-no">{x.number}</p></div>
         </header>
         <div className="xs2c-p-route">
-          <div><p className="xs2c-p-k">{both('from')}</p><p className="xs2c-p-v">{wh(d, x.fromWarehouseId)}</p><p className="xs2c-p-mute">{both('sentOn')}: {dEn(x.dispatchedAt)}</p></div>
+          <div><p className="xs2c-p-k">{both('from')}</p><p className="xs2c-p-v">{wh(d, x.fromWarehouseId)}</p><p className="xs2c-p-mute"><bdi>{both('sentOn')}</bdi>: <bdi>{dEn(x.dispatchedAt)}</bdi></p></div>
           <span className="xs2c-p-arrow" aria-hidden="true">→</span>
-          <div><p className="xs2c-p-k">{both('to')}</p><p className="xs2c-p-v">{wh(d, x.toWarehouseId)}</p><p className="xs2c-p-mute">{both('gotOn')}: {dEn(x.receivedAt)}</p></div>
+          <div><p className="xs2c-p-k">{both('to')}</p><p className="xs2c-p-v">{wh(d, x.toWarehouseId)}</p><p className="xs2c-p-mute"><bdi>{both('gotOn')}</bdi>: <bdi>{dEn(x.receivedAt)}</bdi></p></div>
         </div>
-        <p className="xs2c-p-mute">{both('reason')}: {x.reason}{reasonOf(x, true) !== x.reason ? <> · <span dir="rtl" lang="ar">{reasonOf(x, true)}</span></> : null}</p>
+        <p className="xs2c-p-mute"><bdi>{both('reason')}</bdi>: <bdi>{x.reason}</bdi>{reasonOf(x, true) !== x.reason ? <> · <span dir="rtl" lang="ar">{reasonOf(x, true)}</span></> : null}</p>
         <table className="xs2c-p-lines" data-part="bxtransfer.lines">
           <thead><tr><th scope="col">{both('code')}</th><th scope="col">{both('item')}</th><th scope="col" className="xs2c-n">{both('qty')}</th><th scope="col" className="xs2c-n">{both('sentBox')}</th><th scope="col" className="xs2c-n">{both('gotBox')}</th></tr></thead>
           <tbody>{x.lines.map((l, i) => { const it = itemOf(d, l.itemId); return (

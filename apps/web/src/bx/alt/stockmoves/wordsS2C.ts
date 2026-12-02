@@ -44,8 +44,8 @@ export const S2CW = {
   stGot: ['Received', 'استُلم'],
   stRejected: ['Rejected', 'رُفض'],
   stCancelled: ['Cancelled', 'أُلغي'],
-  tookDays: ['{n} days on the road', '{n} يوم في الطريق'],
-  onRoadDays: ['on the road {n} days', 'في الطريق منذ {n} يوم'],
+  tookDays: ['days on the road: {n}', 'أيام في الطريق: {n}'],
+  onRoadDays: ['days on the road so far: {n}', 'أيام في الطريق حتى الآن: {n}'],
 
   // Transfer G
   sendNow: ['Send it from {from}', 'أرسله من {from}'],
@@ -108,7 +108,7 @@ export const S2CW = {
   onShelf: ['On the shelf', 'على الرف'],
   lastCounted: ['last counted {n} days ago', 'آخر جرد منذ {n} يوم'],
   neverCounted: ['never counted', 'لم يُجرد أبدًا'],
-  movedN: ['moved {n} times in 30 days', 'تحرك {n} مرات في 30 يومًا'],
+  movedN: ['moves in 30 days: {n}', 'الحركات في 30 يومًا: {n}'],
   lowNow: ['low stock', 'مخزون منخفض'],
   typeCount: ['Count', 'العدد'],
   sendCount: ['Send', 'أرسل'],

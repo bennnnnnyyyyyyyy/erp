@@ -53,7 +53,7 @@ export function CountsI({ d, go, reload }: AltProps) {
                   <tr className={`${c.status === 'submitted' && !c.past ? 'xs2c-r-wait' : ''}${on ? ' xs2c-r-on' : ''}`}>
                     <td><button type="button" className="xs2c-open" aria-expanded={on} aria-controls={`xs2c-x-${c.id}`} onClick={() => setOpenId(on ? null : c.id)}><Icon name={on ? 'chevDown' : chev(ar).end} size={14} /><span className="bx-sr">{t('openRowN', { no: c.number })}</span></button></td>
                     <td className="xs2c-nowrap">{f.date(c.createdAt)}</td>
-                    <td><To go={go} to={`/bx/stock/counts/${c.id}`}>{c.number}</To></td>
+                    <td className="xs2c-nowrap"><To go={go} to={`/bx/stock/counts/${c.id}`}>{c.number}</To></td>
                     <td>{itemName(d, c.itemId, ar)}</td>
                     <td>{wh(d, c.warehouseId)}</td>
                     <td className="bx-num"><DeltaWords c={c} unit={uom(d, c.itemId)} /></td>

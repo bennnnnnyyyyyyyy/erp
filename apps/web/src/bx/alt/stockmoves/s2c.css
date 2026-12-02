@@ -135,3 +135,5 @@
   .xs2c-p-title { text-align: start; }
   .xs2c-p-arrow { display: none; }
 }
+.xs2c-table td:first-child a { white-space: nowrap; }
+.xs2c-table th:first-child { min-inline-size: 140px; }
