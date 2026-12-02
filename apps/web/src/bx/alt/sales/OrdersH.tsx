@@ -51,7 +51,7 @@ export function OrdersH({ d, go, reload }: AltProps) {
       </header>
 
       <div className="xs-o2-h-bar" data-part="bxorders.filters">
-        <p className="xs-o2-h-need" data-part="bxorders.views">
+        <p className="xs-o2-h-needline" data-part="bxorders.views">
           <span className="xs-o2-dot" aria-hidden="true" /><b>{t('needSomeone')}: {need.length}</b>
           {NEED.map((st) => (
             <button key={st} type="button" className={`xs-o2-linkbtn xs-o2-st-${st}`} aria-pressed={stage === st} onClick={() => setStage(stage === st ? null : st)}>
@@ -74,7 +74,7 @@ export function OrdersH({ d, go, reload }: AltProps) {
 
       <section className="bx-panel" data-part="bxorders.table" aria-label={t('salesOrders')}>
         <div className="bx-tablewrap">
-          <table className="bx-table xs-o2-h-table">
+          <table className="bx-table xs-o2-calm">
             <thead>
               <tr>
                 <th scope="col"><span className="bx-sr">{t('openRow')}</span></th>
@@ -89,9 +89,9 @@ export function OrdersH({ d, go, reload }: AltProps) {
                 const a = acts.primary(o);
                 return (
                   <Fragment key={o.id}>
-                    <tr className={live ? `xs-o2-h-need xs-o2-st-${o.status}` : undefined}>
+                    <tr className={live ? `xs-o2-calm-need xs-o2-st-${o.status}` : undefined}>
                       <td>
-                        <button type="button" className="bx-icon-btn xs-o2-h-open" aria-expanded={on} aria-label={t('openRowN', { n: o.number })} onClick={() => setOpenId(on ? null : o.id)}>
+                        <button type="button" className="bx-icon-btn xs-o2-calm-open" aria-expanded={on} aria-label={t('openRowN', { n: o.number })} onClick={() => setOpenId(on ? null : o.id)}>
                           <Icon name="chevDown" size={14} className={on ? undefined : 'bx-rot-start'} />
                         </button>
                       </td>
@@ -106,7 +106,7 @@ export function OrdersH({ d, go, reload }: AltProps) {
                       <td className="bx-num">{money(withVat(o))}</td>
                     </tr>
                     {on ? (
-                      <tr className="xs-o2-h-inner">
+                      <tr className="xs-o2-calm-inner">
                         <td />
                         <td colSpan={9}>
                           <div className="xs-o2-h-detail">

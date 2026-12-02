@@ -165,6 +165,7 @@ export const WO2 = {
   salesOrderWord: ['Sales order', 'أمر بيع'],
   paperLabel: ['The order as the customer sees it', 'الأمر كما يراه العميل'],
   contactN: ['Contact: {name}', 'جهة الاتصال: {name}'],
+  noAddress: ['No address kept yet', 'لا يوجد عنوان محفوظ بعد'],
   payBy: ['Pay by', 'الدفع قبل'],
   termsLine: ['Payment terms: 30 days. Please pay by {date}. Prices include 14% VAT where shown.', 'شروط الدفع: 30 يومًا. يرجى الدفع قبل {date}. الأسعار تشمل ضريبة 14% حيث تظهر.'],
   factsLabel: ['Facts for us', 'معلومات داخلية'],

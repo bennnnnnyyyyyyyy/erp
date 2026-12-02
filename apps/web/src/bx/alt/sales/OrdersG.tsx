@@ -100,11 +100,11 @@ export function OrdersG({ d, go, reload }: AltProps) {
                     <td><span className={`xs-o2-stage xs-o2-st-${o.status}`}><Icon name={STAGE_ICON[o.status]} size={13} />{t(STAGE[o.status])}</span>{live ? <span className="xs-o2-sub">{t(WHO[o.status])}</span> : null}</td>
                     <td className="bx-num">{live ? <span className={wd >= 3 ? 'xs-o2-slow' : undefined}>{wd >= 3 ? <Icon name="clock" size={13} /> : null}{t('daysShort', { n: wd })}</span> : <span className="bx-muted">—</span>}</td>
                     <td className="bx-num">{money(withVat(o))}</td>
-                    <td className="xs-o2-nextcell">
+                    <td><div className="xs-o2-nextcell">
                       {live && a ? <button type="button" className="bx-btn xs-o2-rowbtn" onClick={a.doIt}><Icon name={a.icon} size={14} />{a.label}</button> : null}
                       {live ? <CancelOrder o={o} onCancel={acts.cancel} compact /> : null}
                       {live && o.past ? <span className="bx-muted bx-small">{t('readOnly')}</span> : null}
-                    </td>
+                    </div></td>
                   </tr>
                 );
               })}

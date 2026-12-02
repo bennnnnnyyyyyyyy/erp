@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { customerOf, onHand } from '../../data';
 import { Icon } from '../../icons';
 import { money, useFmt } from '../../Shell';
-import { Crumbs } from '../../ui';
+import { Crumbs, StatusBadge } from '../../ui';
 import type { AltProps } from '../kit';
 import { Missing } from './Missing';
-import { CreditVerdict, invoiceOf, NEXT, O2History, O2Lines, O2Totals, sellerOf, STAGE, useO2, type W } from './o2shared';
+import { CreditVerdict, invoiceOf, NEXT, O2History, O2Lines, O2Totals, sellerOf, useO2, type W } from './o2shared';
 import { CancelOrder, isActive, itemName, Lnk, Note, orderCost, useOrderAct, useSeller, warehouseOf } from './shared';
 
 // A sales order, version H: paper first, calm (Ben's pick B pushed further). The page is the order as the customer would see it:
@@ -42,7 +42,7 @@ export function OrderH({ d, id, go, reload }: AltProps) {
       </header>
 
       <div className="xs-o2-oh-bar" data-part="bxorder.next">
-        <p><span className={`xs-o2-oh-stage${live ? ' live' : ''}`}>{t(STAGE[o.status])}</span> <span className="bx-muted">{t(NEXT[o.status])}</span></p>
+        <p><StatusBadge s={o.status} strong={live} /> <span className="bx-muted">{t(NEXT[o.status])}</span></p>
         <div className="xs-o2-acts" role="toolbar" aria-label={t('actions')} data-part="bxorder.actions">
           {a ? <button type="button" className="bx-btn bx-btn-primary" onClick={a.doIt}><Icon name={a.icon} size={16} />{a.label}</button> : null}
           <CancelOrder o={o} onCancel={acts.cancel} compact />
@@ -58,8 +58,8 @@ export function OrderH({ d, id, go, reload }: AltProps) {
           <div className="xs-o2-paper-doc"><p className="bx-kicker">{t('salesOrderWord')}</p><p className="xs-o2-paper-no">{o.number}</p></div>
         </header>
         <div className="xs-o2-paper-parties" data-part="bxorder.general">
-          <div><p className="bx-kicker">{t('billTo')}</p><p><b>{c?.name ?? o.customerId}</b></p><p>{c?.address || '—'}</p><p><bdi>{c?.phone || '—'}</bdi></p></div>
-          <div><p className="bx-kicker">{t('shipTo')}</p><p>{c?.address || '—'}</p><p className="bx-muted">{t('contactN', { name: c?.contact || '—' })}</p></div>
+          <div><p className="bx-kicker">{t('billTo')}</p><p><b>{c?.name ?? o.customerId}</b></p>{c?.address ? <p>{c.address}</p> : null}{c?.phone ? <p><bdi>{c.phone}</bdi></p> : null}</div>
+          <div><p className="bx-kicker">{t('shipTo')}</p>{c?.address ? <p>{c.address}</p> : <p className="bx-muted">{t('noAddress')}</p>}{c?.contact ? <p className="bx-muted">{t('contactN', { name: c.contact })}</p> : null}</div>
           <dl className="xs-o2-paper-dates">
             <div><dt>{t('orderDate')}</dt><dd>{f.date(o.createdAt)}</dd></div>
             <div><dt>{t('payBy')}</dt><dd>{f.date(due)}</dd></div>
