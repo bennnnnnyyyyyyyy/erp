@@ -11,6 +11,40 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 — Central Bank of Egypt rates, typed by the company (sql/132 + test 129, applied to live)
+
+**Objective.** Accounting plan job 6 (Ben, Q9 = A). Companies in Egypt book foreign currency at the Central Bank of Egypt (CBE)
+rate. Before, the app only had a free reference service (Frankfurter). erp-master: buy, sell or mid is a company setting, default
+mid, so Grant's answer only changes a setting.
+
+**Actions Completed.**
+- Checked the CBE website first: robots.txt and the rates page both answer "Request Rejected ... support ID" (their web firewall)
+  to a program, so its terms could not be read. We do not get around this. The automatic CBE reader in `jobs/fx.ts` is not built;
+  the company types the day's rate instead. Asking CBE for permission or a feed is a question for Ben.
+- `sql/132_core_cbe_rates.sql`: tables `core_fx_cbe_rates` and `core_fx_settings` (org_id, RLS, `revoke all`, `grant select`);
+  `core_save_cbe_rate`, `core_remove_cbe_rate` (soft), `core_save_fx_settings` (owner or head accountant, each audited in the
+  same transaction), `core_get_fx_settings`. `core_fx_rate` (same signature) now prefers the company's typed CBE rate for pairs with
+  EGP when it is at least as recent as the reference rate; otherwise the reference rate, source marked `:fallback`.
+- `sql/tests/129_core_cbe_rates.sql` C1-C11.
+- API `apps/api/src/modules/core/integrationRoutes.ts`: `GET/PUT /v1/core/fx/settings`, `GET/POST /v1/core/fx/cbe`,
+  `DELETE /v1/core/fx/cbe/:id` (reads `core.org.read`, changes `core.org.manage`; the database narrows to the owner or head
+  accountant). Types in `packages/shared/src/integrations.ts`. Tests in `apps/api/test/integrations.test.ts`.
+- Old UI: Settings → Integrations → Exchange rates shows each rate's source and a new "Central Bank of Egypt rates" part
+  (`apps/web/src/modules/core/settings/CbeRates.tsx`): the two settings, a form to type a rate, the typed rates with Remove.
+  Arabic drafts in `apps/web/src/lib/i18nAccounting.ts`.
+- No document stores a rate yet. The first one (ETA foreign-currency invoices, job 1b-3) copies the rate and its source from
+  `core_fx_rate`.
+
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master: the end checks all true; test 129 on live: ALL TESTS
+PASSED (everything rolled back). Before that, a rolled-back dry run on live: the end checks all true, test 129 passed, older test
+048 (exchange rates) passed with 132 in place.
+
+**Safety Status.** Not destructive: two new tables, new functions, `core_fx_rate` replaced with the same signature and answer
+shape; nothing dropped, no rows changed. Shared, API and web typecheck and tests pass locally (GitHub Actions is down).
+Later (Ben, 2 Dec 2026: not now): automatic CBE rates via AllRatesToday. Needs its paid plan (EUR 4.99 a month) and its written
+permission to show rates to our customers (the free key forbids commercial use). Design: a shared table for automatic rates
+(migration), `runCbePass` in `jobs/fx.ts`, a 10% sanity check against the last good rate, label "Central Bank of Egypt (via
+AllRatesToday)"; typed rates stay the backup.
 ## 2026-12-02 — Withholding tax (sql/131 + test 128, applied to live)
 
 **Objective.** Accounting plan job 2. Ben's answers of 2 Dec 2026: Q5 each payment keeps back its share of the tax (pro rata);

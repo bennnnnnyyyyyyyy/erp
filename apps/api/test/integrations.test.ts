@@ -252,10 +252,17 @@ describe('exchange rates', () => {
 });
 
 describe('Central Bank of Egypt rates', () => {
-  it('the simulated buy and sell table is gone (sql/082: no test mode); only stored daily rates remain', () => {
-    const route = readFileSync(join(__dirname, '../src/modules/core/integrationRoutes.ts'), 'utf8');
-    expect(route).not.toMatch(/fxRoutes\.get\('\/cbe'/);
+  const route = readFileSync(join(__dirname, '../src/modules/core/integrationRoutes.ts'), 'utf8');
+  it('nothing is simulated (sql/082): the CBE list is the rates the company typed (sql/132)', () => {
     expect(route).not.toMatch(/simulat/i);
+    expect(route).toMatch(/fxRoutes\.get\('\/cbe', requirePermission\('core\.org\.read'\)/);
+    expect(route).toContain(".from('core_fx_cbe_rates')");
+  });
+  it('every change goes through a database function behind core.org.manage', () => {
+    const changes = route.match(/fxRoutes\.(post|put|delete)\([^\n]*/g) ?? [];
+    expect(changes.length).toBe(3);
+    for (const line of changes) expect(line).toContain("requirePermission('core.org.manage')");
+    for (const fn of ['core_save_fx_settings', 'core_save_cbe_rate', 'core_remove_cbe_rate']) expect(route).toContain(`'${fn}'`);
   });
 });
 
@@ -358,6 +365,11 @@ describe('integration routes', () => {
     ['PUT', '/v1/core/integrations/ai/consent'],
     ['GET', '/v1/core/fx/rate?from=USD&to=EGP'],
     ['GET', '/v1/core/fx/today'],
+    ['GET', '/v1/core/fx/settings'],
+    ['PUT', '/v1/core/fx/settings'],
+    ['GET', '/v1/core/fx/cbe'],
+    ['POST', '/v1/core/fx/cbe'],
+    ['DELETE', '/v1/core/fx/cbe/00000000-0000-0000-0000-000000000000'],
     ['POST', '/v1/core/integrations/check/paymob'],
   ];
   it.each(routes)('%s %s needs a signed-in user', async (method, path) => {

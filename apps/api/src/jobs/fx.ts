@@ -4,6 +4,8 @@ import { adminDb } from '../lib/db.admin';
 // Daily exchange rates (INTEGRATIONS_PLAN.md wave 1; sql/053 core_fx_rates). Frankfurter publishes free, keyless mid-market rates
 // from central banks (documentation/reference/02-exchange-rates). We store rates against USD once a day; core_fx_rate crosses any pair.
 // Runs from the scheduled handler; it fetches at most every 6 hours (the cron runs every 5 minutes), and a failure only logs.
+// Central Bank of Egypt rates (sql/132): the CBE website refuses programs ("Request Rejected", 2 Dec 2026) and has no data feed, so
+// companies type them; core_fx_rate prefers a typed rate and marks these rates ':fallback'. A CBE reader belongs here once CBE allows it.
 
 export const FX_SOURCE = 'frankfurter';
 export const FX_URL = 'https://api.frankfurter.dev/v2/rates?base=USD';
