@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import type { AltProps } from '../kit';
-import { allInvoices, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort } from './shared';
+import { allInvoices, chev, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort } from './shared';
 import { paidOn } from './facts';
 import { custName, inLast, openSum, StBadge, useCount, useI2, Where } from './i2shared';
 
@@ -18,7 +18,7 @@ const groupOf = (i: Invoice): G => (i.status === 'overdue' ? 'late' : i.status =
 const WORD = { late: 'gLate', week: 'gWeek', later: 'gLater', paid30: 'gPaid30', older: 'gOlder' } as const;
 
 export function InvoicesI({ d, go }: AltProps) {
-  const { t, f } = useI2();
+  const { t, ar, f } = useI2();
   const count = useCount();
   const [open, setOpen] = useState<Record<G, boolean>>({ late: true, week: true, later: true, paid30: false, older: false });
   const { s: sort, by, press } = useSort<Col>('date');
@@ -69,7 +69,7 @@ export function InvoicesI({ d, go }: AltProps) {
                 <tr className="xs-i2-ghead">
                   <th scope="rowgroup" colSpan={7}>
                     <button type="button" aria-expanded={open[g]} onClick={() => setOpen({ ...open, [g]: !open[g] })}>
-                      <Icon name={open[g] ? 'chevDown' : 'chevEnd'} size={14} />
+                      <Icon name={open[g] ? 'chevDown' : chev(ar).end} size={14} />
                       <b>{t(WORD[g])}</b>
                       <span className="bx-muted">{count(list.length)}</span>
                       <span className="xs-i2-gsum bx-num">{g === 'paid30' || g === 'older' ? t('paidSum', { amount: whole(sumOf(g, list)) }) : t('openSum', { amount: whole(sumOf(g, list)) })}</span>
