@@ -219,3 +219,9 @@ td.xs-o2-i-needcol .xs-o2-i-cell[aria-pressed='true'] { color: var(--bx-surface)
   .xs-o2-check-step { grid-template-columns: 32px 1fr; padding-inline: 10px; }
   .xs-o2-titlerow .bx-search { inline-size: 100%; }
 }
+
+/* Orders H fits 1060 px: compact cells, no wrapping in short columns. */
+.xs-o2-calm th, .xs-o2-calm td { padding-inline: 8px; }
+.xs-o2-calm td.bx-num, .xs-o2-calm th { white-space: nowrap; }
+.xs-o2-calm td .xs-o2-sub { white-space: nowrap; }
+.xs-o2-twosort { display: inline-flex; align-items: center; gap: 6px; }

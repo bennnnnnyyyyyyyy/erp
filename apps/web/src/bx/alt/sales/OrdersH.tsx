@@ -4,7 +4,7 @@ import { Icon } from '../../icons';
 import { money, useFmt } from '../../Shell';
 import { Crumbs } from '../../ui';
 import type { AltProps } from '../kit';
-import { NEED, NEXT, sellerOf, STAGE, stageIndex, useO2, type W, waitDays, O2Th } from './o2shared';
+import { NEED, NEXT, sellerOf, STAGE, STAGE_SHORT, stageIndex, useO2, type W, waitDays, O2Th } from './o2shared';
 import { CancelOrder, custName, downloadCsv, isActive, Lnk, Note, useOrderAct, useSort, warehouseOf, withVat } from './shared';
 
 // Sales orders, version H: a calm table (Ben's pick B pushed further; critique P2 "no sort, no total, 7 orders a screen"). One
@@ -33,6 +33,23 @@ export function OrdersH({ d, go, reload }: AltProps) {
   const need = found.filter(isActive);
   const pickShow = (x: Show) => { setShow(x); setStage(null); };
   const th = (col: Col, label: W, num = false, text = false) => <O2Th col={col} s={srt.s} press={srt.press} label={t(label)} num={num} text={text} />;
+  /** A branch's short name for the table ("Main warehouse, Cairo" -> "Main warehouse"); the full name stays in the title. */
+  const shortWh = (name: string) => name.split(/[,،]/)[0]?.trim() || name;
+  // Customer and branch share one column (branch as a small second line, as in G); both still sort, each by its own button.
+  const sortBtn = (col: Col, label: W) => {
+    const on = srt.s.k === col;
+    return (
+      <button type="button" className="xs-o2-sortbtn" onClick={() => srt.press(col, true)} aria-label={t('sortByCol', { col: t(label) })} aria-pressed={on}>
+        {t(label)}<span aria-hidden="true" className={on ? 'xs-o2-sortmark on' : 'xs-o2-sortmark'}>{on ? (srt.s.asc ? '▲' : '▼') : '↕'}</span>
+      </button>
+    );
+  };
+  const custOn = srt.s.k === 'customer' || srt.s.k === 'branch';
+  const custTh = (
+    <th scope="col" aria-sort={custOn ? (srt.s.asc ? 'ascending' : 'descending') : 'none'}>
+      <span className="xs-o2-twosort">{sortBtn('customer', 'colCustomer')}<span aria-hidden="true">·</span>{sortBtn('branch', 'colBranch')}</span>
+    </th>
+  );
   const csv = () => downloadCsv('sales-orders.csv', [[t('colNumber'), t('colDate'), t('colCustomer'), t('colBranch'), t('colSeller'), t('colStage'), t('colLines'), t('beforeVat'), t('totalVat')],
     ...rows.map((o) => [o.number, o.createdAt.slice(0, 10), custName(d, o.customerId), warehouseOf(d, o.warehouseId), sellerOf(o, ar), t(STAGE[o.status]), o.lines.length, (o.totalMinor / 100).toFixed(2), (withVat(o) / 100).toFixed(2)])]);
 
@@ -78,7 +95,7 @@ export function OrdersH({ d, go, reload }: AltProps) {
             <thead>
               <tr>
                 <th scope="col"><span className="bx-sr">{t('openRow')}</span></th>
-                {th('number', 'colNumber', false, true)}{th('date', 'colDate')}{th('customer', 'colCustomer', false, true)}{th('branch', 'colBranch', false, true)}
+                {th('number', 'colNumber', false, true)}{th('date', 'colDate')}{custTh}
                 {th('seller', 'colSeller', false, true)}{th('stage', 'colStage')}{th('lines', 'colLines', true)}{th('net', 'colNet', true)}{th('total', 'colTotal', true)}
               </tr>
             </thead>
@@ -96,11 +113,10 @@ export function OrdersH({ d, go, reload }: AltProps) {
                         </button>
                       </td>
                       <td className="xs-o2-nowrap"><Lnk to={`/bx/sales/orders/${o.id}`} go={go}>{o.number}</Lnk></td>
-                      <td className="xs-o2-nowrap">{f.date(o.createdAt)}</td>
-                      <td>{custName(d, o.customerId)}</td>
-                      <td className="bx-muted">{warehouseOf(d, o.warehouseId)}</td>
+                      <td className="xs-o2-nowrap">{f.short(o.createdAt)}</td>
+                      <td>{custName(d, o.customerId)}<span className="xs-o2-sub" title={warehouseOf(d, o.warehouseId)}>{shortWh(warehouseOf(d, o.warehouseId))}</span></td>
                       <td className="bx-muted">{sellerOf(o, ar)}</td>
-                      <td>{live ? <span className="xs-o2-h-st"><span className="xs-o2-dot" aria-hidden="true" /><b>{t(STAGE[o.status])}</b></span> : <span className="bx-muted">{t(STAGE[o.status])}</span>}</td>
+                      <td title={t(STAGE[o.status])}>{live ? <span className="xs-o2-h-st"><span className="xs-o2-dot" aria-hidden="true" /><b>{t(STAGE_SHORT[o.status])}</b></span> : <span className="bx-muted">{t(STAGE_SHORT[o.status])}</span>}</td>
                       <td className="bx-num">{o.lines.length}</td>
                       <td className="bx-num">{money(o.totalMinor)}</td>
                       <td className="bx-num">{money(withVat(o))}</td>
@@ -108,7 +124,7 @@ export function OrdersH({ d, go, reload }: AltProps) {
                     {on ? (
                       <tr className="xs-o2-calm-inner">
                         <td />
-                        <td colSpan={9}>
+                        <td colSpan={8}>
                           <div className="xs-o2-h-detail">
                             <ul className="xs-o2-h-lines">
                               {o.lines.map((l, i) => <li key={`${l.itemId}${i}`}><span>{ar ? itemOf(d, l.itemId)?.nameAr : itemOf(d, l.itemId)?.name}</span><span className="bx-num">{l.qty} × {money(l.unitPriceMinor)}</span><span className="bx-num">{money(l.qty * l.unitPriceMinor)}</span></li>)}
@@ -130,7 +146,7 @@ export function OrdersH({ d, go, reload }: AltProps) {
                 );
               })}
             </tbody>
-            <tfoot><tr><td /><td colSpan={7}>{t('shownN', { n: rows.length })}</td><td className="bx-num">{money(net)}</td><td className="bx-num">{money(total)}</td></tr></tfoot>
+            <tfoot><tr><td /><td colSpan={6}>{t('shownN', { n: rows.length })}</td><td className="bx-num">{money(net)}</td><td className="bx-num">{money(total)}</td></tr></tfoot>
           </table>
         </div>
         {!rows.length ? <p className="bx-empty">{t('noOrders')}</p> : null}

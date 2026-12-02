@@ -11,6 +11,38 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 (late night) — New ERP screens: Sales, 3 new versions per picked screen; main merged (track-c; no SQL)
+
+**Objective.** erp-master's order from Ben, section 2 (Sales): for each picked Sales screen, 3 new versions that start from his pick
+and push it further, after a critique of the pick. Merge origin/main (#155 withholding tax, #156 Central Bank rates).
+
+**Actions Completed.**
+- Critique of the six Sales picks (orders B, order B, customers A, customer B, invoices D, invoice D):
+  `.temp/track-c/critique-sales.md` (outside the repo). Top findings: the stages that need someone do not stand out (Ben's own comment);
+  money shown with no verdict and in many copies; not every column sorts, and invoice D's title said "Not paid yet" for a part-paid
+  invoice.
+- Bug fix in the pick: invoice A-D record status now says "Part paid" (amber) like its side panel (`bx/areas/sales.tsx`).
+- 18 new pages in `bx/alt/sales` (wired through `pagesO2/C2/I2.ts` and `labelsO2/C2/I2.ts`; CSS prefixes `xs-o2-`, `xs-c2-`, `xs-i2-`):
+  - Sales orders G (stages that pop: counter buttons that filter, next step in each row), H (calm table, every column sorts, rows open
+    in place), I (by branch and salesperson: a stage grid with totals). Sales order G (6 steps across the top, one action, credit
+    verdict, profit), H (paper first, facts in tabs), I (guided checklist: who does what, what blocks it).
+  - Customers H (D's top figures, late in words, every column sorts), I (who to call today: tap to call, what to say, outcomes),
+    J (grouped by salesperson, city or branch). Customer G (B with folds, the money said once with a verdict), H (statement with a
+    running balance), I (what they buy, for the salesperson).
+  - Invoices H (D with every column sorting, figures that filter, left to pay, VAT over 30 days), I (by urgency), J (calm, rows open in
+    place). Invoice H (one status, money left first, payments listed), I (the paper, English and Arabic), J (collect the money in
+    3 steps; the sample saves nothing and says so).
+  - Credit limits are sample figures everywhere and say so; "What is a credit limit?" explains it. No credit-limit feature was built.
+- origin/main merged: conflicts in `modules/registry.tsx` (kept the new-UI pages, added `/wht`) and this file (both kept).
+
+**Database / System Result.** No SQL, no API change. Lab only (bellvox-lab.pages.dev). The live ERP is unchanged.
+
+**Safety Status.**
+- Web tsc 0 errors; Lab tests 429 pass. All 18 pages pictured at 1360 px; several in Arabic and at 390 px.
+- Actions on orders call the same code as the pick (`useOrderAct`, `CancelOrder`). Unbuilt actions go to the "soon" page or say
+  "sample, nothing saved".
+- Not pushed; Ben pushes. Never to be merged into main.
+
 ## 2026-12-02 (night) — New ERP screens: Stock items, the app's date box, main merged, Home I-K (track-c; no SQL)
 
 **Objective.** Finish Stock items. Use the app's date box in the new versions. Merge main. Then start erp-master's new order (from
