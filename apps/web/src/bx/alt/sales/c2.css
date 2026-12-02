@@ -37,6 +37,9 @@
 /* A row that needs someone: a strong berry edge on the reading side, a light tint, and the word "Late" in the row. */
 .xs-c2-row-late td:first-child, .xs-c2-row-late th:first-child { border-inline-start: 4px solid var(--bx-bad); }
 .xs-c2-row-late td { background: color-mix(in srgb, var(--bx-bad-soft) 55%, transparent); }
+.xs-c2-htable th:first-child, .xs-c2-htable td:first-child { min-inline-size: 200px; }
+.xs-c2-htable .xs-c2-credit small { white-space: normal; }
+.xs-c2-htable .xs-c2-credit { max-inline-size: 190px; }
 .xs-c2-latewords { display: inline-flex; align-items: center; gap: 4px; color: var(--bx-bad); font-weight: 600; white-space: nowrap; }
 
 .xs-c2-credit { display: inline-flex; flex-direction: column; gap: 3px; min-inline-size: 0; }
@@ -95,11 +98,13 @@
 .xs-c2-call-who .bx-h3 a:hover { text-decoration: underline; }
 .xs-c2-call-who p { margin: 0 0 6px; }
 .xs-c2-call-why p { margin: 0 0 6px; font-size: 14px; line-height: 20px; }
-.xs-c2-call-why .xs-c2-credit { margin-block-end: 6px; }
+.xs-c2-call-why .xs-c2-credit { display: flex; margin-block-end: 8px; }
+.xs-c2-call-why > .xs-c2-linkbtn { display: block; inline-size: fit-content; }
 .xs-c2-say { margin: 8px 0 0; padding: 10px 12px; border-inline-start: 3px solid var(--bx-line-2); background: var(--bx-sunk); font-size: 14px; line-height: 21px; border-start-end-radius: var(--bx-r); border-end-end-radius: var(--bx-r); }
 .xs-c2-call-act { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .xs-c2-callbig { justify-content: center; min-block-size: 44px; text-decoration: none; }
-.xs-c2-callbig > span { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.xs-c2-callbig { padding-block: 10px; padding-inline: 14px; white-space: nowrap; }
+.xs-c2-callbig > span { display: inline; line-height: 1.3; }
 .xs-c2-callnum { font-size: 12px; font-weight: 400; opacity: 0.85; font-variant-numeric: tabular-nums; }
 .xs-c2-outs { display: flex; flex-wrap: wrap; gap: 6px; }
 .xs-c2-outcome { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; padding: 8px 10px; border-radius: var(--bx-r); background: var(--bx-sunk); font-size: 13px; font-weight: 600; }
@@ -190,6 +195,10 @@
 .xs-c2-due li { margin-block: 4px; font-size: 14px; }
 .xs-c2-duetag { display: inline-block; margin-inline-start: 6px; padding: 0 8px; border-radius: 999px; background: var(--bx-surface); color: var(--bx-warn); font-size: 12px; font-weight: 600; }
 .xs-c2-buygrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 1500px) {
+  .xs-c2-buygrid { grid-template-columns: minmax(0, 1fr); }
+  .xs-c2-buygrid > .xs-c2-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+}
 .xs-c2-itemcell { text-align: start; font-weight: 600; }
 .xs-c2-itemcell > span:first-child { display: block; }
 .xs-c2-spark { display: block; inline-size: 90px; block-size: 18px; margin-block-start: 2px; }

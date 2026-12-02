@@ -78,7 +78,7 @@ export function CustomersH({ d, go }: AltProps) {
       </div>
       <section className="bx-panel xs-c2-tablebox" data-part="bxcustomers.table">
         <div className="bx-tablewrap">
-          <table className="bx-table xs-c2-table">
+          <table className="bx-table xs-c2-table xs-c2-htable">
             <thead><tr>
               {th('name', 'hCustomer', 'hCustomer', { text: true })}{th('status', 'hStatus', 'hStatusFull')}{th('owes', 'hOwes', 'hOwesFull', { num: true })}
               {th('late', 'hLate', 'hLateFull')}{th('credit', 'hCredit', 'hCreditFull')}{th('last', 'hLast', 'hLastFull')}{th('phone', 'hPhone', 'hPhone', { text: true })}

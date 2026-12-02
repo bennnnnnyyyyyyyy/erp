@@ -59,7 +59,8 @@ export function CustomersJ({ d, go }: AltProps) {
           <button key={g.k || '-'} type="button" className="xs-c2-gtile" aria-pressed={only === g.k} onClick={() => setOnly(only === g.k ? null : g.k)}>
             <b>{nameOfKey(g.k)}</b>
             <span className="bx-num">{whole(g.owed)}</span>
-            <small>{tn('custN', g.cs.length)}{g.late > 0 ? <> · <span className="bx-bad"><Icon name="alert" size={11} />{t('lateTotal', { amount: whole(g.late) })}</span></> : <> · {t('nothingLate')}</>}</small>
+            <small>{tn('custN', g.cs.length)}</small>
+            <small>{g.late > 0 ? <span className="bx-bad"><Icon name="alert" size={11} />{t('lateTotal', { amount: whole(g.late) })}</span> : t('nothingLate')}</small>
           </button>
         ))}
       </div>

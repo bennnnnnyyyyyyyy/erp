@@ -90,7 +90,7 @@ export function CustomersI({ d, go }: AltProps) {
                 {script === c.id ? <blockquote className="xs-c2-say">{whatToSay(c)}</blockquote> : null}
               </div>
               <div className="xs-c2-call-act">
-                <TelLink phone={c.phone} big label={<span>{t('callWho', { who: c.contact.split(' ')[0] ?? c.contact })}<bdi className="xs-c2-callnum">{c.phone}</bdi></span>} />
+                <TelLink phone={c.phone} big label={<span>{t('callWho', { who: c.contact.split(' ')[0] ?? c.contact })} · <bdi className="xs-c2-callnum">{c.phone}</bdi></span>} />
                 {o ? (
                   <p className="xs-c2-outcome" role="status">
                     <Icon name={o.kind === 'noAnswer' ? 'clock' : 'check'} size={14} />

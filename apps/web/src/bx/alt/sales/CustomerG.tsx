@@ -110,7 +110,7 @@ export function CustomerG({ d, id, go }: AltProps) {
                 <AgeKey />
               </div>
               <dl className="xs-c2-fields">
-                <div><dt>{t('notDueYet')}</dt><dd className="bx-num">{whole(m.notDue)}</dd></div>
+                <div><dt>{t('notDueYet')}</dt><dd>{whole(m.notDue)}</dd></div>
                 <div><dt>{t('lastPayment')}</dt><dd>{lp?.paidAt ? t('paidOnAmt', { date: f.date(lp.paidAt), amount: money(lp.paidMinor) }) : '—'}</dd></div>
                 <div><dt>{t('lastOrder')}</dt><dd>{lo ? f.date(lo.createdAt) : '—'}</dd></div>
               </dl>
