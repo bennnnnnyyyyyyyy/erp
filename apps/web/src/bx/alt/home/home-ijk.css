@@ -167,5 +167,5 @@
 .xh-i-group-decide .xh-i-row { grid-template-columns: minmax(0, 1fr) auto; }
 .xh-i-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
 .xh2 .xh-j-table th, .xh2 .xh-j-table td { padding-block: 4px; }
-.xh-k-table tfoot th { background: transparent; }
+.xh-k-table tfoot th, .xh-k-table tfoot td { background: var(--bx-sunk); }
 .xh-k-table th[title] { cursor: help; }
