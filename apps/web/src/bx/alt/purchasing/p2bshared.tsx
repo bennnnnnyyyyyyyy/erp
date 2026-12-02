@@ -50,7 +50,8 @@ export function BSteps({ b }: { b: Bill }) {
   const steps = [
     { k: 'got', label: t('stepGot'), sub: b.po.receivedAt ? f.short(b.po.receivedAt) : undefined, done: true },
     { k: 'in', label: t('stepIn'), sub: f.short(b.date), done: true },
-    { k: 'part', label: t('stepPart'), sub: b.paidMinor > 0 && b.paidAt ? f.short(b.paidAt) : undefined, done: b.paidMinor > 0 },
+    // A bill paid in one go skips the part-paid step; it shows only while some is paid and some is left.
+    ...(s === 'paid' ? [] : [{ k: 'part', label: t('stepPart'), sub: b.paidMinor > 0 && b.paidAt ? f.short(b.paidAt) : undefined, done: b.paidMinor > 0 }]),
     { k: 'paid', label: t('stepPaid'), sub: s === 'paid' ? f.short(b.paidAt ?? b.due) : t('dueShort', { date: f.short(b.due) }), done: s === 'paid' },
   ];
   return (

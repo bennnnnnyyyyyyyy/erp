@@ -28,7 +28,7 @@ export function BillsG({ d, go }: AltProps) {
   const late = open.filter((b) => b.status === 'overdue');
   const flip = (id: string) => { const n = new Set(ticked); if (n.has(id)) n.delete(id); else n.add(id); setTicked(n); setMsg(null); };
   const allOn = pick.length === open.length && open.length > 0;
-  const paid30 = paid.filter((b) => inLast(b.paidAt, 30));
+  const paid30 = all.filter((b) => b.paidMinor > 0 && inLast(b.paidAt, 30));
 
   return (
     <div className="bx-page bx-wide xp2b-page">
