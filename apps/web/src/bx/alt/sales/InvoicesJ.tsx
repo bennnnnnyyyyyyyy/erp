@@ -59,7 +59,7 @@ export function InvoicesJ({ d, go }: AltProps) {
                 const on = openId === i.id;
                 return (
                   <Fragment key={i.id}>
-                    <tr className={`xs-i2-row ${stOf(i)}${on ? ' on' : ''}`}>
+                    <tr className={`xs-i2-row xs-i2-st-${stOf(i)}${on ? ' on' : ''}`}>
                       <td><button type="button" className="xs-i2-open" aria-expanded={on} aria-controls={`xs-i2-x-${i.id}`} onClick={() => setOpenId(on ? null : i.id)}><Icon name={on ? 'chevDown' : ch.end} size={14} /><span className="bx-sr">{t('openRowN', { no: i.number })}</span></button></td>
                       <td className="xs-i2-nowrap">{f.date(i.date)}</td>
                       <td><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk></td>

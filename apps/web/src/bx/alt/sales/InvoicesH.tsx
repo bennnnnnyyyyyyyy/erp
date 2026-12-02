@@ -83,7 +83,7 @@ export function InvoicesH({ d, go }: AltProps) {
             <thead><tr>{th('number', 'number', { text: true })}{th('customer', 'customer', { text: true })}{th('date', 'invoiceDate')}{th('due', 'dueOn')}{th('vat', 'vat14', { num: true })}{th('total', 'total', { num: true })}{th('left', 'leftToPay', { num: true })}{th('status', 'status')}</tr></thead>
             <tbody>
               {rows.map((i) => (
-                <tr key={i.id} className={`xs-i2-row ${stOf(i)}`} onClick={() => go(`/bx/sales/invoices/${i.id}`)}>
+                <tr key={i.id} className={`xs-i2-row xs-i2-st-${stOf(i)}`} onClick={() => go(`/bx/sales/invoices/${i.id}`)}>
                   <td><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk></td>
                   <td>{custName(d, i.customerId)}{whName(d, i, ar) && whs.length > 1 ? <small className="xs-i2-sub">{whName(d, i, ar)}</small> : null}</td>
                   <td className="xs-i2-nowrap">{f.date(i.date)}</td>

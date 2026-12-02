@@ -36,11 +36,11 @@
 
 /* rows: late and part-paid ones carry an edge (and always a word too) */
 .xs-i2-table td { vertical-align: middle; }
-.xs-i2-row.overdue > td:first-child { box-shadow: inset 3px 0 0 var(--bx-bad); }
-.xs-i2-row.part > td:first-child { box-shadow: inset 3px 0 0 var(--bx-warn); }
-[dir='rtl'] .xs-i2-row.overdue > td:first-child { box-shadow: inset -3px 0 0 var(--bx-bad); }
-[dir='rtl'] .xs-i2-row.part > td:first-child { box-shadow: inset -3px 0 0 var(--bx-warn); }
-.xs-i2-row.overdue { background: color-mix(in srgb, var(--bx-bad-soft) 55%, transparent); }
+.xs-i2-st-overdue > td:first-child { box-shadow: inset 3px 0 0 var(--bx-bad); }
+.xs-i2-st-part > td:first-child { box-shadow: inset 3px 0 0 var(--bx-warn); }
+[dir='rtl'] .xs-i2-st-overdue > td:first-child { box-shadow: inset -3px 0 0 var(--bx-bad); }
+[dir='rtl'] .xs-i2-st-part > td:first-child { box-shadow: inset -3px 0 0 var(--bx-warn); }
+.xs-i2-st-overdue { background: color-mix(in srgb, var(--bx-bad-soft) 55%, transparent); }
 .xs-i2-table tfoot td { font-weight: 700; border-block-start: 2px solid var(--bx-line-2); }
 
 /* I: urgency */
@@ -182,3 +182,6 @@
   .xs-i2-totals .xs-i2-kv { min-inline-size: 0; }
   .xs-i2-totals { justify-content: stretch; }
 }
+.xs-i2-urgkey i { flex: none; }
+.xs-i2-tile b { text-align: start; }
+.xs-i2-totals .xs-i2-kv dd { font-weight: 400; }

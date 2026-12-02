@@ -5,7 +5,7 @@ import { Crumbs } from '../../ui';
 import type { AltProps } from '../kit';
 import { allInvoices, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort } from './shared';
 import { paidOn } from './facts';
-import { custName, inLast, lateDays, openSum, StBadge, useCount, useI2, Where } from './i2shared';
+import { custName, inLast, openSum, StBadge, useCount, useI2, Where } from './i2shared';
 
 // Invoices, version I: by urgency. The list is cut into what to do about it: late, due this week, due later, paid in the last 30
 // days, older. Each group says its count and its money and folds; the paid ones start folded, so the first screen is only money still
@@ -78,8 +78,8 @@ export function InvoicesI({ d, go }: AltProps) {
                 </tr>
                 {open[g] && !list.length ? <tr><td colSpan={7} className="bx-muted bx-small">{t(g === 'late' ? 'noneLate' : 'noneHere')}</td></tr> : null}
                 {open[g] ? by(list, key).map((i) => (
-                  <tr key={i.id} className={`xs-i2-row ${i.status === 'overdue' ? 'overdue' : ''}`}>
-                    <td><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk>{g === 'late' ? <small className="xs-i2-sub bx-bad">{t('lateN', { n: lateDays(i) })}</small> : null}</td>
+                  <tr key={i.id} className={`xs-i2-row${i.status === 'overdue' ? ' xs-i2-st-overdue' : ''}`}>
+                    <td><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk></td>
                     <td>{custName(d, i.customerId)}</td>
                     <td className="xs-i2-nowrap">{f.date(i.date)}</td>
                     <td className="xs-i2-nowrap"><Where i={i} /></td>
