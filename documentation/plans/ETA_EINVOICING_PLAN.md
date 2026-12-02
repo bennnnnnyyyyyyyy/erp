@@ -231,4 +231,26 @@ SQL: isolation for every table (including credentials), note rules (total limit,
 - **Simulated sends:** the result has `simulated: true`; every id starts with `SIMULATED-`; `toSendRecord()` (shared) stores **no** real ETA reference (uuid, long id and submission id are null, the stand-in's own id is kept as `simulationId`) and the record carries the badge text **"SIMULATED, not sent to ETA"** (`SIMULATED_BADGE`, i18n key `einvoicing.simulatedBadge`, Arabic text still to be written). A real send refuses a `SIMULATED-` id (`SIMULATED_ID_IN_REAL_MODE`). **Slice D must add to `eta_documents` a check that a simulated row has null ETA reference columns and a real row has none of `SIMULATED-` ids**, and the invoice screen must show the badge from the stored record; no screen exists yet, so the badge is not visible anywhere today.
 - **"The existing fake, kept":** the fake-network tests of `EtaClient` (`eta_client.test.ts`) are kept as they are; they test the HTTP details of the real client. The simulator is a new class at the transport level, not a fake `fetch`.
 
+**Update 2 Dec 2026:** sending is built (section 15). The next steps below are older.
+
 **Next steps, in order:** (1) Ben approves applying `sql/036` and `sql/037` (after the Wednesday demo); (2) decide 6.2 (credential storage) and the signing option; (3) ETA PreProd access, then run a version 0.9 invoice through the client by hand; (4) screens for settings and notes; (5) finance integration for notes; (6) callback route, submission queue and polling; (7) real signing.
+
+## 15. Sending, part 1a (2 Dec 2026): what is built
+
+> **In short:** invoices and notes are queued, sent every 5 minutes, and ETA's answer is shown. Nothing has reached ETA yet: that
+> needs the PreProd login (Ben) and, for production, the e-seal signer (job 1b).
+
+Decisions (Ben, 2 Dec 2026): signing with a local program and the USB e-seal; Ben registers us on PreProd; master-key exception for
+`jobs/etaSend.ts` and `lib/etaInbound.ts`; one customer tax number field.
+
+| What | Where |
+|---|---|
+| Client ID and secret (Vault), "Check connection" (one login) | provider `eta`, `sql/128`, `integrationChecks.ts` |
+| Callback address `/webhooks/eta/<connection id>` and key (shown once, SHA-256 kept) | `eta_new_callback_key`, `lib/etaInbound.ts` |
+| Queue: issued invoice, approved note; void refused once ETA has it | `eta_documents`, triggers in `sql/128` |
+| Send job: build, check, sign (version 0.9 until a real signer), send, record, status checks, retries, alerts | `jobs/etaSend.ts`, `eta__*` functions |
+| Callback: each deliveryId once | `eta_events`, `eta__record_callback` |
+| Screens (old UI) | Settings, E-invoicing (`EtaSending.tsx`); Settings, Integrations |
+
+Still open (job 1b): the PreProd test, the real signer and version 1.0, Get Document Details (error text for refused documents),
+cancel and reject from our screens, ETA status on the invoice and its print.

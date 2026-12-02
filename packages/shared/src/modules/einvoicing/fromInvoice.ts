@@ -19,7 +19,17 @@ export type SourceItem = {
   defaultTaxRate: SourceTaxRate | null;
 };
 
-export type SourceLine = { item: SourceItem; qty: number | string; unitPriceMinor: number | bigint };
+export type SourceLine = {
+  item: SourceItem;
+  qty: number | string;
+  unitPriceMinor: number | bigint;
+  /** The line's own tax rate as stored on the invoice line (sql/086). When the key is present it wins over the item's default;
+   *  null means the line carries no tax. */
+  tax?: SourceTaxRate | null;
+  /** The line's amount before tax as stored (sql/086). When the price included VAT (sql/093) it differs from qty x unit price, and
+   *  the unit price sent to ETA is worked back from it. */
+  netMinor?: number | bigint;
+};
 
 export type SourceParty = {
   taxIdType: 'B' | 'P' | 'F' | null;
@@ -64,6 +74,34 @@ const fixedFromMinor = (minor: number | bigint): string => {
 
 const rateText = (r: number | string): string => (typeof r === 'number' ? String(r) : r.trim());
 
+/** qty as an integer in thousandths (quantities have at most 3 decimals); null when it has more or is not a number. */
+const qtyThousandths = (q: number | string): bigint | null => {
+  const m = /^(\d+)(?:\.(\d{1,3}))?$/.exec(String(q).trim());
+  if (!m) return null;
+  return BigInt(m[1] as string) * 1000n + BigInt(`${m[2] ?? ''}000`.slice(0, 3));
+};
+
+/** The unit price before tax, worked back from the stored net amount: net / qty, rounded half up to 5 decimals (ETA allows 5). */
+export function netUnitPrice(netMinor: number | bigint, qty: number | string): string | null {
+  const q = qtyThousandths(qty);
+  if (q === null || q === 0n) return null;
+  const n = BigInt(netMinor);
+  if (n < 0n) return null;
+  // unit in 1/100000 EGP = (netMinor / 100) / (q / 1000) * 100000 = netMinor * 1_000_000 / q
+  const scaled = (n * 1_000_000n * 2n + q) / (2n * q);
+  return `${scaled / 100000n}.${(scaled % 100000n).toString().padStart(5, '0')}`;
+}
+
+/** The unit price sent to ETA: the stored one, or, when the stored net amount differs from qty x price (the price included VAT),
+ *  the price worked back from the net amount. */
+function unitPrice(l: SourceLine): string {
+  if (l.netMinor === undefined) return fixedFromMinor(l.unitPriceMinor);
+  const q = qtyThousandths(l.qty);
+  const plain = q === null ? null : (q * BigInt(l.unitPriceMinor) * 2n + 1000n) / 2000n;
+  if (plain !== null && plain === BigInt(l.netMinor)) return fixedFromMinor(l.unitPriceMinor);
+  return netUnitPrice(l.netMinor, l.qty) ?? fixedFromMinor(l.unitPriceMinor);
+}
+
 export function toEtaInput(src: SourceDocument): { input: EtaDocInput | null; issues: Issue[] } {
   const issues: Issue[] = [];
   const add = (code: string, path: string, message: string, severity: Issue['severity'] = 'error') =>
@@ -89,8 +127,11 @@ export function toEtaInput(src: SourceDocument): { input: EtaDocInput | null; is
     if (!it.etaItemType || !it.etaItemCode) add('ITEM_CODE', p, `"${it.name}" has no ETA item code.`);
     if (!it.etaUnitCode) add('UNIT_TYPE', p, `"${it.name}" has no ETA unit code.`);
     const taxes: TaxInput[] = [];
-    if (it.defaultTaxRate) {
-      taxes.push({ taxType: it.defaultTaxRate.taxType, subType: it.defaultTaxRate.subType, rate: rateText(it.defaultTaxRate.rate) });
+    const rate = l.tax !== undefined ? l.tax : it.defaultTaxRate;
+    if (rate) {
+      taxes.push({ taxType: rate.taxType, subType: rate.subType, rate: rateText(rate.rate) });
+    } else if (l.tax === null) {
+      add('NO_TAX_RATE', p, `The line for "${it.name}" has no tax rate, so it would be sent with no tax.`, 'warning');
     } else {
       add(
         'NO_TAX_RATE',
@@ -105,7 +146,7 @@ export function toEtaInput(src: SourceDocument): { input: EtaDocInput | null; is
       itemCode: it.etaItemCode ?? '',
       unitType: it.etaUnitCode ?? '',
       quantity: String(l.qty),
-      unitPriceEGP: fixedFromMinor(l.unitPriceMinor),
+      unitPriceEGP: unitPrice(l),
       taxes,
     });
   });

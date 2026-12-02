@@ -25,6 +25,10 @@ const ADMIN_DB_ALLOWED = new Set([
   // and the 15-minute sync job (each company's own key, each page written to that company only). No person is waiting in either.
   'lib/hr/hrWebhook.ts',
   'jobs/hrSync.ts',
+  // Tax Authority sending (sql/128; Ben's yes, 2 Dec 2026): the send job (each company's own ETA login, each answer recorded for that
+  // company only) and the callback (company found by our own connection id, its ApiKey checked first). No person is waiting in either.
+  'jobs/etaSend.ts',
+  'lib/etaInbound.ts',
 ]);
 // Auth account calls (creating accounts, sign-in links) only from the member routes, after a database function has allowed it.
 const AUTH_ADMIN_ALLOWED = new Set(['modules/core/memberRoutes.ts']);
@@ -73,7 +77,7 @@ describe('database client boundaries (ADR-0003)', () => {
 
   it('routes that reach master-key code never take a company id from the request', () => {
     const masterKeyLib =
-      /from\s+['"][^'"]*(jobs\/outbox|jobs\/hrSync|lib\/hr\/hrWebhook|lib\/aiService|lib\/integrationChecks|lib\/payments\/links|lib\/shipping\/bosta|lib\/store\/shopify|lib\/channels\/[a-z]+|lib\/authAdmin)['"]/;
+      /from\s+['"][^'"]*(jobs\/outbox|jobs\/hrSync|jobs\/etaSend|lib\/etaInbound|lib\/hr\/hrWebhook|lib\/aiService|lib\/integrationChecks|lib\/payments\/links|lib\/shipping\/bosta|lib\/store\/shopify|lib\/channels\/[a-z]+|lib\/authAdmin)['"]/;
     const companyFromRequest =
       /c\.req\.(param|query|header)\(\s*['"](org|orgId|org_id|x-org-id)['"]|\b(orgId|org_id|p_org)\s*:\s*(b|body|input|q|query|params|payload)\s*[.[]/;
     const offenders = routeFiles()

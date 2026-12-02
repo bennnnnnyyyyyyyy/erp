@@ -231,6 +231,7 @@ export function IntegrationsSettings() {
     { title: 'Shipping', keys: entries('shipping') },
     { title: 'Online store', keys: entries('store') },
     { title: 'HR and payroll', keys: entries('people') },
+    { title: 'Tax Authority', keys: entries('tax') },
     { title: 'Messages', keys: channelConnections.map((c) => c.key) },
     { title: 'AI and voice', keys: [AI_NOTICE_KEY, ...entries('ai')] },
     { title: 'Other', keys: [RATES_KEY, SHEETS_KEY] },

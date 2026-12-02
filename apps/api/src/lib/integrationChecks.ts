@@ -4,6 +4,8 @@ import { assertSafeOllamaUrl, READER_DEFAULT_MODEL } from './aiProviders';
 import { adminDb } from './db.admin';
 import { sha256Hex } from './payments/links';
 import { hrApiBase, hrCall, hrReason, hrUrl, isObj as isHrObj } from './hr/hrClient';
+import { EtaClient } from './eta/client';
+import { EtaError } from './eta/transport';
 import { appUrl } from './telegram';
 
 // "Check connection" (sql/082; plan https://claude.ai/artifact/Bhoasn4YNGrEb4jsWQJtZi). There is no test mode any more, so this is how
@@ -339,6 +341,29 @@ async function checkHrApp(env: Bindings, who: CheckCaller, deps: CheckDeps): Pro
     : pass(`Connected to ${company}. Employees are read within 15 minutes.`);
 }
 
+// Tax Authority (sql/128): one login with the company's ETA client ID and secret, against the environment it chose (PreProd or
+// production). Nothing is sent; the token is not kept.
+async function checkEta(env: Bindings, who: CheckCaller, deps: CheckDeps): Promise<IntegrationCheck> {
+  const c = await credentials(env, who.orgId, 'eta');
+  if (!c.client_id || !c.client_secret) return fail('Save the client ID and the client secret first.');
+  const { data } = await adminDb(env).from('tax_profiles').select('eta_mode').eq('org_id', who.orgId).maybeSingle();
+  const environment = (data as { eta_mode?: string } | null)?.eta_mode === 'production' ? 'production' : 'preprod';
+  const where = environment === 'production' ? 'the live system' : 'the test system (PreProd)';
+  try {
+    await new EtaClient({
+      environment,
+      clientId: c.client_id,
+      clientSecret: c.client_secret,
+      fetch: (url, init) => deps.fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }),
+    }).token();
+  } catch (e) {
+    if (e instanceof EtaError && (e.status === 400 || e.status === 401))
+      return fail(`The Tax Authority refused the client ID or secret on ${where}.`);
+    throw e;
+  }
+  return pass(`Signed in to the Tax Authority's ${where}.`);
+}
+
 // ------------------------------------------------------------------ one door
 
 export const CHECKABLE = [
@@ -359,6 +384,7 @@ export const CHECKABLE = [
   'anthropic',
   'grok',
   'openrouter',
+  'eta',
 ] as const;
 export type CheckableKind = (typeof CHECKABLE)[number];
 
@@ -399,6 +425,8 @@ export async function checkIntegration(
       case 'grok':
       case 'openrouter':
         return await checkReaderKey(env, who, kind, deps);
+      case 'eta':
+        return await checkEta(env, who, deps);
     }
   } catch (e) {
     const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');

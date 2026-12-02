@@ -20,6 +20,7 @@ export const ERRORS_AR: Record<string, string> = {
   'Choose the cash box or bank account the money went through': 'اختر الخزينة أو الحساب البنكي الذي مرّ عبره المبلغ',
   'Choose two different accounts': 'اختر حسابين مختلفين',
   'Confirm your email address first, then try again': 'أكّد بريدك الإلكتروني أولًا ثم حاول مرة أخرى',
+  'The Tax Authority has this invoice: cancel it on the ETA portal or issue a credit note instead': 'هذه الفاتورة لدى مصلحة الضرائب: ألغِها على بوابة المصلحة أو أصدر إشعارًا دائنًا بدلًا من ذلك',
   'Credit or debit notes still refer to this invoice: cancel or reject them first': 'ما زالت إشعارات دائنة أو مدينة تشير إلى هذه الفاتورة: ألغِها أو ارفضها أولًا',
   'Debits and credits must be equal': 'يجب أن يتساوى المدين والدائن',
   'Every line of the count needs a counted quantity first': 'يحتاج كل سطر في الجرد إلى كمية معدودة أولًا',

@@ -8,11 +8,13 @@ import { tr, trf } from '../../../lib/i18n';
 import { Link } from '../../../lib/router';
 import { useLoad } from '../../../lib/useLoad';
 import { useSession } from '../../../session';
+import { EtaConnectionCard, EtaCustomersCard, EtaDocumentsCard, EtaItemsCard } from './EtaSending';
 
 // E-invoicing settings (Ben, 25 Nov 2026): the company's tax registration for the Egyptian Tax Authority and the branch address that
 // prints on ETA invoices. The API existed (PUT /v1/einvoicing/profile, POST/PUT /v1/einvoicing/branches) but no screen called it, so
 // the ETA print layout asked for fields nobody could enter. Read with einvoicing.settings.read, change with einvoicing.settings.manage.
-// Sending invoices to the ETA is not built yet; "Live" mode is refused by the server until credentials and a signer are set up.
+// Sending (sql/128): the connection, what was sent, and the item and customer data it needs are in EtaSending.tsx. "Live" mode is
+// refused by the server until the company's e-seal signer is set up (job 1b).
 
 type Profile = { registrationNumber: string; legalName: string; activityCode: string; mode: string };
 type Branch = {
@@ -61,27 +63,29 @@ export function EInvoicingSettings() {
   return (
     <section className="page">
       <h1>{tr('E-invoicing')}</h1>
-      <p className="muted">{tr('Your company details for the Egyptian Tax Authority (ETA). They print on invoices with the ETA layout. Sending invoices to the ETA is not switched on yet.')}</p>
+      <p className="muted">{tr('Your company details for the Egyptian Tax Authority (ETA). They print on invoices with the ETA layout and go with each invoice sent to the ETA.')}</p>
       {!canManage && <p className="notice">{tr('Only an owner or admin can change these details.')}</p>}
       <ProfileForm key={JSON.stringify(settings.data.profile)} profile={settings.data.profile ?? EMPTY_PROFILE} saved={!!settings.data.profile} canManage={canManage} onSaved={settings.reload} />
       <BranchForm key={branch?.id ?? 'new'} branch={branch} canManage={canManage} onSaved={settings.reload} />
+      <EtaConnectionCard canManage={canManage} />
+      <EtaDocumentsCard canManage={canManage} />
       {readiness.data && (
         <div className="form-card stack">
           <h2 className="related">{tr('Before ETA invoices can print')}</h2>
           <p style={{ marginBlock: 0 }}>
             {readiness.data.items.missingCodes > 0
               ? trf('{n} of {total} items have no ETA item code or unit.', { n: readiness.data.items.missingCodes, total: readiness.data.items.total })
-              : tr('Every item has its ETA codes.')}{' '}
-            {readiness.data.items.missingCodes > 0 && <Link to="/inventory/stock">{tr('Stock on hand')}</Link>}
+              : tr('Every item has its ETA codes.')}
           </p>
           <p style={{ marginBlock: 0 }}>
             {readiness.data.customers.missingTaxIdentity > 0
               ? trf('{n} of {total} customers have no tax identity.', { n: readiness.data.customers.missingTaxIdentity, total: readiness.data.customers.total })
-              : tr('Every customer has a tax identity.')}{' '}
-            {readiness.data.customers.missingTaxIdentity > 0 && <Link to="/sales/customers">{tr('Customers')}</Link>}
+              : tr('Every customer has a tax identity.')}
           </p>
         </div>
       )}
+      <EtaItemsCard canManage={canManage} />
+      <EtaCustomersCard canManage={canManage} />
     </section>
   );
 }

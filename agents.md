@@ -57,6 +57,9 @@ types from `packages/shared/`, backed by Supabase Postgres. Migrations live in `
     HR & payroll app (Ben, 20 Nov 2026; sql/102): `lib/hr/hrWebhook.ts` (finds the company only by our own connection id and checks
     the HMAC signature first; it only asks for a read) and `jobs/hrSync.ts` (the scheduled read, each company with its own key, each
     page written to that company only). No route may import either (`boundaries.test.ts`).
+    Tax Authority sending (Ben, 2 Dec 2026; sql/128): `jobs/etaSend.ts` (the scheduled send and status check, each company with its
+    own ETA login, each answer recorded for that company only) and `lib/etaInbound.ts` (ETA's callback: finds the company only by our
+    own connection id and checks its ApiKey first). No route may import either (`boundaries.test.ts`).
     Webhooks act only after their signature or secret is verified, and find the company through our own reference, never the body alone.
   - *A person is waiting* (each confines itself to that person's company):
     - `lib/authAdmin.ts`: Supabase Auth account calls from the member routes, only after a database function has approved the action.
