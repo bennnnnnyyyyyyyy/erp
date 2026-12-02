@@ -308,6 +308,40 @@ purchasingRoutes.put('/suppliers/:id/terms', requirePermission('purchasing.suppl
   await callRpc<void>(userDb(c), 'pur_set_supplier_terms', { p_supplier_id: idParam(c), p_days: days });
   return ok(c, { id: idParam(c), paymentTermsDays: days });
 });
+// ---- withholding tax (sql/131). Read on its own so the supplier list keeps working before the database update.
+// The company's WHT setting and rates, and each supplier's rate (supplier id -> rate id).
+purchasingRoutes.get('/wht', requirePermission('purchasing.suppliers.read'), async (c) => {
+  const settings = await callRpc<Record<string, unknown>>(userDb(c), 'fin_wht_settings', {});
+  const { data, error } = await readAllPages((from, to) =>
+    userDb(c)
+      .from('pur_suppliers')
+      .select('id, wht_rate_id')
+      .eq('org_id', orgOf(c))
+      .not('wht_rate_id', 'is', null)
+      .order('id')
+      .range(from, to),
+  );
+  if (error) throw error;
+  const rows = (data ?? []) as { id: string; wht_rate_id: string | null }[];
+  return ok(c, { ...settings, suppliers: Object.fromEntries(rows.map((r) => [r.id, r.wht_rate_id])) });
+});
+// A supplier's WHT rate; null = not subject. The database allows owners and admins.
+purchasingRoutes.put('/suppliers/:id/wht', requirePermission('purchasing.suppliers.manage'), async (c) => {
+  const rateId = (await jsonBody(c)).rateId;
+  if (rateId !== null && (typeof rateId !== 'string' || !UUID_RE.test(rateId))) invalid('rateId must be a rate id or null');
+  await callRpc<void>(userDb(c), 'pur_set_supplier_wht', { p_supplier_id: idParam(c), p_rate_id: rateId });
+  return ok(c, { id: idParam(c), whtRateId: rateId });
+});
+// A bill's WHT: rate, base (before VAT), the tax and how much of it earlier payments kept back.
+purchasingRoutes.get('/supplier-invoices/:id/wht', requirePermission('purchasing.invoices.read'), async (c) => {
+  return ok(c, await callRpc<Record<string, unknown>>(userDb(c), 'pur_bill_wht', { p_bill_id: idParam(c) }));
+});
+// Change one bill's WHT before its first payment: 'supplier' (the supplier's rate), 'none', or a rate id.
+purchasingRoutes.put('/supplier-invoices/:id/wht', requirePermission('purchasing.invoices.record'), async (c) => {
+  const choice = text((await jsonBody(c)).choice);
+  if (choice !== 'supplier' && choice !== 'none' && !UUID_RE.test(choice)) invalid('choice must be supplier, none or a rate id');
+  return ok(c, await callRpc<Record<string, unknown>>(userDb(c), 'pur_set_bill_wht', { p_bill_id: idParam(c), p_choice: choice }));
+});
 // Fix a supplier's name, contact, city or phone (sql/062, decision D4). The code stays; the old and new values are audited.
 purchasingRoutes.put('/suppliers/:id', requirePermission('purchasing.suppliers.manage'), async (c) => {
   const body = await jsonBody(c);

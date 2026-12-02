@@ -97,6 +97,38 @@ function TermsCell({ party, endpoint, onSaved }: { party: Party; endpoint: strin
   );
 }
 
+/** Withholding tax (sql/131): the company's rates and each supplier's rate (GET /v1/purchasing/wht). */
+type WhtInfo = { on: boolean; rates: { id: string; label: string; rate: number; subType: string }[]; suppliers: Record<string, string> };
+
+/** A supplier's withholding tax rate, saved as soon as it changes (owners and admins; the database checks again). */
+function WhtCell({ party, wht, onSaved }: { party: Party; wht: WhtInfo; onSaved: () => void }) {
+  const current = wht.suppliers[party.id] ?? '';
+  const [state, setState] = useState<'idle' | 'saving' | 'error'>('idle');
+  return (
+    <select
+      aria-label={trf('Withholding tax for {name}', { name: party.name })}
+      aria-invalid={state === 'error' || undefined}
+      value={current}
+      disabled={state === 'saving'}
+      onChange={async (e) => {
+        setState('saving');
+        try {
+          await api(`/v1/purchasing/suppliers/${party.id}/wht`, { method: 'PUT', body: JSON.stringify({ rateId: e.target.value || null }) });
+          setState('idle');
+          onSaved();
+        } catch {
+          setState('error');
+        }
+      }}
+    >
+      <option value="">{tr('Not subject')}</option>
+      {wht.rates.map((r) => (
+        <option key={r.id} value={r.id}>{r.label}</option>
+      ))}
+    </select>
+  );
+}
+
 // Supplier and customer business details (sql/076, sql/081), edited in the same dialog.
 const DETAIL_BLANK = { taxNumber: '', commercialRegistry: '', email: '', address: '', bankName: '', bankAccount: '', defaultCurrency: '', notes: '' };
 const detailsOf = (p: Party) => ({
@@ -110,6 +142,11 @@ export function PartyList({ title, endpoint, noun, addPermission, detailed }: { 
   const phoneRegion = usePhoneRegion();
   // Terms are set by owners and admins (the database checks again). Not in the sample-data demo build, which has no such route.
   const canSetTerms = !demoMode && (session.role === 'owner' || session.role === 'admin');
+  // Withholding tax on suppliers (sql/131), when the company has it on. Before the database update the request fails: no WHT shown.
+  const isSuppliers = endpoint === '/v1/purchasing/suppliers';
+  const wht = useLoad(() => (isSuppliers && !demoMode ? api<WhtInfo>('/v1/purchasing/wht').catch(() => null) : Promise.resolve(null)));
+  const whtOn = Boolean(wht.data?.on);
+  const whtLabel = (p: Party) => wht.data?.rates.find((r) => r.id === wht.data?.suppliers[p.id])?.label ?? '';
   const [adding, setAdding] = useState(false);
   // Decision D4 (sql/062): fix a name, contact, city or phone later. The code never changes here; the change is in the history.
   const [editing, setEditing] = useState<Party | null>(null);
@@ -180,6 +217,9 @@ export function PartyList({ title, endpoint, noun, addPermission, detailed }: { 
           { key: 'currency', label: tr('Currency'), value: (p: Party) => p.defaultCurrency ?? '', hidden: true },
         ]
       : []),
+    ...(whtOn
+      ? [{ key: 'wht', label: tr('Withholding tax'), value: (p: Party) => whtLabel(p), render: (p: Party) => whtLabel(p) || <span className="muted">{tr('Not subject')}</span> }]
+      : []),
     {
       key: 'terms',
       label: tr('Payment terms'),
@@ -231,6 +271,11 @@ export function PartyList({ title, endpoint, noun, addPermission, detailed }: { 
               // Saved on its own as soon as it changes (owners and admins; the database checks again), as before in the list.
               <label>{tr('Payment terms')} <span className="muted small">{tr('(days; empty = company default)')}</span>
                 <TermsCell party={editing} endpoint={endpoint} onSaved={parties.reload} />
+              </label>
+            ) : null}
+            {editing && canSetTerms && whtOn && wht.data ? (
+              <label>{tr('Withholding tax')} <span className="muted small">{tr('(kept back from each payment to this supplier; a bill can change it)')}</span>
+                <WhtCell party={editing} wht={wht.data} onSaved={wht.reload} />
               </label>
             ) : null}
             <div className="form-row">
