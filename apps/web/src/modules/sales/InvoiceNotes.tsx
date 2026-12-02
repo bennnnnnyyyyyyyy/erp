@@ -52,7 +52,7 @@ const PILL: Record<string, string> = { submitted: 'submitted', approved: 'approv
 export function InvoiceNotes({ invoice, itemOf, onChanged }: { invoice: NoteInvoice; itemOf: (orderLineId: string) => string; onChanged: () => void }) {
   const session = useSession();
   const who = usePeople();
-  const notes = useLoad(() => api<Note[]>(`/v1/sales/notes?invoiceId=${invoice.id}`));
+  const notes = useLoad(() => api<Note[]>(`/v1/sales/notes?invoiceId=${invoice.id}`), { live: ['sales_note'] });
   const [form, setForm] = useState<'credit' | 'debit' | null>(null);
   const [decide, setDecide] = useState<{ note: Note; decision: 'approve' | 'reject' } | null>(null);
   const [error, setError] = useState<string | null>(null);

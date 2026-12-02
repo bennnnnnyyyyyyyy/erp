@@ -49,15 +49,17 @@ const FLAG: Record<BillingFlag, { label: string; pill: string }> = {
   over_invoiced: { label: 'Invoiced more than delivered', pill: 'rejected' },
 };
 const money = (amountMinor: number, currency: string) => formatMoney({ amountMinor, currency });
+// Live updates (lib/liveChanges.ts): an invoice changes when it is paid, voided, credited or debited.
+const LIVE_INVOICES = ['sales_invoice', 'sales_invoice_draft', 'sales_note', 'finance_payment', 'finance_payment_link'] as const;
 
 export function CustomerInvoices() {
   const session = useSession();
-  const orders = useLoad(() => api<Order[]>('/v1/sales/orders'));
-  const invoices = useLoad(() => api<Invoice[]>('/v1/sales/invoices'));
+  const orders = useLoad(() => api<Order[]>('/v1/sales/orders'), { live: ['sales_order', 'sales_invoice'] });
+  const invoices = useLoad(() => api<Invoice[]>('/v1/sales/invoices'), { live: LIVE_INVOICES });
   // The list people read: paged and searched on the server (number or customer; Ben, 25 Nov 2026). `invoices` above stays the
   // source of what each order has invoiced.
   const [search, setSearch] = useState('');
-  const list = usePaged<Invoice>(`/v1/sales/invoices${search ? `?q=${encodeURIComponent(search)}` : ''}`, 200);
+  const list = usePaged<Invoice>(`/v1/sales/invoices${search ? `?q=${encodeURIComponent(search)}` : ''}`, 200, undefined, LIVE_INVOICES);
   // Save waits while the invoice date box holds a bad date (Ben, 25 Nov 2026).
   const dates = useDateGuard();
   const customers = useLoad(() => api<Customer[]>('/v1/sales/customers'));
@@ -244,7 +246,7 @@ export function CustomerInvoicePage() {
     const invoice = await api<Invoice>(`/v1/sales/invoices/${id}`);
     const order = await api<Order>(`/v1/sales/orders/${invoice.orderId}`).catch(() => null);
     return { invoice, order };
-  });
+  }, { live: LIVE_INVOICES });
   const customers = useLoad(() => api<Customer[]>('/v1/sales/customers'));
   const items = useLoad(() => api<Item[]>('/v1/inventory/items'));
   const [busy, setBusy] = useState(false);

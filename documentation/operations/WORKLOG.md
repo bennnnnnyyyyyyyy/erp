@@ -34,6 +34,45 @@ run or deployed.
 broken on purpose fails), 104, 119, 092, 100 pass. After sql/126 is applied: run test 123 on live, then download a Word file on an
 issued invoice and check its history.
 
+## 2026-12-02 — Live updates on invoices, supplier bills, payments, purchase orders and expenses
+
+**Objective.** Ben's queue (2 Dec, via erp-master): more screens update by themselves when someone else changes a record (live
+updates, sql/123, about 10 s).
+
+**Actions Completed.** Only the `live` option on existing loads (the audit entity types seen on live, read-only):
+- Sales invoices (`CustomerInvoices.tsx`, list and page): `sales_invoice`, `sales_invoice_draft`, `sales_note`, `finance_payment`,
+  `finance_payment_link`; invoice notes, drafts and payment links too.
+- Supplier bills (`SupplierInvoices.tsx`, list, lines to bill and page; `SupplierNotes.tsx`, `UnpaidBills.tsx`): `supplier_invoice`,
+  `supplier_note`, `finance_payment`, `purchase_order`.
+- Payments and expenses (`Finance.tsx` lists and open items, `FinanceRecords.tsx` pages): `finance_payment`, `finance_expense`.
+- Purchase orders (`PurchasingDemo.tsx`, list and page): `purchase_order`, `supplier_invoice`. While the receive form is open, a
+  change shows "This changed: reload" (`ChangedNotice`) instead of reloading.
+
+**Database / System Result.** None.
+
+**Safety Status.** web typecheck, vitest (255) and biome pass. Not yet seen in two browsers on the real app. The new UI uses the same
+`useLoad`, so its screens get this when they pass `live`.
+
+## 2026-12-02 — Phone scanner: a barcode read with its check digit now finds the item
+
+**Objective.** Ben on live: the phone scanner did not add the item "although the barcode matches". A read-only check on live showed
+the phone side worked: session a3fe30bb (1 Dec, purchase order) received `123444555544`. The item P-B500 has the barcode
+`12344455554` (11 digits). A UPC-A label adds a check digit (here 4), and the camera reads it. The order form needed the exact text,
+so it said "No item has the barcode". Some cameras also read a UPC-A as a 13-digit EAN with a leading 0.
+
+**Actions Completed.**
+- `packages/shared/src/barcodes.ts` (+ test): `barcodeForms` lists the forms a scanned code can stand for (exact text first; for a
+  valid EAN-8/UPC-A/EAN-13/GTIN-14 also without the check digit and with other leading zeros); `matchBarcode` picks the exact match
+  first, then the first other form.
+- `apps/api/src/modules/inventory/items.ts`: `GET /items/by-barcode/:code` looks for all the forms (`.in`) and returns the best match.
+- `apps/web/src/modules/trade/common.tsx`: the order form's scan (camera and phone) uses `matchBarcode` on the item list.
+- `apps/api/test/barcodes.test.ts`: checks the route uses the forms.
+
+**Database / System Result.** None (read-only queries on live only). No migration.
+
+**Safety Status.** typecheck (shared, api, web), vitest (shared 154, api 1291, web 255) and biome pass. Not yet seen on a phone:
+after the deploy, scan P-B500 on a purchase order with "Scan with my phone".
+
 ## 2026-12-01 — Errors that say which state is needed, orders and invoices (sql/125 + test 122, applied to live)
 
 **Objective.** Ben's option a (25 Nov 2026), batch 2. Batch 1 (sql/120) did the stock flows. Now the same for sales orders, sales
