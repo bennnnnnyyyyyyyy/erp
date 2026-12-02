@@ -65,7 +65,7 @@ export function PosJ({ d, go }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2o-page">
-      <Top screen="bxpos" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('purchaseOrders') }]} title={t('spendTitle')}
+      <Top screen="bxpos" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('purchaseOrders') }]} title={t('spendTitle')}
         actions={<button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/newPurchaseOrder')}><Icon name="plus" size={16} />{t('newPo')}</button>} />
       <div className="xp2o-bar" data-part="bxpos.filters">
         <div className="bx-seg" role="group" aria-label={t('period')} data-part="bxpos.views">

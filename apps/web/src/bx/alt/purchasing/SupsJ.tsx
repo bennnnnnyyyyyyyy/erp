@@ -47,7 +47,7 @@ export function SupsJ({ d, go }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2s-page">
-      <Top screen="bxsuppliers" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers') }]} kicker={t('suppliers')} title={t('spendTitle')}
+      <Top screen="bxsuppliers" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers') }]} kicker={t('suppliers')} title={t('spendTitle')}
         actions={<button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/newPurchaseOrder')}><Icon name="plus" size={16} />{t('newPo')}</button>} />
 
       <div className="xp2s-bar" data-part="bxsuppliers.filters">

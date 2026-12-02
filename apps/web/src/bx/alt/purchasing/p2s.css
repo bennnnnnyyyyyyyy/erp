@@ -127,7 +127,8 @@
 .xp2s-paper-head .bx-kicker { margin: 0; }
 .xp2s-paper-title { margin: 16px 0 2px; }
 .xp2s-stmt { margin-block: 12px; }
-.xp2s-stmt-edge td { background: var(--bx-sunk); font-weight: 600; }
+.xp2s-stmt-edge td, .xp2s-stmt-edge th { background: var(--bx-sunk); font-weight: 600; text-align: start; }
+.xp2s-stmt-edge td.bx-num { text-align: end; }
 .xp2s-doc { display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--bx-line-2); color: var(--bx-ink-2); }
 .xp2s-doc-payment { border-color: var(--bx-good); color: var(--bx-good); }
 .xp2s-stmt-side { display: flex; flex-direction: column; }

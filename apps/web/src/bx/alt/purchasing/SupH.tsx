@@ -28,7 +28,7 @@ export function SupH({ d, id, go }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2s-page">
-      <Top screen="bxsupplier" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers'), to: '/bx/buy/suppliers' }, { label: s.name }]} kicker={t('supplier')}
+      <Top screen="bxsupplier" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers'), to: '/bx/buy/suppliers' }, { label: s.name }]} kicker={t('supplier')}
         title={s.name} badges={<DuePill f={x} strong />}
         sub={<>{supExtra(s.id).cat[ar ? 1 : 0]} · {s.city} · {s.contact} · <a className="xp2s-tel" href={tel(s.phone)}><span className="xp2s-ic"><Icon name="phone" size={12} /></span><bdi>{s.phone}</bdi></a></>}
         actions={<>

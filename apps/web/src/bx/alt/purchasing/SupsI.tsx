@@ -36,7 +36,7 @@ export function SupsI({ d, go }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2s-page">
-      <Top screen="bxsuppliers" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers') }]} kicker={t('suppliers')} title={t('payListTitle')}
+      <Top screen="bxsuppliers" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers') }]} kicker={t('suppliers')} title={t('payListTitle')}
         sub={t('payListLead')}
         actions={<button type="button" className="bx-btn" onClick={() => go('/bx/soon/newSupplier')}><Icon name="plus" size={16} />{t('newSupplier')}</button>} />
 

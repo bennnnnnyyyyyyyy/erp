@@ -56,7 +56,7 @@ export function PoH({ d, id, go, reload }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2o-page">
-      <Top screen="bxpo" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('purchaseOrders'), to: '/bx/buy/orders' }, { label: p.number }]}
+      <Top screen="bxpo" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('purchaseOrders'), to: '/bx/buy/orders' }, { label: p.number }]}
         kicker={t('purchaseOrder')} title={<>{p.number} · {supName(d, p.supplierId)}</>} badges={<StandWords s={st} fmt={f.short} />}
         actions={<>
           {canReceive ? <button type="button" className="bx-btn bx-btn-primary" disabled={busy} onClick={() => run(() => act.receive(p.id), t('receivedDone', { n: p.number }))}><Icon name="truck" size={16} />{t('receiveGoods')}</button> : null}

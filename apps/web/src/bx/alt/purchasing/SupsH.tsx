@@ -40,7 +40,7 @@ export function SupsH({ d, go }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2s-page">
-      <Top screen="bxsuppliers" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers') }]} title={t('suppliers')}
+      <Top screen="bxsuppliers" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers') }]} title={t('suppliers')}
         actions={<>
           <button type="button" className="bx-btn" onClick={() => go('/bx/soon/recordPayment')}><Icon name="wallet" size={16} />{t('payBills')}</button>
           <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/newSupplier')}><Icon name="plus" size={16} />{t('newSupplier')}</button>

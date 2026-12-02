@@ -3,6 +3,7 @@
 // (known open item: the sample suppliers have no Arabic names).
 export const P2SW = {
   // Shared
+  home: ['Home', 'الرئيسية'],
   purchasing: ['Purchasing', 'المشتريات'],
   suppliers: ['Suppliers', 'الموردون'],
   supplier: ['Supplier', 'المورد'],
@@ -222,6 +223,7 @@ export const P2SW = {
   balance: ['Balance', 'الرصيد'],
   balanceFull: ['What we owe after this line', 'ما علينا بعد هذا السطر'],
   openingOn: ['Opening balance on {date}', 'الرصيد الافتتاحي في {date}'],
+  periodTotals: ['Totals for the period', 'إجماليات الفترة'],
   closingOn: ['Closing balance on {date}', 'الرصيد الختامي في {date}'],
   closingSays: ['At the end of the period we owed this supplier {amount}.', 'في نهاية الفترة كان علينا لهذا المورد {amount}.'],
   closingZero: ['At the end of the period we owed this supplier nothing.', 'في نهاية الفترة لم يكن علينا شيء لهذا المورد.'],

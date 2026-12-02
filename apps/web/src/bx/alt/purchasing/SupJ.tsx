@@ -51,7 +51,7 @@ export function SupJ({ d, id, go }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2s-page">
-      <Top screen="bxsupplier" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers'), to: '/bx/buy/suppliers' }, { label: s.name }]} kicker={t('whatWeBuyKicker')}
+      <Top screen="bxsupplier" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers'), to: '/bx/buy/suppliers' }, { label: s.name }]} kicker={t('whatWeBuyKicker')}
         title={s.name} badges={<DuePill f={x} />}
         sub={`${s.city} · ${s.contact} · ${t('daysN', { n: x.terms })}`}
         actions={<>

@@ -2,6 +2,7 @@
 // useP2O() in p2oshared.tsx. Counts are written "Label: N" so no plural forms are needed; days go through daysTxt().
 export const WP2O = {
   // places and things
+  home: ['Home', 'الرئيسية'],
   purchasing: ['Purchasing', 'المشتريات'],
   purchaseOrders: ['Purchase orders', 'أوامر الشراء'],
   purchaseOrder: ['Purchase order', 'أمر شراء'],

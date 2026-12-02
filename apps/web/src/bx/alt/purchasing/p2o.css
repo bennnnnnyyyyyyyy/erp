@@ -2,7 +2,9 @@
    another page. Logical properties only, so Arabic mirrors by itself. Colour: ink for main actions, green good, berry bad, brown warn;
    always with a word or an icon too. No flex or grid on <tr> or <td>: inner <div>s carry it. */
 
-.xp2o-page { --xp2o-edge: var(--bx-line-2); }
+.xp2o-page { --xp2o-edge: var(--bx-line-2); container-type: inline-size; }
+/* order numbers never break ("PO-" / "0001") */
+.xp2o-table a, .xp2o-strip-row a, .xp2o-strip-row b, .xp2o-paper-title dd, .xp2o-rec-side a { white-space: nowrap; }
 .xp2o-ico { display: inline-flex; vertical-align: -2px; }
 .xp2o-grow { flex: 1 1 auto; }
 .xp2o-nw { white-space: nowrap; }
@@ -115,7 +117,10 @@
 .xp2o-verdict-bad { border-color: var(--bx-bad); background: var(--bx-bad-soft); }
 .xp2o-verdict-bad .xp2o-verdict-main { color: var(--bx-bad); }
 .xp2o-rec { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
-.xp2o-rec-main, .xp2o-rec-side { display: grid; gap: 12px; min-inline-size: 0; }
+.xp2o-rec-main, .xp2o-rec-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-inline-size: 0; }
+.xp2o-rec-main > *, .xp2o-rec-side > * { min-inline-size: 0; }
+/* Side beside the main only when both fit; otherwise under it (the lines table needs about 800 px). */
+@container (max-width: 1180px) { .xp2o-rec { grid-template-columns: minmax(0, 1fr); } .xp2o-rec-side { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
 .xp2o-rec-side .bx-h3, .xp2o-rec-main .bx-h3 { margin: 0 0 8px; }
 .xp2o-rec-side p { margin: 0 0 6px; }
 .xp2o-sechead { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin-block-end: 6px; }

@@ -45,7 +45,7 @@ export function PosI({ d, go, reload }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2o-page">
-      <Top screen="bxpos" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('purchaseOrders') }]} title={t('arrivalsTitle')}
+      <Top screen="bxpos" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('purchaseOrders') }]} title={t('arrivalsTitle')}
         sub={t('arrivalsSub', { late: late.length, next: next7.length, came: came7.length })}
         actions={<>
           <button type="button" className="bx-btn" onClick={() => go('/bx/buy/bills')}><Icon name="file" size={16} />{t('bills')}</button>

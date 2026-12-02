@@ -42,6 +42,12 @@ export function SupI({ d, id, go }: AltProps) {
   const inP = rows.filter((r) => { const m = new Date(r.at).getTime(); return m >= fromMs && m <= toMs; }).map((r, i) => { run += r.owe - r.paid; return { ...r, bal: run, i }; });
   const closing = run;
   const shown = so.sort(inP, { date: (r) => r.i, doc: (r) => r.no, owe: (r) => r.owe, paid: (r) => r.paid, bal: (r) => r.bal });
+  // The opening balance sits at the oldest end and the closing balance at the newest end, whichever way the dates run. Sorted by
+  // another column, the opening stays on top and the closing at the bottom.
+  const newestFirst = so.key === 'date' && so.dir === 'desc';
+  const edgeRow = (label: string, amount: number) => <tr className="xp2s-stmt-edge"><th scope="row" colSpan={4}>{label}</th><td className="bx-num"><b>{money(amount)}</b></td></tr>;
+  const openingRow = edgeRow(t('openingOn', { date: f.date(`${from}T12:00:00`) }), opening);
+  const closingRow = edgeRow(t('closingOn', { date: f.date(`${to}T12:00:00`) }), closing);
   // What the balance today is made of, by due date.
   const notYet = x.open.filter((b) => daysTo(b.due) > 7).reduce((n, b) => n + b.openMinor, 0);
   const week = x.open.filter((b) => daysTo(b.due) >= 0 && daysTo(b.due) <= 7).reduce((n, b) => n + b.openMinor, 0);
@@ -52,7 +58,7 @@ export function SupI({ d, id, go }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2s-page">
-      <Top screen="bxsupplier" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers'), to: '/bx/buy/suppliers' }, { label: s.name }]} kicker={t('statementKicker')} title={s.name}
+      <Top screen="bxsupplier" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('suppliers'), to: '/bx/buy/suppliers' }, { label: s.name }]} kicker={t('statementKicker')} title={s.name}
         actions={<>
           <button type="button" className="bx-icon-btn" disabled={!prev} onClick={() => prev && go(`/bx/buy/suppliers/${prev.id}`)} aria-label={t('prev')} title={t('prev')}><Icon name={chev(ar, 'back')} /></button>
           <button type="button" className="bx-icon-btn" disabled={!next} onClick={() => next && go(`/bx/buy/suppliers/${next.id}`)} aria-label={t('next')} title={t('next')}><Icon name={chev(ar, 'fwd')} /></button>
@@ -86,7 +92,7 @@ export function SupI({ d, id, go }: AltProps) {
                 {so.th('bal', <span title={t('balanceFull')}>{t('balance')}</span>, true)}
               </tr></thead>
               <tbody>
-                <tr className="xp2s-stmt-edge"><td colSpan={4}>{t('openingOn', { date: f.date(`${from}T12:00:00`) })}</td><td className="bx-num"><b>{money(opening)}</b></td></tr>
+                {newestFirst ? closingRow : openingRow}
                 {shown.map((r) => (
                   <tr key={`${r.no}${r.i}`} className={r.kind === 'payment' ? 'xp2s-row-pay' : undefined}>
                     <td className="xp2s-nowrap">{f.date(r.at)}</td>
@@ -97,12 +103,13 @@ export function SupI({ d, id, go }: AltProps) {
                   </tr>
                 ))}
                 {inP.length ? null : <tr><td colSpan={5} className="bx-muted">{t('nothingInPeriod')}</td></tr>}
+                {newestFirst ? openingRow : closingRow}
               </tbody>
               <tfoot><tr>
-                <th scope="row" colSpan={2}>{t('closingOn', { date: f.date(`${to}T12:00:00`) })}</th>
+                <th scope="row" colSpan={2}>{t('periodTotals')}</th>
                 <td className="bx-num xp2s-nowrap">{money(inP.reduce((n, r) => n + r.owe, 0))}</td>
                 <td className="bx-num xp2s-nowrap">{money(inP.reduce((n, r) => n + r.paid, 0))}</td>
-                <td className="bx-num xp2s-nowrap"><b>{money(closing)}</b></td>
+                <td />
               </tr></tfoot>
             </table>
           </div>

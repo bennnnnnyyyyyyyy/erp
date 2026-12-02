@@ -49,7 +49,7 @@ export function PoJ({ d, id, go, reload }: AltProps) {
 
   return (
     <div className="bx-page bx-wide xp2o-page">
-      <Top screen="bxpo" go={go} crumbs={[{ label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('purchaseOrders'), to: '/bx/buy/orders' }, { label: p.number }]}
+      <Top screen="bxpo" go={go} crumbs={[{ label: t('home'), to: '/bx' }, { label: t('purchasing'), to: '/bx/buy/orders' }, { label: t('purchaseOrders'), to: '/bx/buy/orders' }, { label: p.number }]}
         kicker={t('receiveKicker')} title={<>{p.number} · {supName(d, p.supplierId)}</>} badges={<StandWords s={st} fmt={f.short} />}
         sub={t('receiveSub', { wh: whName(d, p), date: f.date(expected(p)) })}
         actions={<>
