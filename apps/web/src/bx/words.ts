@@ -276,6 +276,7 @@ export const W = {
   nextReceivePast: ['Earlier order: shown for history only.', 'أمر سابق: معروض للسجل فقط.'],
   nextBill: ['Received. Check the supplier bill and pay it by its due date.', 'تم الاستلام. راجع فاتورة المورد وادفعها في موعدها.'],
   nextNothingCancelled: ['Cancelled. Nothing to do.', 'مُلغى. لا شيء مطلوب.'],
+  nextNothingDone: ['Done. Nothing more to do.', 'تم. لا شيء مطلوب بعد ذلك.'],
   receivedDone: ['{n} received: the stock is up.', 'تم استلام {n}: زاد المخزون.'],
   openBill: ['Open the bill', 'افتح الفاتورة'],
   receivedOn: ['Received on', 'تاريخ الاستلام'],

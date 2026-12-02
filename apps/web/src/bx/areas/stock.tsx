@@ -312,7 +312,7 @@ export const requestRecord: RecCfg<Req> = {
   find: (d, id) => d.reqs.find((r) => r.id === id), all: (d) => [...d.reqs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), id: (r) => r.id,
   kicker: 'request', title: (r) => r.number,
   status: (r, h) => ({ label: rqLabel(r.status, h), tone: RQ[r.status]?.[1] ?? 'off' }),
-  next: (r, h) => h.t(r.status === 'submitted' ? 'nextRqDecide' : r.status === 'approved' ? 'nextRqIssue' : 'nextNothing'),
+  next: (r, h) => h.t(r.status === 'submitted' ? 'nextRqDecide' : r.status === 'approved' ? 'nextRqIssue' : 'nextNothingDone'),
   primary: (r, h) => (r.status === 'submitted' ? { label: 'approve', icon: 'check', yes: true, run: () => act.decide(r.id, 'approve'), done: h.t('rqApprovedDone', { n: r.number }) } : r.status === 'approved' ? { label: 'issueGoods', icon: 'truck', run: () => act.issue(r.id), done: h.t('rqIssuedDone', { n: r.number }) } : null),
   no: (r, h) => (r.status === 'submitted' ? { label: 'reject', run: () => act.decide(r.id, 'reject'), done: h.t('rqRejectedDone', { n: r.number }) } : null),
   summary: (r, h) => [{ label: 'askedBy', value: r.requesterName }, { label: 'warehouseCol', value: warehouseName(h.d, r.warehouseId) }, { label: 'date', value: h.f.date(r.createdAt) }, { label: 'linesN', value: r.lines.length }],
@@ -350,7 +350,7 @@ export const transferRecord: RecCfg<Transfer> = {
   find: (d, id) => d.transfers.find((t) => t.id === id), all: (d) => [...d.transfers].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), id: (t) => t.id,
   kicker: 'transfer', title: (t, h) => `${t.number} · ${route(t, h)}`,
   status: (t, h) => ({ label: trLabel(t.status, h), tone: TR[t.status]?.[1] ?? 'off' }),
-  next: (t, h) => h.t(t.status === 'submitted' ? 'nextTrDecide' : t.status === 'approved' ? 'nextTrDispatch' : t.status === 'dispatched' ? 'nextTrReceive' : 'nextNothing'),
+  next: (t, h) => h.t(t.status === 'submitted' ? 'nextTrDecide' : t.status === 'approved' ? 'nextTrDispatch' : t.status === 'dispatched' ? 'nextTrReceive' : 'nextNothingDone'),
   primary: (t, h) => (t.past ? null : t.status === 'submitted' ? { label: 'approve', icon: 'check', yes: true, run: () => act.transfer(t.id, 'approve'), done: h.t('trDone', { n: t.number }) }
     : t.status === 'approved' ? { label: 'dispatch', icon: 'truck', run: () => act.transfer(t.id, 'dispatch'), done: h.t('trDone', { n: t.number }) }
     : t.status === 'dispatched' ? { label: 'receiveGoods', icon: 'box', run: () => act.transfer(t.id, 'receive'), done: h.t('trDone', { n: t.number }) } : null),
@@ -391,7 +391,7 @@ export const countRecord: RecCfg<Count> = {
   find: (d, id) => d.counts.find((c) => c.id === id), all: (d) => [...d.counts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), id: (c) => c.id,
   kicker: 'count', title: (c, h) => `${c.number} · ${iname(h, c.itemId)}`,
   status: (c, h) => ({ label: ctLabel(c.status, h), tone: CT[c.status]?.[1] ?? 'off' }),
-  next: (c, h) => h.t(c.status === 'submitted' ? 'nextCtDecide' : 'nextNothing'),
+  next: (c, h) => h.t(c.status === 'submitted' ? 'nextCtDecide' : 'nextNothingDone'),
   primary: (c, h) => (!c.past && c.status === 'submitted' ? { label: 'approve', icon: 'check', yes: true, run: () => act.count(c.id, 'approve'), done: h.t('ctDone', { n: c.number }) } : null),
   no: (c, h) => (!c.past && c.status === 'submitted' ? { label: 'reject', run: () => act.count(c.id, 'reject'), done: h.t('ctDone', { n: c.number }) } : null),
   summary: (c, h) => [{ label: 'inBooks', value: c.expectedQty }, { label: 'counted', value: c.countedQty }, { label: 'difference', value: c.delta }, { label: 'warehouseCol', value: warehouseName(h.d, c.warehouseId) }],
