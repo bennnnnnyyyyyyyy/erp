@@ -114,7 +114,7 @@ export const itemRecord: RecCfg<Item> = {
   kicker: 'item', title: (i, h) => `${i.sku} · ${h.ar ? i.nameAr : i.name}`,
   status: (i, h) => (isLow(h.d, i) ? { label: h.t('stLow'), tone: 'bad' } : { label: h.t('stEnough'), tone: 'ok' }),
   next: (i, h) => (isLow(h.d, i) ? h.t('nextLow', { n: onHand(h.d, i.id), level: i.reorderLevel ?? 0 }) : h.t('nextEnough')),
-  primary: (i, h) => (isLow(h.d, i) ? { label: 'newPurchaseOrder', icon: 'plus', to: '/bx/soon/newPurchaseOrder' } : { label: 'askStock', icon: 'box', to: '/bx/soon/newRequest' }),
+  primary: (i, h) => (isLow(h.d, i) ? { label: 'newPurchaseOrder', icon: 'plus', to: '/bx/soon/newPurchaseOrder' } : { label: 'askStock', icon: 'box', to: '/bx/soon/askStock' }),
   summary: (i, h) => [{ label: 'onHand', value: `${onHand(h.d, i.id)} ${i.uom}` }, { label: 'availableCol', value: avail(h.d, i.id) }, { label: 'reorderAt', value: i.reorderLevel ?? '—' }, { label: 'unit', value: i.uom }],
   sections: (i, h) => {
     const moves = h.d.ledger.filter((m) => m.itemId === i.id).sort((a, b) => b.postedAt.localeCompare(a.postedAt));

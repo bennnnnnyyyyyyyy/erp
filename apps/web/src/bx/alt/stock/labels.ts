@@ -1,6 +1,7 @@
+import { LABELS_S2I } from './labelsS2I';
 // The stock section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows, e.g. "E: NetSuite-style saved search with a summary row".
-export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = {
+const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   bxitems: [
     { value: 'E', label: 'E: NetSuite-style saved search: criteria, chosen columns, grouping and a summary row', ar: 'E: بحث محفوظ على طريقة NetSuite: شروط، أعمدة مختارة، تجميع وصف ملخص' },
     { value: 'F', label: 'F: Odoo-style replenishment: min / max rules and a quantity to order, by supplier', ar: 'F: إعادة التموين على طريقة Odoo: قواعد حد أدنى / أقصى وكمية للطلب، حسب المورد' },
@@ -17,3 +18,9 @@ export const LABELS: Record<string, { value: string; label: string; ar: string }
     { value: 'G', label: 'G: Odoo-style pivot: choose rows, columns and the number; click a cell for its movements', ar: 'G: جدول محوري على طريقة Odoo: اختر الصفوف والأعمدة والرقم؛ اضغط على خلية لترى حركاتها' },
   ],
 };
+
+/** Round 1 plus round 2 (2 Dec 2026: three more per screen; .temp/track-c/critique-stock.md). */
+const ROUND2 = [LABELS_S2I];
+export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
+  [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
+);
