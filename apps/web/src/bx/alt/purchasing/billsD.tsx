@@ -1,3 +1,4 @@
+import { DateInput } from '../../../components/DateInput';
 import { useMemo, useState } from 'react';
 import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
@@ -66,7 +67,7 @@ export function BillsD({ d, go }: AltProps) {
       <div className="xp-o-proposal">
         <form className="bx-panel xp-o-pad xp-o-criteria" data-part="bxbills.filters" onSubmit={(e) => { e.preventDefault(); setPicked(null); }} aria-label={t('rules')}>
           <h2 className="bx-h3">{t('rules')}</h2>
-          <label>{t('dueBy')}<input type="date" value={by} onChange={(e) => { setBy(e.target.value); setPicked(null); }} /></label>
+          <label>{t('dueBy')}<DateInput value={by} onChange={(e) => { setBy(e.target.value); setPicked(null); }} /></label>
           <label>{t('cashLimit')}<input inputMode="decimal" value={cap} onChange={(e) => { setCap(e.target.value); setPicked(null); }} placeholder={t('noLimit')} /></label>
           <label>{t('supplier')}<select value={sup} onChange={(e) => { setSup(e.target.value); setPicked(null); }}><option value="">{t('allSuppliers')}</option>{d.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           <button type="submit" className="bx-btn">{t('proposeAgain')}</button>

@@ -1,3 +1,4 @@
+import { DateInput } from '../../../components/DateInput';
 import { useState } from 'react';
 import { Icon } from '../../icons';
 import { money, useFmt } from '../../Shell';
@@ -78,7 +79,7 @@ export function BillE({ d, id, go }: AltProps) {
           <h2 className="bx-h2">{t('booked')}</h2>
           <div className="xp-entry-row" {...field('supplier')}><span className="xp-entry-l">{t('supplier')}</span><span><a href={`/bx/buy/suppliers/${b.supplierId}`} onClick={(e) => { e.preventDefault(); go(`/bx/buy/suppliers/${b.supplierId}`); }}>{supName(d, b.supplierId)}</a></span>{tickBtn('supplier')}</div>
           <label className="xp-entry-row" {...field('ref')}><span className="xp-entry-l">{t('supplierRef')}</span><input value={ref} onChange={(e) => { setRef(e.target.value); setSaved(false); }} />{tickBtn('ref')}</label>
-          <label className="xp-entry-row" {...field('date')}><span className="xp-entry-l">{t('billDate')}</span><input type="date" value={date} onChange={(e) => { setDate(e.target.value); setSaved(false); }} />{tickBtn('date')}</label>
+          <label className="xp-entry-row" {...field('date')}><span className="xp-entry-l">{t('billDate')}</span><DateInput value={date} onChange={(e) => { setDate(e.target.value); setSaved(false); }} />{tickBtn('date')}</label>
           <label className="xp-entry-row"><span className="xp-entry-l">{t('paymentTerms')}</span>
             <select value={terms} onChange={(e) => { setTerms(Number(e.target.value)); setSaved(false); }}>{[0, 15, 30, 45, 60].map((n) => <option key={n} value={n}>{n ? t('daysN', { n }) : t('onReceipt')}</option>)}</select><span />
           </label>

@@ -1,3 +1,4 @@
+import { DateInput } from '../../../components/DateInput';
 import type { LedgerEntry } from '@erp/shared';
 import { type MouseEvent, useState } from 'react';
 import { api } from '../../../lib/api';
@@ -103,7 +104,7 @@ export function EntryD({ d, id, go, reload }: AltProps) {
                 </table>
               </div>
               <div className="xa-form">
-                <label className="xa-fld"><span>{t('reverseDate')}</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+                <label className="xa-fld"><span>{t('reverseDate')}</span><DateInput value={date} onChange={(e) => setDate(e.target.value)} /></label>
                 <label className="xa-fld xa-fld-grow"><span>{t('reverseWhy')}</span><input type="text" maxLength={500} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={t('reverseWhyHint')} /></label>
               </div>
               <p className="xa-acts">

@@ -1,3 +1,4 @@
+import { DateInput } from '../../../components/DateInput';
 import { useState } from 'react';
 import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
@@ -52,7 +53,7 @@ export function BillF({ d, id, go }: AltProps) {
             ) : (
               <form className="xp-plan" onSubmit={(e) => { e.preventDefault(); setPlan({ date, how }); }}>
                 <h2 className="bx-h3">{t('planPayment')}</h2>
-                <label>{t('payOn')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+                <label>{t('payOn')}<DateInput value={date} onChange={(e) => setDate(e.target.value)} required /></label>
                 <label>{t('payHow')}<select value={how} onChange={(e) => setHow(e.target.value)}>{Object.entries(hows).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                 <button type="submit" className="bx-btn bx-btn-primary">{t('planIt')}</button>
               </form>

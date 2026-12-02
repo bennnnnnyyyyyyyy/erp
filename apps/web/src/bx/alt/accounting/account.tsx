@@ -1,3 +1,4 @@
+import { DateInput } from '../../../components/DateInput';
 import type { AccountLine } from '@erp/shared';
 import { Fragment, type MouseEvent, useState } from 'react';
 import type { Data } from '../../data';
@@ -139,8 +140,8 @@ export function AccountE({ d, id, go }: AltProps) {
         </div>
       </Head>
       <div className="xa-filterbar" data-part="bxaccount.general">
-        <label className="xa-fld"><span>{t('fromDate')}</span><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value || from)} /></label>
-        <label className="xa-fld"><span>{t('toDate')}</span><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value || to)} /></label>
+        <label className="xa-fld"><span>{t('fromDate')}</span><DateInput value={from} max={to} onChange={(e) => setFrom(e.target.value || from)} /></label>
+        <label className="xa-fld"><span>{t('toDate')}</span><DateInput value={to} min={from} onChange={(e) => setTo(e.target.value || to)} /></label>
         <div className="xa-seg-quick" role="group" aria-label={t('quickPeriods')}>
           <button type="button" className="bx-btn bx-btn-ghost" onClick={() => { setFrom(`${today().slice(0, 7)}-01`); setTo(today()); }}>{t('thisMonth')}</button>
           <button type="button" className="bx-btn bx-btn-ghost" onClick={() => { setFrom(`${today().slice(0, 4)}-01-01`); setTo(today()); }}>{t('thisYear')}</button>
