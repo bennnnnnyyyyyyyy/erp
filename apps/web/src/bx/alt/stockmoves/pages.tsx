@@ -1,3 +1,4 @@
+import { PAGES_S2C } from './pagesS2C';
 import type { AltPage } from '../kit';
 import { CountCompare, CountEffect, CountHistory } from './count';
 import { CountsAccuracy, CountsReview, CountsSheet } from './counts';
@@ -8,7 +9,7 @@ import { TransfersLanes, TransfersOverview, TransfersTransit } from './transfers
 import './stockmoves.css';
 
 // The stockmoves section (stock requests, transfers, counts)'s new versions, by screen and letter.
-export const PAGES: Record<string, Record<string, AltPage>> = {
+const ALL: Record<string, Record<string, AltPage>> = {
   bxrequests: { E: RequestsInbox, F: RequestsSearch, G: RequestsWorkspace },
   bxrequest: { D: RequestApproval, E: RequestDocument, F: RequestForm },
   bxtransfers: { D: TransfersLanes, E: TransfersOverview, F: TransfersTransit },
@@ -16,3 +17,9 @@ export const PAGES: Record<string, Record<string, AltPage>> = {
   bxcounts: { D: CountsSheet, E: CountsReview, F: CountsAccuracy },
   bxcount: { D: CountCompare, E: CountEffect, F: CountHistory },
 };
+
+/** Round 2 (2 Dec 2026): three more per screen, merged into each screen's letters. */
+const ROUND2 = [PAGES_S2C];
+export const PAGES: Record<string, Record<string, AltPage>> = Object.fromEntries(
+  [...new Set([...Object.keys(ALL), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, Object.assign({}, ALL[k], ...ROUND2.map((r) => r[k] ?? {}))]),
+);

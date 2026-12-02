@@ -1,6 +1,7 @@
+import { LABELS_S2C } from './labelsS2C';
 // The stockmoves section (stock requests, transfers, counts)'s new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows, e.g. "E: NetSuite-style saved search with a summary row".
-export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = {
+const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   bxrequests: [
     { value: 'E', label: 'E: SAP Fiori-style approval inbox with bulk decisions', ar: 'E: صندوق اعتماد على طريقة SAP Fiori مع قرارات جماعية' },
     { value: 'F', label: 'F: NetSuite-style saved search with a summary row', ar: 'F: بحث محفوظ على طريقة NetSuite مع سطر ملخص' },
@@ -32,3 +33,9 @@ export const LABELS: Record<string, { value: string; label: string; ar: string }
     { value: 'F', label: "F: Odoo-style count in the item's count history", ar: 'F: الجرد ضمن سجل جرد الصنف على طريقة Odoo' },
   ],
 };
+
+/** Round 1 plus round 2 (2 Dec 2026: three more per screen; .temp/track-c/critique-stock.md). */
+const ROUND2 = [LABELS_S2C];
+export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
+  [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
+);
