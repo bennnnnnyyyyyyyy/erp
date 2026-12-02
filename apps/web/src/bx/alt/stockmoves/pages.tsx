@@ -1,4 +1,5 @@
 import { PAGES_S2C } from './pagesS2C';
+import { PAGES_S2R } from './pagesS2R';
 import type { AltPage } from '../kit';
 import { CountCompare, CountEffect, CountHistory } from './count';
 import { CountsAccuracy, CountsReview, CountsSheet } from './counts';
@@ -19,7 +20,7 @@ const ALL: Record<string, Record<string, AltPage>> = {
 };
 
 /** Round 2 (2 Dec 2026): three more per screen, merged into each screen's letters. */
-const ROUND2 = [PAGES_S2C];
+const ROUND2 = [PAGES_S2R, PAGES_S2C];
 export const PAGES: Record<string, Record<string, AltPage>> = Object.fromEntries(
   [...new Set([...Object.keys(ALL), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, Object.assign({}, ALL[k], ...ROUND2.map((r) => r[k] ?? {}))]),
 );
