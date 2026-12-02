@@ -14,18 +14,21 @@ export const useS = () => useW(S2W);
 export type T = ReturnType<typeof useS>['t'];
 export const homeCrumbs = (t: T) => [{ label: t('home'), to: '/bx' }, { label: t('stock'), to: '/bx/stock/items' }];
 
-/** Units sold in a window of days back from now: soldIn(d, id, 30, 0) = the last 30 days; (60, 30) = the 30 days before. Cancelled
- *  orders do not count. Like is compared with like: always two 30-day windows, never month-to-date against a full month. */
-export function soldIn(d: Data, itemId: string, from: number, to: number, wh?: string) {
+/** Units that went out of stock in a window of days back from now, from the stock's own movements (d.ledger), so the pace agrees
+ *  with the stock levels: usedIn(d, id, 30, 0) = the last 30 days; (60, 30) = the 30 days before. Company-wide: issues only (a
+ *  transfer moves stock, it is not used). For one branch (wh): issues and transfers out of that branch. Like is compared with like:
+ *  always two 30-day windows. */
+export function usedIn(d: Data, itemId: string, from: number, to: number, wh?: string) {
   const a = Date.now() - from * DAY, b = Date.now() - to * DAY;
-  return d.orders.filter((o) => o.status !== 'cancelled' && (!wh || o.warehouseId === wh)).filter((o) => { const x = new Date(o.createdAt).getTime(); return x >= a && x < b; })
-    .reduce((n, o) => n + o.lines.filter((l) => l.itemId === itemId).reduce((m, l) => m + l.qty, 0), 0);
+  return d.ledger.filter((m) => m.itemId === itemId && m.qty < 0 && (wh ? m.warehouseId === wh && (m.kind === 'issue' || m.kind === 'transfer_out') : m.kind === 'issue'))
+    .filter((m) => { const x = new Date(m.postedAt).getTime(); return x >= a && x < b; })
+    .reduce((n, m) => n - m.qty, 0);
 }
-/** Units a day at the last 30 days' pace. */
-export const pace30 = (d: Data, itemId: string) => soldIn(d, itemId, 30, 0) / 30;
-/** Days the free-to-sell stock lasts at the last 30 days' pace; null when nothing sold in 30 days. */
+/** Units a day at the last 30 days' pace (out-moves); 0 when nothing went out. */
+export const pace30 = (d: Data, itemId: string) => usedIn(d, itemId, 30, 0) / 30;
+/** Days the free-to-sell stock lasts at the last 30 days' pace; null when nothing went out in 30 days (no guess). */
 export const cover30 = (d: Data, itemId: string) => { const p = pace30(d, itemId); return p > 0 ? Math.floor(sellable(d, itemId) / p) : null; };
-/** Cover in plain words: "about 12 days", "less than a day", "no sales in 30 days". */
+/** Cover in plain words: "about 12 days", "less than a day", "no use in 30 days". */
 export function coverWords(t: T, days: number | null) {
   if (days === null) return t('noSales30');
   if (days < 1) return t('lessThanDay');

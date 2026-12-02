@@ -69,7 +69,7 @@ export function ItemsI({ d, go }: AltProps) {
         <Fig label={t('toSpendNow')} value={whole(now.reduce((n, r) => n + r.qty * (COST[r.i.id] ?? 0), 0))} says={t('atLastCost')} />
       </section>
 
-      <div className="xs2i-split">
+      <div className="xs2i-stack">
         <div className="xs2i-main">
           <div className="bx-seg xs2i-tabs" role="group" aria-label={t('show')} data-part="bxitems.views">
             {(['now', 'week', 'later', 'all'] as Tab[]).map((w) => (
@@ -103,7 +103,7 @@ export function ItemsI({ d, go }: AltProps) {
                         <td className="xs2i-nowrap"><b>{r.byDay === null ? t('noDate') : dayOf(r.byDay)}</b>{r.when === 'now' ? <small className="xs2i-sub xs2i-badword">! {t('late')}</small> : null}</td>
                         <td>
                           <a className="xs2i-name" href={`/bx/stock/items/${r.i.id}`} onClick={(e) => { e.preventDefault(); go(`/bx/stock/items/${r.i.id}`); }}>{ar ? r.i.nameAr : r.i.name}</a>
-                          <small className="xs2i-sub">{r.i.sku} · {r.have} {u(r.i.uom)} {t('onHandLower')}</small>
+                          <small className="xs2i-sub">{r.i.sku} · {u(r.i.uom)}</small>
                         </td>
                         <td>
                           <span className={`xs2i-rw${short ? ' xs2i-rw-short' : ''}`} title={coverWords(t, r.cover)}>
@@ -118,7 +118,7 @@ export function ItemsI({ d, go }: AltProps) {
                         <td className="bx-num xs2i-nowrap">{r.pace ? Math.round(r.pace) : 0}</td>
                         <td className="bx-num xs2i-nowrap">{t('nDaysShort', { n: r.lead })}</td>
                         <td className="bx-num xs2i-nowrap">{r.qty ? <b>{r.qty}</b> : '—'}{r.way ? <small className="xs2i-sub">{t('wayN', { n: r.way })}</small> : null}</td>
-                        <td>{r.sup ? <span className="xs2i-nowrap">{r.sup.name}</span> : <span className="bx-muted">{t('noSupplier')}</span>}</td>
+                        <td>{r.sup ? <span className="xs2i-clip" title={r.sup.name}>{r.sup.name}</span> : <span className="bx-muted">{t('noSupplier')}</span>}</td>
                       </tr>
                     );
                   })}
@@ -130,15 +130,15 @@ export function ItemsI({ d, go }: AltProps) {
           <p className="bx-small bx-muted xs2i-note">{t('itemsINote')}</p>
         </div>
 
-        <aside className="bx-panel xs2i-side" data-part="bxitems.side" aria-labelledby="xs2i-i-side">
+        <aside className="bx-panel xs2i-side xs2i-side-wide" data-part="bxitems.side" aria-labelledby="xs2i-i-side">
           <h2 className="bx-h3" id="xs2i-i-side">{t('buyFromWhom')}</h2>
-          {sups.length ? sups.map((g) => (
+          {sups.length ? <div className="xs2i-sup-grid">{sups.map((g) => (
             <div key={g.id || 'none'} className="xs2i-sup">
               <p className="xs2i-sup-h"><b>{g.name ?? t('noSupplier')}</b><span className="bx-num">{whole(g.rows.reduce((n, r) => n + r.qty * (COST[r.i.id] ?? 0), 0))}</span></p>
               <ul className="xs2i-sup-list">{g.rows.map((r) => <li key={r.i.id}><span>{ar ? r.i.nameAr : r.i.name}</span><span className="bx-num">{r.qty} {u(r.i.uom)}</span></li>)}</ul>
               <button type="button" className="bx-btn bx-btn-primary bx-btn-sm" onClick={go2po}><Icon name="cart" size={14} />{t('makePo')}</button>
             </div>
-          )) : <p className="bx-muted">{t('nothingToday')}</p>}
+          ))}</div> : <p className="bx-muted">{t('nothingToday')}</p>}
           <p className="bx-small bx-muted">{t('sampleLead')}</p>
         </aside>
       </div>

@@ -5,7 +5,7 @@ import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import type { AltProps } from '../kit';
 import { cmp, ItemWalk, NoItem, SortTh, To, useSort, useWords } from './bits';
-import { DAY, homeCrumbs, soldIn, useS } from './s2ishared';
+import { DAY, homeCrumbs, usedIn, useS } from './s2ishared';
 
 // Item I: pricing and margin, for the person who sets prices. Price against cost as one bar (cost, then what stays), said in words;
 // the last 30 days against the 30 before (sales, cost, gross profit); the cost of each purchase and the price of each sale, both
@@ -53,7 +53,7 @@ export function ItemI({ d, id, go }: AltProps) {
   const typed = Math.round(Number(tryPrice.replace(',', '.')) * 100);
   const tp = tryPrice.trim() && Number.isFinite(typed) && typed > 0 ? typed : null;
   const tpPct = tp ? Math.round(((tp - cost) / tp) * 100) : null;
-  const vol = soldIn(d, i.id, 30, 0);
+  const vol = usedIn(d, i.id, 30, 0);
   const g = Math.min(95, Math.max(0, Number(goal) || 0));
   const minPrice = Math.ceil(cost / (1 - g / 100));
   const have = onHand(d, i.id);

@@ -81,12 +81,11 @@ export function ItemsH({ d, go }: AltProps) {
             <thead>
               <tr>
                 <SortTh s={s} k="item" by={by}>{t('item')}</SortTh>
-                <SortTh s={s} k="bar" by={by} title={t('barLegend')}>{t('stockLevel')}</SortTh>
+                <SortTh s={s} k="bar" by={by} title={t('barLegend')}>{t('levelShort')}</SortTh>
                 <SortTh s={s} k="onhand" by={by} num firstUp={false}>{t('onHand')}</SortTh>
                 <SortTh s={s} k="free" by={by} num firstUp={false} title={t('freeLong')}>{t('free')}</SortTh>
                 <SortTh s={s} k="cover" by={by} title={t('coverLong')}>{t('lasts')}</SortTh>
-                <SortTh s={s} k="price" by={by} num firstUp={false}>{t('price')}</SortTh>
-                <SortTh s={s} k="cost" by={by} num firstUp={false}>{t('cost')}</SortTh>
+                <SortTh s={s} k="price" by={by} num firstUp={false} title={t('priceCostLong')}>{t('price')}</SortTh>
                 <SortTh s={s} k="margin" by={by} num firstUp={false}>{t('margin')}</SortTh>
                 <SortTh s={s} k="state" by={by}>{t('status')}</SortTh>
               </tr>
@@ -102,16 +101,15 @@ export function ItemsH({ d, go }: AltProps) {
                   <td className="bx-num xs2i-nowrap"><b>{r.have}</b></td>
                   <td className="bx-num xs2i-nowrap">{r.free}</td>
                   <td className="xs2i-nowrap"><span className={r.cover !== null && r.cover < 7 ? 'xs2i-warnword' : undefined}>{coverWords(t, r.cover)}</span></td>
-                  <td className="bx-num xs2i-nowrap">{PRICE[r.i.id] ? money(PRICE[r.i.id]!) : '—'}</td>
-                  <td className="bx-num xs2i-nowrap bx-muted">{COST[r.i.id] ? money(COST[r.i.id]!) : '—'}</td>
+                  <td className="bx-num xs2i-nowrap">{PRICE[r.i.id] ? money(PRICE[r.i.id]!) : '—'}<small className="xs2i-sub">{t('costN', { c: COST[r.i.id] ? money(COST[r.i.id]!) : '—' })}</small></td>
                   <td className="bx-num xs2i-nowrap">{r.m === null ? '—' : `${r.m}%`}</td>
                   <td className="xs2i-nowrap"><StateBadge d={d} i={r.i} /></td>
                 </tr>
               ))}
-              {shown.length ? null : <tr><td colSpan={9} className="bx-muted">{t('noRows')}</td></tr>}
+              {shown.length ? null : <tr><td colSpan={8} className="bx-muted">{t('noRows')}</td></tr>}
             </tbody>
             <tfoot>
-              <tr><td colSpan={9} className="bx-muted bx-small">{t('footShown', { n: shown.length, m: rows.length, v: whole(shown.reduce((n, r) => n + stockVal(d, r.i.id), 0)) })}</td></tr>
+              <tr><td colSpan={8} className="bx-muted bx-small">{t('footShown', { n: shown.length, m: rows.length, v: whole(shown.reduce((n, r) => n + stockVal(d, r.i.id), 0)) })}</td></tr>
             </tfoot>
           </table>
         </div>

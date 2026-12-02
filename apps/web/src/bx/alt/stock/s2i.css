@@ -231,3 +231,18 @@
 @media print {
   .xs2i-cmdbar, .xs2i-acts, .xs2i-preview { display: none; }
 }
+
+/* Fit at 1360 px with the menu open (~1060 px of content): one-line names, stacked bar words, the supplier list below the table. */
+.xs2i-table .xs2i-name { white-space: nowrap; }
+.xs2i-table .xs2i-sub { white-space: nowrap; }
+.xs2i-table th { white-space: nowrap; }
+.xs2i-bar { flex-direction: column; align-items: flex-start; gap: 3px; min-inline-size: 0; }
+.xs2i-bar-track { inline-size: 110px; }
+.xs2i-bar small { font-size: 11px; line-height: 14px; }
+.xs2i-rw { min-inline-size: 0; }
+.xs2i-rw-track { inline-size: 110px; }
+.xs2i-rw small { font-size: 11px; line-height: 14px; white-space: nowrap; }
+.xs2i-clip { display: inline-block; max-inline-size: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.xs2i-stack { display: flex; flex-direction: column; gap: 4px; }
+.xs2i-side-wide { margin-block-start: 8px; }
+.xs2i-sup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; }

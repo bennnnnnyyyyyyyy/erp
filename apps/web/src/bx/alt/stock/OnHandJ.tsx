@@ -5,7 +5,7 @@ import { whole } from '../../Shell';
 import type { AltProps } from '../kit';
 import { cmp, Head, SortTh, useSort, useWords } from './bits';
 import { whName } from './facts';
-import { BranchPreview, Fig, homeCrumbs, isPreviewBranch, qtyAt, soldIn, useS, valueAt, withBranches } from './s2ishared';
+import { BranchPreview, Fig, homeCrumbs, isPreviewBranch, qtyAt, usedIn, useS, valueAt, withBranches } from './s2ishared';
 
 // Stock on hand J: the money in stock, by branch. One row per branch (2 or 40 look the same): the value at cost, its share as a bar,
 // and the part of it that did not sell from that branch in the last 30 days ("slow"), drawn darker in the same bar and said in words.
@@ -21,10 +21,10 @@ export function OnHandJ({ d: real, go }: AltProps) {
   const [open, setOpen] = useState<string | null>(null);
   const [s, by] = useSort<K>('value', false);
   const name = (id: string) => whName(d, id, ar);
-  const slowAt = (itemId: string, wh: string) => qtyAt(d, itemId, wh) > 0 && soldIn(d, itemId, 30, 0, wh) === 0;
+  const slowAt = (itemId: string, wh: string) => qtyAt(d, itemId, wh) > 0 && usedIn(d, itemId, 30, 0, wh) === 0;
   const total = d.warehouses.reduce((n, w) => n + valueAt(d, w.id), 0);
   const rows = d.warehouses.map((w) => {
-    const its = d.items.map((i) => ({ i, n: qtyAt(d, i.id, w.id), v: qtyAt(d, i.id, w.id) * (COST[i.id] ?? 0), slow: slowAt(i.id, w.id), sold: soldIn(d, i.id, 30, 0, w.id) })).filter((x) => x.n > 0).sort((a, b) => b.v - a.v);
+    const its = d.items.map((i) => ({ i, n: qtyAt(d, i.id, w.id), v: qtyAt(d, i.id, w.id) * (COST[i.id] ?? 0), slow: slowAt(i.id, w.id), sold: usedIn(d, i.id, 30, 0, w.id) })).filter((x) => x.n > 0).sort((a, b) => b.v - a.v);
     const value = valueAt(d, w.id);
     return { w, its, value, share: total ? value / total : 0, slow: its.filter((x) => x.slow).reduce((n, x) => n + x.v, 0) };
   });

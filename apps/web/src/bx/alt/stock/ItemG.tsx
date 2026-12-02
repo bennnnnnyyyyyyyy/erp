@@ -6,7 +6,7 @@ import { Crumbs } from '../../ui';
 import { type AltProps, Fold } from '../kit';
 import { cmp, ItemWalk, NoItem, SortTh, StateBadge, signed, useSort, useWords } from './bits';
 import { LEAD_DAYS, mainSupplier, stateOf, whName } from './facts';
-import { cover30, coverWords, homeCrumbs, soldIn, useS } from './s2ishared';
+import { cover30, coverWords, homeCrumbs, usedIn, useS } from './s2ishared';
 
 // Item G: Ben's pick B, pushed further (critique-stock.md, Item B P2). The same record (general facts, stock by warehouse,
 // movements, "what happens next"), plus: a verdict line on top that says how long the stock lasts; the warehouse table has a total
@@ -39,7 +39,7 @@ export function ItemG({ d, id, go }: AltProps) {
   type MR = (typeof moves)[number];
   const mval = (r: MR): number | string => (ms.k === 'date' ? r.m.postedAt : ms.k === 'kind' ? t(moveKey(r.m.kind)) : ms.k === 'wh' ? whName(d, r.m.warehouseId, ar) : ms.k === 'ref' ? r.ref : r.m.qty);
   const mrows = [...moves].sort((a, b) => cmp(mval(a), mval(b), ms.up));
-  const windows = [5, 4, 3, 2, 1, 0].map((k) => ({ k, n: soldIn(d, i.id, (k + 1) * 30, k * 30) }));
+  const windows = [5, 4, 3, 2, 1, 0].map((k) => ({ k, n: usedIn(d, i.id, (k + 1) * 30, k * 30) }));
   const maxW = Math.max(1, ...windows.map((w) => w.n));
   const last = windows[5]!.n, before = windows[4]!.n;
   const change = before ? Math.round(((last - before) / before) * 100) : null;
