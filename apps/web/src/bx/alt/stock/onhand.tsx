@@ -5,7 +5,7 @@ import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import { type AltProps, useW } from '../kit';
 import { cmp, Head, HoldMark, signed, SortTh, To, useSort, useWords } from './bits';
-import { incoming, isHold, outgoing, sellable, whName } from './facts';
+import { incoming, isHold, isProblem, outgoing, sellable, stateOf, whName } from './facts';
 import { W, type WKey } from './words';
 
 // Stock on hand, three new versions (Ben, 2 Dec 2026):
@@ -56,7 +56,7 @@ export function OnHandE({ d, go }: AltProps) {
   const [onlyLow, setOnlyLow] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const q = text.trim().toLowerCase();
-  const items = d.items.filter((i) => (!q || `${i.sku} ${i.name} ${i.nameAr}`.toLowerCase().includes(q)) && (!onlyLow || (i.reorderLevel !== null && onHand(d, i.id) <= i.reorderLevel)));
+  const items = d.items.filter((i) => (!q || `${i.sku} ${i.name} ${i.nameAr}`.toLowerCase().includes(q)) && (!onlyLow || isProblem(stateOf(d, i))));
   const inWh = [...whs];
   type Row = { key: string; i: Item; wh?: string; phys: number; res: number; avail: number; hold: number; onOrder: number; out: number; total: number; value: number };
   const rowFor = (i: Item, list: string[], wh?: string): Row => {

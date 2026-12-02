@@ -225,7 +225,7 @@ export function ItemE({ d, id, go }: AltProps) {
                     <td>{whName(d, w.id, ar)}</td><td>{hold ? <HoldMark /> : <span className="bx-badge bx-badge-info">{t('forSale')}</span>}</td>
                     <td className="bx-num">{have}</td><td className="bx-num">{reservedQty(d, i.id, w.id)}</td><td className="bx-num">{freeQty(d, i.id, w.id)}</td><td className="bx-num">{incoming(d, i.id, w.id) || ''}</td>
                     <td className="bx-num">{pDraft && !hold ? <input className="xk-qty" type="number" min={0} inputMode="numeric" aria-label={t('reorderPointAt', { wh: whName(d, w.id, ar) })} value={pDraft[w.id] ?? ''} onChange={(e) => setPDraft({ ...pDraft, [w.id]: e.target.value })} /> : hold ? '—' : pt}</td>
-                    <td>{hold ? <span className="bx-muted">—</span> : pt > 0 && have <= pt ? <span className="bx-badge bx-badge-warn">! {t('belowPoint')}</span> : <span className="bx-badge bx-badge-ok">✓ {t('stOk')}</span>}</td>
+                    <td>{hold ? <span className="bx-muted">—</span> : pt > 0 && have <= pt ? <span className="bx-badge bx-badge-bad">! {t('belowPoint')}</span> : <StateBadge d={d} i={i} wh={w.id} />}</td>
                     <td className="bx-num">{whole(stockVal(d, i.id, w.id))}</td>
                   </tr>
                 );

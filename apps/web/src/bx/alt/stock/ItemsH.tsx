@@ -4,8 +4,8 @@ import { Icon } from '../../icons';
 import { money, whole } from '../../Shell';
 import type { AltProps } from '../kit';
 import { cmp, Head, SortTh, StateBadge, useSort, useWords } from './bits';
-import { marginPct, type State, stateOf, stockVal } from './facts';
-import { cover30, coverWords, Fig, homeCrumbs, ScaleBar, useS } from './s2ishared';
+import { isProblem, marginPct, STATE_RANK, stateOf, stockVal } from './facts';
+import { cover30, coverTone, coverWords, Fig, homeCrumbs, ScaleBar, useS } from './s2ishared';
 
 // Items H: Ben's pick D, fixed (critique-stock.md, Items D P1 and P2). The stock bar has one scale per row (0 to twice the reorder
 // level, the reorder line always in the middle, inside the tube, its point in words beside it); every column sorts; "Enough" now says
@@ -13,7 +13,6 @@ import { cover30, coverWords, Fig, homeCrumbs, ScaleBar, useS } from './s2ishare
 
 type K = 'item' | 'bar' | 'onhand' | 'free' | 'cover' | 'price' | 'cost' | 'margin' | 'state';
 type Chip = 'all' | 'need' | 'nolevel' | 'multi';
-const RANK: Record<State, number> = { out: 0, low: 1, ok: 2 };
 
 export function ItemsH({ d, go }: AltProps) {
   const { t, ar } = useS();
@@ -23,7 +22,7 @@ export function ItemsH({ d, go }: AltProps) {
   const [s, by] = useSort<K>('state');
   const rows = d.items.map((i) => ({ i, have: onHand(d, i.id), free: freeQty(d, i.id), cover: cover30(d, i.id), st: stateOf(d, i), m: marginPct(i.id), multi: d.stock.filter((r) => r.itemId === i.id && r.onHand > 0).length > 1 }));
   type R = (typeof rows)[number];
-  const tests: Record<Chip, (r: R) => boolean> = { all: () => true, need: (r) => r.st !== 'ok', nolevel: (r) => r.i.reorderLevel === null, multi: (r) => r.multi };
+  const tests: Record<Chip, (r: R) => boolean> = { all: () => true, need: (r) => isProblem(r.st), nolevel: (r) => r.i.reorderLevel === null, multi: (r) => r.multi };
   const val = (r: R): number | string | null => {
     switch (s.k) {
       case 'item': return ar ? r.i.nameAr : r.i.name;
@@ -34,7 +33,7 @@ export function ItemsH({ d, go }: AltProps) {
       case 'price': return PRICE[r.i.id] ?? null;
       case 'cost': return COST[r.i.id] ?? null;
       case 'margin': return r.m;
-      default: return RANK[r.st] * 1e6 + (r.cover ?? 99_999);
+      default: return STATE_RANK[r.st] * 1e6 + (r.cover ?? 99_999);
     }
   };
   const needle = q.trim().toLowerCase();
@@ -63,7 +62,7 @@ export function ItemsH({ d, go }: AltProps) {
         <Fig label={t('itemsLabel')} value={rows.length} says={t('itemsSays', { n: rows.filter((r) => r.multi).length })} />
         <Fig label={t('stockValue')} value={whole(value)} says={t('atCost')} />
         <Fig label={t('needOrdering')} value={need.length} tone={need.length ? 'bad' : 'ok'} says={need.length ? t('needSays') : t('nothingToOrder')} onClick={() => setChip(chip === 'need' ? 'all' : 'need')} pressed={chip === 'need'} />
-        <Fig label={t('runsOutFirst')} value={first ? (ar ? first.i.nameAr : first.i.name) : '—'} says={first ? coverWords(t, first.cover) : t('noSales30')} tone={first && (first.cover ?? 99) < 7 ? 'warn' : undefined} />
+        <Fig label={t('runsOutFirst')} value={first ? (ar ? first.i.nameAr : first.i.name) : '—'} says={first ? coverWords(t, first.cover) : t('noSales30')} tone={first ? (isProblem(first.st) ? 'bad' : first.st === 'watch' ? 'warn' : undefined) : undefined} />
       </section>
 
       <div className="xs2i-tools" data-part="bxitems.filters">
@@ -100,7 +99,7 @@ export function ItemsH({ d, go }: AltProps) {
                   <td><ScaleBar have={r.have} level={r.i.reorderLevel} unit={u(r.i.uom)} /></td>
                   <td className="bx-num xs2i-nowrap"><b>{r.have}</b></td>
                   <td className="bx-num xs2i-nowrap">{r.free}</td>
-                  <td className="xs2i-nowrap"><span className={r.cover !== null && r.cover < 7 ? 'xs2i-warnword' : undefined}>{coverWords(t, r.cover)}</span></td>
+                  <td className="xs2i-nowrap"><span className={coverTone(r.st)}>{coverWords(t, r.cover)}</span></td>
                   <td className="bx-num xs2i-nowrap">{PRICE[r.i.id] ? money(PRICE[r.i.id]!) : '—'}<small className="xs2i-sub">{t('costN', { c: COST[r.i.id] ? money(COST[r.i.id]!) : '—' })}</small></td>
                   <td className="bx-num xs2i-nowrap">{r.m === null ? '—' : `${r.m}%`}</td>
                   <td className="xs2i-nowrap"><StateBadge d={d} i={r.i} /></td>

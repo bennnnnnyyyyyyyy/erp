@@ -5,8 +5,8 @@ import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, Fold } from '../kit';
 import { cmp, ItemWalk, NoItem, SortTh, StateBadge, signed, useSort, useWords } from './bits';
-import { LEAD_DAYS, mainSupplier, stateOf, whName } from './facts';
-import { cover30, coverWords, homeCrumbs, usedIn, useS } from './s2ishared';
+import { isProblem, LEAD_DAYS, mainSupplier, stateOf, whName } from './facts';
+import { cover30, coverTone, coverWords, homeCrumbs, usedIn, useS } from './s2ishared';
 
 // Item G: Ben's pick B, pushed further (critique-stock.md, Item B P2). The same record (general facts, stock by warehouse,
 // movements, "what happens next"), plus: a verdict line on top that says how long the stock lasts; the warehouse table has a total
@@ -44,7 +44,12 @@ export function ItemG({ d, id, go }: AltProps) {
   const last = windows[5]!.n, before = windows[4]!.n;
   const change = before ? Math.round(((last - before) / before) * 100) : null;
   const usage = last === before ? t('usageSame', { n: last, u: unit }) : change === null ? t('usageNew', { n: last, u: unit }) : change > 0 ? t('usageUp', { n: last, m: before, p: change, u: unit }) : t('usageDown', { n: last, m: before, p: -change, u: unit });
-  const verdict = st === 'out' ? t('verdictOut') : st === 'low' ? t('verdictLow', { n: have, level: i.reorderLevel ?? 0, u: unit }) : t('verdictOk', { n: have, u: unit, c: coverWords(t, cover) });
+  const lead = LEAD_DAYS[i.id] ?? 7;
+  // One verdict (stateOf, from stockVerdict): the words and the "lasts" figure come from the same coverDays.
+  const verdict = st === 'out' ? t('verdictOut') : st === 'low' ? t('verdictLow', { n: have, level: i.reorderLevel ?? 0, u: unit })
+    : st === 'soon' ? t('verdictSoon', { n: have, u: unit, c: coverWords(t, cover), lead }) : st === 'watch' ? t('verdictWatch', { n: have, u: unit, c: coverWords(t, cover), lead })
+    : t('verdictOk', { n: have, u: unit, c: coverWords(t, cover) });
+  const buy = isProblem(st);
   const sup = mainSupplier(d, i.id);
   const winLabel = (k: number) => (k === 0 ? t('last30') : t('daysAgo', { a: k * 30, b: (k + 1) * 30 }));
 
@@ -52,7 +57,7 @@ export function ItemG({ d, id, go }: AltProps) {
     <div className="bx-page bx-wide xs2i-page">
       <Crumbs go={go} items={[...homeCrumbs(t), { label: t('items'), to: base }, { label: `${i.sku} · ${name}` }]} />
       <div className="bx-panel xs2i-cmdbar" data-part="bxitem.actions">
-        <button type="button" className="bx-btn bx-btn-primary" onClick={() => go(st === 'ok' ? '/bx/soon/askStock' : '/bx/buy/orders')}><Icon name={st === 'ok' ? 'box' : 'cart'} size={16} />{st === 'ok' ? t('askStock') : t('makePo')}</button>
+        <button type="button" className="bx-btn bx-btn-primary" onClick={() => go(buy ? '/bx/buy/orders' : '/bx/soon/askStock')}><Icon name={buy ? 'cart' : 'box'} size={16} />{buy ? t('makePo') : t('askStock')}</button>
         <button type="button" className="bx-btn" onClick={() => go('/bx/soon/newTransfer')}><Icon name="truck" size={16} />{t('moveStock')}</button>
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/stock/counts')}><Icon name="check" size={16} />{t('countStock')}</button>
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => window.print()}><Icon name="print" size={16} />{t('print')}</button>
@@ -164,7 +169,7 @@ export function ItemG({ d, id, go }: AltProps) {
         <aside className="xs2i-side-stack" data-part="bxitem.side">
           <section className={`bx-panel xs2i-next xs2i-next-${st}`} data-part="bxitem.next" aria-labelledby="xs2i-g-next">
             <h2 className="bx-h3" id="xs2i-g-next">{t('whatNext')}</h2>
-            <p>{st === 'ok' ? t('nextOk') : t('nextBuy', { n: have, level: i.reorderLevel ?? 0 })}</p>
+            <p>{st === 'ok' ? t('nextOk') : st === 'soon' ? t('nextSoon', { c: coverWords(t, cover), lead }) : st === 'watch' ? t('nextWatch', { c: coverWords(t, cover), lead }) : t('nextBuy', { n: have, level: i.reorderLevel ?? 0 })}</p>
             <button type="button" className="bx-btn bx-btn-primary" onClick={() => go(st === 'ok' ? '/bx/soon/askStock' : '/bx/buy/orders')}><Icon name={st === 'ok' ? 'box' : 'cart'} size={16} />{st === 'ok' ? t('askStock') : t('makePo')}</button>
           </section>
           <section className="bx-panel xs2i-facts" data-part="bxitem.totals" aria-labelledby="xs2i-g-facts">
@@ -172,7 +177,7 @@ export function ItemG({ d, id, go }: AltProps) {
             <dl>
               <div><dt>{t('onHand')}</dt><dd>{have} {unit}</dd></div>
               <div><dt>{t('free')}</dt><dd>{free}</dd></div>
-              <div><dt>{t('lasts')}</dt><dd>{coverWords(t, cover)}</dd></div>
+              <div><dt>{t('lasts')}</dt><dd className={coverTone(st)}>{coverWords(t, cover)}</dd></div>
               <div><dt>{t('stockValue')}</dt><dd>{whole(have * (COST[i.id] ?? 0))}</dd></div>
             </dl>
           </section>

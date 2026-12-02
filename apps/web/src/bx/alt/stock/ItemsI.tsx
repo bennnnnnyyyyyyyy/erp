@@ -3,8 +3,8 @@ import { COST, freeQty, onHand } from '../../data';
 import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import type { AltProps } from '../kit';
-import { cmp, Head, SortTh, useSort, useWords } from './bits';
-import { incoming, LEAD_DAYS, mainSupplier, stateOf } from './facts';
+import { cmp, Head, SortTh, StateBadge, useSort, useWords } from './bits';
+import { incoming, isProblem, LEAD_DAYS, mainSupplier, stateOf } from './facts';
 import { cover30, coverWords, DAY, Fig, homeCrumbs, pace30, useS } from './s2ishared';
 
 // Items I: the reorder list, said as time. Each item's free stock is a runway in days (the last 30 days' pace); the supplier's
@@ -25,11 +25,12 @@ export function ItemsI({ d, go }: AltProps) {
   const rows = d.items.map((i) => {
     const free = freeQty(d, i.id), pace = pace30(d, i.id), cover = cover30(d, i.id), lead = LEAD_DAYS[i.id] ?? 7, way = incoming(d, i.id);
     const st = stateOf(d, i);
-    // Order by: the day the runway still covers the delivery time. Low or out stock is "today" whatever the pace.
-    const byDay = st !== 'ok' ? 0 : cover === null ? null : Math.max(0, cover - lead);
+    // Order by: the day the runway still covers the delivery time. A stock problem (out, low, runs out before a delivery) is "today"
+    // whatever the pace; "Watch" (lasts less than the lead time + 7 days) is this week. The buckets follow the one stock verdict.
+    const byDay = isProblem(st) ? 0 : cover === null ? null : Math.max(st === 'watch' ? 1 : 0, cover - lead);
     const target = i.reorderLevel !== null ? i.reorderLevel * 2 : Math.ceil(pace * 30);
     const qty = Math.max(0, Math.ceil((target + Math.ceil(pace * lead) - free - way) / 10) * 10);
-    const when: Exclude<Tab, 'all'> = byDay === null ? 'later' : byDay <= 0 ? 'now' : byDay <= 7 ? 'week' : 'later';
+    const when: Exclude<Tab, 'all'> = isProblem(st) ? 'now' : st === 'watch' ? 'week' : 'later';
     return { i, free, pace, cover, lead, way, byDay, qty, when, sup: mainSupplier(d, i.id), st, have: onHand(d, i.id) };
   });
   type R = (typeof rows)[number];
@@ -99,8 +100,8 @@ export function ItemsI({ d, go }: AltProps) {
                     const c = r.cover === null ? SCALE : Math.min(SCALE, r.cover);
                     const short = r.cover !== null && r.cover < r.lead;
                     return (
-                      <tr key={r.i.id} className={r.when === 'now' ? 'xs2i-need xs2i-need-out' : r.when === 'week' ? 'xs2i-need xs2i-need-low' : undefined}>
-                        <td className="xs2i-nowrap"><b>{r.byDay === null ? t('noDate') : dayOf(r.byDay)}</b>{r.when === 'now' ? <small className="xs2i-sub xs2i-badword">! {t('late')}</small> : null}</td>
+                      <tr key={r.i.id} className={r.when === 'now' ? 'xs2i-need xs2i-need-out' : r.when === 'week' ? 'xs2i-need xs2i-need-watch' : undefined}>
+                        <td className="xs2i-nowrap"><b>{r.byDay === null ? t('noDate') : dayOf(r.byDay)}</b>{r.st !== 'ok' ? <small className="xs2i-sub"><StateBadge d={d} i={r.i} /></small> : null}</td>
                         <td>
                           <a className="xs2i-name" href={`/bx/stock/items/${r.i.id}`} onClick={(e) => { e.preventDefault(); go(`/bx/stock/items/${r.i.id}`); }}>{ar ? r.i.nameAr : r.i.name}</a>
                           <small className="xs2i-sub">{r.i.sku} · {u(r.i.uom)}</small>

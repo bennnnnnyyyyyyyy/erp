@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { act, BILLS_DUE, COST, CUSTOMER_FACTS, customerOf, type Data, errText, itemOf, lowItems, onHand, PEOPLE, poTotal, SUPPLIER_FACTS, warehouseName } from '../../data';
+import { act, BILLS_DUE, COST, CUSTOMER_FACTS, customerOf, type Data, errText, type Item, itemOf, onHand, PEOPLE, poTotal, stockVerdict, SUPPLIER_FACTS, warehouseName } from '../../data';
 import { Bars, ShareBars } from '../../kit/viz';
 import { type Go, useFmt, whole } from '../../Shell';
 import { type Key, useT } from '../../words';
@@ -61,6 +61,16 @@ export function useDecide(reload: () => void) {
   return { msg, setMsg, decide };
 }
 
+/** Items with a stock problem by the one verdict (stockVerdict in data.ts): out of stock, at or below the reorder level, or lasting
+ *  less than the supplier's lead time. Home's "low stock" list and count use it. */
+export const stockProblems = (d: Data) => d.items.filter((i) => onHand(d, i.id) <= 0 || stockVerdict(d, i.id).v === 'problem');
+/** The line for one problem item: "is low" when out or at the reorder level, "runs out soon" when only the days are short. */
+export function problemTitle(t: ReturnType<typeof useT>['t'], d: Data, i: Item, ar: boolean) {
+  const left = onHand(d, i.id), { days, lead } = stockVerdict(d, i.id), item = ar ? i.nameAr : i.name;
+  return left > 0 && !(i.reorderLevel !== null && left <= i.reorderLevel) && days !== null
+    ? t('soonStock', { item, left, days, lead }) : t('lowStock', { item, left, level: i.reorderLevel ?? 0 });
+}
+
 export type NeedKind = 'request' | 'late' | 'bill' | 'low' | 'vat';
 /** One thing that needs the owner. `days`: below 0 is late by that many days, 0 is today, above 0 is due in that many days. */
 export type Need = { key: string; kind: NeedKind; title: string; meta: string; to: string; days: number; amount?: number; /** The customer or supplier a late payment or a bill is about (versions I-K show it without repeating the days). */ who?: string; reqId?: string; reqNo?: string; mine?: boolean };
@@ -81,7 +91,7 @@ export function useNeeds(d: Data): Need[] {
     out.push({ key: `late-${id}`, kind: 'late', who: customerOf(d, id)?.name ?? id, days: -c.daysLate, amount: c.overdueMinor, to: `/bx/sales/customers/${id}`, title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor) });
   }
   for (const b of BILLS_DUE) out.push({ key: `bill-${b.id}`, kind: 'bill', who: b.name, days: b.inDays, amount: b.amountMinor, to: `/bx/buy/suppliers/${b.id}`, title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor) });
-  for (const i of lowItems(d)) out.push({ key: `low-${i.id}`, kind: 'low', days: 0, to: `/bx/stock/items/${i.id}`, title: t('lowStock', { item: ar ? i.nameAr : i.name, left: onHand(d, i.id), level: i.reorderLevel ?? 0 }), meta: i.sku });
+  for (const i of stockProblems(d)) out.push({ key: `low-${i.id}`, kind: 'low', days: 0, to: `/bx/stock/items/${i.id}`, title: problemTitle(t, d, i, ar), meta: i.sku });
   if (d.vatDueMinor > 0) {
     const m = d.months[d.months.length - 2]?.month ?? '';
     out.push({ key: 'vat', kind: 'vat', days: 3, amount: d.vatDueMinor, to: m ? `/bx/acc/vat/${m}` : '/bx/acc/vat', title: t('vatDue', { month: m ? f.month(m) : '' }), meta: whole(d.vatDueMinor) });
@@ -97,7 +107,7 @@ export function cuesOf(d: Data): { h: Key; items: Cue[] }[] {
   return [
     { h: 'ongoingSales', items: [{ k: 'cueOpen', n: count('open'), to: '/bx/sales/orders?view=open' }, { k: 'cueWaiting', n: count('stock_requested'), to: '/bx/sales/orders?view=waiting', watch: true }, { k: 'cueToShip', n: count('approved'), to: '/bx/sales/orders?view=ready', watch: true }, { k: 'cueToInvoice', n: recentDelivered, to: '/bx/sales/orders?view=delivered' }] },
     { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/buy/orders?view=ordered' }, { k: 'cueBills', n: BILLS_DUE.length, to: '/bx/buy/bills', watch: true }] },
-    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, watch: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: lowItems(d).length, bad: true, to: '/bx/stock/items?view=low' }] },
+    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, watch: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: stockProblems(d).length, bad: true, to: '/bx/stock/items?view=low' }] },
   ];
 }
 

@@ -4,7 +4,7 @@ import { Icon } from '../../icons';
 import { whole } from '../../Shell';
 import type { AltProps } from '../kit';
 import { cmp, Head, SortTh, useSort, useWords } from './bits';
-import { whName } from './facts';
+import { isProblem, stateOf, whName } from './facts';
 import { BranchPreview, Fig, homeCrumbs, lowAt, qtyAt, useS, valueAt, withBranches } from './s2ishared';
 
 // Stock on hand H: Ben's pick D, done right for many branches (critique-stock.md, On hand D P1). The branches shown as columns are
@@ -63,7 +63,7 @@ export function OnHandH({ d: real, go }: AltProps) {
       <section className="xs2i-figs" data-part="bxonhand.band" aria-label={t('keyFigures')}>
         <Fig label={t('branchesLabel')} value={d.warehouses.length} says={t('shownAsColumns', { n: cols.length })} />
         <Fig label={t('stockValue')} value={whole(total)} says={t('atCost')} />
-        <Fig label={t('lowSpots')} value={lowCells} tone={lowCells ? 'warn' : 'ok'} says={t('lowSpotsSays')} onClick={() => setLowOnly(!lowOnly)} pressed={lowOnly} />
+        <Fig label={t('lowSpots')} value={lowCells} tone={lowCells ? 'bad' : 'ok'} says={t('lowSpotsSays')} onClick={() => setLowOnly(!lowOnly)} pressed={lowOnly} />
       </section>
 
       <section className="bx-panel xs2i-branchbar" data-part="bxonhand.filters" aria-label={t('branch')}>
@@ -113,11 +113,13 @@ export function OnHandH({ d: real, go }: AltProps) {
                     <small className="xs2i-sub">{i.sku} · {u(i.uom)}</small>
                   </th>
                   {cols.map((w) => {
+                    // One verdict per branch (stateOf with the branch, from stockVerdict): ✕ out, ! low or runs out soon, ~ watch.
                     const n = qtyAt(d, i.id, w);
-                    const low = lowAt(d, i, w);
-                    return <td key={w} className={`bx-num xs2i-nowrap${n <= 0 ? ' xs2i-cell-out' : low ? ' xs2i-cell-low' : ''}`} title={n <= 0 ? t('noneHere') : low ? t('lowHereLong') : undefined}>{n <= 0 ? `✕ ${n}` : low ? `! ${n}` : n}</td>;
+                    const st = stateOf(d, i, w);
+                    const low = isProblem(st);
+                    return <td key={w} className={`bx-num xs2i-nowrap${n <= 0 ? ' xs2i-cell-out' : low ? ' xs2i-cell-low' : st === 'watch' ? ' xs2i-cell-watch' : ''}`} title={n <= 0 ? t('noneHere') : st === 'soon' ? t('soonWord') : low ? t('lowHereLong') : st === 'watch' ? t('watchWord') : undefined}>{n <= 0 ? `✕ ${n}` : low ? `! ${n}` : st === 'watch' ? `~ ${n}` : n}</td>;
                   })}
-                  {rest.length ? <td className="bx-num xs2i-nowrap bx-muted">{otherQty(i.id)}{restLow(i.id) ? <small className="xs2i-sub xs2i-warnword">! {t('lowInN', { n: restLow(i.id) })}</small> : null}</td> : null}
+                  {rest.length ? <td className="bx-num xs2i-nowrap bx-muted">{otherQty(i.id)}{restLow(i.id) ? <small className="xs2i-sub xs2i-badword">! {t('lowInN', { n: restLow(i.id) })}</small> : null}</td> : null}
                   <td className="bx-num xs2i-nowrap"><b>{onHand(d, i.id)}</b></td>
                   <td className="bx-num xs2i-nowrap">{freeQty(d, i.id)}</td>
                   <td className="bx-num xs2i-nowrap">{whole(onHand(d, i.id) * (COST[i.id] ?? 0))}</td>
@@ -135,7 +137,7 @@ export function OnHandH({ d: real, go }: AltProps) {
               </tr>
               <tr>
                 <th scope="row" className="xs2i-stick">{t('lowItemsRow')}</th>
-                {cols.map((w) => { const n = d.items.filter((i) => lowAt(d, i, w)).length; return <td key={w} className="bx-num">{n ? <span className="xs2i-warnword">! {n}</span> : <span className="xs2i-okword">✓ 0</span>}</td>; })}
+                {cols.map((w) => { const n = d.items.filter((i) => lowAt(d, i, w)).length; return <td key={w} className="bx-num">{n ? <span className="xs2i-badword">! {n}</span> : <span className="xs2i-okword">✓ 0</span>}</td>; })}
                 {rest.length ? <td className="bx-num">{rest.reduce((n, w) => n + d.items.filter((i) => lowAt(d, i, w.id)).length, 0)}</td> : null}
                 <td colSpan={3} />
               </tr>

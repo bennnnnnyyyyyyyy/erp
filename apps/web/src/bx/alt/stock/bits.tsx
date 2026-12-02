@@ -4,8 +4,10 @@ import { Icon } from '../../icons';
 import type { Go } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { useW } from '../kit';
-import { stateOf } from './facts';
+import { type State, STATE_MARK, STATE_TONE, stateOf } from './facts';
 import { type PlKey, plural, unitWord, W } from './words';
+
+const STATE_KEY = { out: 'stOut', low: 'stLow', soon: 'stSoon', watch: 'stWatch', ok: 'stOk' } as const satisfies Record<State, string>;
 
 // Small pieces shared by the stock section's new versions.
 
@@ -33,11 +35,12 @@ export function To({ go, to, children }: { go: Go; to: string; children: ReactNo
   return <a className="xk-link" href={to} onClick={(e) => { e.preventDefault(); e.stopPropagation(); go(to); }}>{children}</a>;
 }
 
-/** Out of stock, low, or enough: a word and a symbol, never colour alone. */
-export function StateBadge({ d, i }: { d: Data; i: Item }) {
+/** The one stock verdict (stateOf, from stockVerdict): out of stock, low, runs out soon, watch or enough. A word and a symbol, never
+ *  colour alone. */
+export function StateBadge({ d, i, wh }: { d: Data; i: Item; wh?: string }) {
   const { t } = useW(W);
-  const s = stateOf(d, i);
-  return <span className={`bx-badge bx-badge-${s === 'ok' ? 'ok' : s === 'low' ? 'warn' : 'bad'}`}>{s === 'ok' ? '✓ ' : s === 'low' ? '! ' : '✕ '}{t(s === 'ok' ? 'stOk' : s === 'low' ? 'stLow' : 'stOut')}</span>;
+  const s = stateOf(d, i, wh);
+  return <span className={`bx-badge bx-badge-${STATE_TONE[s]}`}>{STATE_MARK[s]} {t(STATE_KEY[s])}</span>;
 }
 
 /** A hold area's mark: its stock is never offered for selling. */

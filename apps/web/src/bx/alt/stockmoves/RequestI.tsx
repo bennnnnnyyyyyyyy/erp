@@ -1,4 +1,4 @@
-import { itemOf, onHand } from '../../data';
+import { itemOf, LEAD_DAYS, onHand, usedOut30 } from '../../data';
 import { useFmt, whole } from '../../Shell';
 import type { AltProps } from '../kit';
 import { Badge, gateOf, itemName, person, RQ, wh } from './common';
@@ -28,19 +28,25 @@ export function RequestI({ d, id, go, reload }: AltProps) {
     const here = onHand(d, l.itemId, r.warehouseId);
     const after = here - l.qty;
     const reorder = it?.reorderLevel ?? null;
-    // Pace: what left this branch for this item in the last 30 days (issued requests, the sample history included).
-    const used = list.filter((x) => x.id !== r.id && x.status === 'issued' && x.warehouseId === r.warehouseId && within(x.createdAt, WINDOW)).reduce((n, x) => n + x.lines.filter((y) => y.itemId === l.itemId).reduce((m, y) => m + y.qty, 0), 0);
+    // Pace: what left this branch for this item in the last 30 days, from the stock's own movements (usedOut30, the same pace as the
+    // one stock verdict in data.ts), so "lasts" agrees with the stock pages.
+    const used = usedOut30(d, l.itemId, r.warehouseId);
     const perDay = used / WINDOW;
-    const lasts = perDay > 0 && after > 0 ? Math.round(after / perDay) : null;
+    const lasts = perDay > 0 && after > 0 ? Math.floor(after / perDay) : null;
+    const lead = LEAD_DAYS[l.itemId] ?? 7;
     const others = list.filter((x) => x.id !== r.id && !x.past && (x.status === 'submitted' || x.status === 'approved') && x.lines.some((y) => y.itemId === l.itemId));
     const elsewhere = d.warehouses.filter((w) => w.id !== r.warehouseId).map((w) => ({ w, n: onHand(d, l.itemId, w.id) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
     const scale = Math.max(here, l.qty, (reorder ?? 0) * 2, 1);
-    const verdict: 'short' | 'below' | 'ok' = after < 0 ? 'short' : reorder !== null && after <= reorder ? 'below' : 'ok';
-    return { l, it, here, after, reorder, used, lasts, others, elsewhere, scale, verdict };
+    // The one stock rule (stockVerdict), applied to what stays after this request: short; at or below the reorder level; lasts less than
+    // the supplier's lead time (runs out soon); lasts less than the lead time + 7 days (watch); otherwise fine.
+    const verdict: 'short' | 'below' | 'soon' | 'watch' | 'ok' = after < 0 ? 'short' : reorder !== null && after <= reorder ? 'below'
+      : perDay > 0 && (lasts ?? 0) < lead ? 'soon' : lasts !== null && lasts < lead + 7 ? 'watch' : 'ok';
+    return { l, it, here, after, reorder, used, lasts, lead, others, elsewhere, scale, verdict };
   });
   const shortN = lines.filter((x) => x.verdict === 'short').length;
-  const belowN = lines.filter((x) => x.verdict === 'below').length;
-  const verdict = !live ? t('barDone') : shortN ? t('vShort', { n: shortN }) : belowN ? t('vBelow', { n: belowN }) : t('vOk');
+  const belowN = lines.filter((x) => x.verdict === 'below' || x.verdict === 'soon').length;
+  const watchN = lines.filter((x) => x.verdict === 'watch').length;
+  const verdict = !live ? t('barDone') : shortN ? t('vShort', { n: shortN }) : belowN ? t('vBelow', { n: belowN }) : watchN ? t('vWatch', { n: watchN }) : t('vOk');
   const theirs = list.filter((x) => x.requesterId === r.requesterId && x.id !== r.id && within(x.createdAt, 60));
   const theirsYes = theirs.filter((x) => x.status === 'approved' || x.status === 'issued').length;
   const theirsNo = theirs.filter((x) => x.status === 'rejected').length;
@@ -74,7 +80,9 @@ export function RequestI({ d, id, go, reload }: AltProps) {
                   </div>
                   <p className="xs2r-say">
                     {x.verdict === 'short' ? <span className="bx-bad">✕ {t('lineShort', { here: x.here, n: -x.after, uom: x.it?.uom ?? '' })}</span>
-                      : x.verdict === 'below' ? <span className="xs2r-warnword">! {t('lineBelow', { after: x.after, reorder: x.reorder ?? 0 })}</span>
+                      : x.verdict === 'below' ? <span className="bx-bad">! {t('lineBelow', { after: x.after, reorder: x.reorder ?? 0 })}</span>
+                      : x.verdict === 'soon' ? <span className="bx-bad">! {t('lineSoon', { after: x.after, n: x.lasts ?? 0, lead: x.lead })}</span>
+                      : x.verdict === 'watch' ? <span className="xs2r-warnword">~ {t('lineWatch', { after: x.after, n: x.lasts ?? 0, lead: x.lead })}</span>
                       : <span className="bx-good">✓ {t('lineOk', { after: x.after, reorder: x.reorder ?? '—' })}</span>}
                   </p>
                   <ul className="xs2r-ctxlist">

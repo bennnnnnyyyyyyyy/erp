@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { COST, type Data, freeQty, type Item, onHand, type StockRow } from '../../data';
+import { COST, coverDays, type Data, freeQty, type Item, onHand, type StockRow, usedOut30 } from '../../data';
 import { useW } from '../kit';
-import { sellable } from './facts';
+import { isProblem, type State, STATE_MARK, stateOf } from './facts';
 import { S2W } from './wordsS2I';
 import './stock.css';
 import './s2i.css';
@@ -24,10 +24,13 @@ export function usedIn(d: Data, itemId: string, from: number, to: number, wh?: s
     .filter((m) => { const x = new Date(m.postedAt).getTime(); return x >= a && x < b; })
     .reduce((n, m) => n - m.qty, 0);
 }
-/** Units a day at the last 30 days' pace (out-moves); 0 when nothing went out. */
-export const pace30 = (d: Data, itemId: string) => usedIn(d, itemId, 30, 0) / 30;
-/** Days the free-to-sell stock lasts at the last 30 days' pace; null when nothing went out in 30 days (no guess). */
-export const cover30 = (d: Data, itemId: string) => { const p = pace30(d, itemId); return p > 0 ? Math.floor(sellable(d, itemId) / p) : null; };
+/** Units a day at the last 30 days' pace (out-moves, `usedOut30` in data.ts); 0 when nothing went out. */
+export const pace30 = (d: Data, itemId: string, wh?: string) => usedOut30(d, itemId, wh) / 30;
+/** Days the free stock lasts at the last 30 days' pace: the same figure the stock verdict uses (`coverDays` in data.ts), so "lasts"
+ *  always agrees with the state word; null when nothing went out in 30 days (no guess). */
+export const cover30 = (d: Data, itemId: string, wh?: string) => coverDays(d, itemId, wh);
+/** The class for a "lasts" figure, in the tone of the stock state: problem red, watch amber, enough plain. */
+export const coverTone = (st: State) => (isProblem(st) ? 'xs2i-badword' : st === 'watch' ? 'xs2i-warnword' : undefined);
 /** Cover in plain words: "about 12 days", "less than a day", "no use in 30 days". */
 export function coverWords(t: T, days: number | null) {
   if (days === null) return t('noSales30');
@@ -74,7 +77,7 @@ export function withBranches(d: Data): Data {
   const stock: StockRow[] = [...d.stock];
   EXTRA.forEach((w, j) => d.items.forEach((i, k) => {
     const base = i.reorderLevel ?? 60;
-    const q = (k * 37 + j * 53) % 7 === 0 ? 0 : Math.round((base * ((k * 13 + j * 29) % 11)) / 10);
+    const q = (k * 37 + j * 53) % 7 === 0 ? 0 : Math.round((base * ((k * 13 + j * 29) % 11)) / 5);
     stock.push({ itemId: i.id, warehouseId: w.id, onHand: q, available: Math.max(0, q - ((k + j) % 3) * 2) });
   }));
   return { ...d, warehouses: [...d.warehouses, ...EXTRA.map((w) => ({ id: w.id, name: w.name, nameAr: w.nameAr }))], stock };
@@ -106,8 +109,16 @@ export function kmBetween(a: string, b: string): number | null {
 /** Stock in one warehouse: on hand and free. */
 export const qtyAt = (d: Data, itemId: string, wh: string) => d.stock.find((s) => s.itemId === itemId && s.warehouseId === wh)?.onHand ?? 0;
 export const freeAt = (d: Data, itemId: string, wh: string) => d.stock.find((s) => s.itemId === itemId && s.warehouseId === wh)?.available ?? 0;
-/** Low in one branch: nothing there, or half the reorder level or less (the company-wide level is shared by the branches). */
-export const lowAt = (d: Data, i: Item, wh: string) => { const n = qtyAt(d, i.id, wh); return n <= 0 || (i.reorderLevel !== null && n <= i.reorderLevel / 2); };
+/** The stock state as a word with its symbol (never colour alone): out "None", "Low", "Runs out soon", "Watch", "Enough". */
+export function StateWord({ st }: { st: State }) {
+  const { t } = useS();
+  const cls = isProblem(st) ? 'xs2i-badword' : st === 'watch' ? 'xs2i-warnword' : 'xs2i-okword';
+  const k = st === 'out' ? 'none' : st === 'low' ? 'lowWord' : st === 'soon' ? 'soonWord' : st === 'watch' ? 'watchWord' : 'okWord';
+  return <span className={cls}>{STATE_MARK[st]} {t(k)}</span>;
+}
+/** A stock problem in one branch, by the one verdict (`stockVerdict` with the branch): nothing there, at or below the reorder level,
+ *  or the branch's stock lasts less than the supplier's lead time. */
+export const lowAt = (d: Data, i: Item, wh: string) => isProblem(stateOf(d, i, wh));
 export const valueAt = (d: Data, wh: string) => d.stock.filter((s) => s.warehouseId === wh).reduce((n, s) => n + s.onHand * (COST[s.itemId] ?? 0), 0);
 export const totalOnHand = (d: Data, itemId: string) => onHand(d, itemId);
 export const totalFree = (d: Data, itemId: string) => freeQty(d, itemId);

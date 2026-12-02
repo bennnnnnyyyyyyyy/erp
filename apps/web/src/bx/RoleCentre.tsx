@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { act, BILLS_DUE, CUSTOMER_FACTS, customerOf, type Data, errText, figures, itemOf, lowItems, onHand, PEOPLE, useData, warehouseName } from './data';
+import { act, BILLS_DUE, CUSTOMER_FACTS, customerOf, type Data, errText, figures, itemOf, onHand, PEOPLE, stockVerdict, useData, warehouseName } from './data';
 import { Icon, type IconName } from './icons';
 import { useLabChoice } from '../lib/labChoice';
 import { type Go, useFmt, whole } from './Shell';
@@ -47,7 +47,13 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     needs.push({ key: `late-${id}`, icon: 'alert', tone: 'bad', title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor), actions: <button type="button" className="bx-btn" onClick={() => go(`/bx/sales/customers/${id}`)}><Icon name="send" size={16} />{t('remind')}</button> });
   }
   for (const b of BILLS_DUE) needs.push({ key: `bill-${b.id}`, icon: 'file', tone: 'plain', title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor), actions: <button type="button" className="bx-btn" onClick={() => go(`/bx/buy/suppliers/${b.id}`)}>{t('pay')}</button> });
-  for (const i of lowItems(d)) needs.push({ key: `low-${i.id}`, icon: 'box', tone: 'bad', title: t('lowStock', { item: ar ? i.nameAr : i.name, left: onHand(d, i.id), level: i.reorderLevel ?? 0 }), meta: i.sku, actions: <button type="button" className="bx-btn" onClick={() => go('/bx/buy/orders')}>{t('order')}</button> });
+  // Stock problems by the one verdict (stockVerdict): out, at or below the reorder level, or lasting less than the lead time.
+  const problems = d.items.filter((i) => onHand(d, i.id) <= 0 || stockVerdict(d, i.id).v === 'problem');
+  for (const i of problems) {
+    const left = onHand(d, i.id), { days, lead } = stockVerdict(d, i.id), item = ar ? i.nameAr : i.name;
+    const title = left > 0 && !(i.reorderLevel !== null && left <= i.reorderLevel) && days !== null ? t('soonStock', { item, left, days, lead }) : t('lowStock', { item, left, level: i.reorderLevel ?? 0 });
+    needs.push({ key: `low-${i.id}`, icon: 'box', tone: 'bad', title, meta: i.sku, actions: <button type="button" className="bx-btn" onClick={() => go('/bx/buy/orders')}>{t('order')}</button> });
+  }
   if (d.vatDueMinor > 0) {
     const m = d.months[d.months.length - 2]?.month ?? '';
     needs.push({ key: 'vat', icon: 'book', tone: 'plain', title: t('vatDue', { month: m ? f.month(m) : '' }), meta: whole(d.vatDueMinor), actions: <button type="button" className="bx-btn" onClick={() => go(m ? `/bx/acc/vat/${m}` : '/bx/acc/vat')}>{t('prepare')}</button> });
@@ -58,7 +64,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const cues: { h: 'ongoingSales' | 'ongoingPurchases' | 'stockWork'; items: { k: Parameters<typeof t>[0]; n: number; to?: string; warn?: boolean }[] }[] = [
     { h: 'ongoingSales', items: [{ k: 'cueOpen', n: count('open'), to: '/bx/sales/orders?view=open' }, { k: 'cueWaiting', n: count('stock_requested'), to: '/bx/sales/orders?view=waiting', warn: true }, { k: 'cueToShip', n: count('approved'), to: '/bx/sales/orders?view=ready' }, { k: 'cueToInvoice', n: recentDelivered, to: '/bx/sales/orders?view=delivered' }] },
     { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/buy/orders?view=ordered' }, { k: 'cueBills', n: BILLS_DUE.length, to: '/bx/buy/bills' }] },
-    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: lowItems(d).length, warn: true, to: '/bx/stock/items?view=low' }] },
+    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: problems.length, warn: true, to: '/bx/stock/items?view=low' }] },
   ];
 
   // Top customers this quarter, from the orders (live and history).

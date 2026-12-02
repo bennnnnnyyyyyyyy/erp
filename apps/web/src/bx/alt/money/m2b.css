@@ -1,0 +1,116 @@
+/* Round-2 versions of "Bank and cash" and "A bank account" (bx/alt/money, prefix M2B). Every class starts with xm2b-. Logical
+   properties only (right-to-left safe). Flex and grid never on <tr> or <td>. */
+.xm2b-page { display: flex; flex-direction: column; gap: 16px; }
+.xm2b-nowrap { white-space: nowrap; }
+.xm2b-grow { flex: 1 1 auto; min-inline-size: 0; }
+.xm2b-under { display: block; font-size: 12px; line-height: 16px; }
+.xm2b-tight { margin: 0; padding-block-start: 0; }
+
+/* where a figure comes from */
+.xm2b-src { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 600; padding: 0 6px; border: 1px solid var(--bx-line-2); border-radius: 999px; color: var(--bx-mute); background: var(--bx-surface); white-space: nowrap; vertical-align: middle; }
+.xm2b-src-books { border-color: var(--bx-ink-2); color: var(--bx-ink-2); }
+.xm2b-src-pays { border-style: dashed; }
+.xm2b-src-bank { border-style: dotted; }
+
+/* figures */
+.xm2b-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 20px; margin: 0; }
+.xm2b-figs-row { align-items: end; }
+.xm2b-fig { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.xm2b-fig dt { font-size: 12px; color: var(--bx-mute); }
+.xm2b-fig dd { margin: 0; font-weight: 600; font-size: 15px; }
+.xm2b-fig-big dd { font-size: 22px; line-height: 28px; }
+.xm2b-fig dd.xm2b-fig-src { font-size: 12px; font-weight: 400; }
+.xm2b-fig-wide { grid-column: span 2; }
+.xm2b-strip { padding: 12px 16px; background: var(--bx-sunk); border: 1px solid var(--bx-line); border-radius: var(--bx-r); }
+
+/* the verdict band on top */
+.xm2b-band { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--bx-line-2); border-inline-start: 4px solid var(--bx-good); border-radius: var(--bx-r); background: var(--bx-surface); }
+.xm2b-band-needs, .xm2b-band-warn { border-inline-start-color: var(--bx-warn); background: var(--bx-warn-soft); }
+.xm2b-band-bad { border-inline-start-color: var(--bx-bad); background: var(--bx-bad-soft); }
+.xm2b-band-say { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.xm2b-band .bx-small { margin: 0; }
+
+/* account blocks (G) */
+.xm2b-accs { display: flex; flex-direction: column; gap: 12px; }
+.xm2b-acc { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--bx-surface); border: 1px solid var(--bx-line-2); border-inline-start: 4px solid var(--bx-line-2); border-radius: var(--bx-r); }
+.xm2b-acc.xm2b-tone-ok { border-inline-start-color: var(--bx-good); }
+.xm2b-acc-needs { border-color: var(--bx-warn); border-inline-start: 6px solid var(--bx-warn); box-shadow: var(--bx-shadow); }
+.xm2b-acc-needs.xm2b-tone-bad { border-color: var(--bx-bad); }
+.xm2b-acc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.xm2b-acc-head .bx-h2, .xm2b-acc-head p { margin: 0; }
+.xm2b-verdict { display: flex; align-items: baseline; gap: 8px; margin: 0; font-weight: 600; }
+.xm2b-verdict-mark { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 12px; flex: none; }
+.xm2b-tone-warn .xm2b-verdict-mark { color: var(--bx-warn); }
+.xm2b-tone-bad .xm2b-verdict-mark { color: var(--bx-bad); }
+.xm2b-tone-ok .xm2b-verdict-mark { color: var(--bx-good); }
+.xm2b-peek { border-block-start: 1px solid var(--bx-line); padding-block-start: 10px; }
+.xm2b-peek-head { margin: 0 0 6px; }
+.xm2b-peek-list, .xm2b-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.xm2b-peek-list li, .xm2b-list li { display: flex; align-items: baseline; gap: 10px; padding-block: 5px; border-block-end: 1px solid var(--bx-line); font-size: 13px; }
+.xm2b-peek-list li:last-child, .xm2b-list li:last-child { border-block-end: 0; }
+.xm2b-list-total { font-weight: 600; border-block-start: 2px solid var(--bx-line-2); }
+.xm2b-acc-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* reconciling lines */
+.xm2b-recons { display: flex; flex-direction: column; gap: 8px; }
+.xm2b-recon { margin: 0; padding: 10px 14px; font-size: 13px; line-height: 20px; border: 1px solid var(--bx-line-2); border-inline-start: 4px solid var(--bx-ink-2); border-radius: var(--bx-r); background: var(--bx-sunk); }
+.xm2b-recon-warn { border-inline-start-color: var(--bx-warn); background: var(--bx-warn-soft); }
+.xm2b-recon .bx-btn { margin-inline-start: 4px; }
+
+/* layout */
+.xm2b-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.xm2b-weeks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.xm2b-week { padding: 14px 16px; border-block-start: 3px solid var(--bx-line-2); }
+.xm2b-week .bx-h3 { margin: 0 0 8px; }
+.xm2b-week-bad { border-block-start-color: var(--bx-bad); }
+.xm2b-wk { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.xm2b-wk > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.xm2b-wk dt { color: var(--bx-mute); }
+.xm2b-wk dd { margin: 0; }
+.xm2b-wk-end { border-block-start: 1px solid var(--bx-line); padding-block-start: 4px; }
+.xm2b-today .bx-h3 { margin-block-start: 0; }
+.xm2b-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.xm2b-panel-head .bx-h2, .xm2b-panel-head .bx-h3 { margin: 0; }
+.xm2b-rec { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.xm2b-rec-main, .xm2b-rec-side { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
+.xm2b-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.xm2b-dl { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.xm2b-dl > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.xm2b-dl dt { color: var(--bx-mute); }
+.xm2b-dl dd { margin: 0; font-weight: 600; text-align: end; }
+
+/* the books equation (a bank account G) */
+.xm2b-books { border-block-start: 3px solid var(--bx-ink-2); }
+.xm2b-eq { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 14px; margin: 0; padding-block-start: 0; }
+.xm2b-op { font-size: 20px; color: var(--bx-mute); padding-block-end: 2px; }
+.xm2b-needs-panel { border-color: var(--bx-warn); border-inline-start: 4px solid var(--bx-warn); }
+
+/* tables */
+.xm2b-table td, .xm2b-table th { vertical-align: top; }
+.xm2b-srcrow th, .xm2b-srcrow td { padding-block: 4px 0; border-block-end: 0; font-weight: 400; text-align: center; }
+.xm2b-row-needs td { background: var(--bx-warn-soft); }
+.xm2b-row-needs.xm2b-row-bad td { background: var(--bx-bad-soft); }
+.xm2b-row-needs td:first-child { box-shadow: inset 4px 0 0 var(--bx-warn); }
+[dir='rtl'] .xm2b-row-needs td:first-child { box-shadow: inset -4px 0 0 var(--bx-warn); }
+.xm2b-row-warn td { background: var(--bx-warn-soft); }
+.xm2b-row-late td:first-child { box-shadow: inset 3px 0 0 var(--bx-bad); }
+[dir='rtl'] .xm2b-row-late td:first-child { box-shadow: inset -3px 0 0 var(--bx-bad); }
+.xm2b-row-picked td { background: var(--bx-sel); }
+.xm2b-mini { font-size: 13px; }
+
+/* matching (a bank account H) */
+.xm2b-matchbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border: 1px solid var(--bx-line-2); border-radius: var(--bx-r); background: var(--bx-surface); position: sticky; inset-block-start: 0; z-index: 2; }
+.xm2b-matchbar-sel { flex: 1 1 260px; font-size: 13px; }
+.xm2b-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-block: 12px; }
+.xm2b-note { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--bx-mute); }
+.xm2b-note .xy-input { inline-size: 100%; }
+
+@media (max-width: 900px) {
+  .xm2b-split, .xm2b-rec, .xm2b-two, .xm2b-weeks { grid-template-columns: minmax(0, 1fr); }
+  .xm2b-fig-wide { grid-column: auto; }
+}
+@media (max-width: 480px) {
+  .xm2b-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xm2b-fig-big dd { font-size: 18px; }
+  .xm2b-matchbar { position: static; }
+}

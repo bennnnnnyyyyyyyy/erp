@@ -1,4 +1,4 @@
-import { COST, type Data, freeQty, type Item, LEAD_DAYS, onHand, PRICE, type Warehouse } from '../../data';
+import { COST, coverDays, type Data, freeQty, type Item, LEAD_DAYS, onHand, PRICE, stockVerdict, type Warehouse } from '../../data';
 
 // Figures for the stock section's new versions (bx/alt/stock), all computed from the sample data `d`.
 // Words used here: "on hand" is the physical stock in the warehouses (onHand); "free" is on hand minus what is reserved for an
@@ -43,8 +43,26 @@ export const forecast = (d: Data, itemId: string) => sellable(d, itemId) + incom
 
 export const stockVal = (d: Data, itemId: string, wh?: string) => onHand(d, itemId, wh) * (COST[itemId] ?? 0);
 export const marginPct = (id: string) => (PRICE[id] ? Math.round(((PRICE[id]! - (COST[id] ?? 0)) / PRICE[id]!) * 100) : null);
-export type State = 'out' | 'low' | 'ok';
-export const stateOf = (d: Data, i: Item): State => (onHand(d, i.id) <= 0 ? 'out' : i.reorderLevel !== null && onHand(d, i.id) <= i.reorderLevel ? 'low' : 'ok');
+/** The stock state, from the one verdict for the new screens (`stockVerdict` in data.ts, erp-master 2 Dec 2026). Problem has three
+ *  words: "Out of stock" (nothing on hand), "Low" (at or below the reorder level) and "Runs out soon" (lasts less than the supplier's
+ *  lead time). Then "Watch" (lasts less than the lead time plus 7 days) and "Enough". */
+export type State = 'out' | 'low' | 'soon' | 'watch' | 'ok';
+export const STATES: State[] = ['out', 'low', 'soon', 'watch', 'ok'];
+export function stateOf(d: Data, i: Item, wh?: string): State {
+  const have = onHand(d, i.id, wh);
+  if (have <= 0) return 'out';
+  const { v, days, lead } = stockVerdict(d, i.id, wh);
+  // The item passed in may carry a reorder level edited on the page (item E), so its own level is checked too.
+  if (i.reorderLevel !== null && have <= i.reorderLevel) return 'low';
+  if (v === 'problem') return days !== null && days < lead ? 'soon' : 'low';
+  return v;
+}
+/** Out, low and runs out soon are all "Problem". */
+export const isProblem = (s: State) => s === 'out' || s === 'low' || s === 'soon';
+/** Tone and symbol for each state: problem = bad (✕ / !), watch = warn (~), enough = ok (✓). */
+export const STATE_TONE: Record<State, 'bad' | 'warn' | 'ok'> = { out: 'bad', low: 'bad', soon: 'bad', watch: 'warn', ok: 'ok' };
+export const STATE_MARK: Record<State, string> = { out: '✕', low: '!', soon: '!', watch: '~', ok: '✓' };
+export const STATE_RANK: Record<State, number> = { out: 0, low: 1, soon: 2, watch: 3, ok: 4 };
 
 /** Units sold in the last 60 days (sales orders that were not cancelled), and the daily average. */
 export const sold60 = (d: Data, itemId: string) => {
@@ -52,8 +70,9 @@ export const sold60 = (d: Data, itemId: string) => {
   return d.orders.filter((o) => o.status !== 'cancelled' && new Date(o.createdAt).getTime() >= from).reduce((n, o) => n + o.lines.filter((l) => l.itemId === itemId).reduce((m, l) => m + l.qty, 0), 0);
 };
 export const perDay = (d: Data, itemId: string) => sold60(d, itemId) / 60;
-/** Days the free-to-sell stock lasts at the usual pace; null when nothing sells. */
-export const daysCover = (d: Data, itemId: string) => { const u = perDay(d, itemId); return u > 0 ? Math.floor(sellable(d, itemId) / u) : null; };
+/** Days the free stock lasts at the last 30 days' pace (the same figure the stock verdict uses: `coverDays` in data.ts); null when
+ *  nothing went out in 30 days. */
+export const daysCover = (d: Data, itemId: string, wh?: string) => coverDays(d, itemId, wh);
 
 /** The supplier this item came from most often. */
 export function mainSupplier(d: Data, itemId: string) {

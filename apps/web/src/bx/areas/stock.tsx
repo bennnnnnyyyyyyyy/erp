@@ -1,4 +1,4 @@
-import { act, COST, freeQty, type Count, type Data, type Item, itemOf, lowItems, type Move, onHand, PEOPLE, PRICE, type Req, type StockRow, type Transfer, warehouseName } from '../data';
+import { act, COST, freeQty, type Count, type Data, type Item, itemOf, type Move, onHand, PEOPLE, PRICE, type Req, type StockRow, stockVerdict, type Transfer, warehouseName } from '../data';
 import { useState } from 'react';
 import { Icon } from '../icons';
 import { Kpis, Named, StockBar } from '../kit/viz';
@@ -26,8 +26,27 @@ const MOVE: Record<string, Key> = { receipt: 'mvIn', issue: 'mvOut', transfer_ou
 // Items: a product list with a grid / list switch, a stock bar per item (on hand against its reorder level), price, cost and margin;
 // quick filters; the side panel has the stock per warehouse and the last purchases and sales.
 const avail = (d: Data, id: string) => d.stock.filter((s) => s.itemId === id).reduce((n, s) => n + s.available, 0);
-const isLow = (d: Data, i: Item) => lowItems(d).some((x) => x.id === i.id);
+// The one stock verdict (stockVerdict in data.ts, erp-master 2 Dec 2026), for an item or an item in one warehouse. Problem has three
+// words: out of stock (nothing on hand), low (at or below the reorder level), runs out soon (lasts less than the supplier's lead time);
+// then watch (lasts less than the lead time + 7 days) and enough. Each has a word and a symbol, never colour alone.
+type VState = 'out' | 'low' | 'soon' | 'watch' | 'ok';
+const vstate = (d: Data, i: Item, wh?: string): VState => {
+  const have = onHand(d, i.id, wh);
+  if (have <= 0) return 'out';
+  const { v, days, lead } = stockVerdict(d, i.id, wh);
+  if (v === 'problem') return days !== null && days < lead && !(i.reorderLevel !== null && have <= i.reorderLevel) ? 'soon' : 'low';
+  return v;
+};
+const V_ORDER: VState[] = ['out', 'low', 'soon', 'watch', 'ok'];
+const V_MARK: Record<VState, string> = { out: '✕', low: '!', soon: '!', watch: '~', ok: '✓' };
+const V_TONE: Record<VState, Tone> = { out: 'bad', low: 'bad', soon: 'bad', watch: 'warn', ok: 'ok' };
+const V_KEY: Record<VState, Key> = { out: 'stOut', low: 'stLow', soon: 'stSoon', watch: 'stWatch', ok: 'stEnough' };
+const vLabel = (s: VState, h: H, okKey: Key = 'stEnough') => `${V_MARK[s]} ${h.t(s === 'ok' ? okKey : V_KEY[s])}`;
+const vBadge = (h: H, s: VState) => badge(V_TONE[s], vLabel(s, h));
+/** Out, low or runs out soon: a stock problem. */
+const isLow = (d: Data, i: Item, wh?: string) => { const s = vstate(d, i, wh); return s === 'out' || s === 'low' || s === 'soon'; };
 const isOut = (d: Data, i: Item) => onHand(d, i.id) <= 0;
+const vStatus = (okKey: Key): NonNullable<ListCfg<Item>['status']> => ({ get: (i, d) => vstate(d, i), label: (s, h) => vLabel(s as VState, h, okKey), tone: (s) => V_TONE[s as VState], order: V_ORDER, active: ['out', 'low', 'soon'] });
 const marginPct = (id: string) => (PRICE[id] ? Math.round(((PRICE[id]! - (COST[id] ?? 0)) / PRICE[id]!) * 100) : null);
 const bar = (h: H, i: Item) => <StockBar have={onHand(h.d, i.id)} level={i.reorderLevel} label={h.t('stockBarLabel', { n: onHand(h.d, i.id), level: i.reorderLevel ?? '—' })} note={i.reorderLevel !== null ? h.t('reorderShort', { n: i.reorderLevel }) : undefined} />;
 function lastMoves(h: H, i: Item) {
@@ -49,20 +68,20 @@ const itemsListD: ListCfg<Item> = {
   cols: [
     { k: 'name', label: 'item', get: (i, h) => <Named name={h.ar ? i.nameAr : i.name} sub={`${i.sku} · ${i.uom}`} />, sort: (i) => i.name },
     { k: 'bar', label: 'stockLevel', get: (i, h) => bar(h, i), sort: (i, h) => onHand(h.d, i.id) - (i.reorderLevel ?? 0) },
-    { k: 'onhand', label: 'onHand', get: (i, h) => <span className={isOut(h.d, i) ? 'bx-cell-out' : isLow(h.d, i) ? 'bx-cell-low' : undefined}>{onHand(h.d, i.id)}</span>, sort: (i, h) => onHand(h.d, i.id), num: true },
+    { k: 'onhand', label: 'onHand', get: (i, h) => { const s = vstate(h.d, i); return <span className={s === 'ok' ? undefined : s === 'watch' ? 'bx-cell-low' : 'bx-cell-out'}>{onHand(h.d, i.id)}</span>; }, sort: (i, h) => onHand(h.d, i.id), num: true },
     { k: 'price', label: 'unitPrice', get: (i) => (PRICE[i.id] ? money(PRICE[i.id]!) : '—'), sort: (i) => PRICE[i.id] ?? 0, num: true },
     { k: 'cost', label: 'unitCost', get: (i) => (COST[i.id] ? money(COST[i.id]!) : '—'), num: true, muted: true },
     { k: 'margin', label: 'margin', get: (i) => (marginPct(i.id) === null ? '—' : `${marginPct(i.id)}%`), sort: (i) => marginPct(i.id) ?? 0, num: true },
   ],
-  status: { get: (i, d) => (isOut(d, i) ? 'out' : isLow(d, i) ? 'low' : 'ok'), label: (s, h) => h.t(s === 'out' ? 'stOut' : s === 'low' ? 'stLow' : 'stEnough'), tone: (s) => (s === 'out' || s === 'low' ? 'bad' : 'ok'), order: ['out', 'low', 'ok'], active: ['out', 'low'] },
+  status: vStatus('stEnough'),
   quick: [
-    { k: 'low', label: 'qLow', test: (i, d) => isLow(d, i) || isOut(d, i) },
+    { k: 'low', label: 'qLow', test: (i, d) => isLow(d, i) },
     { k: 'highMargin', label: 'qHighMargin', test: (i) => (marginPct(i.id) ?? 0) >= 35 },
     { k: 'w2', label: 'qInBoth', test: (i, d) => d.stock.filter((s) => s.itemId === i.id && s.onHand > 0).length > 1 },
   ],
   band: (_rows, h) => {
     const value = h.d.items.reduce((s, i) => s + onHand(h.d, i.id) * (COST[i.id] ?? 0), 0);
-    return <Kpis items={[{ label: h.t('itemsCount'), value: h.d.items.length }, { label: h.t('stockValue'), value: whole(value) }, { label: h.t('stLow'), value: h.d.items.filter((i) => isLow(h.d, i) && !isOut(h.d, i)).length, tone: 'warn' }, { label: h.t('stOut'), value: h.d.items.filter((i) => isOut(h.d, i)).length, tone: h.d.items.some((i) => isOut(h.d, i)) ? 'bad' : undefined }]} />;
+    return <Kpis items={[{ label: h.t('itemsCount'), value: h.d.items.length }, { label: h.t('stockValue'), value: whole(value) }, { label: h.t('stLowSoon'), value: h.d.items.filter((i) => isLow(h.d, i) && !isOut(h.d, i)).length, tone: 'bad' }, { label: h.t('stWatch'), value: h.d.items.filter((i) => vstate(h.d, i) === 'watch').length, tone: 'warn' }, { label: h.t('stOut'), value: h.d.items.filter((i) => isOut(h.d, i)).length, tone: h.d.items.some((i) => isOut(h.d, i)) ? 'bad' : undefined }]} />;
   },
   card: (i, h) => (
     <>
@@ -73,7 +92,7 @@ const itemsListD: ListCfg<Item> = {
   ),
   facts: (i, h) => (
     <>
-      <header className="bx-fact-head"><Named name={h.ar ? i.nameAr : i.name} sub={i.sku} />{isOut(h.d, i) ? badge('bad', h.t('stOut')) : isLow(h.d, i) ? badge('bad', h.t('stLow')) : badge('ok', h.t('stEnough'))}</header>
+      <header className="bx-fact-head"><Named name={h.ar ? i.nameAr : i.name} sub={i.sku} />{vBadge(h, vstate(h.d, i))}</header>
       {bar(h, i)}
       <p className="bx-mini-h">{h.t('byWarehouse')}</p>
       <ul className="bx-mini-lines">{h.d.stock.filter((s) => s.itemId === i.id).map((s) => <li key={s.warehouseId}><span>{warehouseName(h.d, s.warehouseId)}</span><span className="bx-num">{s.onHand}</span></li>)}</ul>
@@ -95,10 +114,10 @@ export const itemsList: ListCfg<Item> = {
     { k: 'avail', label: 'availableCol', get: (i, h) => avail(h.d, i.id), sort: (i, h) => avail(h.d, i.id), num: true },
     { k: 'reorder', label: 'reorderAt', get: (i) => i.reorderLevel ?? '—', num: true, muted: true },
   ],
-  status: { get: (i, d) => (isLow(d, i) ? 'low' : 'ok'), label: (s, h) => h.t(s === 'low' ? 'stLow' : 'stEnough'), tone: (s) => (s === 'low' ? 'bad' : 'ok'), order: ['low', 'ok'], active: ['low'] },
+  status: vStatus('stEnough'),
   facts: (i, h) => (
     <>
-      <header className="bx-fact-head"><div><p className="bx-kicker">{i.sku}</p><h2 className="bx-h2">{h.ar ? i.nameAr : i.name}</h2></div>{isLow(h.d, i) ? badge('bad', h.t('stLow')) : badge('ok', h.t('stEnough'))}</header>
+      <header className="bx-fact-head"><div><p className="bx-kicker">{i.sku}</p><h2 className="bx-h2">{h.ar ? i.nameAr : i.name}</h2></div>{vBadge(h, vstate(h.d, i))}</header>
       <Facts items={[{ label: h.t('onHand'), value: `${onHand(h.d, i.id)} ${i.uom}`, bad: isLow(h.d, i) }, { label: h.t('availableCol'), value: avail(h.d, i.id) }, { label: h.t('reorderAt'), value: i.reorderLevel ?? '—' }]} />
       <ul className="bx-mini-lines">{h.d.stock.filter((s) => s.itemId === i.id).map((s) => <li key={s.warehouseId}><span>{warehouseName(h.d, s.warehouseId)}</span><span className="bx-num">{s.onHand}</span></li>)}</ul>
     </>
@@ -112,8 +131,11 @@ export const itemRecord: RecCfg<Item> = {
   key: 'bxitem', area: 'stock', areaTo: '/bx/stock/items', list: 'items', listTo: '/bx/stock/items',
   find: (d, id) => d.items.find((i) => i.id === id), all: (d) => d.items, id: (i) => i.id,
   kicker: 'item', title: (i, h) => `${i.sku} · ${h.ar ? i.nameAr : i.name}`,
-  status: (i, h) => (isLow(h.d, i) ? { label: h.t('stLow'), tone: 'bad' } : { label: h.t('stEnough'), tone: 'ok' }),
-  next: (i, h) => (isLow(h.d, i) ? h.t('nextLow', { n: onHand(h.d, i.id), level: i.reorderLevel ?? 0 }) : h.t('nextEnough')),
+  status: (i, h) => { const s = vstate(h.d, i); return { label: vLabel(s, h), tone: V_TONE[s] }; },
+  next: (i, h) => {
+    const s = vstate(h.d, i), { days, lead } = stockVerdict(h.d, i.id);
+    return s === 'ok' ? h.t('nextEnough') : s === 'soon' ? h.t('nextSoon', { days: days ?? 0, lead }) : s === 'watch' ? h.t('nextWatch', { days: days ?? 0, lead }) : h.t('nextLow', { n: onHand(h.d, i.id), level: i.reorderLevel ?? 0 });
+  },
   primary: (i, h) => (isLow(h.d, i) ? { label: 'newPurchaseOrder', icon: 'plus', to: '/bx/soon/newPurchaseOrder' } : { label: 'askStock', icon: 'box', to: '/bx/soon/askStock' }),
   summary: (i, h) => [{ label: 'onHand', value: `${onHand(h.d, i.id)} ${i.uom}` }, { label: 'availableCol', value: avail(h.d, i.id) }, { label: 'reorderAt', value: i.reorderLevel ?? '—' }, { label: 'unit', value: i.uom }],
   sections: (i, h) => {
@@ -134,7 +156,7 @@ type OnHand = StockRow & { id: string };
 const qtyIn = (d: Data, itemId: string, wh: string) => d.stock.find((s) => s.itemId === itemId && s.warehouseId === wh)?.onHand ?? 0;
 const MAX_WH_COLS = 4;
 const whValue = (d: Data, wh: string) => d.stock.filter((s) => s.warehouseId === wh).reduce((n, r) => n + r.onHand * (COST[r.itemId] ?? 0), 0);
-const lowIn = (d: Data, wh: string) => d.items.filter((i) => { const n = qtyIn(d, i.id, wh); return n <= 0 || (i.reorderLevel !== null && n <= i.reorderLevel / 2); }).length;
+const lowIn = (d: Data, wh: string) => d.items.filter((i) => isLow(d, i, wh)).length;
 /** One row per warehouse (a company may have dozens): what needs attention first, then by stock value. The table scrolls past about
  *  six rows and can be searched; a row picks that warehouse for the matrix below. */
 function WarehouseTable({ h }: { h: H }) {
@@ -182,7 +204,7 @@ const onHandListD: ListCfg<Item> = {
     return [
       { k: 'item', label: 'item', get: (i: Item, h: H) => <Named name={h.ar ? i.nameAr : i.name} sub={i.sku} />, sort: (i: Item) => i.name },
       ...shown.map((w) => ({ k: w.id, label: 'warehouseCol' as Key, text: warehouseName(d, w.id), num: true, sort: (i: Item, h: H) => qtyIn(h.d, i.id, w.id),
-        get: (i: Item, h: H) => { const n = qtyIn(h.d, i.id, w.id); return <span className={n <= 0 ? 'bx-cell-out' : i.reorderLevel !== null && n <= i.reorderLevel / 2 ? 'bx-cell-low' : undefined}>{n}</span>; } })),
+        get: (i: Item, h: H) => { const n = qtyIn(h.d, i.id, w.id), s = vstate(h.d, i, w.id); return <span className={s === 'ok' ? undefined : s === 'watch' ? 'bx-cell-low' : 'bx-cell-out'} title={s === 'ok' ? undefined : vLabel(s, h)}>{s === 'ok' ? n : `${V_MARK[s]} ${n}`}</span>; } })),
       ...(rest.length ? [{ k: 'other', label: 'otherWh' as Key, num: true, muted: true, get: (i: Item, h: H) => restQty(h.d, i), sort: (i: Item, h: H) => restQty(h.d, i) }] : []),
       ...(one.length ? [
         { k: 'freeHere', label: 'freeHere' as Key, num: true, muted: true, get: (i: Item, h: H) => freeIn(h.d, i), sort: (i: Item, h: H) => freeIn(h.d, i) },
@@ -196,7 +218,7 @@ const onHandListD: ListCfg<Item> = {
     ];
   },
   scope: { label: 'warehouseCol', all: 'allWarehouses', options: (h) => h.d.warehouses.map((w) => ({ v: w.id, label: warehouseName(h.d, w.id) })) },
-  status: { get: (i, d) => (isOut(d, i) ? 'out' : isLow(d, i) ? 'low' : 'ok'), label: (s, h) => h.t(s === 'out' ? 'stOut' : s === 'low' ? 'stLow' : 'stInStock'), tone: (s) => (s === 'ok' ? 'ok' : 'bad'), order: ['out', 'low', 'ok'], active: ['out', 'low'] },
+  status: vStatus('stInStock'),
   band: (_rows, h) => <WarehouseTable h={h} />,
   facts: (i, h) => (
     <>
@@ -223,7 +245,8 @@ export const onHandList: ListCfg<OnHand> = {
     { k: 'res', label: 'reserved', get: (s) => s.onHand - s.available, num: true, muted: true },
     { k: 'avail', label: 'availableCol', get: (s) => s.available, sort: (s) => s.available, num: true },
   ],
-  status: { get: (s) => (s.available <= 0 ? 'none' : 'ok'), label: (s, h) => h.t(s === 'none' ? 'stNoneFree' : 'stInStock'), tone: (s) => (s === 'none' ? 'bad' : 'ok'), order: ['none', 'ok'], active: ['none'] },
+  // The one verdict for the item in this warehouse (stockVerdict with the warehouse).
+  status: { get: (s, d) => { const i = itemOf(d, s.itemId); return i ? vstate(d, i, s.warehouseId) : 'ok'; }, label: (s, h) => vLabel(s as VState, h, 'stInStock'), tone: (s) => V_TONE[s as VState], order: V_ORDER, active: ['out', 'low', 'soon'] },
   facts: (s, h) => (
     <>
       <header className="bx-fact-head"><div><p className="bx-kicker">{warehouseName(h.d, s.warehouseId)}</p><h2 className="bx-h2">{iname(h, s.itemId)}</h2></div></header>

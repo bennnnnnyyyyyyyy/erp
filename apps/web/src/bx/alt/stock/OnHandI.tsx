@@ -3,8 +3,8 @@ import { freeQty, onHand } from '../../data';
 import { Icon } from '../../icons';
 import type { AltProps } from '../kit';
 import { cmp, Head, SortTh, StateBadge, useSort, useWords } from './bits';
-import { stateOf, whName } from './facts';
-import { BranchPreview, freeAt, homeCrumbs, isPreviewBranch, kmBetween, lowAt, qtyAt, useS, withBranches } from './s2ishared';
+import { isProblem, stateOf, whName } from './facts';
+import { BranchPreview, freeAt, homeCrumbs, isPreviewBranch, kmBetween, qtyAt, StateWord, useS, withBranches } from './s2ishared';
 
 // Stock on hand I: "where is it?". Pick an item (search or tap), say how many you need and for which branch; every branch with the
 // item is listed: who has enough, who has some, how far it is (sample distances: the warehouses keep no address yet), and the
@@ -18,7 +18,7 @@ export function OnHandI({ d: real, go }: AltProps) {
   const { u } = useWords();
   const [preview, setPreview] = useState(false);
   const d = preview ? withBranches(real) : real;
-  const firstLow = d.items.find((i) => stateOf(d, i) !== 'ok') ?? d.items[0];
+  const firstLow = d.items.find((i) => isProblem(stateOf(d, i))) ?? d.items[0];
   const [itemId, setItemId] = useState(firstLow?.id ?? '');
   const [q, setQ] = useState('');
   const [need, setNeed] = useState('');
@@ -34,7 +34,7 @@ export function OnHandI({ d: real, go }: AltProps) {
   const rows = d.warehouses.filter((w) => w.id !== dest).map((w) => {
     const free = freeAt(d, i.id, w.id), have = qtyAt(d, i.id, w.id), km = dest ? kmBetween(dest, w.id) : null;
     const fit = free <= 0 ? 2 : n && free < n ? 1 : 0;
-    return { w, free, have, km, fit, low: lowAt(d, i, w.id) };
+    return { w, free, have, km, fit, st: stateOf(d, i, w.id) };
   });
   type R = (typeof rows)[number];
   const val = (r: R): number | string | null => {
@@ -107,7 +107,7 @@ export function OnHandI({ d: real, go }: AltProps) {
                 {list.map((r) => (
                   <tr key={r.w.id} className={r === best ? 'xs2i-best' : undefined}>
                     <td className="xs2i-nowrap">{r.fit === 0 && r.free > 0 ? <span className="xs2i-okword">✓ {n ? t('hasEnough') : t('hasSome')}</span> : r.fit === 1 ? <span className="xs2i-warnword">! {t('hasNofM', { f: r.free, n })}</span> : <span className="xs2i-badword">✕ {t('noneFree')}</span>}{r === best ? <small className="xs2i-sub"><b>{t('nearestWord')}</b></small> : null}</td>
-                    <td>{name(r.w.id)}{isPreviewBranch(r.w.id) ? <small className="bx-muted"> · {t('sampleWord')}</small> : null}{r.low && r.have > 0 ? <small className="xs2i-sub xs2i-warnword">! {t('lowHere')}</small> : null}</td>
+                    <td>{name(r.w.id)}{isPreviewBranch(r.w.id) ? <small className="bx-muted"> · {t('sampleWord')}</small> : null}{r.st !== 'ok' && r.have > 0 ? <small className="xs2i-sub"><StateWord st={r.st} /></small> : null}</td>
                     <td className="bx-num xs2i-nowrap"><b>{r.free}</b></td>
                     <td className="bx-num xs2i-nowrap bx-muted">{r.have}</td>
                     <td className="bx-num xs2i-nowrap">{r.km === null ? <span className="bx-muted">{dest ? t('unknownKm') : '—'}</span> : t('kmN', { n: r.km })}</td>

@@ -72,7 +72,7 @@ export const HW = {
   pSnapshot: ['Report snapshot', 'لمحة من تقرير'],
   remRequests: ['Stock requests to approve', 'طلبات بضاعة للاعتماد'],
   remLate: ['Customers late paying', 'عملاء متأخرون في الدفع'],
-  remLow: ['Items below their reorder level', 'أصناف تحت حد إعادة الطلب'],
+  remLow: ['Items out, low or running out soon', 'أصناف نافدة أو منخفضة أو تنفد قريبًا'],
   remBills: ['Supplier bills due this week', 'فواتير موردين مستحقة هذا الأسبوع'],
   remShip: ['Orders ready to ship', 'أوامر جاهزة للشحن'],
   remWaiting: ['Orders waiting for approval', 'أوامر بانتظار الاعتماد'],

@@ -4,8 +4,8 @@ import { Icon } from '../../icons';
 import { whole } from '../../Shell';
 import type { AltProps } from '../kit';
 import { cmp, Head, SortTh, useSort, useWords } from './bits';
-import { whName } from './facts';
-import { BranchPreview, Fig, freeAt, homeCrumbs, isPreviewBranch, lowAt, qtyAt, useS, valueAt, withBranches } from './s2ishared';
+import { isProblem, stateOf, whName } from './facts';
+import { BranchPreview, Fig, freeAt, homeCrumbs, isPreviewBranch, qtyAt, StateWord, useS, valueAt, withBranches } from './s2ishared';
 
 // Items J: many branches. A branch switch on top (buttons for a few, a list with a search for many); each item says in how many
 // branches it is, where most of it is (the top two, the rest counted), and in how many it is low; a row opens to every branch with its
@@ -28,7 +28,7 @@ export function ItemsJ({ d: real, go }: AltProps) {
   const whs = d.warehouses;
   const pick = whs.some((w) => w.id === wh) ? wh : '';
   const rows = d.items.map((i) => {
-    const per = whs.map((w) => ({ w, n: qtyAt(d, i.id, w.id), free: freeAt(d, i.id, w.id), low: lowAt(d, i, w.id) })).sort((a, b) => b.n - a.n);
+    const per = whs.map((w) => { const st = stateOf(d, i, w.id); return { w, n: qtyAt(d, i.id, w.id), free: freeAt(d, i.id, w.id), st, low: isProblem(st) }; }).sort((a, b) => b.n - a.n);
     return { i, per, total: onHand(d, i.id), here: pick ? qtyAt(d, i.id, pick) : null, branches: per.filter((p) => p.n > 0).length, low: per.filter((p) => p.low).length };
   });
   type R = (typeof rows)[number];
@@ -83,7 +83,7 @@ export function ItemsJ({ d: real, go }: AltProps) {
       <section className="xs2i-figs" data-part="bxitems.band" aria-label={t('keyFigures')}>
         <Fig label={t('branchesLabel')} value={whs.length} says={preview ? t('withPreview') : t('yourWarehouses')} />
         <Fig label={pick ? t('valueHere') : t('stockValue')} value={whole(pick ? valueAt(d, pick) : whs.reduce((n, w) => n + valueAt(d, w.id), 0))} says={t('atCost')} />
-        <Fig label={t('lowSpots')} value={lowPairs} tone={lowPairs ? 'warn' : 'ok'} says={t('lowSpotsSays')} />
+        <Fig label={t('lowSpots')} value={lowPairs} tone={lowPairs ? 'bad' : 'ok'} says={t('lowSpotsSays')} />
       </section>
 
       <div className="bx-panel xs2i-tablebox" data-part="bxitems.table">
@@ -105,15 +105,15 @@ export function ItemsJ({ d: real, go }: AltProps) {
                 const isOpen = open === r.i.id;
                 const top = r.per.filter((p) => p.n > 0).slice(0, 2);
                 const rest = r.branches - top.length;
-                const hereLow = pick ? lowAt(d, r.i, pick) : false;
+                const hereSt = pick ? stateOf(d, r.i, pick) : null;
                 return (
                   <Fragment key={r.i.id}>
-                    <tr className={hereLow ? 'xs2i-need xs2i-need-low' : undefined}>
+                    <tr className={hereSt && hereSt !== 'ok' ? `xs2i-need xs2i-need-${hereSt}` : undefined}>
                       <td>
                         <a className="xs2i-name" href={`/bx/stock/items/${r.i.id}`} onClick={(e) => { e.preventDefault(); go(`/bx/stock/items/${r.i.id}`); }}>{ar ? r.i.nameAr : r.i.name}</a>
                         <small className="xs2i-sub">{r.i.sku} · {u(r.i.uom)}</small>
                       </td>
-                      {pick ? <td className="bx-num xs2i-nowrap"><b>{r.here}</b>{hereLow ? <small className="xs2i-sub xs2i-warnword">! {t('lowHere')}</small> : null}</td> : null}
+                      {pick ? <td className="bx-num xs2i-nowrap"><b>{r.here}</b>{hereSt && hereSt !== 'ok' ? <small className="xs2i-sub" title={t('lowHereLong')}><StateWord st={hereSt} /></small> : null}</td> : null}
                       <td className="bx-num xs2i-nowrap">{pick ? r.total : <b>{r.total}</b>}</td>
                       <td className="bx-num xs2i-nowrap">{t('nOfM', { n: r.branches, m: whs.length })}</td>
                       <td>
@@ -123,7 +123,7 @@ export function ItemsJ({ d: real, go }: AltProps) {
                           {top.length ? null : <span className="xs2i-badword">✕ {t('nowhere')}</span>}
                         </div>
                       </td>
-                      <td className="bx-num xs2i-nowrap">{r.low ? <span className="xs2i-warnword">! {r.low}</span> : <span className="xs2i-okword">✓ 0</span>}</td>
+                      <td className="bx-num xs2i-nowrap">{r.low ? <span className="xs2i-badword">! {r.low}</span> : <span className="xs2i-okword">✓ 0</span>}</td>
                       <td className="xs2i-nowrap">
                         <button type="button" className="bx-btn bx-btn-ghost bx-btn-sm" aria-expanded={isOpen} aria-controls={`xs2i-j-${r.i.id}`} onClick={() => setOpen(isOpen ? null : r.i.id)}>
                           {isOpen ? t('hideBranches') : t('everyBranch')}<Icon name="chevDown" size={14} className={isOpen ? 'xs2i-flip' : undefined} />
@@ -142,7 +142,7 @@ export function ItemsJ({ d: real, go }: AltProps) {
                                   <td className="bx-num">{p.n}</td>
                                   <td className="bx-num">{p.free}</td>
                                   <td className="bx-num bx-muted">{r.total ? `${Math.round((p.n / r.total) * 100)}%` : '—'}</td>
-                                  <td>{p.n <= 0 ? <span className="xs2i-badword">✕ {t('none')}</span> : p.low ? <span className="xs2i-warnword">! {t('lowWord')}</span> : <span className="xs2i-okword">✓ {t('okWord')}</span>}</td>
+                                  <td><StateWord st={p.st} /></td>
                                   <td>{p.free > 0 ? <button type="button" className="bx-btn bx-btn-ghost bx-btn-sm" onClick={() => go('/bx/soon/newTransfer')}><Icon name="truck" size={14} />{t('moveFromHere')}</button> : null}</td>
                                 </tr>
                               ))}

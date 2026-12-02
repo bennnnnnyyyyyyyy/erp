@@ -5,7 +5,7 @@ import { ShareBars } from '../../kit/viz';
 import { money, useFmt, whole } from '../../Shell';
 import { type AltProps, Fold, useW } from '../kit';
 import { cmp, Head, HoldMark, SortTh, StateBadge, To, useSort, useWords } from './bits';
-import { daysCover, forecast, incoming, isHold, LEAD_DAYS, mainSupplier, marginPct, maxLevel, reservedQty, sellable, type State, stateOf, stockVal, whName } from './facts';
+import { daysCover, forecast, incoming, isHold, isProblem, LEAD_DAYS, mainSupplier, marginPct, maxLevel, reservedQty, sellable, type State, STATE_MARK, STATE_RANK, STATES, stateOf, stockVal, whName } from './facts';
 import { unitWord, W, type WKey } from './words';
 
 // The items list, three new versions (Ben, 2 Dec 2026):
@@ -44,7 +44,7 @@ const SAVED: { id: string; label: WKey; crit: Crit; cols: ColId[]; group: Group 
   { id: 'value', label: 'ssValue', crit: ANY, cols: ['code', 'item', 'onHand', 'cost', 'value'], group: 'state' },
   { id: 'margin', label: 'ssMargin', crit: { ...ANY, minMargin: 35 }, cols: ['code', 'item', 'unit', 'price', 'cost', 'margin'], group: 'unit' },
 ];
-const STATE_WORD: Record<State, WKey> = { out: 'stOut', low: 'stLow', ok: 'stOk' };
+const STATE_WORD: Record<State, WKey> = { out: 'stOut', low: 'stLow', soon: 'stSoon', watch: 'stWatch', ok: 'stOk' };
 
 export function ItemsE({ d, go }: AltProps) {
   const { t, ar } = useW(W);
@@ -63,7 +63,7 @@ export function ItemsE({ d, go }: AltProps) {
     const q = crit.text.trim().toLowerCase();
     const r = d.items.filter((i) => {
       const s = stateOf(d, i);
-      if (crit.state === 'need' ? s === 'ok' : crit.state !== 'any' && s !== crit.state) return false;
+      if (crit.state === 'need' ? !isProblem(s) : crit.state !== 'any' && s !== crit.state) return false;
       if (crit.minMargin > 0 && (marginPct(i.id) ?? 0) < crit.minMargin) return false;
       if (crit.onTheWay && incoming(d, i.id) <= 0) return false;
       return !q || `${i.sku} ${i.name} ${i.nameAr}`.toLowerCase().includes(q);
@@ -122,7 +122,7 @@ export function ItemsE({ d, go }: AltProps) {
                 <label>{t('stockState')}
                   <select value={crit.state} onChange={(e) => setC({ state: e.target.value as Need })}>
                     <option value="any">{t('anyState')}</option><option value="need">{t('needOrdering')}</option>
-                    <option value="out">{t('stOut')}</option><option value="low">{t('stLow')}</option><option value="ok">{t('stOk')}</option>
+                    {STATES.map((s) => <option key={s} value={s}>{t(STATE_WORD[s])}</option>)}
                   </select>
                 </label>
                 <label>{t('marginAtLeast')}
@@ -288,9 +288,8 @@ export function ItemsF({ d, go }: AltProps) {
 
 // ---------------------------------------------------------------- G: analytical list page
 type GKey = 'item' | 'state' | 'onHand' | 'free' | 'cover' | 'value' | 'margin';
-const TONE: Record<State, string> = { out: 'xk-g-out', low: 'xk-g-low', ok: 'xk-g-ok' };
+const TONE: Record<State, string> = { out: 'xk-g-out', low: 'xk-g-out', soon: 'xk-g-out', watch: 'xk-g-low', ok: 'xk-g-ok' };
 const VIEW = { both: 'xk-g-both', chart: 'xk-g-chart', table: 'xk-g-table' } as const;
-const STATE_RANK: Record<State, number> = { out: 0, low: 1, ok: 2 };
 export function ItemsG({ d, go }: AltProps) {
   const { t, ar } = useW(W);
   const { p, u } = useWords();
@@ -315,8 +314,8 @@ export function ItemsG({ d, go }: AltProps) {
   const flipState = (s: State) => { const n = new Set(states); if (n.has(s)) n.delete(s); else n.add(s); setStates(n); };
   const value = d.items.reduce((s, i) => s + stockVal(d, i.id), 0);
   const margins = d.items.map((i) => marginPct(i.id)).filter((m): m is number => m !== null);
-  const below = d.items.filter((i) => stateOf(d, i) !== 'ok').length;
-  const counts: Record<State, number> = { out: 0, low: 0, ok: 0 };
+  const below = d.items.filter((i) => isProblem(stateOf(d, i))).length;
+  const counts: Record<State, number> = { out: 0, low: 0, soon: 0, watch: 0, ok: 0 };
   for (const i of d.items) counts[stateOf(d, i)] += 1;
   const topVal = [...d.items].sort((a, b) => stockVal(d, b.id) - stockVal(d, a.id)).slice(0, 5);
   const maxVal = Math.max(1, ...topVal.map((i) => stockVal(d, i.id)));
@@ -352,7 +351,7 @@ export function ItemsG({ d, go }: AltProps) {
       </div>
       <div className="xk-g-vf" data-part="bxitems.filters">
         <figure className="bx-panel"><figcaption className="bx-h3">{t('byState')}</figcaption>
-          {(['out', 'low', 'ok'] as State[]).map((s) => bar(s, `${s === 'ok' ? '✓' : s === 'low' ? '!' : '✕'} ${t(STATE_WORD[s])}`, counts[s], Math.max(1, d.items.length), String(counts[s]), states.has(s), () => flipState(s), TONE[s]))}
+          {STATES.map((s) => bar(s, `${STATE_MARK[s]} ${t(STATE_WORD[s])}`, counts[s], Math.max(1, d.items.length), String(counts[s]), states.has(s), () => flipState(s), TONE[s]))}
         </figure>
         <figure className="bx-panel"><figcaption className="bx-h3">{t('byValue')}</figcaption>
           {topVal.map((i) => bar(i.id, ar ? i.nameAr : i.name, stockVal(d, i.id), maxVal, whole(stockVal(d, i.id)), only === i.id, () => setOnly(only === i.id ? null : i.id)))}

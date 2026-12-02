@@ -152,7 +152,8 @@
 /* Decide with context (request I) */
 .xs2r-ctx { padding: 12px 16px; border: 1px solid var(--bx-line-2); border-inline-start-width: 4px; display: flex; flex-direction: column; gap: 8px; }
 .xs2r-ctx-ok { border-inline-start-color: var(--bx-good); }
-.xs2r-ctx-below { border-inline-start-color: var(--bx-warn); }
+.xs2r-ctx-below, .xs2r-ctx-soon { border-inline-start-color: var(--bx-bad); }
+.xs2r-ctx-watch { border-inline-start-color: var(--bx-warn); }
 .xs2r-ctx-short { border-inline-start-color: var(--bx-bad); }
 .xs2r-ctx-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .xs2r-ctx-head .bx-h3 { margin: 0; }
