@@ -19,6 +19,7 @@ import { SupsF } from './supsF';
 import { SupsG } from './supsG';
 import { PAGES_P2B } from './pagesP2B';
 import { PAGES_P2O } from './pagesP2O';
+import { PAGES_P2S } from './pagesP2S';
 import './orders.css';
 import './purchasing.css';
 
@@ -33,7 +34,7 @@ const ALL: Record<string, Record<string, AltPage>> = {
 };
 
 /** Round 2 (2 Dec 2026, night): three more from each of Ben's picks, merged into each screen's letters. */
-const ROUND2 = [PAGES_P2O, PAGES_P2B];
+const ROUND2 = [PAGES_P2O, PAGES_P2B, PAGES_P2S];
 export const PAGES: Record<string, Record<string, AltPage>> = Object.fromEntries(
   [...new Set([...Object.keys(ALL), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, Object.assign({}, ALL[k], ...ROUND2.map((r) => r[k] ?? {}))]),
 );
