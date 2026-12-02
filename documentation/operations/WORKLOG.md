@@ -11,6 +11,38 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 (very late) — New ERP screens: Ship now from the order; Purchasing, 3 new versions per picked screen (track-c; no SQL)
+
+**Objective.** Ben's decision (via erp-master, 2 Dec): "Ready to ship" ships in one press. Then section 3 of the round (Purchasing):
+for each picked screen, 3 new versions from his pick, after a critique; bills had no pick, so 3 new from his patterns.
+
+**Actions Completed.**
+- Ship now: for an approved sales order, someone with `inventory.stock.issue` sees "Ship now" on every new order version and on the
+  pick B (`bx/SalesOrder.tsx`). A confirm lists items, quantities and warehouse; yes calls `act.issue` on the order's approved stock
+  request (the same call as the stock request page). Without the permission, the button still opens the stock request
+  (`bx/alt/sales/ship.tsx`, `withShip` in `bx/alt/sales/pages.tsx`). Seen working in the Lab build: approve, ship, delivered.
+- Critique of the Purchasing picks: `.temp/track-c/critique-purchasing.md` (outside the repo). Top findings: nothing says what is
+  late or at risk; lists sort only by date and lead with EGP 0.00 on paid bills; bills had no pick.
+- 18 new pages in `bx/alt/purchasing` (`pagesP2O/P2S/P2B.ts`, `labelsP2O/P2S/P2B.ts`, merged in `pages.tsx` / `labels.ts`; CSS prefixes
+  `xp2o-`, `xp2s-`, `xp2b-`):
+  - Purchase orders H (where it stands in words, every column sorts, warehouse filter), I (arrivals calendar), J (by supplier and
+    warehouse, compared with the days before). Purchase order H (steps, money verdict with date, receive progress), I (the paper),
+    J (guided receiving; the real receive only when every line is all here, the same call as the pick).
+  - Bills G (pay run: tick bills, running total; paying is not built and the page says so), H (money due by day), I (calm, rows open).
+    Bill G (money left first, payments, VAT to claim back), H (check: ordered, arrived, billed), I (the bill and what it does to the
+    books, sample entries).
+  - Suppliers H (due dates and bills in words), I (who to pay this week), J (spend and price change). Supplier H (one money verdict),
+    I (statement with a running balance, check against theirs), J (what we buy from them, cheaper elsewhere).
+
+**Database / System Result.** No SQL, no API change. Lab only (bellvox-lab.pages.dev). The live ERP is unchanged.
+
+**Safety Status.**
+- Web tsc 0 errors; Lab tests 429 pass. All 18 pages pictured at 1360 px.
+- Money agrees with Home and the other pages: we owe 97,100 (SUPPLIER_FACTS, BILLS_DUE, bills()).
+- Open data point for erp-master: the live sample order PO-0001 buys Carton 40x30 at EGP 18.50 and Packing tape at 32.00, while past
+  sample orders bought them at 8.00 and 21.00 (and Carton sells at 12.00). The new pages report this, correctly, as "131% dearer".
+- Not pushed; Ben pushes. Never to be merged into main.
+
 ## 2026-12-02 (late night) — New ERP screens: Sales, 3 new versions per picked screen; main merged (track-c; no SQL)
 
 **Objective.** erp-master's order from Ben, section 2 (Sales): for each picked Sales screen, 3 new versions that start from his pick
