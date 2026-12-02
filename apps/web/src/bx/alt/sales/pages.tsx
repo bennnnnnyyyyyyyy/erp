@@ -17,6 +17,7 @@ import { OrderF } from './OrderF';
 import { OrdersD } from './OrdersD';
 import { OrdersE } from './OrdersE';
 import { OrdersF } from './OrdersF';
+import { PAGES_C2 } from './pagesC2';
 import { PAGES_I2 } from './pagesI2';
 import './orders.css';
 import './ci.css';
@@ -27,8 +28,8 @@ import './ci.css';
 export const PAGES: Record<string, Record<string, AltPage>> = {
   bxorders: { D: OrdersD, E: OrdersE, F: OrdersF },
   bxorder: { D: OrderD, E: OrderE, F: OrderF },
-  bxcustomers: { E: CustomersE, F: CustomersF, G: CustomersG },
-  bxcustomer: { D: CustomerD, E: CustomerE, F: CustomerF },
+  bxcustomers: { E: CustomersE, F: CustomersF, G: CustomersG, ...PAGES_C2.bxcustomers },
+  bxcustomer: { D: CustomerD, E: CustomerE, F: CustomerF, ...PAGES_C2.bxcustomer },
   bxinvoices: { E: InvoicesE, F: InvoicesF, G: InvoicesG, ...PAGES_I2.bxinvoices },
   bxinvoice: { E: InvoiceE, F: InvoiceF, G: InvoiceG, ...PAGES_I2.bxinvoice },
 };
