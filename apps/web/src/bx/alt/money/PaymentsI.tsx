@@ -2,19 +2,17 @@ import { useState } from 'react';
 import { Icon } from '../../icons';
 import { money } from '../../Shell';
 import type { AltProps } from '../kit';
-import { accountsOf, allPayments, dayKey, sum } from './facts';
+import { allPayments, dayKey, sum } from './facts';
 import { Amt, PCrumbs, useP } from './m2pshared';
 
 // Payments, version I: the cash book. Day by day, newest first: what came in, what went out, the day's net and the money left at the
-// end of the day. The end-of-day money is worked back from today's bank and cash balance in the books using the payments below (the
-// page says so). A day opens to its payments. One sentence on top says the period; the days with the biggest outflow stand out.
+// end of the day. The last column is the net so far in the period, from the payments alone (the book balance is not mixed in). A day opens to its payments. One sentence on top says the period; the days with the biggest outflow stand out.
 type Range = 14 | 30 | 60;
 
 export function PaymentsI({ d, go }: AltProps) {
   const { t, ar, f } = useP();
   const [range, setRange] = useState<Range>(30);
   const [open, setOpen] = useState<string | null>(null);
-  const today = sum(accountsOf(d), (r) => r.closingMinor);
   const all = allPayments(d);
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const days = Array.from({ length: range }, (_, k) => {
@@ -23,8 +21,9 @@ export function PaymentsI({ d, go }: AltProps) {
     const ps = all.filter((p) => dayKey(p.date) === key);
     return { key, day: day.toISOString(), ps, in: sum(ps.filter((p) => p.dir === 'in'), (p) => p.amountMinor), out: sum(ps.filter((p) => p.dir === 'out'), (p) => p.amountMinor) };
   });
-  let bal = today;
-  const withBal = days.map((x) => { const end = bal; bal -= x.in - x.out; return { ...x, end }; });
+  // Net so far in the period, from the oldest day up (the payments alone: no mixing with the book balance).
+  let run = 0;
+  const withBal = [...days].reverse().map((x) => { run += x.in - x.out; return { ...x, end: run }; }).reverse();
   const shown = withBal.filter((x) => x.ps.length);
   const totIn = sum(days, (x) => x.in), totOut = sum(days, (x) => x.out);
   const bigOut = Math.max(...days.map((x) => x.out), 0);
@@ -38,7 +37,7 @@ export function PaymentsI({ d, go }: AltProps) {
             <div className="bx-seg" role="group" aria-label={t('period')}>{([14, 30, 60] as Range[]).map((r) => <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}>{t('lastNDays', { n: r })}</button>)}</div>
             <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/recordPayment')}><Icon name="plus" size={16} />{t('record')}</button>
           </div></div>
-        <p className="xm2p-say" data-part="bxpayments.band">{t('bookSay', { n: range, in: money(totIn), out: money(totOut), today: money(today) })}</p>
+        <p className="xm2p-say" data-part="bxpayments.band">{t('bookSay', { n: range, in: money(totIn), out: money(totOut) })}</p>
       </header>
       <section className="bx-panel" data-part="bxpayments.table">
         <div className="bx-tablewrap">
@@ -52,7 +51,7 @@ export function PaymentsI({ d, go }: AltProps) {
                   <td className="bx-num">{x.in ? <Amt minor={x.in} /> : <span className="bx-muted">—</span>}</td>
                   <td className="bx-num">{x.out ? <Amt minor={-x.out} /> : <span className="bx-muted">—</span>}{x.out === bigOut && bigOut > 0 ? <small className="xm2p-sub">{t('biggestOut')}</small> : null}</td>
                   <td className="bx-num"><Amt minor={x.in - x.out} strong /></td>
-                  <td className="bx-num"><b>{money(x.end)}</b></td>
+                  <td className="bx-num"><Amt minor={x.end} strong /></td>
                 </tr>,
                 on ? x.ps.map((p) => (
                   <tr key={p.id} className="xm2p-sub-row" onClick={() => go(`/bx/money/payments/${p.id}`)}>
@@ -64,7 +63,7 @@ export function PaymentsI({ d, go }: AltProps) {
                 )) : null,
               ];
             })}</tbody>
-            <tfoot><tr><td>{t('totalDays', { n: range })}</td><td className="bx-num"><Amt minor={totIn} /></td><td className="bx-num"><Amt minor={-totOut} /></td><td className="bx-num"><Amt minor={totIn - totOut} strong /></td><td className="bx-num">{money(today)}</td></tr></tfoot>
+            <tfoot><tr><td>{t('totalDays', { n: range })}</td><td className="bx-num"><Amt minor={totIn} /></td><td className="bx-num"><Amt minor={-totOut} /></td><td className="bx-num"><Amt minor={totIn - totOut} strong /></td><td className="bx-num"><Amt minor={totIn - totOut} strong /></td></tr></tfoot>
           </table>
         </div>
         {!shown.length ? <p className="bx-empty">{t('noneMatch')}</p> : null}

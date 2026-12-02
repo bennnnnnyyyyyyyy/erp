@@ -59,14 +59,14 @@ export const M2PW = {
 
   // I: cash book
   cashBook: ['Cash book', 'دفتر النقدية'],
-  bookSay: ['Last {n} days: in {in}, out {out}. In bank and cash today: {today}.', 'آخر {n} يومًا: وارد {in}، صادر {out}. في البنك والخزينة اليوم: {today}.'],
+  bookSay: ['Last {n} days: in {in}, out {out}.', 'آخر {n} يومًا: وارد {in}، صادر {out}.'],
   day: ['Day', 'اليوم'],
   dayNet: ['Net', 'الصافي'],
-  endOfDay: ['At the end of the day', 'في نهاية اليوم'],
+  endOfDay: ['Net so far', 'الصافي حتى الآن'],
   paymentsN: ['payments: {n}', 'الدفعات: {n}'],
   biggestOut: ['biggest day out', 'أكبر يوم صرف'],
   totalDays: ['Total, last {n} days', 'الإجمالي، آخر {n} يومًا'],
-  bookNote: ['"At the end of the day" is worked back from today\'s bank and cash balance in the books, using these payments.', '"في نهاية اليوم" محسوب رجوعًا من رصيد البنك والخزينة اليوم في الدفاتر، باستخدام هذه الدفعات.'],
+  bookNote: ['"Net so far" adds up the payments from the first day of the period; the bank balance is on Bank and cash.', '"الصافي حتى الآن" يجمع المدفوعات من أول يوم في الفترة؛ ورصيد البنك في صفحة البنك والخزينة.'],
 
   // G record
   printReceipt: ['Print the receipt', 'اطبع الإيصال'],
@@ -95,7 +95,7 @@ export const M2PW = {
   bankStep: ['The bank step', 'خطوة البنك'],
   cashSay: ['Cash goes to the cash box, not the bank: nothing to match.', 'النقد يذهب إلى الخزينة لا البنك: لا شيء للمطابقة.'],
   statementLine: ['Statement line: {date}, {amount}, ref. {ref}.', 'سطر الكشف: {date}، {amount}، مرجع {ref}.'],
-  expectedOn: ['Expected on the statement on {date} (in {n} days).', 'متوقع في الكشف يوم {date} (خلال {n} يوم).'],
+  expectedOn: ['Expected on the statement on {date}.', 'متوقع في الكشف يوم {date}.'],
   match: ['Match with this line', 'طابق مع هذا السطر'],
   matchSample: ['Sample screen: nothing was saved. In the real app this marks the payment as matched with the bank statement.', 'شاشة تجريبية: لم يُحفظ شيء. في التطبيق الحقيقي يُعلِّم هذا الدفعة كمطابقة مع كشف البنك.'],
   bankRule: ['Sample rule: a transfer shows on the statement after 2 days, a cheque after 15.', 'قاعدة تجريبية: يظهر التحويل في الكشف بعد يومين، والشيك بعد 15 يومًا.'],
