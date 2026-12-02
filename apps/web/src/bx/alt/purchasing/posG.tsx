@@ -60,7 +60,7 @@ export function PosG({ d, go, reload }: AltProps) {
         <div className="bx-seg" role="group" aria-label={t('groupBy')} data-part="bxpos.views">
           {(['supplier', 'wh', 'month'] as const).map((x) => <button key={x} type="button" aria-pressed={by === x} onClick={() => setBy(x)}>{t(x === 'supplier' ? 'supplier' : x === 'wh' ? 'warehouse' : 'month')}</button>)}
         </div>
-        <label className="xp-o-tick"><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />{t('openOnly')}</label>
+        <label className="xp-o-only"><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />{t('openOnly')}</label>
         <span className="xp-o-grow" />
         <button type="button" className="bx-btn" disabled={!receivable.length} onClick={() => setPicked(receivable.map((p) => p.id))}>{t('tickAllOpen', { n: receivable.length })}</button>
       </div>

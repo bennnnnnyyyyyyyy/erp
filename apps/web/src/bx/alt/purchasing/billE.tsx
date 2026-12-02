@@ -59,10 +59,10 @@ export function BillE({ d, id, go }: AltProps) {
             </header>
             <h3 className="xp-paper-title">{pp('paperTitle')}</h3>
             <div className="xp-paper-meta">
-              <span className={lit('ref').trim() || undefined}>{pp('paperNo')} <b>{ref}</b></span>
-              <span className={lit('date').trim() || undefined}>{pp('paperDate')} <b>{f.date(date || b.date)}</b></span>
-              <span>{pp('paperOrder')} <b>{p.number}</b></span>
-              <span>{pp('paperBillTo')} <b>{company}</b></span>
+              <span className={lit('ref').trim() || undefined}>{pp('paperNo')} <b><bdi>{ref}</bdi></b></span>
+              <span className={lit('date').trim() || undefined}>{pp('paperDate')} <b><bdi>{f.date(date || b.date)}</bdi></b></span>
+              <span>{pp('paperOrder')} <b><bdi>{p.number}</bdi></b></span>
+              <span>{pp('paperBillTo')} <b><bdi>{company}</bdi></b></span>
             </div>
             <table className={`xp-paper-lines${lit('lines')}`}>
               <thead><tr><th scope="col">{pp('paperItem')}</th><th scope="col">{pp('paperQty')}</th><th scope="col">{pp('paperPrice')}</th><th scope="col">{pp('paperAmount')}</th></tr></thead>

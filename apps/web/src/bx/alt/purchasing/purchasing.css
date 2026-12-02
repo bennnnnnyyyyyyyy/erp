@@ -195,7 +195,7 @@
 .xp-pickrow .bx-chip[aria-pressed='false'] { opacity: 1; color: var(--bx-ink-2); }
 
 /* ---------- Suppliers G: contact cards by city ---------- */
-.xp-search { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--bx-line-2); border-radius: var(--bx-r); background: var(--bx-surface); color: var(--bx-mute); flex: 0 1 280px; min-inline-size: 0; }
+.xp-search { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--bx-line-2); border-radius: var(--bx-r); background: var(--bx-surface); color: var(--bx-mute); flex: 0 1 320px; min-inline-size: min(100%, 300px); }
 .xp-search input { all: unset; flex: 1 1 auto; min-inline-size: 0; padding: 8px 0; color: var(--bx-ink); font-size: 14px; }
 .xp-search:focus-within { outline: 2px solid var(--bx-ink); outline-offset: 1px; }
 .xp-city { margin-block-end: 20px; }
@@ -279,3 +279,4 @@
   .xp-log li { grid-template-columns: 12px minmax(0, 1fr); }
   .xp-log time { grid-column: 2; }
 }
+.xp-table td, .xp-table th { white-space: nowrap; }

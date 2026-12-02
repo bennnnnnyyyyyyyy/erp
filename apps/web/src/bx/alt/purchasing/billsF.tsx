@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { AgeBar } from '../../kit/viz';
 import { useFmt, whole } from '../../Shell';
 import type { AltProps } from '../kit';
-import { type Bill, BillBadge, billAmt, bills, DAY, Top } from './lib';
+import { type Bill, BillBadge, billGross, bills, DAY, Top } from './lib';
 import { useOW } from './wordsOrders';
 
 // bxbills F: NetSuite-style accounts payable aging. One row per supplier, what we owe split by how late it is (not yet due, 1-30,
@@ -21,13 +21,14 @@ export function BillsF({ d, go }: AltProps) {
   const [sort, setSort] = useState<{ k: Bucket | 'total' | 'supplier' | 'late'; up: boolean }>({ k: 'total', up: false });
   const now = new Date();
   const at = asOf === 'today' ? now.getTime() : new Date(now.getFullYear(), now.getMonth(), 0, 23, 59).getTime();
-  // Open on the chosen date: billed by then and not paid (paid bills count as paid on their due date, sample).
-  const openAt = all.filter((b) => new Date(b.date).getTime() <= at && (b.status !== 'paid' || new Date(b.due).getTime() > at));
+  // Open on the chosen date: billed by then, less what was paid by then (the sample's payment dates).
+  const owedAt = (b: Bill) => (b.paidAt && new Date(b.paidAt).getTime() <= at ? b.openMinor : billGross(b));
+  const openAt = all.filter((b) => new Date(b.date).getTime() <= at && owedAt(b) > 0);
   const late = (b: Bill) => Math.floor((at - new Date(b.due).getTime()) / DAY);
   const bucketOf = (b: Bill): Bucket => { const n = late(b); return n <= 0 ? 'notDue' : n <= 30 ? 'b1' : n <= 60 ? 'b2' : n <= 90 ? 'b3' : 'b4'; };
   const rows = d.suppliers.map((s) => {
     const bs = openAt.filter((b) => b.supplierId === s.id);
-    const parts = BUCKETS.map((k) => bs.filter((b) => bucketOf(b) === k).reduce((n, b) => n + billAmt(b), 0));
+    const parts = BUCKETS.map((k) => bs.filter((b) => bucketOf(b) === k).reduce((n, b) => n + owedAt(b), 0));
     return { s, bs, parts, total: parts.reduce((n, v) => n + v, 0) };
   }).filter((r) => r.bs.length)
     .sort((a, b) => {
@@ -90,10 +91,10 @@ export function BillsF({ d, go }: AltProps) {
                       <tr key={b.id} className="xp-o-age-bill">
                         <td colSpan={2}>
                           <a className="xp-o-link" href={`/bx/buy/bills/${b.id}`} onClick={(e) => { e.preventDefault(); go(`/bx/buy/bills/${b.id}`); }}>{b.number}</a>
-                          <span className="bx-small bx-muted"> · {t('dueOnDate', { date: f.date(b.due) })} </span><BillBadge s={b.status} />
+                          <span className="bx-small bx-muted"> · {t('dueOnDate', { date: f.date(b.due) })} </span><BillBadge s={b.status} part={b.part} />
                         </td>
-                        {BUCKETS.map((x) => <td key={x} className="bx-num">{x === k ? whole(billAmt(b)) : ''}</td>)}
-                        <td className="bx-num">{whole(billAmt(b))}</td>
+                        {BUCKETS.map((x) => <td key={x} className="bx-num">{x === k ? whole(owedAt(b)) : ''}</td>)}
+                        <td className="bx-num">{whole(owedAt(b))}</td>
                       </tr>
                     );
                   }) : null}

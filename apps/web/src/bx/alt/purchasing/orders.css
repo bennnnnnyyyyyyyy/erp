@@ -10,6 +10,8 @@
 .xp-o-page .bx-table td.bx-num, .xp-o-page .bx-table th.bx-num, .xp-o-date { white-space: nowrap; }
 .xp-o-table td.bx-check, .xp-o-table th.bx-check { display: table-cell; }
 .xp-o-table td { vertical-align: middle; }
+.xp-o-table td, .xp-o-table th { white-space: nowrap; }
+.xp-o-table td:last-child, .xp-o-table th:last-child { padding-inline-end: 16px; }
 .xp-o-table a, .xp-o-link, .xp-o-page .bx-panel a { color: var(--bx-ink); font-weight: 600; text-decoration: none; }
 .xp-o-table a:hover, .xp-o-link:hover, .xp-o-page .bx-panel a:hover { text-decoration: underline; }
 .xp-o-table tfoot th, .xp-o-table tfoot td { border-block-start: 2px solid var(--bx-line-2); font-weight: 600; }
@@ -296,3 +298,7 @@ button.xp-o-node-box:focus-visible { outline: 2px solid var(--bx-ink); }
   .xp-o-log li time { grid-column: 2; }
   .xp-o-run-foot .bx-btn-primary { flex: 1 1 100%; justify-content: center; }
 }
+.xp-o-aging th, .xp-o-aging td { padding-inline: 10px; }
+.xp-o-aging td:nth-child(2) { inline-size: 96px; }
+.xp-o-aging td:nth-child(2) > * { max-inline-size: 96px; }
+.xp-o-only { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 14px; }

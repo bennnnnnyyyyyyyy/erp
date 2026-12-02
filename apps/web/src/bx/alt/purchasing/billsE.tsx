@@ -93,8 +93,8 @@ export function BillsE({ d, go }: AltProps) {
                   <a href={`/bx/buy/bills/${b.id}`} onClick={(e) => { e.preventDefault(); go(`/bx/buy/bills/${b.id}`); }} className="xp-o-billrow-main">
                     <b>{supName(d, b.supplierId)}</b><span className="bx-small bx-muted">{b.number} · {t('fromPo', { n: b.po.number })}</span>
                   </a>
-                  <span className="bx-small">{b.status === 'paid' ? t('paidOn', { date: f.short(b.due) }) : n < 0 ? <span className="bx-bad">{t('daysLate', { days: pl('day', -n) })}</span> : n === 0 ? t('dueToday') : t('dueInDays', { days: pl('day', n) })}</span>
-                  <BillBadge s={b.status} />
+                  <span className="bx-small">{b.status === 'paid' ? t('paidOn', { date: f.short(b.paidAt ?? b.due) }) : n < 0 ? <span className="bx-bad">{t('daysLate', { days: pl('day', -n) })}</span> : n === 0 ? t('dueToday') : t('dueInDays', { days: pl('day', n) })}</span>
+                  <BillBadge s={b.status} part={b.part} />
                   <b className="bx-num">{whole(billAmt(b))}</b>
                   {b.status !== 'paid' ? <button type="button" className="bx-btn" onClick={() => go('/bx/soon/recordPayment')}>{t('pay')}</button> : <span />}
                 </li>

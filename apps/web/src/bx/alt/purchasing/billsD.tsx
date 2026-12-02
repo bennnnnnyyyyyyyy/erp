@@ -86,7 +86,7 @@ export function BillsD({ d, go }: AltProps) {
                     <td>{supName(d, b.supplierId)}</td>
                     <td><a className="xp-o-link" href={`/bx/buy/bills/${b.id}`} onClick={(e) => { e.preventDefault(); go(`/bx/buy/bills/${b.id}`); }}>{b.number}</a></td>
                     <td className="xp-o-date">{f.date(b.due)} <span className={`bx-small ${n < 0 ? 'bx-bad' : 'bx-muted'}`}>({n < 0 ? t('daysLate', { days: pl('day', -n) }) : n === 0 ? t('dueToday') : t('inNDays', { days: pl('day', n) })})</span></td>
-                    <td><BillBadge s={b.status} /></td>
+                    <td><BillBadge s={b.status} part={b.part} /></td>
                     <td className="bx-num">{whole(billAmt(b))}</td>
                     <td className="bx-num bx-muted">{on ? whole(run) : '—'}</td>
                   </tr>

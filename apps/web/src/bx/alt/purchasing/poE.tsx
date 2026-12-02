@@ -75,7 +75,7 @@ export function PoE({ d, id, go, reload }: AltProps) {
           <dl className="xp-o-dl">
             <div><dt>{p.receivedAt ? t('receivedOn') : t('expectedOn')}</dt><dd>{f.date(p.receivedAt ?? expected(p))}</dd></div>
             <div><dt>{t('deliverTo')}</dt><dd>{whName(d, p)}</dd></div>
-            <div><dt>{t('status')}</dt><dd>{bill ? <BillBadge s={bill.status} /> : t(p.status === 'ordered' ? 'stOrdered' : 'stCancelled')}</dd></div>
+            <div><dt>{t('status')}</dt><dd>{bill ? <BillBadge s={bill.status} part={bill.part} /> : t(p.status === 'ordered' ? 'stOrdered' : 'stCancelled')}</dd></div>
           </dl>
         </div>
         <div className="xp-o-tabs" role="tablist" aria-label={t('purchaseOrder')}>

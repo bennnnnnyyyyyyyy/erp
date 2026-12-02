@@ -47,7 +47,7 @@ export function PosF({ d, go, reload }: AltProps) {
     if (!b) return null;
     if (l === 'overdue') return <span className="xp-o-flag bad"><Icon name="alert" size={14} />{t('daysLate', { days: pl('day', -daysFrom(b.due)) })}</span>;
     if (l === 'toPay') return <span>{t('dueOnDate', { date: f.short(b.due) })}</span>;
-    return <span className="xp-o-flag ok"><Icon name="check" size={14} />{t('paidOn', { date: f.short(b.due) })}</span>;
+    return <span className="xp-o-flag ok"><Icon name="check" size={14} />{t('paidOn', { date: f.short(b.paidAt ?? b.due) })}</span>;
   };
 
   return (
