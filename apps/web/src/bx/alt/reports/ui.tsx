@@ -76,7 +76,14 @@ export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; la
   const y = (v: number) => top + ((hi - v) / (hi - lo || 1)) * (H - top - bottom);
   const n = bars.length;
   const x = (i: number) => (ar ? n - 1 - i : i) * W;
-  const short = (s: string) => (s.length > 12 ? `${s.slice(0, 11)}…` : s);
+  // A long label wraps onto two lines at the space nearest its middle; it is never cut (erp-master, 2 Dec 2026).
+  const lines = (s: string): string[] => {
+    if (s.length <= 12 || !s.includes(' ')) return [s];
+    const mid = s.length / 2;
+    let best = -1;
+    for (let i = 0; i < s.length; i++) if (s[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+    return [s.slice(0, best), s.slice(best + 1)];
+  };
   const amt = (v: number) => (Math.round(v / 100) || 0).toLocaleString('en-US');
   return (
     <div className="xr-wf-wrap">
@@ -92,7 +99,7 @@ export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; la
               <rect x={x(i) + 12} y={y1} width={W - 24} height={h} className={`xr-wf-${kind}`} rx={2} />
               {i < n - 1 ? <line className="xr-wf-link" x1={ar ? x(i) + 12 : x(i) + W - 12} x2={ar ? x(i) - 12 : x(i) + W + 12} y1={y(b.to)} y2={y(b.to)} /> : null}
               <text x={x(i) + W / 2} y={y1 - 6} textAnchor="middle" className="xr-wf-val">{sign}{amt(Math.abs(b.value))}</text>
-              <text x={x(i) + W / 2} y={H - 22} textAnchor="middle" className={`xr-wf-lab${b.total ? ' xr-wf-lab-t' : ''}`}>{short(b.label)}</text>
+              <text x={x(i) + W / 2} y={H - 24} textAnchor="middle" className={`xr-wf-lab${b.total ? ' xr-wf-lab-t' : ''}`}>{lines(b.label).map((l, j) => <tspan key={l} x={x(i) + W / 2} dy={j ? 13 : 0}>{l}</tspan>)}</text>
             </g>
           );
         })}
