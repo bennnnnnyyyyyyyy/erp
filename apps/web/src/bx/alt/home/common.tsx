@@ -63,7 +63,7 @@ export function useDecide(reload: () => void) {
 
 export type NeedKind = 'request' | 'late' | 'bill' | 'low' | 'vat';
 /** One thing that needs the owner. `days`: below 0 is late by that many days, 0 is today, above 0 is due in that many days. */
-export type Need = { key: string; kind: NeedKind; title: string; meta: string; to: string; days: number; amount?: number; reqId?: string; reqNo?: string; mine?: boolean };
+export type Need = { key: string; kind: NeedKind; title: string; meta: string; to: string; days: number; amount?: number; /** The customer or supplier a late payment or a bill is about (versions I-K show it without repeating the days). */ who?: string; reqId?: string; reqNo?: string; mine?: boolean };
 
 export function useNeeds(d: Data): Need[] {
   const { t, ar } = useT();
@@ -78,9 +78,9 @@ export function useNeeds(d: Data): Need[] {
     });
   }
   for (const [id, c] of Object.entries(CUSTOMER_FACTS).filter(([, c]) => c.overdueMinor > 0).sort((a, b) => b[1].daysLate - a[1].daysLate)) {
-    out.push({ key: `late-${id}`, kind: 'late', days: -c.daysLate, amount: c.overdueMinor, to: `/bx/sales/customers/${id}`, title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor) });
+    out.push({ key: `late-${id}`, kind: 'late', who: customerOf(d, id)?.name ?? id, days: -c.daysLate, amount: c.overdueMinor, to: `/bx/sales/customers/${id}`, title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor) });
   }
-  for (const b of BILLS_DUE) out.push({ key: `bill-${b.id}`, kind: 'bill', days: b.inDays, amount: b.amountMinor, to: `/bx/buy/suppliers/${b.id}`, title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor) });
+  for (const b of BILLS_DUE) out.push({ key: `bill-${b.id}`, kind: 'bill', who: b.name, days: b.inDays, amount: b.amountMinor, to: `/bx/buy/suppliers/${b.id}`, title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor) });
   for (const i of lowItems(d)) out.push({ key: `low-${i.id}`, kind: 'low', days: 0, to: `/bx/stock/items/${i.id}`, title: t('lowStock', { item: ar ? i.nameAr : i.name, left: onHand(d, i.id), level: i.reorderLevel ?? 0 }), meta: i.sku });
   if (d.vatDueMinor > 0) {
     const m = d.months[d.months.length - 2]?.month ?? '';
