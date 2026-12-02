@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-02 — Withholding tax (sql/131 + test 128, dry run passed, not yet applied)
+## 2026-12-02 — Withholding tax (sql/131 + test 128, applied to live)
 
 **Objective.** Accounting plan job 2. Ben's answers of 2 Dec 2026: Q5 each payment keeps back its share of the tax (pro rata);
 Q6 the tax category is on the supplier and a bill can change it. Grant's numbers are seed data and settings: 1% contracting and
@@ -47,7 +47,8 @@ supplies, 3% services, 5% commissions; tax only when the bill before VAT is over
   certificate (`Finance.tsx`); the supplier dialog has a WHT rate (`trade/common.tsx`); the bill page shows its WHT and can
   change it (`purchasing/BillWht.tsx`). Arabic drafts in `apps/web/src/lib/i18nAccounting.ts` and `i18nNav.ts`.
 
-**Database / System Result.** Not applied. Rolled-back dry run on live (2 Dec 2026): the end checks all true (5 payment
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master (`fin_wht_remittances` exists); test 128 on live: ALL
+TESTS PASSED (everything rolled back). Before that, a rolled-back dry run on live: the end checks all true (5 payment
 columns, supplier column, RLS on, insert not granted, inner function closed, payment function callable, 0 payments with WHT);
 test 128 passed; 30 older tests passed with 131 in place (020 023 024 030 034 035 041 042 045 046 052 053 054 057 061 064 066
 072 078 082 083 084 085 086 087 088 089 113 126 127).
