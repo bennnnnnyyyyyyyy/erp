@@ -576,7 +576,7 @@ export const W = {
   owesNothing: ['Owes nothing', 'لا شيء مستحق'],
   lateBy: ['{amount} late, {days} days', '{amount} متأخر، {days} يومًا'],
   ofLimit: ['of a {limit} limit', 'من حد {limit}'],
-  daysSinceDue: ['Days since due:', 'أيام منذ الاستحقاق:'],
+  daysLateKey: ['Late by (days):', 'متأخر (أيام):'],
   creditSampleNote: ['Credit limits here are sample figures. Setting a limit per customer is not built yet.', 'حدود الائتمان هنا أرقام تجريبية. تحديد حد لكل عميل لم يُبنَ بعد.'],
   whoOwesMost: ['Who owes you most', 'من عليه أكثر'],
   why: ['Why', 'السبب'],

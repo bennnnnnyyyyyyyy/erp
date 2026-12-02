@@ -31,10 +31,10 @@ export function Meter({ used, of, label }: { used: number; of: number; label: st
   return <span className={`bx-meter${p >= 90 ? ' bad' : p >= 70 ? ' warn' : ''}`} title={label}><span className="bx-meter-track"><span style={{ inlineSize: `${p}%` }} /></span><small>{p}%</small></span>;
 }
 /** Money owed split by age (0-30, 31-60, 61-90, 90+ days): one stacked bar, darker when older. */
-export function AgeBar({ parts, total, label }: { parts: number[]; total: number; label: string }) {
+export function AgeBar({ parts, total, label, notDue }: { parts: number[]; total: number; label: string; /** Not due yet: drawn first, in grey. */ notDue?: number }) {
   return (
-    <span className="bx-agebar" title={label}>
-      <span className="bx-agebar-track">{parts.map((v, i) => (v > 0 && total > 0 ? <span key={i} className={`a${i}`} style={{ inlineSize: `${(v / total) * 100}%` }} /> : null))}</span>
+    <span className={notDue !== undefined ? 'bx-agebar late' : 'bx-agebar'} title={label}>
+      <span className="bx-agebar-track">{notDue && total > 0 ? <span className="nd" style={{ inlineSize: `${(notDue / total) * 100}%` }} /> : null}{parts.map((v, i) => (v > 0 && total > 0 ? <span key={i} className={`a${i}`} style={{ inlineSize: `${(v / total) * 100}%` }} /> : null))}</span>
       <span className="bx-sr">{label}</span>
     </span>
   );

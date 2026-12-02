@@ -34,14 +34,17 @@ const custStatus = (c: Customer) => ((CUSTOMER_FACTS[c.id]?.overdueMinor ?? 0) >
 
 // Customers: who owes you most first. Each row: what they owe split by age (0-30, 31-60, 61-90, 90+ days), how much of the credit
 // limit is used, the last order and the last payment. The side panel has Call and Remind, the statement and the open invoices.
-const ages = (c: Customer) => { const x = CUSTOMER_FACTS[c.id]; if (!x) return [0, 0, 0, 0]; const late = x.overdueMinor; const b = x.daysLate > 90 ? 3 : x.daysLate > 60 ? 2 : x.daysLate > 30 ? 1 : 0; const out = [x.balanceMinor - late, 0, 0, 0]; out[b] = (out[b] ?? 0) + late; return out; };
-const ageLabel = (c: Customer, h: H) => { const a = ages(c); return h.t('ageLabel', { a: whole(a[0]!), b: whole(a[1]!), c: whole(a[2]!), d: whole(a[3]!) }); };
+// What is late, by how late (1-30, 31-60, 61-90, 90+ days). What is not due yet is kept apart (grey), so a bar never shows "not due"
+// and "late" in the same colour (Ben, 2 Dec 2026: the graphs were not easy to understand).
+const ages = (c: Customer) => { const x = CUSTOMER_FACTS[c.id]; if (!x) return [0, 0, 0, 0]; const b = x.daysLate > 90 ? 3 : x.daysLate > 60 ? 2 : x.daysLate > 30 ? 1 : 0; const out = [0, 0, 0, 0]; out[b] = x.overdueMinor; return out; };
+const notDue = (c: Customer) => { const x = CUSTOMER_FACTS[c.id]; return x ? x.balanceMinor - x.overdueMinor : 0; };
+const ageLabel = (c: Customer, h: H) => { const a = ages(c); return `${h.t('notDueYet')} ${whole(notDue(c))}; ` + h.t('ageLabel', { a: whole(a[0]!), b: whole(a[1]!), c: whole(a[2]!), d: whole(a[3]!) }); };
 const lastOrder = (d: Data, id: string) => d.orders.find((o) => o.customerId === id && o.status !== 'cancelled');
 const lastPaid = (d: Data, id: string) => invoices(d).filter((i) => i.customerId === id && i.status === 'paid').sort((x, y) => y.due.localeCompare(x.due))[0];
 // Ben, 2 Dec 2026, on D: "the graphs are a bit not easy to understand". Each graph now says its point in words under it: how much is
 // late and how late, and how much of the credit limit is used out of what limit.
-const ageWords = (c: Customer, h: H) => { const x = CUSTOMER_FACTS[c.id]; if (!x || x.overdueMinor <= 0) return h.t(x && x.balanceMinor > 0 ? 'nothingLate' : 'owesNothing'); return h.t('lateBy', { amount: whole(x.overdueMinor), days: x.daysLate > 90 ? '90+' : x.daysLate > 60 ? '61–90' : x.daysLate > 30 ? '31–60' : '0–30' }); };
-const AgeCell = ({ c, h }: { c: Customer; h: H }) => <span className="bx-graphcell"><AgeBar parts={ages(c)} total={CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0} label={ageLabel(c, h)} /><small className={(CUSTOMER_FACTS[c.id]?.overdueMinor ?? 0) > 0 ? 'bx-bad' : undefined}>{ageWords(c, h)}</small></span>;
+const ageWords = (c: Customer, h: H) => { const x = CUSTOMER_FACTS[c.id]; if (!x || x.overdueMinor <= 0) return h.t(x && x.balanceMinor > 0 ? 'nothingLate' : 'owesNothing'); return h.t('lateBy', { amount: whole(x.overdueMinor), days: x.daysLate > 90 ? '90+' : x.daysLate > 60 ? '61–90' : x.daysLate > 30 ? '31–60' : '1–30' }); };
+const AgeCell = ({ c, h }: { c: Customer; h: H }) => <span className="bx-graphcell"><AgeBar notDue={notDue(c)} parts={ages(c)} total={CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0} label={ageLabel(c, h)} /><small className={(CUSTOMER_FACTS[c.id]?.overdueMinor ?? 0) > 0 ? 'bx-bad' : undefined}>{ageWords(c, h)}</small></span>;
 const CreditCell = ({ c, h }: { c: Customer; h: H }) => { const x = CUSTOMER_FACTS[c.id]; return <span className="bx-graphcell"><Meter used={x?.balanceMinor ?? 0} of={x?.limitMinor ?? 0} label={h.t('creditUsed')} /><small>{h.t('ofLimit', { limit: whole(x?.limitMinor ?? 0) })}</small></span>; };
 /** Version D (page-specific design, 1 Dec 2026); A, B and C stay as Ben picked them. */
 const customersListD: ListCfg<Customer> = {
@@ -71,8 +74,8 @@ const customersListD: ListCfg<Customer> = {
         <Kpis items={[{ label: h.t('owedToYou'), value: whole(v.reduce((s, c) => s + c.balanceMinor, 0)) }, { label: h.t('stOverdue'), value: whole(v.reduce((s, c) => s + c.overdueMinor, 0)), tone: 'bad' }, { label: h.t('latePayers'), value: v.filter((c) => c.overdueMinor > 0).length }]} />
         <section className="bx-panel bx-pad">
           <h2 className="bx-h3">{h.t('whoOwesMost')}</h2>
-          <div className="bx-owe-list">{top.map((c) => <button key={c.id} type="button" className="bx-owe-row" onClick={() => h.go(`/bx/sales/customers/${c.id}`)}><span>{c.name}</span><span style={{ inlineSize: `${((CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0) / max) * 100}%` }}><AgeBar parts={ages(c)} total={CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0} label={ageLabel(c, h)} /></span><b className="bx-num">{whole(CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0)}</b></button>)}</div>
-          <p className="bx-legend"><span className="bx-muted">{h.t('daysSinceDue')}</span><span><i className="bx-agebar-k a0" />0–30</span><span><i className="bx-agebar-k a1" />31–60</span><span><i className="bx-agebar-k a2" />61–90</span><span><i className="bx-agebar-k a3" />90+</span></p>
+          <div className="bx-owe-list">{top.map((c) => <button key={c.id} type="button" className="bx-owe-row" onClick={() => h.go(`/bx/sales/customers/${c.id}`)}><span>{c.name}</span><span style={{ inlineSize: `${((CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0) / max) * 100}%` }}><AgeBar notDue={notDue(c)} parts={ages(c)} total={CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0} label={ageLabel(c, h)} /></span><b className="bx-num">{whole(CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0)}</b></button>)}</div>
+          <p className="bx-legend late"><span><i className="bx-agebar-k nd" />{h.t('notDueYet')}</span><span className="bx-muted">{h.t('daysLateKey')}</span><span><i className="bx-agebar-k a0" />1–30</span><span><i className="bx-agebar-k a1" />31–60</span><span><i className="bx-agebar-k a2" />61–90</span><span><i className="bx-agebar-k a3" />90+</span></p>
           <p className="bx-small bx-muted">{h.t('creditSampleNote')}</p>
         </section>
       </div>
@@ -85,7 +88,7 @@ const customersListD: ListCfg<Customer> = {
         <a className="bx-btn" href={`tel:${c.phone.replace(/\s/g, '')}`}><Icon name="phone" size={16} />{h.t('call')}</a>
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => h.go('/bx/soon/remind')}><Icon name="send" size={16} />{h.t('remind')}</button>
       </div>
-      <AgeBar parts={ages(c)} total={x?.balanceMinor ?? 0} label={ageLabel(c, h)} />
+      <AgeBar notDue={notDue(c)} parts={ages(c)} total={x?.balanceMinor ?? 0} label={ageLabel(c, h)} />
       <Facts items={[{ label: h.t('balance'), value: whole(x?.balanceMinor ?? 0) }, { label: h.t('creditUsed'), value: <Meter used={x?.balanceMinor ?? 0} of={x?.limitMinor ?? 0} label={h.t('creditUsed')} /> }, ...(x?.overdueMinor ? [{ label: h.t('owedToYou'), value: h.t('overdue', { amount: whole(x.overdueMinor) }), bad: true }] : [])]} />
       <p className="bx-mini-h">{h.t('openInvoices')}</p>
       <ul className="bx-mini-lines">{open.length ? open.map((i) => <li key={i.id}><span>{i.number} · {dueChip(i, h)}</span><span className="bx-num">{money(i.subMinor + i.vatMinor)}</span></li>) : <li><span className="bx-muted">{h.t('none')}</span></li>}</ul>

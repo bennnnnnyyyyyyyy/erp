@@ -573,6 +573,8 @@ html.dark .bx-bar-b { fill: #6b655c; }
 .bx-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; }
 .bx-pad { padding: 16px; }
 .bx-split-band { display: grid; gap: 12px; }
+/* Customers D: grey = not due yet; every late band is warm, never green (Ben, 2 Dec 2026). */
+.bx-agebar .nd, .bx-legend .nd { background: #c9c4bb; } .bx-agebar.late .a0, .bx-legend.late .a0 { background: #ecc76e; }
 .bx-legend .a0 { background: #9cc7a9; } .bx-legend .a1 { background: #d9a441; } .bx-legend .a2 { background: #c26a3d; } .bx-legend .a3 { background: var(--bx-bad); }
 .bx-kl-d .bx-table td.bx-muted, .bx-kl-d .bx-table td.bx-num { white-space: nowrap; }
 .bx-doc-a:not(:has(.bx-doc-side)) { grid-template-columns: 1fr; }
