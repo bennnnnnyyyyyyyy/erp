@@ -4,7 +4,7 @@ import { COST, type Count, type Data, errText, freeQty, type Item, onHand } from
 import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import { type AltProps, useW } from '../kit';
-import { Head, HoldMark, signed, To } from './bits';
+import { cmp, Head, HoldMark, signed, SortTh, To, useSort, useWords } from './bits';
 import { incoming, isHold, outgoing, sellable, whName } from './facts';
 import { W, type WKey } from './words';
 
@@ -37,9 +37,17 @@ function Moves({ d, itemId, wh, go }: { d: Data; itemId: string; wh?: string; go
   );
 }
 
+/** Many warehouses (Ben: "consider people with a lot of branches"): past this many, lists of warehouses get a search box, and the
+ *  one-warehouse picker becomes a drop-down list instead of tabs. */
+const MANY = 5;
+
 // ---------------------------------------------------------------- E: on-hand list with dimensions
+type EKey = 'item' | 'wh' | 'phys' | 'res' | 'avail' | 'onOrder' | 'out' | 'total' | 'value';
 export function OnHandE({ d, go }: AltProps) {
   const { t, ar } = useW(W);
+  const { p, u } = useWords();
+  const [sort, sortBy] = useSort<EKey>('item');
+  const [whFind, setWhFind] = useState('');
   const [byWh, setByWh] = useState(true);
   const [paneOpen, setPaneOpen] = useState(true);
   const [text, setText] = useState('');
@@ -57,8 +65,15 @@ export function OnHandE({ d, go }: AltProps) {
     const onOrder = s((w) => incoming(d, i.id, w)), out = s((w) => outgoing(d, i.id, w));
     return { key: `${i.id}${wh ? `-${wh}` : ''}`, i, wh, phys, res: phys - avail, avail, hold, onOrder, out, total: s((w) => sellable(d, i.id, w)) + onOrder - out, value: phys * (COST[i.id] ?? 0) };
   };
+  const sv = (r: Row): number | string => (sort.k === 'item' ? iname(r.i, ar) : sort.k === 'wh' ? (r.wh ? whName(d, r.wh, ar) : '') : r[sort.k]);
   const rows: Row[] = (byWh ? items.flatMap((i) => inWh.map((w) => rowFor(i, [w], w))) : items.map((i) => rowFor(i, inWh)))
-    .filter((r) => !hideZero || r.phys || r.onOrder || r.out);
+    .filter((r) => !hideZero || r.phys || r.onOrder || r.out)
+    .sort((a, b) => cmp(sv(a), sv(b), sort.up) || iname(a.i, ar).localeCompare(iname(b.i, ar)) || (a.wh && b.wh ? whName(d, a.wh, ar).localeCompare(whName(d, b.wh, ar)) : 0));
+  const wq = whFind.trim().toLowerCase();
+  const whList = [...d.warehouses].sort((a, b) => whName(d, a.id, ar).localeCompare(whName(d, b.id, ar)))
+    .filter((w) => !wq || `${w.name} ${w.nameAr ?? ''}`.toLowerCase().includes(wq));
+  const many = d.warehouses.length > MANY;
+  const valueTotal = rows.reduce((s, r) => s + r.value, 0);
   const flip = (w: string) => { const n = new Set(whs); if (n.has(w)) n.delete(w); else n.add(w); setWhs(n); };
   const filtersOn = (q ? 1 : 0) + (whs.size < d.warehouses.length ? 1 : 0) + (onlyLow ? 1 : 0);
   const cols = byWh ? 10 : 9;
@@ -72,7 +87,7 @@ export function OnHandE({ d, go }: AltProps) {
           <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/stock/counts')}><Icon name="check" size={16} />{t('countStock')}</button>
         </>} />
       <div className="xk-dims" role="group" aria-label={t('showBy')} data-part="bxonhand.views">
-        <span className="bx-small bx-muted">{t('showBy')}:</span>
+        <span className="bx-small bx-muted">{t('showBy')}</span>
         <label className="xk-check"><input type="checkbox" checked disabled />{t('item')}</label>
         <label className="xk-check"><input type="checkbox" checked={byWh} onChange={(e) => setByWh(e.target.checked)} />{t('warehouse')}</label>
         <span className="bx-small bx-muted">{t('dimsHint')}</span>
@@ -81,27 +96,36 @@ export function OnHandE({ d, go }: AltProps) {
         {paneOpen ? (
           <aside className="bx-panel xk-oe-pane" data-part="bxonhand.filters" aria-label={t('filters')}>
             <label className="xk-field">{t('nameOrCode')}<input type="search" value={text} onChange={(e) => setText(e.target.value)} /></label>
-            <fieldset className="xk-field"><legend>{t('warehouses')}</legend>
-              {d.warehouses.map((w) => <label key={w.id} className="xk-check"><input type="checkbox" checked={whs.has(w.id)} onChange={() => flip(w.id)} />{whName(d, w.id, ar)}{isHold(d, w.id) ? <> <HoldMark /></> : null}</label>)}
+            <fieldset className="xk-field xk-oe-whs"><legend>{t('warehouses')} <small className="bx-muted">{t('whShown', { n: whs.size, m: d.warehouses.length })}</small></legend>
+              {many ? (
+                <>
+                  <input type="search" value={whFind} onChange={(e) => setWhFind(e.target.value)} aria-label={t('findWarehouse')} placeholder={t('findWarehouse')} />
+                  <span className="xk-acts">
+                    <button type="button" className="bx-btn bx-btn-ghost xk-tiny" onClick={() => setWhs(new Set(d.warehouses.map((w) => w.id)))}>{t('allNone')}</button>
+                    <button type="button" className="bx-btn bx-btn-ghost xk-tiny" onClick={() => setWhs(new Set())}>{t('noneTicked')}</button>
+                  </span>
+                </>
+              ) : null}
+              <div className="xk-oe-whlist">{whList.map((w) => <label key={w.id} className="xk-check"><input type="checkbox" checked={whs.has(w.id)} onChange={() => flip(w.id)} />{whName(d, w.id, ar)}{isHold(d, w.id) ? <> <HoldMark /></> : null}</label>)}</div>
             </fieldset>
             <label className="xk-check"><input type="checkbox" checked={hideZero} onChange={(e) => setHideZero(e.target.checked)} />{t('hideZero')}</label>
             <label className="xk-check"><input type="checkbox" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} />{t('onlyLow')}</label>
-            <button type="button" className="bx-btn bx-btn-ghost" onClick={() => { setText(''); setWhs(new Set(d.warehouses.map((w) => w.id))); setOnlyLow(false); setHideZero(true); }}>{t('clearAll')}</button>
+            <button type="button" className="bx-btn bx-btn-ghost" onClick={() => { setText(''); setWhFind(''); setWhs(new Set(d.warehouses.map((w) => w.id))); setOnlyLow(false); setHideZero(true); }}>{t('clearAll')}</button>
           </aside>
         ) : null}
         <div className="bx-panel bx-tablewrap" data-part="bxonhand.table">
           <table className="bx-table xk-oe-table">
             <thead><tr>
-              <th scope="col"><span className="bx-sr">{t('open')}</span></th><th scope="col">{t('item')}</th>{byWh ? <th scope="col">{t('warehouse')}</th> : null}
-              <th scope="col" className="bx-num" title={t('physLong')}>{t('physical')}</th><th scope="col" className="bx-num">{t('reserved')}</th><th scope="col" className="bx-num" title={t('availPhysLong')}>{t('availPhys')}</th>
-              <th scope="col" className="bx-num">{t('onOrder')}</th><th scope="col" className="bx-num">{t('orderedOut')}</th><th scope="col" className="bx-num" title={t('totalAvailLong')}>{t('totalAvail')}</th><th scope="col" className="bx-num">{t('stockValue')}</th>
+              <th scope="col"><span className="bx-sr">{t('open')}</span></th><SortTh s={sort} k="item" by={sortBy}>{t('item')}</SortTh>{byWh ? <SortTh s={sort} k="wh" by={sortBy}>{t('warehouse')}</SortTh> : null}
+              <SortTh s={sort} k="phys" by={sortBy} num firstUp={false} title={t('physLong')}>{t('physical')}</SortTh><SortTh s={sort} k="res" by={sortBy} num firstUp={false}>{t('reserved')}</SortTh><SortTh s={sort} k="avail" by={sortBy} num firstUp={false} title={t('availPhysLong')}>{t('availPhys')}</SortTh>
+              <SortTh s={sort} k="onOrder" by={sortBy} num firstUp={false}>{t('onOrder')}</SortTh><SortTh s={sort} k="out" by={sortBy} num firstUp={false}>{t('orderedOut')}</SortTh><SortTh s={sort} k="total" by={sortBy} num title={t('totalAvailLong')}>{t('totalAvail')}</SortTh><SortTh s={sort} k="value" by={sortBy} num firstUp={false}>{t('stockValue')}</SortTh>
             </tr></thead>
             <tbody>{rows.map((r) => (
               <Fragment key={r.key}>
                 <tr className={open === r.key ? 'xk-open' : undefined}>
                   <td><button type="button" className="bx-btn bx-btn-ghost xk-tiny" aria-expanded={open === r.key} aria-label={t('showMoves', { name: iname(r.i, ar) })} onClick={() => setOpen(open === r.key ? null : r.key)}><Icon name={open === r.key ? 'chevDown' : ar ? 'chevStart' : 'chevEnd'} size={14} /></button></td>
-                  <td><To go={go} to={`/bx/stock/items/${r.i.id}`}>{iname(r.i, ar)}</To><small className="xk-block bx-muted">{r.i.sku} · {r.i.uom}</small></td>
-                  {byWh ? <td>{whName(d, r.wh!, ar)}{isHold(d, r.wh!) ? <> <HoldMark /></> : null}</td> : null}
+                  <td className="xk-name"><To go={go} to={`/bx/stock/items/${r.i.id}`}>{iname(r.i, ar)}</To><small className="xk-block bx-muted">{r.i.sku} · {u(r.i.uom)}</small></td>
+                  {byWh ? <td className="xk-name">{whName(d, r.wh!, ar)}{isHold(d, r.wh!) ? <> <HoldMark /></> : null}</td> : null}
                   <td className="bx-num">{r.phys}</td><td className="bx-num">{r.res || ''}</td><td className="bx-num">{r.avail}{r.hold ? <small className="xk-block bx-muted">⛔ {t('nInHold', { n: r.hold })}</small> : null}</td>
                   <td className="bx-num bx-good">{r.onOrder ? `+${r.onOrder}` : ''}</td><td className="bx-num bx-bad">{r.out ? `-${r.out}` : ''}</td>
                   <td className={`bx-num${r.total < 0 ? ' bx-bad' : ''}`}><b>{r.total}</b></td><td className="bx-num">{whole(r.value)}</td>
@@ -109,7 +133,7 @@ export function OnHandE({ d, go }: AltProps) {
                 {open === r.key ? <tr className="xk-drill"><td colSpan={cols}><p className="bx-h3">{t('movesBehind')}</p><Moves d={d} itemId={r.i.id} wh={r.wh} go={go} /></td></tr> : null}
               </Fragment>
             ))}</tbody>
-            <tfoot><tr><td colSpan={byWh ? 3 : 2}>{t('nRows', { n: rows.length })}</td><td colSpan={6} className="bx-small bx-muted">{t('noQtyTotal')}</td><td className="bx-num">{whole(rows.reduce((s, r) => s + r.value, 0))}</td></tr></tfoot>
+            <tfoot><tr><td colSpan={byWh ? 3 : 2}>{p('rows', rows.length)}</td><td colSpan={6} className="bx-small bx-muted xk-name">{t('noQtyTotal')}</td><td className="bx-num" title={t('valueTotalOnly')}><b>{whole(valueTotal)}</b></td></tr></tfoot>
           </table>
           {!rows.length ? <p className="bx-muted xk-pad">{t('noResults')}</p> : null}
         </div>
@@ -121,8 +145,11 @@ export function OnHandE({ d, go }: AltProps) {
 
 // ---------------------------------------------------------------- F: by location, count in place
 const REASONS: WKey[] = ['rsMonthly', 'rsDamaged', 'rsFound', 'rsOther'];
+type FKey = 'item' | 'unavail' | 'res' | 'avail' | 'have' | 'inc';
 export function OnHandF({ d, go, reload }: AltProps) {
   const { t, ar } = useW(W);
+  const { u } = useWords();
+  const [sort, sortBy] = useSort<FKey>('item');
   const [loc, setLoc] = useState<string>(d.warehouses[0]?.id ?? 'all');
   const [count, setCount] = useState<{ itemId: string; qty: string; reason: WKey } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -134,7 +161,7 @@ export function OnHandF({ d, go, reload }: AltProps) {
     const unavail = one ? (hold ? have : 0) : d.warehouses.filter((w) => isHold(d, w.id)).reduce((n, w) => n + onHand(d, i.id, w.id), 0);
     const res = have - freeQty(d, i.id, one);
     return { i, have, unavail, res, avail: sellable(d, i.id, one), inc: incoming(d, i.id, one), waiting: d.counts.find((c: Count) => c.status === 'submitted' && c.itemId === i.id && (!one || c.warehouseId === one)) };
-  });
+  }).sort((a, b) => cmp(sort.k === 'item' ? iname(a.i, ar) : a[sort.k], sort.k === 'item' ? iname(b.i, ar) : b[sort.k], sort.up) || a.i.sku.localeCompare(b.i.sku));
   const send = () => {
     if (!count || !one) return;
     const n = Number(count.qty);
@@ -146,6 +173,10 @@ export function OnHandF({ d, go, reload }: AltProps) {
     );
   };
   const tabs = [{ id: 'all', label: t('allLocations'), hold: false }, ...d.warehouses.map((w) => ({ id: w.id, label: whName(d, w.id, ar), hold: isHold(d, w.id) }))];
+  // Many warehouses: a drop-down list (for sale first, then hold areas, each by name) instead of a long row of tabs.
+  const many = d.warehouses.length > MANY;
+  const byName = (hold: boolean) => tabs.slice(1).filter((x) => x.hold === hold).sort((a, b) => a.label.localeCompare(b.label));
+  const pickLoc = (v: string) => { setLoc(v); setCount(null); };
 
   return (
     <div className="bx-page bx-wide xk-of2">
@@ -154,17 +185,30 @@ export function OnHandF({ d, go, reload }: AltProps) {
           <button type="button" className="bx-btn" onClick={() => go('/bx/stock/counts')}>{t('countsWaiting', { n: d.counts.filter((c) => c.status === 'submitted').length })}</button>
           <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/newTransfer')}><Icon name="truck" size={16} />{t('moveStock')}</button>
         </>} />
-      <div className="xk-tabs" role="tablist" aria-label={t('warehouses')} data-part="bxonhand.views">
-        {tabs.map((x) => <button key={x.id} type="button" role="tab" aria-selected={loc === x.id} onClick={() => { setLoc(x.id); setCount(null); }}>{x.label}{x.hold ? <> <HoldMark /></> : null}</button>)}
-      </div>
+      {many ? (
+        <div className="xk-of2-pick" data-part="bxonhand.views">
+          <label>{t('pickWarehouse')}
+            <select value={loc} onChange={(e) => pickLoc(e.target.value)}>
+              <option value="all">{t('allLocations')}</option>
+              <optgroup label={t('forSale')}>{byName(false).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</optgroup>
+              {byName(true).length ? <optgroup label={t('hold')}>{byName(true).map((x) => <option key={x.id} value={x.id}>{t('holdOption', { name: x.label })}</option>)}</optgroup> : null}
+            </select>
+          </label>
+          {hold ? <HoldMark /> : null}
+        </div>
+      ) : (
+        <div className="xk-tabs" role="tablist" aria-label={t('warehouses')} data-part="bxonhand.views">
+          {tabs.map((x) => <button key={x.id} type="button" role="tab" aria-selected={loc === x.id} onClick={() => pickLoc(x.id)}>{x.label}{x.hold ? <> <HoldMark /></> : null}</button>)}
+        </div>
+      )}
       {msg ? <p className={`bx-note ${msg.ok ? 'bx-note-ok' : 'bx-note-bad'}`} role="status">{msg.ok ? '✓ ' : '✕ '}{msg.text}</p> : null}
       {hold ? <p className="bx-note bx-note-info">⛔ {t('holdLong')}</p> : null}
       {!one ? <p className="bx-small bx-muted">{t('pickOneToCount')}</p> : null}
       <div className="bx-panel bx-tablewrap" data-part="bxonhand.table">
         <table className="bx-table xk-of2-table">
           <thead><tr>
-            <th scope="col">{t('item')}</th><th scope="col" className="bx-num" title={t('unavailLong')}>{t('unavailable')}</th><th scope="col" className="bx-num">{t('reserved')}</th>
-            <th scope="col" className="bx-num">{t('freeToSell')}</th><th scope="col" className="bx-num">{t('onHand')}</th><th scope="col" className="bx-num">{t('onTheWay')}</th><th scope="col"><span className="bx-sr">{t('count')}</span></th>
+            <SortTh s={sort} k="item" by={sortBy}>{t('item')}</SortTh><SortTh s={sort} k="unavail" by={sortBy} num firstUp={false} title={t('unavailLong')}>{t('unavailable')}</SortTh><SortTh s={sort} k="res" by={sortBy} num firstUp={false}>{t('reserved')}</SortTh>
+            <SortTh s={sort} k="avail" by={sortBy} num firstUp={false}>{t('freeToSell')}</SortTh><SortTh s={sort} k="have" by={sortBy} num firstUp={false}>{t('onHand')}</SortTh><SortTh s={sort} k="inc" by={sortBy} num firstUp={false}>{t('onTheWay')}</SortTh><th scope="col"><span className="bx-sr">{t('count')}</span></th>
           </tr></thead>
           <tbody>{rows.map((r) => {
             const c = count?.itemId === r.i.id ? count : null;
@@ -172,7 +216,7 @@ export function OnHandF({ d, go, reload }: AltProps) {
             return (
               <Fragment key={r.i.id}>
                 <tr>
-                  <td><To go={go} to={`/bx/stock/items/${r.i.id}`}>{iname(r.i, ar)}</To><small className="xk-block bx-muted">{r.i.sku} · {r.i.uom}</small></td>
+                  <td className="xk-name"><To go={go} to={`/bx/stock/items/${r.i.id}`}>{iname(r.i, ar)}</To><small className="xk-block bx-muted">{r.i.sku} · {u(r.i.uom)}</small></td>
                   <td className="bx-num">{r.unavail ? <>⛔ {r.unavail}</> : <span className="bx-muted">0</span>}</td><td className="bx-num">{r.res || <span className="bx-muted">0</span>}</td>
                   <td className="bx-num"><b>{r.avail}</b></td><td className="bx-num">{r.have}</td><td className="bx-num">{r.inc ? `+${r.inc}` : <span className="bx-muted">0</span>}</td>
                   <td className="xk-of2-act">{r.waiting ? <To go={go} to={`/bx/stock/counts/${r.waiting.id}`}><span className="bx-badge bx-badge-warn">! {t('countWaiting', { n: r.waiting.number })}</span></To>
@@ -181,7 +225,7 @@ export function OnHandF({ d, go, reload }: AltProps) {
                 {c ? (
                   <tr className="xk-drill"><td colSpan={7}>
                     <div className="xk-of2-count">
-                      <label>{t('countedQty', { u: r.i.uom })}<input type="number" min={0} step={1} inputMode="numeric" value={c.qty} onChange={(e) => setCount({ ...c, qty: e.target.value })} /></label>
+                      <label>{t('countedQty', { u: u(r.i.uom) })}<input type="number" min={0} step={1} inputMode="numeric" value={c.qty} onChange={(e) => setCount({ ...c, qty: e.target.value })} /></label>
                       <label>{t('reason')}<select value={c.reason} onChange={(e) => setCount({ ...c, reason: e.target.value as WKey })}>{REASONS.map((k) => <option key={k} value={k}>{t(k)}</option>)}</select></label>
                       <p className="xk-of2-diff" aria-live="polite">{t('inBooks')}: <b>{r.have}</b> · {t('difference')}: <b className={diff && diff < 0 ? 'bx-bad' : diff ? 'bx-good' : undefined}>{diff === null ? '—' : signed(diff)}</b></p>
                       <span className="xk-acts">
@@ -207,6 +251,9 @@ type Measure = 'onHand' | 'free' | 'reserved' | 'value';
 const MEASURES: { k: Measure; label: WKey }[] = [{ k: 'onHand', label: 'onHand' }, { k: 'free', label: 'free' }, { k: 'reserved', label: 'reserved' }, { k: 'value', label: 'stockValue' }];
 export function OnHandG({ d, go }: AltProps) {
   const { t, ar } = useW(W);
+  const { u } = useWords();
+  // Sort the rows by their name ('label'), by the total, or by one column's number.
+  const [sort, sortBy] = useSort<string>('label');
   const [rowDim, setRowDim] = useState<'item' | 'wh'>('item');
   const [colDim, setColDim] = useState<Dim>('wh');
   const [measure, setMeasure] = useState<Measure>('onHand');
@@ -214,7 +261,7 @@ export function OnHandG({ d, go }: AltProps) {
   const [cell, setCell] = useState<{ item?: string; wh?: string } | null>(null);
   const keysOf = (dim: Dim) => (dim === 'item' ? d.items.map((i) => i.id) : dim === 'wh' ? d.warehouses.map((w) => w.id) : ['']);
   const label = (dim: Dim, k: string) => (dim === 'item' ? iname(d.items.find((i) => i.id === k)!, ar) : dim === 'wh' ? whName(d, k, ar) : t('total'));
-  const rk = keysOf(rowDim), ck = keysOf(colDim);
+  const ck = keysOf(colDim);
   const at = (r: string, c: string) => ({ item: rowDim === 'item' ? r : colDim === 'item' ? c : undefined, wh: rowDim === 'wh' ? r : colDim === 'wh' ? c : undefined });
   const val = (q: { item?: string; wh?: string }) => {
     const ids = q.item ? [q.item] : d.items.map((i) => i.id);
@@ -231,10 +278,13 @@ export function OnHandG({ d, go }: AltProps) {
     const s = measure === 'value' ? whole(v) : String(v);
     return share && measure === 'value' && grand ? <>{s}<small className="xk-block bx-muted">{Math.round((v / grand) * 100)}%</small></> : s;
   };
+  const rowQOf = (r: string) => (rowDim === 'item' ? { item: r } : { wh: r });
+  const rowSortVal = (r: string): number | string => (sort.k === 'label' ? label(rowDim, r) : sort.k === 'total' ? val(rowQOf(r)) : val(at(r, sort.k)));
+  const rk = keysOf(rowDim).sort((a, b) => cmp(rowSortVal(a), rowSortVal(b), sort.up) || label(rowDim, a).localeCompare(label(rowDim, b)));
   const max = Math.max(1, ...rk.flatMap((r) => ck.map((c) => val(at(r, c)))));
-  const flipAxes = () => { if (colDim === 'none') return; setRowDim(colDim); setColDim(rowDim); setCell(null); };
-  const setRows = (v: 'item' | 'wh') => { setRowDim(v); if (colDim === v) setColDim(v === 'item' ? 'wh' : 'item'); setCell(null); };
-  const setCols = (v: Dim) => { if (v === rowDim) return; setColDim(v); setCell(null); };
+  const flipAxes = () => { if (colDim === 'none') return; setRowDim(colDim); setColDim(rowDim); setCell(null); sortBy('label'); };
+  const setRows = (v: 'item' | 'wh') => { setRowDim(v); if (colDim === v) setColDim(v === 'item' ? 'wh' : 'item'); setCell(null); sortBy('label'); };
+  const setCols = (v: Dim) => { if (v === rowDim) return; setColDim(v); setCell(null); sortBy('label'); };
   const isSel = (q: { item?: string; wh?: string }) => !!cell && cell.item === q.item && cell.wh === q.wh;
 
   return (
@@ -257,18 +307,18 @@ export function OnHandG({ d, go }: AltProps) {
       </div>
       <div className="bx-panel bx-tablewrap" data-part="bxonhand.table">
         <table className="bx-table xk-pv-table">
-          <thead><tr><th scope="col">{t(rowDim === 'item' ? 'item' : 'warehouse')} \ {colDim === 'none' ? '' : t(colDim === 'item' ? 'item' : 'warehouse')}</th>
-            {colDim !== 'none' ? ck.map((c) => <th key={c} scope="col" className="bx-num">{label(colDim, c)}{colDim === 'wh' && isHold(d, c) ? <> <HoldMark /></> : null}</th>) : null}
-            <th scope="col" className="bx-num">{t('total')}</th></tr></thead>
+          <thead><tr><SortTh s={sort} k="label" by={sortBy} className="xk-pv-corner">{t(rowDim === 'item' ? 'item' : 'warehouse')}{colDim === 'none' ? '' : ` \\ ${t(colDim === 'item' ? 'item' : 'warehouse')}`}</SortTh>
+            {colDim !== 'none' ? ck.map((c) => <SortTh key={c} s={sort} k={c} by={sortBy} num firstUp={false} className="xk-name">{label(colDim, c)}{colDim === 'wh' && isHold(d, c) ? <> <HoldMark /></> : null}</SortTh>) : null}
+            <SortTh s={sort} k="total" by={sortBy} num firstUp={false}>{t('total')}</SortTh></tr></thead>
           <tbody>{rk.map((r) => {
-            const rowQ = rowDim === 'item' ? { item: r } : { wh: r };
+            const rowQ = rowQOf(r);
             return (
               <tr key={r}>
-                <th scope="row" className="xk-pv-rh">{label(rowDim, r)}{rowDim === 'item' ? <small className="xk-block bx-muted">{d.items.find((i) => i.id === r)?.uom}</small> : isHold(d, r) ? <> <HoldMark /></> : null}</th>
+                <th scope="row" className="xk-pv-rh">{label(rowDim, r)}{rowDim === 'item' ? <small className="xk-block bx-muted">{u(d.items.find((i) => i.id === r)?.uom ?? '')}</small> : isHold(d, r) ? <> <HoldMark /></> : null}</th>
                 {colDim !== 'none' ? ck.map((c) => {
                   const q = at(r, c), v = val(q);
                   return (
-                    <td key={c} className="bx-num xk-pv-cell" style={{ ['--xk-heat' as string]: String(Math.round((Math.max(0, v) / max) * 40)) }}>
+                    <td key={c} className="bx-num xk-pv-cell" style={{ ['--xkheat' as string]: String(Math.round((Math.max(0, v) / max) * 40)) }}>
                       <button type="button" aria-pressed={isSel(q)} onClick={() => setCell(isSel(q) ? null : q)}>{show(v, q)}</button>
                     </td>
                   );
@@ -277,7 +327,7 @@ export function OnHandG({ d, go }: AltProps) {
               </tr>
             );
           })}</tbody>
-          <tfoot><tr><td>{t('total')}</td>
+          <tfoot><tr><th scope="row" className="xk-pv-rh">{t('total')}</th>
             {colDim !== 'none' ? ck.map((c) => { const q = colDim === 'item' ? { item: c } : { wh: c }; return <td key={c} className="bx-num">{show(val(q), q)}</td>; }) : null}
             <td className="bx-num">{show(val({}), {})}</td></tr></tfoot>
         </table>
@@ -287,7 +337,7 @@ export function OnHandG({ d, go }: AltProps) {
           <div className="xk-row-between"><h2 className="bx-h2">{cell.item ? iname(d.items.find((i) => i.id === cell.item)!, ar) : t('allItems')} · {cell.wh ? whName(d, cell.wh, ar) : t('allLocations')}</h2>
             <button type="button" className="bx-btn bx-btn-ghost" onClick={() => setCell(null)} aria-label={t('close')}><Icon name="x" size={16} /></button></div>
           {cell.item ? <Moves d={d} itemId={cell.item} wh={cell.wh} go={go} /> : (
-            <ul className="xk-fact-list">{d.items.map((i) => <li key={i.id}><To go={go} to={`/bx/stock/items/${i.id}`}>{iname(i, ar)}</To><span className="bx-num">{onHand(d, i.id, cell.wh)} {i.uom} · {whole(onHand(d, i.id, cell.wh) * (COST[i.id] ?? 0))}</span></li>)}</ul>
+            <ul className="xk-fact-list">{d.items.map((i) => <li key={i.id}><To go={go} to={`/bx/stock/items/${i.id}`}>{iname(i, ar)}</To><span className="bx-num">{onHand(d, i.id, cell.wh)} {u(i.uom)} · {whole(onHand(d, i.id, cell.wh) * (COST[i.id] ?? 0))}</span></li>)}</ul>
           )}
         </section>
       ) : <p className="bx-small bx-muted xk-pad">{t('pivotHint')}</p>}

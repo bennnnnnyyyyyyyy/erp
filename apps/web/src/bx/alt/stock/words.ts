@@ -46,13 +46,9 @@ export const W = {
   max: ['Max', 'الحد الأقصى'],
   leadTime: ['Delivery time', 'مدة التوريد'],
   cover: ['Lasts', 'يكفي'],
-  nDays: ['{n} days', '{n} يوم'],
-  nItems: ['{n} items', '{n} صنف'],
   nFree: ['{n} free', '{n} حر'],
   nInHold: ['{n} in hold areas', '{n} في مناطق الحجز'],
   nOfM: ['{n} of {m}', '{n} من {m}'],
-  nResults: ['{n} results', '{n} نتيجة'],
-  nRows: ['{n} rows', '{n} صف'],
   // stock states
   stOut: ['Out of stock', 'نفد'],
   stLow: ['Low', 'منخفض'],
@@ -96,7 +92,6 @@ export const W = {
   nameOrCode: ['Name or code', 'الاسم أو الكود'],
   stockState: ['Stock state', 'حالة المخزون'],
   needOrdering: ['Need ordering', 'تحتاج طلبًا'],
-  ofItems: ['of {n} items', 'من {n} صنف'],
   atCost: ['at cost', 'بسعر التكلفة'],
   filters: ['Filters', 'التصفية'],
   showBy: ['Show by', 'العرض حسب'],
@@ -128,11 +123,9 @@ export const W = {
   tabAllItems: ['All items', 'كل الأصناف'],
   tabSnoozed: ['Snoozed', 'مؤجلة'],
   pickedToOrder: ['Picked to order', 'المختار للطلب'],
-  fromSuppliers: ['from {n} suppliers', 'من {n} موردين'],
   orderCost: ['Cost of the order', 'تكلفة الطلب'],
   atLastCost: ['at the last cost', 'بآخر تكلفة'],
   orderPicked: ['Order picked items ({n})', 'اطلب الأصناف المختارة ({n})'],
-  ordersToMake: ['{n} purchase orders to make', '{n} أوامر شراء مطلوبة'],
   arrivesBy: ['Arrives by about {date}', 'يصل تقريبًا بحلول {date}'],
   makePo: ['Make this purchase order', 'أنشئ أمر الشراء هذا'],
   planNote: ['Purchase orders are made in Purchasing. This page keeps your quantities while it is open.', 'تُنشأ أوامر الشراء في المشتريات. هذه الصفحة تحفظ كمياتك ما دامت مفتوحة.'],
@@ -155,7 +148,6 @@ export const W = {
   table: ['Table', 'جدول'],
   avgMargin: ['Average margin', 'متوسط الهامش'],
   priceVsCost: ['price against cost', 'السعر مقابل التكلفة'],
-  itemsWithPo: ['items with a purchase order', 'أصناف لها أمر شراء'],
   byState: ['By stock state', 'حسب حالة المخزون'],
   byValue: ['Highest stock value', 'أعلى قيمة مخزون'],
   byWarehouse: ['Items in each warehouse', 'الأصناف في كل مخزن'],
@@ -284,5 +276,43 @@ export const W = {
   showShare: ['Show share of total', 'اعرض النسبة من الإجمالي'],
   mixedUnits: ['Different units cannot be added up', 'لا يمكن جمع وحدات مختلفة'],
   pivotHint: ['Click a number in the table to see the movements behind it.', 'اضغط على رقم في الجدول لترى الحركات وراءه.'],
+  // many warehouses
+  pickWarehouse: ['Warehouse to show', 'المخزن المعروض'],
+  findWarehouse: ['Find a warehouse', 'ابحث عن مخزن'],
+  allNone: ['Tick all', 'اختر الكل'],
+  noneTicked: ['Tick none', 'ألغِ الكل'],
+  whShown: ['{n} of {m} shown', 'المعروض {n} من {m}'],
+  holdOption: ['{name} (hold area)', '{name} (منطقة حجز)'],
+  sortBy: ['Sort by {c}', 'رتّب حسب {c}'],
+  valueTotalOnly: ['Value of the rows shown', 'قيمة الصفوف المعروضة'],
 } as const satisfies Dict;
 export type WKey = keyof typeof W;
+
+/** Counted words: English one / other; Arabic one, two, 3-10, 11-99, and the rest (0, 100, ...). {n} marks the number. */
+type Forms = { en: readonly [string, string]; ar: readonly [string, string, string, string, string] };
+export const PL = {
+  items: { en: ['{n} item', '{n} items'], ar: ['صنف واحد', 'صنفان', '{n} أصناف', '{n} صنفًا', '{n} صنف'] },
+  ofItems: { en: ['of {n} item', 'of {n} items'], ar: ['من صنف واحد', 'من صنفين', 'من {n} أصناف', 'من {n} صنفًا', 'من {n} صنف'] },
+  results: { en: ['{n} result', '{n} results'], ar: ['نتيجة واحدة', 'نتيجتان', '{n} نتائج', '{n} نتيجة', '{n} نتيجة'] },
+  rows: { en: ['{n} row', '{n} rows'], ar: ['صف واحد', 'صفان', '{n} صفوف', '{n} صفًا', '{n} صف'] },
+  days: { en: ['{n} day', '{n} days'], ar: ['يوم واحد', 'يومان', '{n} أيام', '{n} يومًا', '{n} يوم'] },
+  poToMake: { en: ['{n} purchase order to make', '{n} purchase orders to make'], ar: ['أمر شراء واحد مطلوب', 'أمرا شراء مطلوبان', '{n} أوامر شراء مطلوبة', '{n} أمرًا للشراء مطلوبًا', '{n} أمر شراء مطلوب'] },
+  fromSuppliers: { en: ['from {n} supplier', 'from {n} suppliers'], ar: ['من مورد واحد', 'من موردَين', 'من {n} موردين', 'من {n} موردًا', 'من {n} مورد'] },
+  withPo: { en: ['item with a purchase order', 'items with a purchase order'], ar: ['صنف له أمر شراء', 'صنفان لهما أمر شراء', 'أصناف لها أمر شراء', 'صنفًا له أمر شراء', 'صنف له أمر شراء'] },
+} as const satisfies Record<string, Forms>;
+export type PlKey = keyof typeof PL;
+export function plural(ar: boolean, k: PlKey, n: number): string {
+  const f: Forms = PL[k];
+  const m = Math.abs(n) % 100;
+  const s = !ar ? f.en[n === 1 ? 0 : 1] : f.ar[n === 1 ? 0 : n === 2 ? 1 : m >= 3 && m <= 10 ? 2 : m >= 11 && m <= 99 ? 3 : 4];
+  return s.split('{n}').join(String(n));
+}
+
+/** Units of measure: the sample data keeps them in English; the page shows them in its own language. Unknown units show as typed. */
+const UNITS: Record<string, readonly [string, string]> = {
+  piece: ['piece', 'قطعة'], pcs: ['piece', 'قطعة'], pc: ['piece', 'قطعة'], pair: ['pair', 'زوج'], roll: ['roll', 'لفة'], box: ['box', 'علبة'],
+  carton: ['carton', 'كرتونة'], pack: ['pack', 'عبوة'], set: ['set', 'طقم'], bag: ['bag', 'كيس'], bottle: ['bottle', 'زجاجة'], can: ['can', 'علبة صفيح'],
+  kg: ['kg', 'كجم'], g: ['g', 'جم'], ton: ['ton', 'طن'], m: ['m', 'متر'], metre: ['metre', 'متر'], meter: ['metre', 'متر'], l: ['litre', 'لتر'], litre: ['litre', 'لتر'], liter: ['litre', 'لتر'],
+  dozen: ['dozen', 'دستة'], sheet: ['sheet', 'لوح'], pallet: ['pallet', 'بالتة'],
+};
+export const unitWord = (uom: string, ar: boolean) => UNITS[uom.trim().toLowerCase()]?.[ar ? 1 : 0] ?? uom;

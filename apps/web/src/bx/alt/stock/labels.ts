@@ -13,7 +13,7 @@ export const LABELS: Record<string, { value: string; label: string; ar: string }
   ],
   bxonhand: [
     { value: 'E', label: 'E: Dynamics 365 on-hand list: show-by dimensions, filter pane, drill to movements', ar: 'E: قائمة الأرصدة على طريقة Dynamics 365: العرض حسب الأبعاد، لوحة تصفية، والنزول إلى الحركات' },
-    { value: 'F', label: 'F: Shopify-style stock by warehouse: not for sale / reserved / free, count in place', ar: 'F: المخزون حسب المخزن على طريقة Shopify: غير متاح / محجوز / حر، والجرد في مكانه' },
+    { value: 'F', label: 'F: Shopify-style stock by warehouse: one at a time (a picker when there are many), not for sale / reserved / free, count in place', ar: 'F: المخزون حسب المخزن على طريقة Shopify: مخزن واحد في كل مرة (قائمة اختيار عند كثرة المخازن)، غير متاح / محجوز / حر، والجرد في مكانه' },
     { value: 'G', label: 'G: Odoo-style pivot: choose rows, columns and the number; click a cell for its movements', ar: 'G: جدول محوري على طريقة Odoo: اختر الصفوف والأعمدة والرقم؛ اضغط على خلية لترى حركاتها' },
   ],
 };

@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Data, Item } from '../../data';
 import { Icon } from '../../icons';
 import type { Go } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { useW } from '../kit';
 import { stateOf } from './facts';
-import { W } from './words';
+import { type PlKey, plural, unitWord, W } from './words';
 
 // Small pieces shared by the stock section's new versions.
 
@@ -72,3 +72,36 @@ export function NoItem({ go }: { go: Go }) {
 }
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+
+/** Counted words and units in the page's language: p('items', 3) = "3 items" / "3 أصناف"; u('roll') = "roll" / "لفة". */
+export function useWords() {
+  const { ar } = useW(W);
+  return { p: (k: PlKey, n: number) => plural(ar, k, n), u: (uom: string) => unitWord(uom, ar) };
+}
+
+/** A list's sort: which column, and up or down. A click on the same column turns it round. */
+export type Sort<K extends string> = { k: K; up: boolean };
+export function useSort<K extends string>(k: K, up = true) {
+  const [s, set] = useState<Sort<K>>({ k, up });
+  const by = (k2: K, firstUp = true) => set(s.k === k2 ? { k: k2, up: !s.up } : { k: k2, up: firstUp });
+  return [s, by] as const;
+}
+/** Compare two cell values: numbers as numbers, words as words (Arabic aware), empty last. */
+export function cmp(a: number | string | null | undefined, b: number | string | null | undefined, up: boolean) {
+  if (a === null || a === undefined || a === '') return b === null || b === undefined || b === '' ? 0 : 1;
+  if (b === null || b === undefined || b === '') return -1;
+  const c = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true });
+  return up ? c : -c;
+}
+/** A column header that sorts its list (aria-sort says how). */
+export function SortTh<K extends string>({ s, k, by, num, firstUp = true, title, className, children }: {
+  s: Sort<K>; k: K; by: (k: K, firstUp?: boolean) => void; num?: boolean; firstUp?: boolean; title?: string; className?: string; children: ReactNode;
+}) {
+  const on = s.k === k;
+  const cls = [num ? 'bx-num' : '', className ?? ''].filter(Boolean).join(' ') || undefined;
+  return (
+    <th scope="col" className={cls} aria-sort={on ? (s.up ? 'ascending' : 'descending') : 'none'} title={title}>
+      <button type="button" className="xk-sort" onClick={() => by(k, firstUp)}>{children}<span className="xk-arrow" aria-hidden="true">{on ? (s.up ? '▲' : '▼') : '↕'}</span></button>
+    </th>
+  );
+}
