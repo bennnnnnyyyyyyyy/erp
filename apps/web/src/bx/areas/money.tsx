@@ -19,9 +19,9 @@ export function payments(d: Data): Payment[] {
     docNumber: i.number, docTo: `/bx/sales/invoices/${i.id}`, date: i.paidAt ?? i.date, amountMinor: i.paidMinor,
     method: k % 5 === 3 ? 'cheque' : k % 7 === 6 ? 'cash' : 'bank', accountCode: k % 7 === 6 ? '1101' : '1102',
   }));
-  const outs: Payment[] = bills(d).filter((b) => b.status === 'paid').map((b, k) => ({
+  const outs: Payment[] = bills(d).filter((b) => b.paidMinor > 0).map((b) => ({
     id: `pout-${b.id}`, number: `PAY-${b.number.slice(5)}`, dir: 'out', party: d.suppliers.find((s) => s.id === b.supplierId)?.name ?? b.supplierId, partyTo: `/bx/buy/suppliers/${b.supplierId}`,
-    docNumber: b.number, docTo: `/bx/buy/bills/${b.id}`, date: new Date(new Date(b.due).getTime() - (k % 3) * DAY).toISOString(), amountMinor: b.subMinor + b.vatMinor,
+    docNumber: b.number, docTo: `/bx/buy/bills/${b.id}`, date: b.paidAt ?? b.date, amountMinor: b.paidMinor,
     method: 'bank', accountCode: '1102',
   }));
   return [...ins, ...outs].sort((a, b) => b.date.localeCompare(a.date));

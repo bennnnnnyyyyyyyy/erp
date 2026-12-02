@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { type Bill, bills } from '../../areas/purchasing';
+import { type Bill as AreaBill, bills as areaBills, billPartPaid } from '../../areas/purchasing';
 import { type Data, errText, itemOf, type PO, poTotal, SUPPLIER_FACTS, type Supplier, vatOf, warehouseName } from '../../data';
 import { Icon } from '../../icons';
 import type { Go } from '../../Shell';
@@ -10,16 +10,26 @@ import { W } from './words';
 // Shared helpers for the purchasing section's new versions (bx/alt/purchasing). Sample facts the sample build does not keep (promised
 // dates, short deliveries, supplier tax numbers) are made here from each record's own id, so they are stable and clearly sample.
 
-export { type Bill, bills };
 export const DAY = 86_400_000;
 export const usePW = () => useW(W);
 export type T = ReturnType<typeof usePW>['t'];
+type WKey = keyof typeof W;
+/** A counted word: uses the key's one-item form (`<key>1`) when n is 1 ("1 day", not "1 days"). */
+export const tn = (t: T, k: WKey, n: number, v: Record<string, string | number> = {}) => t((n === 1 && `${k}1` in W ? `${k}1` : k) as WKey, { ...v, n });
 
+/** A supplier bill with what is still open on it (from the area's `bills()`, which makes the sample bills agree with SUPPLIER_FACTS
+ *  and BILLS_DUE). `part` is true when it is partly paid. */
+export type Bill = AreaBill & { part: boolean };
+export function bills(d: Data): Bill[] {
+  return areaBills(d).map((b) => ({ ...b, part: billPartPaid(b) }));
+}
 export const supName = (d: Data, id: string) => d.suppliers.find((s) => s.id === id)?.name ?? id;
 export const itemName = (d: Data, id: string, ar: boolean) => (ar ? itemOf(d, id)?.nameAr : itemOf(d, id)?.name) ?? id;
 export const whName = (d: Data, p: PO) => warehouseName(d, p.warehouseId ?? 'w1');
 export const gross = (p: PO) => poTotal(p) + vatOf(poTotal(p));
 export const billGross = (b: Bill) => b.subMinor + b.vatMinor;
+/** The amount a bill list shows: what is still open on an unpaid bill, the full amount on a paid one. */
+export const billAmt = (b: Bill) => (b.status === 'paid' ? billGross(b) : b.openMinor);
 /** When the goods are expected: three days after ordering (as in the area config). */
 export const expected = (p: PO) => new Date(new Date(p.createdAt).getTime() + 3 * DAY).toISOString();
 /** Whole days from today to a date (negative: in the past). */
@@ -55,8 +65,8 @@ export function supStats(d: Data, s: Supplier | string) {
   const fullLines = got.reduce((n, p) => n + p.lines.filter((_, i) => shortQty(p, i) === 0).length, 0);
   const spend = pos.filter((p) => p.status !== 'cancelled').reduce((n, p) => n + gross(p), 0);
   const bl = bills(d).filter((b) => b.supplierId === id);
-  const open = bl.filter((b) => b.status !== 'paid').reduce((n, b) => n + billGross(b), 0);
-  const overdue = bl.filter((b) => b.status === 'overdue').reduce((n, b) => n + billGross(b), 0);
+  const open = bl.reduce((n, b) => n + b.openMinor, 0);
+  const overdue = bl.filter((b) => b.status === 'overdue').reduce((n, b) => n + b.openMinor, 0);
   const lead = got.length ? got.reduce((n, p) => n + (new Date(p.receivedAt!).getTime() - new Date(p.createdAt).getTime()) / DAY, 0) / got.length : 0;
   return {
     pos, got, bills: bl, spend, open, overdue, toReceive: pos.filter((p) => p.status === 'ordered').length,
@@ -78,9 +88,32 @@ export function PoBadge({ s }: { s: string }) {
   const { t } = usePW();
   return <span className={`bx-badge bx-badge-${poTone(s)}`}>{t(s === 'ordered' ? 'stOrdered' : s === 'received' ? 'stReceived' : 'stCancelled')}</span>;
 }
-export function BillBadge({ s }: { s: string }) {
+/** A bill's status in a word. Pass `part` (the bill's `part`) to show "Part paid" for a bill that is partly paid and not late. */
+export function BillBadge({ s, part }: { s: string; part?: boolean }) {
   const { t } = usePW();
+  if (part && s === 'unpaid') return <span className="bx-badge bx-badge-warn">{t('stPart')}</span>;
   return <span className={`bx-badge bx-badge-${billTone(s)}`}>{t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : 'stUnpaid')}</span>;
+}
+
+export type SortDir = 'asc' | 'desc';
+/** Sorting for a list table: `th` draws a header that sorts on click (with aria-sort and a mark), `sort` orders the rows. A new column
+ *  sorts high to low (newest first for dates) on the first click. */
+export function useSort<K extends string>(first: K, dir: SortDir = 'desc') {
+  const [s, setS] = useState<{ k: K; dir: SortDir }>({ k: first, dir });
+  const th = (k: K, label: ReactNode, num = false) => (
+    <th scope="col" className={num ? 'bx-num xp-th' : 'xp-th'} aria-sort={s.k === k ? (s.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className="xp-sortbtn" onClick={() => setS(s.k === k ? { k, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { k, dir: 'desc' })}>
+        {label}<span className={`xp-sortmark${s.k === k ? ' on' : ''}`} aria-hidden="true">{s.k === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</span>
+      </button>
+    </th>
+  );
+  const sort = <R,>(rows: R[], get: Record<K, (r: R) => string | number>) => [...rows].sort((a, b) => {
+    const x = get[s.k](a);
+    const y = get[s.k](b);
+    const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+    return s.dir === 'asc' ? c : -c;
+  });
+  return { th, sort, key: s.k, dir: s.dir };
 }
 /** Passed / failed, in words and a symbol (never colour alone). */
 export function Check({ ok, label }: { ok: boolean; label?: string }) {

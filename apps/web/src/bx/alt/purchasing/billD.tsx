@@ -3,7 +3,7 @@ import { itemOf } from '../../data';
 import { Icon } from '../../icons';
 import { money, useFmt } from '../../Shell';
 import type { AltProps } from '../kit';
-import { BillBadge, billGross, bills, Check, itemName, Missing, receivedQty, supName, Top, usePW } from './lib';
+import { BillBadge, billGross, bills, Check, itemName, Missing, receivedQty, supName, tn, Top, usePW } from './lib';
 
 // bxbill D: Dynamics 365-style three-way match. Each line puts the order, the receipt and the bill side by side and checks two things:
 // the quantity billed against what arrived, and the price billed against the order. A totals check sits under it. The allowed difference
@@ -40,7 +40,7 @@ export function BillD({ d, id, go }: AltProps) {
   return (
     <div className="bx-page bx-wide">
       <Top screen="bxbill" go={go} crumbs={[{ label: t('bills'), to: '/bx/buy/bills' }, { label: b.number }]} kicker={t('supplierBill')} title={<>{b.number} · {supName(d, b.supplierId)}</>}
-        badges={<BillBadge s={b.status} />}
+        badges={<BillBadge s={b.status} part={b.part} />}
         actions={<>
           <button type="button" className="bx-btn" onClick={() => go(`/bx/buy/orders/${p.id}`)}><Icon name="cart" size={16} />{p.number}</button>
           {b.status !== 'paid' ? <button type="button" className="bx-btn bx-btn-primary" disabled={!matched} onClick={() => go('/bx/soon/recordPayment')}><Icon name="wallet" size={16} />{t('pay')}</button> : null}
@@ -48,13 +48,13 @@ export function BillD({ d, id, go }: AltProps) {
       <section className={`xp-match-head ${matched ? 'ok' : 'no'}`} data-part="bxbill.next" aria-live="polite">
         <Icon name={matched ? 'check' : 'alert'} size={20} />
         <div>
-          <b>{matched ? (failed.length ? t('matchAccepted') : t('matchOk')) : t('matchNo', { n: failed.length })}</b>
+          <b>{matched ? (failed.length ? t('matchAccepted') : t('matchOk')) : tn(t, 'matchNo', failed.length)}</b>
           <p className="bx-small">{matched ? t('matchOkLead') : t('matchNoLead', { amount: money(overMinor) })}</p>
         </div>
         <span className="xp-grow" />
         <div className="xp-tol">
-          <span className="bx-small bx-muted" id="xp-tol-l">{t('tolerance')}</span>
-          <div className="bx-seg" role="group" aria-labelledby="xp-tol-l">{TOL.map((x) => <button key={x} type="button" aria-pressed={tol === x} onClick={() => setTol(x)}>{x}%</button>)}</div>
+          <span className="bx-small bx-muted" id="xpi-tol-l">{t('tolerance')}</span>
+          <div className="bx-seg" role="group" aria-labelledby="xpi-tol-l">{TOL.map((x) => <button key={x} type="button" aria-pressed={tol === x} onClick={() => setTol(x)}>{x}%</button>)}</div>
         </div>
       </section>
       <dl className="xp-three" data-part="bxbill.general">
@@ -83,8 +83,8 @@ export function BillD({ d, id, go }: AltProps) {
         </table>
       </section>
       <div className="xp-match-foot">
-        <section className="bx-panel bx-tablewrap" data-part="bxbill.totals" aria-labelledby="xp-tc">
-          <h2 className="bx-h3 xp-pad-h" id="xp-tc">{t('totalsCheck')}</h2>
+        <section className="bx-panel bx-tablewrap" data-part="bxbill.totals" aria-labelledby="xpi-tc">
+          <h2 className="bx-h3 xp-pad-h" id="xpi-tc">{t('totalsCheck')}</h2>
           <table className="bx-table xp-table">
             <thead><tr><th scope="col">{t('line')}</th><th scope="col" className="bx-num">{t('onBill')}</th><th scope="col" className="bx-num">{t('expected')}</th><th scope="col" className="bx-num">{t('difference')}</th><th scope="col">{t('result')}</th></tr></thead>
             <tbody>{totals.map((x) => { const ok = Math.abs(pct(x.actual, x.exp)) <= tol; return (
@@ -92,8 +92,8 @@ export function BillD({ d, id, go }: AltProps) {
             ); })}</tbody>
           </table>
         </section>
-        <section className="bx-panel xp-pad" data-part="bxbill.side" aria-labelledby="xp-fix">
-          <h2 className="bx-h3" id="xp-fix">{t('whatToDo')}</h2>
+        <section className="bx-panel xp-pad" data-part="bxbill.side" aria-labelledby="xpi-fix">
+          <h2 className="bx-h3" id="xpi-fix">{t('whatToDo')}</h2>
           {done ? <p className="bx-note bx-note-ok" role="status">{done.text}</p> : failed.length ? (
             <>
               <label className="xp-stack">{t('reason')}<textarea rows={2} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={t('reasonHint')} /></label>

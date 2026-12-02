@@ -17,6 +17,7 @@ import { SupG } from './supG';
 import { SupsE } from './supsE';
 import { SupsF } from './supsF';
 import { SupsG } from './supsG';
+import './orders.css';
 import './purchasing.css';
 
 // The purchasing section's new versions, by screen and letter (Ben, 2 Dec 2026: three new, ERP-informed versions per screen).

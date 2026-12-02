@@ -41,7 +41,7 @@ export function BillE({ d, id, go }: AltProps) {
 
   return (
     <div className="bx-page bx-wide">
-      <Top screen="bxbill" go={go} crumbs={[{ label: t('bills'), to: '/bx/buy/bills' }, { label: b.number }]} kicker={t('supplierBill')} title={b.number} badges={<BillBadge s={b.status} />}
+      <Top screen="bxbill" go={go} crumbs={[{ label: t('bills'), to: '/bx/buy/bills' }, { label: b.number }]} kicker={t('supplierBill')} title={b.number} badges={<BillBadge s={b.status} part={b.part} />}
         sub={t('checkedNofM', { n: checked.length, m: checks.length })}
         actions={<>
           <button type="button" className="bx-btn" onClick={() => go(`/bx/buy/orders/${p.id}`)}><Icon name="cart" size={16} />{p.number}</button>
@@ -55,21 +55,21 @@ export function BillE({ d, id, go }: AltProps) {
             <header className={`xp-paper-head${lit('supplier')}`}>
               <b>{sup?.name ?? supName(d, b.supplierId)}</b>
               <span>{sup?.city}</span>
-              <span>{pp('taxId')} <bdi>{x.tax}</bdi></span>
+              <span>{pp('paperTaxId')} <bdi>{x.tax}</bdi></span>
             </header>
-            <h3 className="xp-paper-title">{pp('title')}</h3>
+            <h3 className="xp-paper-title">{pp('paperTitle')}</h3>
             <div className="xp-paper-meta">
-              <span className={lit('ref').trim() || undefined}>{pp('no')} <b>{ref}</b></span>
-              <span className={lit('date').trim() || undefined}>{pp('date')} <b>{f.date(date || b.date)}</b></span>
-              <span>{pp('order')} <b>{p.number}</b></span>
-              <span>{pp('billTo')} <b>{company}</b></span>
+              <span className={lit('ref').trim() || undefined}>{pp('paperNo')} <b>{ref}</b></span>
+              <span className={lit('date').trim() || undefined}>{pp('paperDate')} <b>{f.date(date || b.date)}</b></span>
+              <span>{pp('paperOrder')} <b>{p.number}</b></span>
+              <span>{pp('paperBillTo')} <b>{company}</b></span>
             </div>
             <table className={`xp-paper-lines${lit('lines')}`}>
-              <thead><tr><th scope="col">{pp('item')}</th><th scope="col">{pp('qty')}</th><th scope="col">{pp('price')}</th><th scope="col">{pp('amount')}</th></tr></thead>
+              <thead><tr><th scope="col">{pp('paperItem')}</th><th scope="col">{pp('paperQty')}</th><th scope="col">{pp('paperPrice')}</th><th scope="col">{pp('paperAmount')}</th></tr></thead>
               <tbody>{p.lines.map((l, i) => <tr key={`${l.itemId}${i}`}><td>{itemName(d, l.itemId, ar)}</td><td>{l.qty}</td><td>{money(l.unitCostMinor)}</td><td>{money(l.qty * l.unitCostMinor)}</td></tr>)}</tbody>
             </table>
             <div className={`xp-paper-total${lit('total')}`}>
-              <span>{pp('sub')} {money(b.subMinor)}</span><span>{pp('vat')} {money(b.vatMinor)}</span><b>{pp('total')} {money(b.subMinor + b.vatMinor)}</b>
+              <span>{pp('paperSub')} {money(b.subMinor)}</span><span>{pp('paperVat')} {money(b.vatMinor)}</span><b>{pp('paperTotal')} {money(b.subMinor + b.vatMinor)}</b>
             </div>
           </div>
           <p className="bx-small bx-muted">{t('paperSample')}</p>
@@ -83,11 +83,11 @@ export function BillE({ d, id, go }: AltProps) {
             <select value={terms} onChange={(e) => { setTerms(Number(e.target.value)); setSaved(false); }}>{[0, 15, 30, 45, 60].map((n) => <option key={n} value={n}>{n ? t('daysN', { n }) : t('onReceipt')}</option>)}</select><span />
           </label>
           <div className="xp-entry-row"><span className="xp-entry-l">{t('dueOn')}</span><b>{f.date(due)}</b><span /></div>
-          <div className="xp-entry-lines" {...field('lines')} tabIndex={0} role="group" aria-label={t('lines')}>
+          <div className="xp-entry-lines" {...field('lines')} role="group" aria-label={t('lines')}>
             <div className="xp-entry-row"><span className="xp-entry-l">{t('lines')}</span><span className="bx-small bx-muted">{t('linesFromPo', { n: p.number })}</span>{tickBtn('lines')}</div>
             <ul className="xp-plain">{p.lines.map((l, i) => <li key={`${l.itemId}${i}`}><span>{l.qty} × {itemName(d, l.itemId, ar)}</span><span className="bx-small bx-muted">{t('accStock')}</span><b className="bx-num">{money(l.qty * l.unitCostMinor)}</b></li>)}</ul>
           </div>
-          <div className="xp-entry-row xp-entry-total" {...field('total')} tabIndex={0} data-part="bxbill.totals"><span className="xp-entry-l">{t('totalVat')}</span><b>{money(b.subMinor + b.vatMinor)}</b>{tickBtn('total')}</div>
+          <div className="xp-entry-row xp-entry-total" {...field('total')} data-part="bxbill.totals"><span className="xp-entry-l">{t('totalVat')}</span><b>{money(b.subMinor + b.vatMinor)}</b>{tickBtn('total')}</div>
           <p className="bx-small bx-muted">{t('pointHint')}</p>
         </section>
       </div>
