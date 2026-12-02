@@ -145,8 +145,12 @@ export function useData() {
 export function figures(d: Data) {
   const bal = (f: (r: TrialBalanceRow) => boolean) => d.tbAll.filter((r) => r.isLeaf && f(r)).reduce((s, r) => s + r.closingMinor, 0);
   const cash = bal((r) => r.kind === 'asset' && r.code.startsWith('11'));
-  const owedIn = bal((r) => r.kind === 'asset' && r.code.startsWith('12'));
-  const owedOut = -bal((r) => r.kind === 'liability' && r.code.startsWith('21'));
+  // Owed to you and owed by you come from the customer and supplier facts, the same source as the Sales and Purchasing pages
+  // (erp-master, 2 Dec 2026: the trial balance gave 244,350 and 72,000 here, against 263,800 and 97,100 there). On real data both
+  // must come from one source: receivables and payables in the ledger are the sum of the open invoices and bills, so the new UI never
+  // shows two truths.
+  const owedIn = Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.balanceMinor, 0);
+  const owedOut = Object.values(SUPPLIER_FACTS).reduce((s, x) => s + x.owedMinor, 0);
   const now = d.months[d.months.length - 1] ?? { sales: 0, cogs: 0 };
   const last = d.months[d.months.length - 2] ?? { sales: 0, cogs: 0 };
   const gp = now.sales - now.cogs;

@@ -1,4 +1,4 @@
-import { BILLS_DUE, CUSTOMER_FACTS, customerOf, type Data, figures, itemOf, SUPPLIER_FACTS } from '../../data';
+import { CUSTOMER_FACTS, customerOf, type Data, figures, itemOf } from '../../data';
 import { Icon, type IconName } from '../../icons';
 import { type Go, useFmt, whole } from '../../Shell';
 import { useT } from '../../words';
@@ -14,19 +14,14 @@ import { HW2 } from './wordsIJK';
 export type Tone = 'good' | 'watch' | 'bad';
 export type Figure = { k: 'cash' | 'sales' | 'margin' | 'owedIn' | 'owedOut'; label: string; value: string; tone: Tone; say: string; to: string };
 
-/** The home figures. Owed to you and owed by you come from the customer and supplier facts, as on the Sales and Purchasing pages, so
- *  every page shows the same totals (Home A takes them from the trial balance, which disagrees). */
+/** The home figures: `figures()` (owed to you and by you from the customer and supplier facts) plus the late count and last month's margin. */
 export function homeFacts(d: Data) {
   const fig = figures(d);
   const cf = Object.values(CUSTOMER_FACTS);
-  const owedIn = cf.reduce((s, c) => s + c.balanceMinor, 0);
-  const overdueIn = cf.reduce((s, c) => s + c.overdueMinor, 0);
   const lateN = cf.filter((c) => c.overdueMinor > 0).length;
-  const owedOut = Object.values(SUPPLIER_FACTS).reduce((s, x) => s + x.owedMinor, 0);
-  const dueWeek = BILLS_DUE.filter((b) => b.inDays <= 7).reduce((s, b) => s + b.amountMinor, 0);
   const last = d.months[d.months.length - 2];
   const marginLast = last?.sales ? Math.round(((last.sales - last.cogs) / last.sales) * 100) : null;
-  return { cash: fig.cash, salesNow: fig.salesNow, salesChange: fig.salesChange, gp: fig.gp, margin: fig.margin, marginLast, owedIn, overdueIn, lateN, owedOut, dueWeek, afterAll: fig.cash + owedIn - owedOut };
+  return { cash: fig.cash, salesNow: fig.salesNow, salesChange: fig.salesChange, gp: fig.gp, margin: fig.margin, marginLast, owedIn: fig.owedIn, overdueIn: fig.overdueIn, lateN, owedOut: fig.owedOut, dueWeek: fig.dueWeek, afterAll: fig.afterOpen };
 }
 
 /** Each figure with a verdict in words (Ben, 30 Nov: "so I can know if I'm doing good or not"; red only for bad). */
