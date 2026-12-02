@@ -123,7 +123,7 @@ export function TransfersH({ d, go, reload }: AltProps) {
           <tbody>{rows.map((x) => (
             <tr key={x.id} className={trNeeds(x) ? 'xs2r-needs' : x.past ? 'xs2r-past' : undefined}>
               <td><SLink to={`/bx/stock/transfers/${x.id}`} go={go} className="xs2r-strong">{x.number}</SLink>{pair ? null : <div className="xs2r-small bx-muted xs2r-nowrap"><Route from={wh(d, x.fromWarehouseId)} to={wh(d, x.toWarehouseId)} /></div>}</td>
-              <td><div className="xs2r-clip xs2r-clip-s" title={reasonOf(x, ar)}>{reasonOf(x, ar)}</div></td>
+              <td><div className="xs2r-two" title={reasonOf(x, ar)}>{reasonOf(x, ar)}</div></td>
               <td className="bx-num">{unitsOf(x.lines)}</td>
               <td className="bx-num xs2r-nowrap">{whole(valueOf(x.lines))}</td>
               <td className="xs2r-nowrap">{f.short(x.createdAt)}</td>

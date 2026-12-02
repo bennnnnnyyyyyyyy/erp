@@ -81,7 +81,7 @@ export function RequestsH({ d, go, reload }: AltProps) {
             return (
               <tr key={r.id} className={needs ? 'xs2r-needs' : r.past ? 'xs2r-past' : undefined}>
                 <td><SLink to={`/bx/stock/requests/${r.id}`} go={go} className="xs2r-strong">{r.number}</SLink>{needs ? <div className="xs2r-needword">{t(g === 'decide' ? 'needsYou' : 'needsIssue')}</div> : null}</td>
-                <td><div className="xs2r-clip xs2r-clip-s" title={reasonOf(r, ar)}>{reasonOf(r, ar)}</div></td>
+                <td><div className="xs2r-two" title={reasonOf(r, ar)}>{reasonOf(r, ar)}</div></td>
                 <td><div className="xs2r-nowrap">{person(r.requesterId, ar, r.requesterName)}</div><div className="xs2r-small bx-muted xs2r-clip xs2r-clip-s" title={wh(d, r.warehouseId)}>{wh(d, r.warehouseId)}</div></td>
                 <td>
                   <div className="xs2r-clip xs2r-clip-s" title={r.lines.map((l) => `${l.qty} ${itemOf(d, l.itemId)?.uom ?? ''} ${itemName(d, l.itemId, ar)}`).join(', ')}>{first ? <><b>{first.qty}</b> {itemOf(d, first.itemId)?.uom} {itemName(d, first.itemId, ar)}</> : '—'}</div>

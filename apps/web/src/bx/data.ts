@@ -105,6 +105,35 @@ export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${p
 const monthStart = (back = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - back, 1); };
 const monthEnd = (back = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - back + 1, 0); };
 
+/** Sample stock movements that match the sample history (erp-master, 2 Dec 2026: "days of cover" must be real). Every delivered
+ *  past sales order issues its lines the day after the order; every received past purchase order receives its lines; and one opening
+ *  receipt per item and warehouse, dated before all of them, makes the ledger add up to today's stock exactly (on hand itself comes
+ *  from the stock table and does not change). Ids are negative so they never clash with real ledger rows. Read only, like the rest of
+ *  the sample history. */
+function pastMoves(stock: StockRow[], live: Move[]): Move[] {
+  const out: Move[] = [];
+  let id = -1;
+  const at = (iso: string, days: number) => new Date(Math.min(new Date(iso).getTime() + days * DAY, Date.now() - 3_600_000)).toISOString();
+  for (const o of PAST) {
+    if (o.status !== 'delivered') continue;
+    for (const l of o.lines) out.push({ id: id--, itemId: l.itemId, warehouseId: o.warehouseId, qty: -l.qty, kind: 'issue', requestId: null, requestNumber: o.requestNumber ?? null, ref: o.number, postedBy: o.createdBy ?? 'u1', postedAt: at(o.createdAt, 1) });
+  }
+  for (const p of PAST_POS) {
+    if (p.status !== 'received' || !p.receivedAt) continue;
+    for (const l of p.lines) out.push({ id: id--, itemId: l.itemId, warehouseId: p.warehouseId ?? 'w1', qty: l.qty, kind: 'receipt', requestId: null, requestNumber: null, ref: p.number, postedBy: p.createdBy ?? 'u1', postedAt: p.receivedAt });
+  }
+  const first = [...out, ...live].reduce((m, x) => Math.min(m, new Date(x.postedAt).getTime()), Date.now());
+  const opening = new Date(first - 2 * DAY).toISOString();
+  const keys = new Set([...stock.map((s) => `${s.itemId}|${s.warehouseId}`), ...out.map((m) => `${m.itemId}|${m.warehouseId}`)]);
+  for (const k of keys) {
+    const [itemId, warehouseId] = k.split('|') as [string, string];
+    const now = stock.filter((s) => s.itemId === itemId && s.warehouseId === warehouseId).reduce((n, s) => n + s.onHand, 0);
+    const moved = [...out, ...live].filter((m) => m.itemId === itemId && m.warehouseId === warehouseId).reduce((n, m) => n + m.qty, 0);
+    const open = now - moved;
+    if (open !== 0) out.push({ id: id--, itemId, warehouseId, qty: open, kind: open > 0 ? 'receipt' : 'issue', requestId: null, requestNumber: null, ref: 'OPENING', postedBy: 'u1', postedAt: opening });
+  }
+  return out;
+}
 export type Data = {
   orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[]; suppliers: Supplier[]; ledger: Move[]; transfers: Transfer[]; counts: Count[]; entries: LedgerEntry[]; vatMonths: VatMonth[];
   tbAll: TrialBalanceRow[]; months: { month: string; sales: number; cogs: number }[]; vatDueMinor: number;
@@ -132,7 +161,7 @@ export function useData() {
       if (!live) return;
       setD({
         orders: [...orders.map((o) => ({ ...o, past: false })), ...PAST].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, suppliers, ledger, transfers: [...transfers, ...PAST_TRANSFERS], counts: [...counts, ...PAST_COUNTS], entries, vatMonths,
+        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, suppliers, ledger: [...ledger, ...pastMoves(stock, ledger)].sort((a, b) => b.postedAt.localeCompare(a.postedAt)), transfers: [...transfers, ...PAST_TRANSFERS], counts: [...counts, ...PAST_COUNTS], entries, vatMonths,
         pos: [...pos.map((p) => ({ ...p, past: false })), ...PAST_POS].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor,
       });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });

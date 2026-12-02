@@ -208,3 +208,5 @@
   .xs2r-lane { grid-template-columns: minmax(0, 1fr); }
   .xs2r-lanetrack { display: none; }
 }
+/* Reasons wrap to two lines at most (erp-master, 2 Dec 2026: "let them wrap to 2 lines"). */
+.xs2r-two { max-inline-size: 220px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
