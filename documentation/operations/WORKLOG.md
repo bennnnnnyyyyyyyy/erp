@@ -11,6 +11,33 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 (night) — New ERP screens: Stock items, the app's date box, main merged, Home I-K (track-c; no SQL)
+
+**Objective.** Finish Stock items. Use the app's date box in the new versions. Merge main. Then start erp-master's new order (from
+Ben): for each picked screen, 3 new versions that start from his pick. Home first.
+
+**Actions Completed.**
+- Stock items finished: items E-G, item D-F, on hand E-G (many warehouses: search and tick list, a drop-down past 5, a sticky first
+  column; Arabic units) (`05baedd`). The app's date box (`components/DateInput`) replaced `<input type="date">` in the new versions
+  and on sales orders B (`e324224`, `9a01e1b`). Released as `lab-release-7`.
+- `bx/picks.ts` set to Ben's evening votes (payments E, payment F, bank account F, count D, entries F, entry E, VAT E, VAT month F,
+  settings F, report G). Version letters go up to L (`964b725`).
+- origin/main merged (29 commits, #151-#154). Conflicts in `lib/i18n.tsx` and this file; both sides kept (`fc3691f`).
+- Home: a critique of Ben's pick A (`.temp/track-c/critique-home-A.md`, outside the repo). Three new versions in `bx/alt/home`
+  (`PageI/J/K.tsx`, shared `ijk.tsx`, words `wordsIJK.ts`, CSS `home-ijk.css`, prefixes `xh2-`, `xh-i-`, `xh-j-`, `xh-k-`):
+  I = each figure says good, watch or problem in words, "needs you" grouped by urgency with totals, counts in one band, reports and a
+  chosen chart (with a sentence) on the first screen; J = calmer: one summary sentence, a slim figure strip, one sortable table;
+  K = many branches: a branch switch, the branches side by side with a total row, branch work apart from company money, start buttons
+  you pick. Released as `lab-release-8`.
+
+**Database / System Result.** No SQL, no API change. Lab only (bellvox-lab.pages.dev). The live ERP is unchanged.
+
+**Safety Status.**
+- Web tsc 0 errors; Lab tests 429 pass.
+- Home I-K take "owed to you" and "you owe" from the customer and supplier facts (263,800 and 97,100), as the Sales and Purchasing
+  pages do. Home A still takes them from the trial balance (244,350 and 72,000): open item for erp-master.
+- Not pushed; Ben pushes. Never to be merged into main.
+
 ## 2026-12-02 (evening) — New ERP screens: Purchasing versions, sample bills agree with supplier balances (track-c; no SQL)
 
 **Objective:** finish the Purchasing new versions (stopped half-way in the WIP commit) and release them without the other unfinished work.
