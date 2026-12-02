@@ -304,3 +304,6 @@ button.xp-o-node-box:focus-visible { outline: 2px solid var(--bx-ink); }
 .xp-o-only { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 14px; }
 .xp-o-aging th { letter-spacing: 0; font-size: 11px; padding-inline: 8px; }
 .bx-tablewrap:has(> .xp-o-aging) { overflow-x: auto; }
+.xp-o-aging .xp-o-age-row th, .xp-o-aging .xp-o-age-bill td:first-child { white-space: normal; min-inline-size: 150px; }
+.xp-o-aging td:nth-child(2) > * { max-inline-size: 72px; }
+.xp-o-aging td:nth-child(2) { inline-size: 72px; }
