@@ -41,6 +41,9 @@ describe('barcodes API', () => {
     expect(route).toContain("'not_set_up'");
     expect(route).toContain(".is('deleted_at', null)");
     expect(route).toContain(".eq('org_id', orgOf(c))");
+    // a product number read with its check digit or leading zeros finds the item; the exact text wins (fix 2 Dec 2026)
+    expect(route).toContain(".in('barcode', barcodeForms(code))");
+    expect(route).toContain('matchBarcode(code,');
   });
 
   it('accepts the barcodes the database accepts', () => {
