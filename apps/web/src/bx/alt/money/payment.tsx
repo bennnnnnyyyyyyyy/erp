@@ -73,13 +73,12 @@ export function PaymentD({ d, id, go }: AltProps) {
             </header>
             <div className="bx-tablewrap">
               <table className="bx-table">
-                <thead><tr><th scope="col">{m.t('applied')}</th><th scope="col">{docWord(m, p)}</th><th scope="col">{m.t('dueOn')}</th><th scope="col">{m.t('status')}</th><th scope="col" className="bx-num">{m.t('docTotal')}</th><th scope="col" className="bx-num">{m.t('stillOpen')}</th><th scope="col" className="bx-num">{m.t('paidByThis')}</th></tr></thead>
+                <thead><tr><th scope="col">{docWord(m, p)}</th><th scope="col">{m.t('dueOn')}</th><th scope="col">{m.t('status')}</th><th scope="col" className="bx-num">{m.t('docTotal')}</th><th scope="col" className="bx-num">{m.t('stillOpen')}</th><th scope="col" className="bx-num">{m.t('paidByThis')}</th></tr></thead>
                 <tbody>{rows.map((k) => {
                   const mine = k.id === doc?.id;
                   return (
                     <tr key={k.id} className={mine ? 'xy-picked' : undefined}>
-                      <td>{mine ? <span className="xy-tick"><Icon name="check" size={14} />{m.t('yes')}</span> : <span className="bx-muted">—</span>}</td>
-                      <td className="xy-nowrap"><To go={go} to={k.to}>{k.number}</To></td><td className="xy-nowrap">{m.f.date(k.due)}</td>
+                      <td className="xy-nowrap">{mine ? <span className="xy-tick"><Icon name="check" size={14} /><span className="bx-sr">{m.t('applied')}</span></span> : null}<To go={go} to={k.to}>{k.number}</To></td><td className="xy-nowrap">{m.f.date(k.due)}</td>
                       <td><span className={`bx-badge bx-badge-${statusTone(k)}`}>{statusWord(m, k)}</span></td>
                       <td className="bx-num">{money(k.totalMinor)}</td><td className="bx-num">{k.status === 'paid' ? '—' : money(k.totalMinor)}</td><td className="bx-num">{mine ? <b>{money(applied)}</b> : '—'}</td>
                     </tr>
