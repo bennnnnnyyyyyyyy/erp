@@ -11,6 +11,33 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 (night, Stock) — New ERP screens: Stock, 3 new versions per picked screen; PO-0001 sample costs (track-c; no SQL)
+
+**Objective.** Section 4 of the round (Stock): 3 new versions per screen from Ben's picks, after a critique; transfers and counts
+had no pick. Also erp-master's go: realistic sample costs on PO-0001.
+
+**Actions Completed.**
+- Sample data: PO-0001 costs Carton 8.40 and Packing tape 23.00 (were 18.50 and 32.00, above the selling price) (`lib/demoTrade.ts`).
+- Bugs fixed in the picks: stock request, transfer and count records said "this customer pays on time" when done (now "Done.
+  Nothing more to do."); the item pick's "Ask for stock" opened a page with no word key (now `/bx/soon/askStock`).
+- Critique: `.temp/track-c/critique-stock.md` (outside the repo).
+- 27 new pages (`bx/alt/stock`: S2I; `bx/alt/stockmoves`: S2R, S2C; merged through `ROUND2` in each `pages.tsx` / `labels.ts`):
+  items H-J, item G-I, on hand H-J (fixed-scale stock bar, days of cover from the ledger, what to buy now, many branches with a
+  9-branch sample switch); requests H-J, request G-I (decide inline, my queue, by branch and reason; one decision place, the issue
+  slip, decide with context); transfers G-I, transfer G-I (on the road now, by branch pair, calm table; steps with days, the transfer
+  note, guided receiving); counts G-I, count G-I (what to count next with a real count in the row, results in money, calm table; one
+  verdict, the count sheet, effect on stock and books).
+- Own-approval wording matches decisions D1/D1b (a company with a single owner may approve its own; marked in the audit log).
+
+**Database / System Result.** No SQL, no API change. Lab only. The live ERP is unchanged.
+
+**Safety Status.**
+- Web tsc 0 errors; Lab tests 429 pass. All 27 pages pictured at 1360 px; some in Arabic and at 390 px.
+- Every action uses the picks' calls (`act.decide`, `act.issue`, `act.transfer`, `act.count`, the adjustments API).
+- Open data point: the sample sales orders sell about 1,500 units a month per item, but the sample stock ledger has few issues, so
+  "days of cover" (from the ledger) mostly reads "no use in 30 days". Told erp-master.
+- Not pushed; Ben pushes. Never to be merged into main.
+
 ## 2026-12-02 (very late) — New ERP screens: Ship now from the order; Purchasing, 3 new versions per picked screen (track-c; no SQL)
 
 **Objective.** Ben's decision (via erp-master, 2 Dec): "Ready to ship" ships in one press. Then section 3 of the round (Purchasing):
