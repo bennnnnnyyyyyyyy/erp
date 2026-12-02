@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-02 — Price-only credit notes and a discount on the whole invoice (sql/129 + test 126, not applied)
+## 2026-12-02 — Price-only credit notes and a discount on the whole invoice (sql/129 + test 126, applied to live)
 
 **Objective.** Accounting plan job 5 (Ben's answers of 2 Dec 2026, Q8: a new account 413 Sales discounts). A company can give a
 customer a discount or allowance after the invoice, without pretending goods came back, and can take an amount or a percent off
@@ -33,11 +33,12 @@ the whole invoice. ETA needs a credit note to use the lines of its invoice, so a
   discount on the whole invoice); the list shows "Credit note (price only)". `noteMath.ts`: `spreadDiscount` (the same spread as
   the database) and price-only notes do not count as goods credited. Arabic drafts in `apps/web/src/lib/i18nAccounting.ts`.
 
-**Database / System Result.** Not applied. Rolled-back dry run on live (2 Dec 2026): the migration's end checks all true, test 126
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master; test 126 on live: ALL TESTS PASSED (everything rolled
+back). Before that, a rolled-back dry run on live: the migration's end checks all true, test 126
 passed, and 14 older tests passed with 129 in place (031 038 041 042 060 061 082 085 088 100 107 111 122 125).
 
 **Safety Status.** Not destructive: one new column with a default, functions replaced from their latest versions, nothing dropped.
-Typecheck, tests and biome as in the hand-over. After apply: run test 126 on live. Arabic texts need native review.
+Typecheck, tests and biome as in the hand-over. Arabic texts need native review.
 
 ## 2026-12-02 — Tax Authority sending, part 1a: queue, send job, callback, one tax number (sql/128 + test 125, applied to live)
 
