@@ -24,4 +24,28 @@ export const ACCOUNTING_AR: Record<string, string> = {
   'Price on the bill for {item}': 'السعر في الفاتورة للصنف {item}',
   'A price is different from the order price. The difference goes into the stock cost for the goods still in stock, and to the cost of goods sold for the rest.':
     'يوجد سعر مختلف عن سعر أمر الشراء. يُضاف الفرق إلى تكلفة المخزون للبضاعة التي ما زالت في المخزن، والباقي إلى تكلفة البضاعة المباعة.',
+  // Settings > Integrations > Exchange rates: Central Bank of Egypt rates (sql/132)
+  Source: 'المصدر',
+  'Central Bank of Egypt rates': 'أسعار البنك المركزي المصري',
+  'The Central Bank does not let programs read its website, so its rate is typed here. A typed rate is used for that day and after, until the reference service has a newer day.':
+    'لا يسمح البنك المركزي للبرامج بقراءة موقعه، لذلك يُكتب سعره هنا. يُستخدم السعر المكتوب في يومه وما بعده، إلى أن يكون لدى الخدمة المرجعية يوم أحدث.',
+  'Rates from': 'مصدر الأسعار',
+  'Central Bank rate used': 'سعر البنك المركزي المستخدم',
+  'Central Bank of Egypt (typed here)': 'البنك المركزي المصري (يُكتب هنا)',
+  'Reference service (daily, automatic)': 'الخدمة المرجعية (يومية وتلقائية)',
+  'Middle of buy and sell': 'متوسط سعري الشراء والبيع',
+  'Buy rate': 'سعر الشراء',
+  'Sell rate': 'سعر البيع',
+  'Central Bank of Egypt (typed)': 'البنك المركزي المصري (مكتوب يدويًا)',
+  'Reference service (no Central Bank rate)': 'الخدمة المرجعية (لا يوجد سعر من البنك المركزي)',
+  'Reference service': 'الخدمة المرجعية',
+  'Buy (EGP)': 'الشراء (جنيه)',
+  'Sell (EGP)': 'البيع (جنيه)',
+  'Save rate': 'حفظ السعر',
+  'Rate saved.': 'تم حفظ السعر.',
+  'Type numbers with up to 6 decimals; the sell rate cannot be below the buy rate.':
+    'اكتب أرقامًا بحد أقصى 6 خانات عشرية؛ ولا يمكن أن يكون سعر البيع أقل من سعر الشراء.',
+  'Remove this typed rate?': 'هل تريد حذف هذا السعر المكتوب؟',
+  'Rate removed.': 'تم حذف السعر.',
+  'No Central Bank rates typed yet.': 'لم تُكتب أسعار من البنك المركزي بعد.',
 };

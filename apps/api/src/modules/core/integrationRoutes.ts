@@ -3,12 +3,16 @@ import {
   AI_NOTICE_VERSION,
   AI_READER_KINDS,
   findProvider,
+  FX_CBE_RATES,
+  FX_RATES_FROM,
   INTEGRATION_KINDS,
   INTEGRATION_MESSAGE_KINDS,
   PROVIDER_KINDS,
   PROVIDERS,
   type AiStatus,
+  type CbeRate,
   type FxRate,
+  type FxSettings,
   type IntegrationCheck,
   type IntegrationKind,
   type IntegrationSettings,
@@ -316,4 +320,72 @@ fxRoutes.get('/today', requirePermission('core.org.read'), async (c) => {
     if (rows?.[0]) out.push({ from, to, rate: Number(rows[0].rate), rateDate: rows[0].rate_date, source: rows[0].source });
   }
   return ok(c, out);
+});
+
+// ------------------------------------------------------------------ Central Bank of Egypt rates (sql/132)
+// The CBE website refuses programs, so the company types the day's rate. Everyone reads; owners and admins pass the route, and the
+// database narrows changes to the owner or a head accountant. Without sql/132 the database answers "missing", which becomes 503.
+
+fxRoutes.get('/settings', requirePermission('core.org.read'), async (c) => {
+  return ok(c, await callRpc<FxSettings>(userDb(c), 'core_get_fx_settings', {}));
+});
+
+fxRoutes.put('/settings', requirePermission('core.org.manage'), async (c) => {
+  const b = await jsonBody(c);
+  const p: Record<string, string> = {};
+  if (b.ratesFrom !== undefined) {
+    if (!FX_RATES_FROM.includes(b.ratesFrom as never)) invalid(`ratesFrom is one of ${FX_RATES_FROM.join(', ')}`);
+    p.ratesFrom = b.ratesFrom as string;
+  }
+  if (b.cbeRate !== undefined) {
+    if (!FX_CBE_RATES.includes(b.cbeRate as never)) invalid(`cbeRate is one of ${FX_CBE_RATES.join(', ')}`);
+    p.cbeRate = b.cbeRate as string;
+  }
+  return ok(c, await callRpc<FxSettings>(userDb(c), 'core_save_fx_settings', { p }));
+});
+
+fxRoutes.get('/cbe', requirePermission('core.org.read'), async (c) => {
+  const { data, error } = await userDb(c)
+    .from('core_fx_cbe_rates')
+    .select('id, rate_date, currency, buy, sell')
+    .eq('org_id', c.var.tenant.orgId)
+    .is('deleted_at', null)
+    .order('rate_date', { ascending: false })
+    .order('currency')
+    .limit(60);
+  if (error) throw error;
+  type Row = { id: string; rate_date: string; currency: string; buy: number | string; sell: number | string };
+  return ok<CbeRate[]>(
+    c,
+    ((data ?? []) as Row[]).map((r) => ({
+      id: r.id,
+      rateDate: r.rate_date,
+      currency: r.currency,
+      buy: Number(r.buy),
+      sell: Number(r.sell),
+    })),
+  );
+});
+
+const RATE_RE = /^\d{1,9}(\.\d{1,6})?$/; // EGP for 1 unit, up to 6 decimals
+
+fxRoutes.post('/cbe', requirePermission('core.org.manage'), async (c) => {
+  const b = await jsonBody(c);
+  const currency = String(b.currency ?? '').toUpperCase();
+  const date = String(b.date ?? '');
+  const buy = String(b.buy ?? '');
+  const sell = String(b.sell ?? '');
+  if (!CUR_RE.test(currency) || currency === 'EGP' || !DATE_RE.test(date) || !RATE_RE.test(buy) || !RATE_RE.test(sell)) {
+    invalid('date (YYYY-MM-DD), currency (three letters, not EGP), buy and sell (numbers, up to 6 decimals)');
+  }
+  if (Number(buy) <= 0 || Number(sell) < Number(buy)) invalid('buy must be above 0 and sell at least buy');
+  const id = await callRpc<string>(userDb(c), 'core_save_cbe_rate', { p_date: date, p_currency: currency, p_buy: buy, p_sell: sell });
+  return ok(c, { id });
+});
+
+fxRoutes.delete('/cbe/:id', requirePermission('core.org.manage'), async (c) => {
+  const id = c.req.param('id');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, 'Not found', 'not_found');
+  await callRpc(userDb(c), 'core_remove_cbe_rate', { p_id: id });
+  return ok(c, { removed: true });
 });

@@ -10,6 +10,7 @@ import { useLoad } from '../../../lib/useLoad';
 import { useSession } from '../../../session';
 import { Notice, useNotice } from '../../accounting/common';
 import { AiTry } from './AiTry';
+import { CbeRates, fxSourceLabel } from './CbeRates';
 import { CheckConnection } from './CheckConnection';
 import { IntegrationHeader, IntegrationLogo, StatusBadge } from './IntegrationHeader';
 import { connectionStatus, countStatuses, needsAttention, STATUS_LABEL, type Connection, type ConnectionStatus } from './integrationStatus';
@@ -129,10 +130,11 @@ function ExchangeRates() {
       <h2>{tr('Exchange rates')}</h2>
       <p className="muted small">{tr('Daily rates from central banks, saved once a day. For tax and accounting, ask your accountant which official rate applies.')}</p>
       {!rates.data ? <Loading error={rates.error} rows={2} /> : rates.data.length ? (
-        <div className="table-wrap"><table><thead><tr><th scope="col">{tr('Currency')}</th><th scope="col" className="right">{trf('In {currency}', { currency: session.org?.defaultCurrency ?? '' })}</th><th scope="col">{tr('Date')}</th></tr></thead><tbody>
-          {rates.data.map((r) => <tr key={r.from}><td>{r.from}</td><td className="right">{r.rate.toFixed(4)}</td><td>{formatDay(r.rateDate, session.org)}</td></tr>)}
+        <div className="table-wrap"><table><thead><tr><th scope="col">{tr('Currency')}</th><th scope="col" className="right">{trf('In {currency}', { currency: session.org?.defaultCurrency ?? '' })}</th><th scope="col">{tr('Date')}</th><th scope="col">{tr('Source')}</th></tr></thead><tbody>
+          {rates.data.map((r) => <tr key={r.from}><td>{r.from}</td><td className="right">{r.rate.toFixed(4)}</td><td>{formatDay(r.rateDate, session.org)}</td><td>{fxSourceLabel(r.source)}</td></tr>)}
         </tbody></table></div>
       ) : <p className="muted small">{tr('No rates saved yet; they arrive with the next scheduled run.')}</p>}
+      <CbeRates onChanged={rates.reload} />
     </div>
   );
 }

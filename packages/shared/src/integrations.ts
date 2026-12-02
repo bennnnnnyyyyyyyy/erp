@@ -49,7 +49,16 @@ export type IntegrationSettings = {
   lastDeliveryAt: string | null;
 };
 
+/** source: 'cbe:mid' (a typed Central Bank of Egypt rate), 'frankfurter', 'frankfurter:fallback' (no usable CBE rate), 'same currency'. */
 export type FxRate = { from: string; to: string; rate: number; rateDate: string; source: string };
+
+/** sql/132: where a company's rates come from, and which CBE rate it uses. Changed by the owner or a head accountant. */
+export const FX_RATES_FROM = ['cbe', 'reference'] as const;
+export const FX_CBE_RATES = ['mid', 'buy', 'sell'] as const;
+export type FxSettings = { ratesFrom: (typeof FX_RATES_FROM)[number]; cbeRate: (typeof FX_CBE_RATES)[number]; canEdit: boolean };
+
+/** A Central Bank of Egypt rate typed by the company: EGP for 1 unit of the currency. */
+export type CbeRate = { id: string; rateDate: string; currency: string; buy: number; sell: number };
 
 /** "Check connection" (sql/082): one real, harmless call to the provider with the saved details, and what came back. */
 export type IntegrationCheck = {
