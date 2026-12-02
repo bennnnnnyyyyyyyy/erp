@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-02 — Tax Authority sending, part 1a: queue, send job, callback, one tax number (sql/128 + test 125, not applied)
+## 2026-12-02 — Tax Authority sending, part 1a: queue, send job, callback, one tax number (sql/128 + test 125, applied to live)
 
 **Objective.** Accounting plan job 1a (Ben's answers of 2 Dec 2026, through erp-master): everything for sending invoices and notes
 to the Egyptian Tax Authority (ETA) that needs no outside access. PreProd registration (Ben) and the e-seal signer are job 1b.
@@ -31,10 +31,11 @@ to the Egyptian Tax Authority (ETA) that needs no outside access. PreProd regist
   Arabic drafts in `i18nEta.ts`.
 
 **Database / System Result.** Rolled-back dry run on live: the migration's checks all true; test 125 passed; 29 older tests that touch
-the same functions passed with 128 in place. Not applied.
+the same functions passed with 128 in place. Applied to live 2 Dec 2026 by erp-master with Ben's yes (it copies existing
+ETA tax ids into empty customer tax numbers); test 125 on live: ALL TESTS PASSED (everything rolled back).
 
 **Safety Status.** typecheck, vitest and biome results are in the hand-over to erp-master. Not verified against ETA: nothing has been
-sent (no PreProd login yet). After apply: run test 125 on live; then, with PreProd credentials, job 1b sends a first invoice.
+sent (no PreProd login yet). Next: with PreProd credentials, job 1b sends a first invoice.
 
 ## 2026-12-02 — Chart of accounts: Grant's additions (sql/127 + test 124, applied to live)
 
