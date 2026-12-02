@@ -17,16 +17,18 @@ import { OrderF } from './OrderF';
 import { OrdersD } from './OrdersD';
 import { OrdersE } from './OrdersE';
 import { OrdersF } from './OrdersF';
+import { PAGES_I2 } from './pagesI2';
 import './orders.css';
 import './ci.css';
 
 // The sales section's new versions, by screen and letter (Ben, 2 Dec 2026: three new, ERP-informed versions per screen). The ideas
-// behind each are in .temp/erp-patterns/sales.md; the names the Lab shows are in labels.ts.
+// behind each are in .temp/erp-patterns/sales.md; the names the Lab shows are in labels.ts. Round 2 (2 Dec 2026, night: three more from each
+// of Ben's picks, .temp/track-c/critique-sales.md) comes from pagesI2 / pagesO2 / pagesC2.
 export const PAGES: Record<string, Record<string, AltPage>> = {
   bxorders: { D: OrdersD, E: OrdersE, F: OrdersF },
   bxorder: { D: OrderD, E: OrderE, F: OrderF },
   bxcustomers: { E: CustomersE, F: CustomersF, G: CustomersG },
   bxcustomer: { D: CustomerD, E: CustomerE, F: CustomerF },
-  bxinvoices: { E: InvoicesE, F: InvoicesF, G: InvoicesG },
-  bxinvoice: { E: InvoiceE, F: InvoiceF, G: InvoiceG },
+  bxinvoices: { E: InvoicesE, F: InvoicesF, G: InvoicesG, ...PAGES_I2.bxinvoices },
+  bxinvoice: { E: InvoiceE, F: InvoiceF, G: InvoiceG, ...PAGES_I2.bxinvoice },
 };

@@ -1,6 +1,7 @@
+import { LABELS_I2 } from './labelsI2';
 // The sales section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows, e.g. "E: NetSuite-style saved search with a summary row".
-export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = {
+const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   bxorders: [
     { value: 'D', label: 'D: Odoo-style board by stage, with the waiting columns wide', ar: 'D: لوحة حسب المرحلة على طريقة Odoo، والأعمدة المنتظرة عريضة' },
     { value: 'E', label: 'E: NetSuite-style saved search with a summary row and highlighting', ar: 'E: بحث محفوظ على طريقة NetSuite مع صف ملخص وتمييز' },
@@ -32,3 +33,8 @@ export const LABELS: Record<string, { value: string; label: string; ar: string }
     { value: 'G', label: 'G: Zoho Books-style payment beside the invoice, with the books entry', ar: 'G: الدفعة بجانب الفاتورة على طريقة Zoho Books مع القيد المحاسبي' },
   ],
 };
+
+/** Round 1 plus round 2 (from Ben's picks). */
+export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
+  [...new Set([...Object.keys(BASE), ...Object.keys(LABELS_I2)])].map((k) => [k, [...(BASE[k] ?? []), ...(LABELS_I2[k] ?? [])]]),
+);
