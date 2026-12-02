@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DateInput } from '../components/DateInput';
 import { useLabChoice } from '../lib/labChoice';
 import { act, CUSTOMER_FACTS, type Data, errText, itemOf, type Order, type Status, useData, warehouseName } from './data';
 import { Icon } from './icons';
@@ -208,7 +209,7 @@ function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
               <label className="bx-f"><span>{t('status')}</span><select value={view} onChange={(e) => setView(e.target.value as View)}>{(Object.keys(VIEW_KEY) as View[]).map((v) => <option key={v} value={v}>{v === 'all' ? t('allStatuses') : t(VIEW_KEY[v])}</option>)}</select></label>
               <label className="bx-f"><span>{t('customer')}</span><select value={fCust} onChange={(e) => setFCust(e.target.value)}><option value="">{t('allCustomers')}</option>{d.customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
               <label className="bx-f"><span>{t('warehouse')}</span><select value={fWh} onChange={(e) => setFWh(e.target.value)}><option value="">{t('allWarehouses')}</option>{d.warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-              <label className="bx-f"><span>{t('dateFrom')}</span><input type="date" value={fFrom} onChange={(e) => setFFrom(e.target.value)} /></label>
+              <label className="bx-f"><span>{t('dateFrom')}</span><DateInput value={fFrom} onChange={(e) => setFFrom(e.target.value)} /></label>
             </div>
           </aside>
         ) : null}
