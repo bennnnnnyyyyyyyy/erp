@@ -1,4 +1,5 @@
 import { type ComponentType, type ReactNode, useContext, useState } from 'react';
+import { DEMO_ORG_NAME } from '../../lib/demo';
 import { SessionContext } from '../../session';
 import { useI18n } from '../../lib/i18n';
 import type { Data } from '../data';
@@ -30,9 +31,10 @@ export function useW<T extends Dict>(dict: T) {
   return { t, ar };
 }
 
-/** The signed-in company's name, from the session (the sample company in the Lab); never typed into a page. */
+/** The signed-in company's name, from the session; without one (the sample screens in the Lab), the sample company's own record.
+ *  Never typed into a page. */
 export function useCompanyName(): string {
-  return useContext(SessionContext)?.session.org?.name ?? '';
+  return useContext(SessionContext)?.session.org?.name ?? DEMO_ORG_NAME;
 }
 
 /** A small folding block, for pages that fold their parts. */

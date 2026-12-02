@@ -80,7 +80,7 @@ export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; la
   const amt = (v: number) => (Math.round(v / 100) || 0).toLocaleString('en-US');
   return (
     <div className="xr-wf-wrap">
-      <svg className="xr-wf" viewBox={`0 0 ${n * W} ${H}`} style={{ minInlineSize: `${n * 64}px` }} role="img" aria-label={label}>
+      <svg className="xr-wf" viewBox={`0 0 ${n * W} ${H}`} style={{ minInlineSize: `${n * 64}px`, maxInlineSize: `${n * 110}px` }} role="img" aria-label={label}>
         <line x1={0} x2={n * W} y1={y(0)} y2={y(0)} className="xr-wf-zero" />
         {bars.map((b, i) => {
           const y1 = y(Math.max(b.from, b.to)), h = Math.max(1, Math.abs(y(b.from) - y(b.to)));

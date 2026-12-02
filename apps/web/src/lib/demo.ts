@@ -33,6 +33,8 @@ const org: OrgSettings = {
   dateFormat: 'DD/MM/YYYY',
   language: 'en' as const,
 };
+/** The sample company's name, for screens that run without a session (the new ERP screens in the Lab). */
+export const DEMO_ORG_NAME = org.name;
 
 const members: Member[] = [
   { id: 'm1', userId: 'u1', email: 'owner@demo.example', name: 'Layla Hassan', role: 'owner', status: 'active', joinedAt: ago(900), lastSignInAt: ago(1) },
