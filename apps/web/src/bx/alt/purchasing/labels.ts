@@ -1,4 +1,5 @@
 import { LABELS_P2B } from './labelsP2B';
+import { LABELS_P2O } from './labelsP2O';
 // The purchasing section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows.
 const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
@@ -35,7 +36,7 @@ const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
 };
 
 /** Round 1 plus round 2 (2 Dec 2026, night: three more from each of Ben's picks; .temp/track-c/critique-purchasing.md). */
-const ROUND2 = [LABELS_P2B];
+const ROUND2 = [LABELS_P2O, LABELS_P2B];
 export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
   [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
 );
