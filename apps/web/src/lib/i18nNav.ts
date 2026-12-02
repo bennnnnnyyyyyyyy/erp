@@ -136,6 +136,7 @@ export const NAV_AR: Record<string, string> = {
   Transfers: 'التحويلات',
   'Statement of account': 'كشف حساب',
   'VAT summary': 'ملخص ضريبة القيمة المضافة',
+  'Withholding tax': 'ضريبة الخصم من المنبع',
   Branches: 'الفروع',
   'Import from a file': 'الاستيراد من ملف',
   // integrations (wave 1)

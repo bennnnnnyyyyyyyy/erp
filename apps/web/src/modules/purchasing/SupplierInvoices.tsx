@@ -23,6 +23,7 @@ import { BackLink, Link, useParam } from '../../lib/router';
 import { PaymentsAgainst } from '../finance/FinanceRecords';
 import { UnpaidBills } from './UnpaidBills';
 import { SupplierNotes } from './SupplierNotes';
+import { BillWht } from './BillWht';
 import { PurchaseVatFields, emptyPurchaseVat, purchaseVatOk, purchaseVatPayload, type PurchaseVat } from '../finance/PurchaseVatFields';
 
 import { TheirCodeCell, TheirCodeHeader, codesFor, usePartyCodes } from '../inventory/PartyCodes';
@@ -184,6 +185,7 @@ export function SupplierInvoicePage() {
         </tbody>
       </table></div>
       <SupplierNotes billId={inv.id} currency={inv.currency} lines={inv.lines} itemOf={itemOf} onChanged={invoice.reload} />
+      <BillWht billId={inv.id} currency={inv.currency} />
       <PaymentsAgainst field="supplierInvoiceId" id={inv.id} totalMinor={due} currency={inv.currency} />
       <Attachments entityType="supplier_bill" entityId={inv.id} />
       <Notes entityType="supplier_bill" entityId={inv.id} />

@@ -313,7 +313,13 @@ purchasingRoutes.put('/suppliers/:id/terms', requirePermission('purchasing.suppl
 purchasingRoutes.get('/wht', requirePermission('purchasing.suppliers.read'), async (c) => {
   const settings = await callRpc<Record<string, unknown>>(userDb(c), 'fin_wht_settings', {});
   const { data, error } = await readAllPages((from, to) =>
-    userDb(c).from('pur_suppliers').select('id, wht_rate_id').eq('org_id', orgOf(c)).not('wht_rate_id', 'is', null).order('id').range(from, to),
+    userDb(c)
+      .from('pur_suppliers')
+      .select('id, wht_rate_id')
+      .eq('org_id', orgOf(c))
+      .not('wht_rate_id', 'is', null)
+      .order('id')
+      .range(from, to),
   );
   if (error) throw error;
   const rows = (data ?? []) as { id: string; wht_rate_id: string | null }[];

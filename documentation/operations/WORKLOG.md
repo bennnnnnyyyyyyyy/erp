@@ -11,6 +11,52 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 — Withholding tax (sql/131 + test 128, dry run passed, not yet applied)
+
+**Objective.** Accounting plan job 2. Ben's answers of 2 Dec 2026: Q5 each payment keeps back its share of the tax (pro rata);
+Q6 the tax category is on the supplier and a bill can change it. Grant's numbers are seed data and settings: 1% contracting and
+supplies, 3% services, 5% commissions; tax only when the bill before VAT is over EGP 300; the base is the bill before VAT.
+
+**Actions Completed.**
+- `sql/131_fin_withholding_tax.sql`:
+  - Settings in `organizations.settings` (`wht_on`, `wht_threshold_minor`, default 30000). Rates are `tax_rates` of type T4 (ETA
+    W001-W016). `fin_set_wht` adds the four rates the first time it is switched on, if the company has none.
+    `fin_save_wht_rate`, `fin_remove_wht_rate` (refused while a supplier uses the rate), `fin_wht_settings`.
+  - `pur_suppliers.wht_rate_id` (null = not subject) with `pur_set_supplier_wht`. `pur_supplier_invoices.wht_override` and
+    `wht_rate_id` with `pur_set_bill_wht` (only before the bill's first payment). `pur__bill_wht` / `pur_bill_wht`: base = net
+    with approved supplier notes; tax when WHT is on and the base is over the threshold.
+  - `fin_payments`: `wht_minor`, `wht_base_minor`, `wht_rate`, `wht_rate_id`, `wht_certificate`. `amount_minor` stays what the
+    payment settles (cash + tax), so every "paid / still owed" sum is unchanged; the cash is `amount_minor - wht_minor`.
+  - `fin_record_payment` keeps its signature and calls the new internal `fin__record_payment` (sql/094's body). On a supplier
+    bill it keeps back the payment's share; the payment that clears the bill takes the rest. `fin_record_receipt_wht`: a
+    customer receipt with the tax the customer withheld and its certificate number (the cash may be 0).
+  - `acc__post_payment` (from 051): Cr 2873 WHT payable on a supplier payment; Dr 1813 WHT deducted by customers on a receipt.
+    The money line is the cash only, so bank statement matching (ledger lines) needs no change.
+  - New table `fin_wht_remittances` (org_id, RLS owner/admin, select only, append-only, lock date, the same cash box / bank
+    rules as a payment); `fin_pay_wht` (never more than is still owed for the quarter), posted Dr 2873 / Cr money.
+  - `fin_wht_report(quarter start)`: per payment and per rate, what customers withheld with certificates, paid, still owed.
+- `sql/tests/128_fin_withholding_tax.sql` W1-W12 (rates seeded once; bill tax; pro-rata share; last payment; overpayment;
+  posting; fixed after payment; threshold and "none"; customer certificate; paying the Tax Authority; report; isolation,
+  append-only, internal function closed).
+- API: finance `GET/PUT /wht`, `POST /wht/rates`, `PUT/DELETE /wht/rates/:id`, `POST /wht/payments`, `GET /wht/report`
+  (`?format=csv`); `POST /payments` takes `whtMinor` + `whtCertificate` on a customer receipt; payments show `whtMinor`,
+  `cashMinor`, `whtCertificate` (read on their own, so lists still work before the update). Purchasing `GET /wht`,
+  `PUT /suppliers/:id/wht`, `GET/PUT /supplier-invoices/:id/wht`. Test `apps/api/test/wht.test.ts`.
+- Old UI: Finance → Withholding tax (`apps/web/src/modules/finance/Wht.tsx`: settings, rates, quarterly report with CSV, pay the
+  Tax Authority); the payment form shows the tax kept back and asks for the cash, and a receipt takes the customer's tax and
+  certificate (`Finance.tsx`); the supplier dialog has a WHT rate (`trade/common.tsx`); the bill page shows its WHT and can
+  change it (`purchasing/BillWht.tsx`). Arabic drafts in `apps/web/src/lib/i18nAccounting.ts` and `i18nNav.ts`.
+
+**Database / System Result.** Not applied. Rolled-back dry run on live (2 Dec 2026): the end checks all true (5 payment
+columns, supplier column, RLS on, insert not granted, inner function closed, payment function callable, 0 payments with WHT);
+test 128 passed; 30 older tests passed with 131 in place (020 023 024 030 034 035 041 042 045 046 052 053 054 057 061 064 066
+072 078 082 083 084 085 086 087 088 089 113 126 127).
+
+**Safety Status.** Not destructive: new columns with defaults, one new table, functions replaced from their latest versions,
+nothing dropped, no existing rows changed, nothing switched on (WHT stays off until an owner or admin switches it on). Existing
+payments keep `wht_minor = 0`, so their entries and totals are the same. Not done here: sending WHT to the ETA (form 41) and
+a printed certificate for suppliers; the new-UI version of these screens (line sent to erp-master for the plan, §2.4).
+
 ## 2026-12-02 — Price differences: goods in stock and goods sold (sql/130 + test 127, applied to live)
 
 **Objective.** Accounting plan job 4 (Ben's answers of 2 Dec 2026, Q7: one in-stock / sold rule everywhere). When the supplier bills

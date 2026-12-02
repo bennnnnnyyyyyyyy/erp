@@ -40,7 +40,10 @@ describe('withholding tax routes', () => {
 
   it('a receipt with tax withheld by the customer uses its own database function; a bill payment keeps the old one', () => {
     const finance = read('modules/finance/routes.ts');
-    const post = finance.slice(finance.indexOf("financeRoutes.post('/payments'"), finance.indexOf("financeRoutes.post('/payments/:id/void'"));
+    const post = finance.slice(
+      finance.indexOf("financeRoutes.post('/payments'"),
+      finance.indexOf("financeRoutes.post('/payments/:id/void'"),
+    );
     expect(post).toContain("'fin_record_receipt_wht'");
     expect(post).toContain("'fin_record_payment'");
     expect(post).toContain("direction !== 'in' || !ids.customer");
