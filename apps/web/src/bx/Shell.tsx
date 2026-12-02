@@ -5,6 +5,7 @@ import { useTheme } from '../lib/theme';
 import { Icon, type IconName } from './icons';
 import { RoleCentre } from './RoleCentre';
 import { AltGate } from './alt/gate';
+import { useCompanyName } from './alt/kit';
 import { areaPage, screenOfPath } from './routes';
 import { SalesOrder } from './SalesOrder';
 import { SalesOrders } from './SalesOrders';
@@ -84,11 +85,12 @@ function AppBar({ onMenu }: { onMenu: () => void }) {
   const { t, ar } = useT();
   const { setPersonalLang } = useI18n();
   const { dark, toggle } = useTheme();
+  const company = useCompanyName();
   return (
     <header className="bx-bar">
       <button type="button" className="bx-icon-btn bx-only-phone" onClick={onMenu} aria-label={t('menu')}><Icon name="menu" /></button>
       <span className="bx-brand"><span className="bx-brand-mark" aria-hidden="true">B</span><span className="bx-brand-name">{t('appName')}</span></span>
-      <span className="bx-company">Demo Trading Co.<small>{t('sample')}</small></span>
+      <span className="bx-company">{company || t('sampleCompany')}<small>{t('sample')}</small></span>
       <label className="bx-search">
         <Icon name="search" size={16} />
         <input type="search" placeholder={t('search')} aria-label={t('search')} />

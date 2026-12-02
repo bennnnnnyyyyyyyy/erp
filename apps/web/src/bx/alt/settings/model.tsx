@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Data } from '../../data';
 import { PEOPLE } from '../../data';
 import { Icon } from '../../icons';
-import { useW } from '../kit';
+import { useCompanyName, useW } from '../kit';
 import { SW } from './words';
 
 // Settings (bx/alt/settings): the sample company's settings as one piece of page state, and the blocks each settings page is made of.
@@ -32,8 +32,9 @@ export const COLOURS = ['#1b1a18', '#1d4e9e', '#0f6b3c', '#8b1e46', '#8a5300'];
 export const HOLD_ID = 'wq';
 
 export function useSettings(w: W) {
+  const company = useCompanyName();
   const [s, setS] = useState<S>(() => ({
-    name: w.t('sampleCompany'), taxNo: '412-558-903', cr: '128844', address: w.t('sampleAddress'), colour: COLOURS[0]!, footer: w.t('sampleFooter'), both: true,
+    name: company || w.t('sampleCompany'), taxNo: '412-558-903', cr: '128844', address: w.t('sampleAddress'), colour: COLOURS[0]!, footer: w.t('sampleFooter'), both: true,
     weekStart: 'sat', activity: '', token: false,
     numbers: {
       invoice: { prefix: 'INV-', year: true, digits: 5, next: 1 }, order: { prefix: 'SO-', year: false, digits: 4, next: 13 },

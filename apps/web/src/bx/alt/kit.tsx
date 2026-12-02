@@ -1,4 +1,5 @@
-import { type ComponentType, type ReactNode, useState } from 'react';
+import { type ComponentType, type ReactNode, useContext, useState } from 'react';
+import { SessionContext } from '../../session';
 import { useI18n } from '../../lib/i18n';
 import type { Data } from '../data';
 import type { Go } from '../Shell';
@@ -27,6 +28,11 @@ export function useW<T extends Dict>(dict: T) {
     return s;
   };
   return { t, ar };
+}
+
+/** The signed-in company's name, from the session (the sample company in the Lab); never typed into a page. */
+export function useCompanyName(): string {
+  return useContext(SessionContext)?.session.org?.name ?? '';
 }
 
 /** A small folding block, for pages that fold their parts. */
