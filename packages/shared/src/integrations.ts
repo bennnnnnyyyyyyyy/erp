@@ -75,6 +75,7 @@ export const PROVIDER_KINDS = [
   'anthropic',
   'grok',
   'openrouter',
+  'eta',
 ] as const;
 /** The AI providers that can read a picture or PDF of a bill (sql/108 core__ai_reader_kinds). Only with the company's own key. */
 export const AI_READER_KINDS = ['openai', 'gemini', 'anthropic', 'grok', 'openrouter', 'ollama'] as const;
@@ -82,7 +83,7 @@ export type AiReaderKind = (typeof AI_READER_KINDS)[number];
 /** Every AI provider: each needs the owner's acceptance of the AI notice. */
 export const AI_PROVIDER_KINDS = ['openai', 'elevenlabs', 'ollama', 'gemini', 'anthropic', 'grok', 'openrouter'] as const;
 export type ProviderKind = (typeof PROVIDER_KINDS)[number];
-export type ProviderGroup = 'payments' | 'shipping' | 'store' | 'ai' | 'people';
+export type ProviderGroup = 'payments' | 'shipping' | 'store' | 'ai' | 'people' | 'tax';
 
 export type ProviderField = {
   key: string;
@@ -310,6 +311,30 @@ export const PROVIDERS: readonly ProviderDef[] = [
         required: true,
         placeholder: 'hrk_…',
         help: 'In the HR app: Settings → Integrations → ERP → Create ERP key. It is shown once there.',
+      },
+    ],
+  },
+  {
+    // Tax Authority e-invoicing (sql/128). The company registers our system on the ETA portal and gets a client ID and secret for it.
+    // The callback address and key are made in Settings, E-invoicing (the key is shown once there), so there is no webhookPath here.
+    kind: 'eta',
+    group: 'tax',
+    name: 'Tax Authority (e-invoicing)',
+    summary: 'Sends each issued invoice and approved credit or debit note to the Egyptian Tax Authority, and shows its answer.',
+    fields: [
+      {
+        key: 'client_id',
+        label: 'Client ID',
+        secret: false,
+        required: true,
+        help: 'On the ETA portal: your ERP system registration, Client ID.',
+      },
+      {
+        key: 'client_secret',
+        label: 'Client secret',
+        secret: true,
+        required: true,
+        help: 'Shown with the client ID on the ETA portal.',
       },
     ],
   },

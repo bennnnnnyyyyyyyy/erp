@@ -85,10 +85,12 @@ export function InvoicePrintPage() {
   const emailTo = email ?? (serverMode ? (q?.customerEmail ?? '') : '');
   const phoneTo = phone ?? q?.customerPhone ?? d.customer?.phone ?? '';
 
-  async function record(channel: 'whatsapp' | 'email' | 'download' | 'print' | 'link', recipient?: string) {
+  // `word`: a download made from a Word template (sql/126): the record names the template and its language.
+  async function record(channel: 'whatsapp' | 'email' | 'download' | 'print' | 'link', recipient?: string, word?: { templateId: string; language: DocLanguage }) {
     if (!sendable) return;
     try {
-      await api(`/v1/sales/documents/${sendType}/${id}/sends`, { method: 'POST', body: JSON.stringify({ channel, mode: 'device', recipient: recipient ?? null, layout: lay, language: lang }) });
+      const how = word ? { layout: 'word', language: word.language, templateId: word.templateId } : { layout: lay, language: lang };
+      await api(`/v1/sales/documents/${sendType}/${id}/sends`, { method: 'POST', body: JSON.stringify({ channel, mode: 'device', recipient: recipient ?? null, ...how }) });
     } catch {
       // The record is for the history; a failed record never stops the person's print or send.
     }
@@ -206,7 +208,7 @@ export function InvoicePrintPage() {
           </label>
           <Button disabled={!!busy} onClick={doPrint}>{tr('Print')}</Button>
           <Button variant="outline" disabled={!!busy} onClick={doPdf}>{busy === 'pdf' ? tr('Making the PDF…') : tr('Download PDF')}</Button>
-          <WordDownload type={type} id={id} language={lang} fileBase={fileBase ?? 'document'} />
+          <WordDownload type={type} id={id} language={lang} fileBase={fileBase ?? 'document'} onDownloaded={(templateId, language) => void record('download', undefined, { templateId, language })} />
         </div>
 
         {canSend ? (

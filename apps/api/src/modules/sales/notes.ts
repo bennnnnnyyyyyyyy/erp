@@ -101,6 +101,8 @@ async function loadNotes(c: Context<AppEnv>, id?: string, invoiceId?: string) {
     id: r.id,
     number: r.number,
     kind: r.kind,
+    /** sql/129: 'goods' (returned or credited goods) or 'price' (price only: a discount or allowance, credit notes only). */
+    adjusts: typeof r.adjusts === 'string' ? r.adjusts : 'goods',
     invoiceId: r.invoice_id,
     customerId: r.customer_id,
     currency: r.currency,
@@ -158,6 +160,54 @@ export function registerNoteRoutes(routes: Hono<AppEnv>): void {
       p_kind: kind,
       p_reason: text(body.reason),
       p_lines: lines,
+    });
+    return ok(c, await oneNote(c, made.id), 201);
+  });
+
+  // A price-only credit note (sql/129): each line takes unitPriceMinor off each of qty units, as priced on the invoice. It posts
+  // to Sales discounts (413) when approved and never moves stock.
+  routes.post('/invoices/:id/price-notes', requirePermission('sales.notes.create'), async (c) => {
+    const invoiceId = idParam(c);
+    const body = await jsonBody(c);
+    if (!text(body.reason)) invalid('A reason is required');
+    const raw = Array.isArray(body.lines) ? body.lines : [];
+    const lines = raw.map((v) => {
+      const l = (v ?? {}) as Record<string, unknown>;
+      return { invoiceLineId: text(l.invoiceLineId), qty: Number(l.qty), unitPriceMinor: Number(l.unitPriceMinor) };
+    });
+    const bad = (l: (typeof lines)[number]) =>
+      !UUID_RE.test(l.invoiceLineId) ||
+      !Number.isFinite(l.qty) ||
+      l.qty <= 0 ||
+      !Number.isInteger(l.unitPriceMinor) ||
+      l.unitPriceMinor <= 0;
+    if (lines.length === 0 || lines.some(bad))
+      invalid('Add at least one line, each with an invoice line, a quantity above zero and the amount taken off each unit');
+    const made = await callRpc<{ id: string; number: string }>(userDb(c), 'sal_submit_price_note', {
+      p_invoice_id: invoiceId,
+      p_reason: text(body.reason),
+      p_lines: lines,
+    });
+    return ok(c, await oneNote(c, made.id), 201);
+  });
+
+  // A discount on the whole invoice (sql/129): amountMinor or percent, never both. The database spreads it over the invoice
+  // lines in proportion to their value, each line with its own VAT, as one price-only credit note.
+  routes.post('/invoices/:id/discount', requirePermission('sales.notes.create'), async (c) => {
+    const invoiceId = idParam(c);
+    const body = await jsonBody(c);
+    if (!text(body.reason)) invalid('A reason is required');
+    const amount = body.amountMinor === undefined || body.amountMinor === null ? null : Number(body.amountMinor);
+    const percent = body.percent === undefined || body.percent === null ? null : Number(body.percent);
+    if ((amount === null) === (percent === null)) invalid('Give an amount or a percent');
+    if (amount !== null && (!Number.isInteger(amount) || amount <= 0)) invalid('The amount must be a whole number above zero');
+    if (percent !== null && (!Number.isFinite(percent) || percent <= 0 || percent > 100))
+      invalid('The percent must be above 0 and at most 100');
+    const made = await callRpc<{ id: string; number: string }>(userDb(c), 'sal_submit_invoice_discount', {
+      p_invoice_id: invoiceId,
+      p_reason: text(body.reason),
+      p_amount_minor: amount,
+      p_percent: percent,
     });
     return ok(c, await oneNote(c, made.id), 201);
   });

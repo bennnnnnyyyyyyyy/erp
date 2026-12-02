@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Attachments } from '../../components/Attachments';
+import { ChangedNotice } from '../../components/ChangedNotice';
 import { AmountField, TextField } from '../../components/Fields';
 import { Notes } from '../../components/Notes';
 import { parseAmount } from '../../lib/numbers';
@@ -27,6 +28,8 @@ import { unitText } from '../../lib/lineUnits';
 // The demo and real module use the same response shape; the real receipt posts to the inventory ledger.
 
 const money = (minor: number, currency = 'EGP') => formatMoney({ amountMinor: minor, currency });
+// Live updates (lib/liveChanges.ts): an order changes when it is approved, confirmed, received or billed.
+const LIVE_PURCHASE_ORDERS = ['purchase_order', 'supplier_invoice'] as const;
 const STATUS: Record<PurchaseOrder['status'], string> = { ordered: 'Awaiting receipt', received: 'Received', cancelled: 'Cancelled' };
 /** The order's state in words: waiting for approval and rejected (sql/069) come before the receipt states. */
 /** An open order whose promised date (sql/073) is before today, in the company's own calendar. */
@@ -51,7 +54,7 @@ export function Suppliers() {
 
 export function PurchaseOrders() {
   const cat = useCatalog();
-  const orders = usePaged<PurchaseOrder>('/v1/purchasing/orders', 200);
+  const orders = usePaged<PurchaseOrder>('/v1/purchasing/orders', 200, undefined, LIVE_PURCHASE_ORDERS);
   const suppliers = useLoad(() => api<Party[]>('/v1/purchasing/suppliers'));
   const session = useSession();
   const supplier = (id: string) => suppliers.data?.find((s) => s.id === id)?.name ?? id;
@@ -213,11 +216,12 @@ export function PurchaseOrderPage() {
   const id = useParam('id');
   const session = useSession();
   const cat = useCatalog();
-  const order = useLoad(() => api<PurchaseOrder>(`/v1/purchasing/orders/${id}`));
+  const [receiving, setReceiving] = useState(false);
+  // while the receive form is open, a change shows "This changed: reload" instead of reloading under the person's typing
+  const order = useLoad(() => api<PurchaseOrder>(`/v1/purchasing/orders/${id}`), { live: LIVE_PURCHASE_ORDERS, editing: () => receiving });
   const suppliers = useLoad(() => api<Party[]>('/v1/purchasing/suppliers'));
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [receiving, setReceiving] = useState(false);
   const o = order.data;
   const canReceive = hasPermission(session.permissions, 'purchasing.orders.receive');
   const canManageOrder = hasPermission(session.permissions, 'purchasing.orders.manage');
@@ -299,6 +303,7 @@ export function PurchaseOrderPage() {
       </div>
 
       {result && <p className={result.ok ? 'notice' : 'error notice'}>{result.text}</p>}
+      <ChangedNotice loaded={order} />
 
       <OrderApproval order={o} canDecide={hasPermission(session.permissions, 'purchasing.orders.approve')} mine={o.createdBy === session.userId}
         onDone={(text) => { setResult({ ok: true, text }); order.reload(); }} />

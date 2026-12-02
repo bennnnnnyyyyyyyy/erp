@@ -20,7 +20,7 @@ import { parseAmount, toMinor } from '../../lib/numbers';
 import { SearchSelect } from '../../components/SearchSelect';
 import { useLoad } from '../../lib/useLoad';
 import { useSession } from '../../session';
-import { checkPhone, FIELD_MAX, formatMoney, hasPermission, PHONE_RULE_MESSAGE, vatLine, vatLineInclusive } from '@erp/shared';
+import { checkPhone, FIELD_MAX, formatMoney, hasPermission, matchBarcode, PHONE_RULE_MESSAGE, vatLine, vatLineInclusive } from '@erp/shared';
 import { AmountField, BankAccountField, EmailField, fieldOk, PhoneField, RegistryField, TextField, usePhoneRegion } from '../../components/Fields';
 
 import { tr, trf } from '../../lib/i18n';
@@ -412,7 +412,8 @@ export function useOrderForm(props: OrderFormProps) {
   async function addScanned(code: string) {
     setScanning(false);
     setScanned(null);
-    let item = (cat.items.data ?? []).find((it) => it.barcode === code);
+    // the exact code first, then the same product number with or without its check digit or leading zeros (fix 2 Dec 2026)
+    let item = matchBarcode(code, cat.items.data ?? [], (it) => it.barcode);
     if (!item) {
       try {
         item = await api<DemoItem>(`/v1/inventory/items/by-barcode/${encodeURIComponent(code)}`);

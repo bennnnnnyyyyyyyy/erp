@@ -43,6 +43,8 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
   const [date, setDate] = useState('');
   const [vat, setVat] = useState('');
   const [qty, setQty] = useState<Record<string, string>>({});
+  // sql/130: the bill's own price per order line (as typed); empty = the order price
+  const [price, setPrice] = useState<Record<string, string>>({});
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
@@ -64,6 +66,8 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
       setVat(r.draft.taxMinor === null ? '' : String(r.draft.taxMinor / 10 ** minorUnitsFor(r.order?.currency ?? r.bill.currency ?? 'EGP')));
     }
     setQty(Object.fromEntries(r.draft.lines.map((l) => [l.orderLineId, String(l.qty)])));
+    const sc = 10 ** minorUnitsFor(r.order?.currency ?? r.bill.currency ?? 'EGP');
+    setPrice(Object.fromEntries(r.draft.lines.flatMap((l) => (l.unitCostMinor === undefined ? [] : [[l.orderLineId, String(l.unitCostMinor / sc)]]))));
   };
 
   async function read(f: File) {
@@ -103,13 +107,24 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
 
   const blocked = Boolean(result?.warnings.some((w) => w.code === 'no_received_order'));
   const chosen = useMemo(
-    () => (result?.orderLines ?? []).flatMap((l) => (parseAmount(qty[l.orderLineId] ?? '') > 0 ? [{ orderLineId: l.orderLineId, qty: parseAmount(qty[l.orderLineId] ?? '') }] : [])),
-    [result, qty],
+    () =>
+      (result?.orderLines ?? []).flatMap((l) => {
+        const q = parseAmount(qty[l.orderLineId] ?? '');
+        if (!(q > 0)) return [];
+        const t = price[l.orderLineId] ?? '';
+        const p = t.trim() === '' ? l.unitCostMinor : Math.round(parseAmount(t) * scale);
+        return [{ orderLineId: l.orderLineId, qty: q, ...(Number.isFinite(p) && p !== l.unitCostMinor ? { unitCostMinor: p } : {}) }];
+      }),
+    [result, qty, price, scale],
   );
 
   const amountsOk =
     fieldOk.amount(vat, { decimals: minorUnitsFor(currency) }) &&
-    (result?.orderLines ?? []).every((l) => fieldOk.amount(qty[l.orderLineId] ?? '', { decimals: 3, max: Math.round((l.receivedQty - l.billedQty) * 1000) / 1000 }));
+    (result?.orderLines ?? []).every(
+      (l) =>
+        fieldOk.amount(qty[l.orderLineId] ?? '', { decimals: 3, max: Math.round((l.receivedQty - l.billedQty) * 1000) / 1000 }) &&
+        fieldOk.amount(price[l.orderLineId] ?? '', { decimals: minorUnitsFor(currency) }),
+    );
 
   async function save() {
     if (!result?.draft.supplierId || !result.order || !file) return;
@@ -251,6 +266,7 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
                           {tr('Order price')}
                         </th>
                         <th scope="col">{tr('Quantity on this invoice')}</th>
+                        <th scope="col">{tr('Price on the bill')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -283,6 +299,14 @@ export function ScanBill({ suppliers, onSaved }: { suppliers: Supplier[]; onSave
                                 max={left}
                                 value={qty[ol.orderLineId] ?? ''}
                                 onChange={(v) => setQty((q) => ({ ...q, [ol.orderLineId]: v }))}
+                              />
+                            </td>
+                            <td>
+                              <AmountField
+                                ariaLabel={trf('Price on the bill for {item}', { item: `${ol.sku} · ${ol.name}` })}
+                                decimals={minorUnitsFor(currency)}
+                                value={price[ol.orderLineId] ?? String(ol.unitCostMinor / scale)}
+                                onChange={(v) => setPrice((p) => ({ ...p, [ol.orderLineId]: v }))}
                               />
                             </td>
                           </tr>

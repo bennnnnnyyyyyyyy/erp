@@ -12,6 +12,7 @@ import {
   documentJson,
   fmtDec,
   mul,
+  netUnitPrice,
   num,
   parseDec,
   parseDoc,
@@ -417,5 +418,24 @@ describe('from our invoice to an ETA document', () => {
   it('carries references for a credit note', () => {
     const { input } = toEtaInput(source({ kind: 'credit', references: ['5Z40TP7SXAKADVH8WX71PXNE10'] }));
     expect(buildDocument(input!).doc.references).toEqual(['5Z40TP7SXAKADVH8WX71PXNE10']);
+  });
+  it("uses the line's own tax rate over the item's default (sql/086)", () => {
+    const five = { taxType: 'T1', subType: 'V001', rate: '5' };
+    const { input, issues } = toEtaInput(source({ lines: [{ item: cream, qty: 2, unitPriceMinor: 10000, tax: five, netMinor: 20000 }] }));
+    expect(issues).toEqual([]);
+    expect(input!.lines[0]!.taxes).toEqual([{ taxType: 'T1', subType: 'V001', rate: '5' }]);
+    expect(input!.lines[0]!.unitPriceEGP).toBe('100.00');
+    const none = toEtaInput(source({ lines: [{ item: cream, qty: 1, unitPriceMinor: 100, tax: null }] }));
+    expect(none.input!.lines[0]!.taxes).toEqual([]);
+    expect(none.issues.map((x) => x.code)).toEqual(['NO_TAX_RATE']);
+  });
+  it('works the unit price back from the net amount when the price included VAT (sql/093)', () => {
+    // 3 at 114.00 including 14% VAT: net 300.00, so 100.00 each before tax
+    const { input } = toEtaInput(source({ lines: [{ item: cream, qty: 3, unitPriceMinor: 11400, tax: vat, netMinor: 30000 }] }));
+    expect(input!.lines[0]!.unitPriceEGP).toBe('100.00000');
+    expect(fmtDec(buildDocument(input!).totals.totalAmount)).toBe('342.00');
+    expect(netUnitPrice(1000, 3)).toBe('3.33333');
+    expect(netUnitPrice(1000, '0.5')).toBe('20.00000');
+    expect(netUnitPrice(1000, 0)).toBeNull();
   });
 });

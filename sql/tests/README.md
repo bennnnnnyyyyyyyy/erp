@@ -113,6 +113,7 @@ The earlier table covers tests through 055. These later scripts are also part of
 | 091_inv_item_group_read.sql | Regression guard for reading inv_items.group_id |
 | 092_column_grants.sql | Guard for column-level grants on signed-in reads |
 | 093_sal_prices.sql | Supplier costs, sales prices, price lists, roles and isolation |
+| 124_acc_chart_additions.sql | Grant's 19 chart additions (sql/127): new and older charts, three roles, skipped codes, statement lines, users cannot run it, isolation |
 
 Not covered here: the real-login path through PostgREST. That is checked by [`scripts/real-login-check.mjs`](../../scripts/real-login-check.mjs) (needs a real user; see its header).
 

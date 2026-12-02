@@ -241,6 +241,8 @@ export function buildDraft(
   if (order && bill.currency && bill.currency !== order.currency)
     warnings.push(W('currency_differs', 'The bill is in {bill}; the order is in {order}.', { bill: bill.currency, order: order.currency }));
 
+  // sql/130: the bill's own price per order line (minor units, per order unit), when it differs from the order
+  const billPrice = new Map<string, number>();
   const matches = order ? matchLines(bill.lines, orderLines) : bill.lines.map(() => ({ orderLineId: null, how: null }));
   const lines: BillScanLine[] = bill.lines.map((l, index) => {
     const m = matches[index] ?? { orderLineId: null, how: null };
@@ -265,11 +267,12 @@ export function buildDraft(
     } else if (qty < left) lw.push(W('qty_less', 'The bill says {bill}; {left} were received and not yet billed.', { bill: qty, left }));
     if (l.unitPrice !== null) {
       const billMinor = (l.unitPrice * scale) / factor;
-      if (Math.abs(billMinor - ol.unitCostMinor) >= 0.5)
+      if (Math.abs(billMinor - ol.unitCostMinor) >= 0.5) {
+        billPrice.set(ol.orderLineId, Math.round(billMinor));
         lw.push(
           W(
             'price_differs',
-            'Price is not the same as the order: the bill says {bill}, the order says {order} ({diff} for each unit). The bill is saved at the order price: correct the order or ask the supplier for a credit note.',
+            "Price is not the same as the order: the bill says {bill}, the order says {order} ({diff} for each unit). The bill is saved at the bill's price: the difference goes into the stock cost for the goods still in stock, and to the cost of goods sold for the rest.",
             {
               bill: money(billMinor),
               order: money(ol.unitCostMinor),
@@ -277,6 +280,7 @@ export function buildDraft(
             },
           ),
         );
+      }
     }
     if (l.vatRate !== null && ol.vatRate !== null && Math.abs(l.vatRate - Number(ol.vatRate)) > 0.001)
       lw.push(
@@ -331,7 +335,11 @@ export function buildDraft(
       number: bill.billNumber ?? '',
       invoiceDate: bill.billDate ?? today(),
       taxMinor: bill.vatTotal === null ? null : Math.round(bill.vatTotal * scale),
-      lines: lines.flatMap((l) => (l.orderLineId && l.qty && l.qty > 0 ? [{ orderLineId: l.orderLineId, qty: l.qty }] : [])),
+      lines: lines.flatMap((l) => {
+        if (!l.orderLineId || !l.qty || l.qty <= 0) return [];
+        const price = billPrice.get(l.orderLineId);
+        return [{ orderLineId: l.orderLineId, qty: l.qty, ...(price !== undefined ? { unitCostMinor: price } : {}) }];
+      }),
     },
   };
 }

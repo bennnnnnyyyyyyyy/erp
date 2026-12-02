@@ -68,8 +68,8 @@ export const SCANNING_AR: Record<string, string> = {
   'The bill says {bill}, but only {left} were received and not yet billed. The draft uses {left}.':
     'في الفاتورة {bill}، لكن المستلم وغير المفوتر {left} فقط. المسودة تستخدم {left}.',
   'The bill says {bill}; {left} were received and not yet billed.': 'في الفاتورة {bill}؛ والمستلم وغير المفوتر {left}.',
-  'Price is not the same as the order: the bill says {bill}, the order says {order} ({diff} for each unit). The bill is saved at the order price: correct the order or ask the supplier for a credit note.':
-    'السعر يختلف عن أمر الشراء: في الفاتورة {bill}، وفي أمر الشراء {order} ({diff} لكل وحدة). تُحفظ الفاتورة بسعر أمر الشراء: صحّح أمر الشراء أو اطلب من المورد إشعارًا دائنًا.',
+  "Price is not the same as the order: the bill says {bill}, the order says {order} ({diff} for each unit). The bill is saved at the bill's price: the difference goes into the stock cost for the goods still in stock, and to the cost of goods sold for the rest.":
+    'السعر يختلف عن أمر الشراء: في الفاتورة {bill}، وفي أمر الشراء {order} ({diff} لكل وحدة). تُحفظ الفاتورة بسعر الفاتورة: يُضاف الفرق إلى تكلفة المخزون للبضاعة التي ما زالت في المخزن، والباقي إلى تكلفة البضاعة المباعة.',
   'VAT is not the same: the bill says {bill}%, the item has {item}%.': 'الضريبة مختلفة: في الفاتورة {bill}%، وللصنف {item}%.',
   '{item}: {left} received and not yet billed, but not on this bill.': '{item}: {left} مستلم ولم يُفوتر، لكنه غير موجود في هذه الفاتورة.',
   'The lines add up to {sum}, but the bill prints {net} before VAT.': 'مجموع البنود {sum}، لكن الفاتورة تطبع {net} قبل الضريبة.',

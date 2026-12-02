@@ -26,6 +26,11 @@ export const ACCOUNT_ROLES = [
   'input_vat',
   // VAT settlement (sql/091): seeded as 2872.
   'vat_settlement',
+  // Grant's accounts (sql/127): 413 Sales discounts allowed (price-only credit notes), 2873 Withholding tax payable and
+  // 1813 Withholding tax deducted by customers. Not needed for switch-on.
+  'sales_discounts',
+  'wht_payable',
+  'wht_receivable',
 ] as const;
 export type AccountRole = (typeof ACCOUNT_ROLES)[number];
 

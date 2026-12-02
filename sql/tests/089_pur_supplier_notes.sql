@@ -1,5 +1,5 @@
 -- sql/tests/089_pur_supplier_notes.sql
--- Supplier credit and debit notes (sql/094). Always rolls back. Needs sql/001-094.
+-- Supplier credit and debit notes (sql/094). Always rolls back. Needs sql/001-094 (N5 follows sql/130).
 -- Covers: a member requests; never more than billed (quantity over open and approved notes, unit cost); VAT as printed within the
 -- tolerance; members cannot decide; the requester cannot decide while another manager exists; approval posts (Dr suppliers / Cr price
 -- differences / Cr input VAT, balanced); what is owed on the bill (payment check, owner insights); a debit note; cancel frees the
@@ -77,14 +77,15 @@ begin
   ok := true; begin perform public.pur_submit_note(bill, 'credit', 'probe', null, jsonb_build_array(jsonb_build_object('billLineId', bl, 'qty', 9)));
     exception when others then ok := false; end;
   if ok then raise exception 'FAIL N4a: 9 more could be credited although 2 are waiting'; end if;
-  -- ---- N5: the admin approves: Dr suppliers 228 / Cr price differences 200 / Cr input VAT 28
+  -- ---- N5: the admin approves: Dr suppliers 228 / Cr input VAT 28 / Cr Inventory 200 (sql/130: all 10 are still in stock, so the
+  -- whole change lowers the stock cost; it went to 334 price differences before)
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform public.pur_decide_note(cn, 'approved', 'agreed');
   reset role;
   execute 'set constraints public.acc_entries_balanced, public.acc_entry_lines_balanced immediate'; execute 'set constraints all deferred';
   select count(*) into n from public.acc_entry_lines l join public.acc_entries e on e.id = l.entry_id join public.acc_accounts ac on ac.id = l.account_id
    where e.org_id = o and e.source_type = 'supplier_note' and e.source_id = cn::text and
-         ((ac.code = '281' and l.debit_minor = 228 and l.party_id = sup) or (ac.code = '334' and l.credit_minor = 200) or (ac.code = '1811' and l.credit_minor = 28));
+         ((ac.code = '281' and l.debit_minor = 228 and l.party_id = sup) or (exists (select 1 from public.acc_account_roles ro where ro.org_id = o and ro.account_id = l.account_id and ro.role_key = 'inventory') and l.item_id = i1 and l.credit_minor = 200) or (ac.code = '1811' and l.credit_minor = 28));
   if n <> 3 then raise exception 'FAIL N5: the credit note did not post 228 / 200 / 28 (% lines)', n; end if;
   -- ---- N6: owed on the bill: 1140 - 228 = 912
   if public.pur__bill_due(o, bill) <> 912 then raise exception 'FAIL N6a: due %, expected 912', public.pur__bill_due(o, bill); end if;

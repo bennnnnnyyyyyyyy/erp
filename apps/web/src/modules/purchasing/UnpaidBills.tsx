@@ -18,7 +18,7 @@ type Open = { value: string; kind: string; id: string; number: string; partyId: 
 export function UnpaidBills({ supplierName }: { supplierName: (id: string) => string }) {
   const session = useSession();
   const allowed = hasPermission(session.permissions, 'finance.reports.view');
-  const open = useLoad(() => (allowed ? api<Open[]>('/v1/finance/open-items?direction=out').catch(() => [] as Open[]) : Promise.resolve([] as Open[])));
+  const open = useLoad(() => (allowed ? api<Open[]>('/v1/finance/open-items?direction=out').catch(() => [] as Open[]) : Promise.resolve([] as Open[])), { live: ['supplier_invoice', 'supplier_note', 'finance_payment'] });
   if (!allowed || !open.data) return null;
   const bills = open.data.filter((o) => o.kind === 'supplier_invoice').sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
   const canPay = hasPermission(session.permissions, 'finance.entries.manage');

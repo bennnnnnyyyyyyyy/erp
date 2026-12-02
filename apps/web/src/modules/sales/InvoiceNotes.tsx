@@ -15,7 +15,7 @@ import { Link } from '../../lib/router';
 import { useSession } from '../../session';
 import { Pill } from '../trade/common';
 import { mayDecide, OWN_REQUEST_TEXT } from '../../lib/approvals';
-import { canCancel, canDecide, creditableLeft, noteVatTotals, type NoteForMath } from './noteMath';
+import { canCancel, canDecide, creditableLeft, noteVatTotals, spreadDiscount, type NoteForMath } from './noteMath';
 
 // Credit and debit notes on one sales invoice (sql/037, sql/043; routes in apps/api/src/modules/sales/notes.ts). A note is a request:
 // a different owner or admin approves it (a sole owner may approve their own, sql/063, 065). The database refuses what is not allowed
@@ -52,7 +52,7 @@ const PILL: Record<string, string> = { submitted: 'submitted', approved: 'approv
 export function InvoiceNotes({ invoice, itemOf, onChanged }: { invoice: NoteInvoice; itemOf: (orderLineId: string) => string; onChanged: () => void }) {
   const session = useSession();
   const who = usePeople();
-  const notes = useLoad(() => api<Note[]>(`/v1/sales/notes?invoiceId=${invoice.id}`));
+  const notes = useLoad(() => api<Note[]>(`/v1/sales/notes?invoiceId=${invoice.id}`), { live: ['sales_note'] });
   const [form, setForm] = useState<'credit' | 'debit' | null>(null);
   const [decide, setDecide] = useState<{ note: Note; decision: 'approve' | 'reject' } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +90,7 @@ export function InvoiceNotes({ invoice, itemOf, onChanged }: { invoice: NoteInvo
           {list.map((n) => (
             <tr key={n.id}>
               <td><code>{n.number}</code></td>
-              <td>{n.kind === 'credit' ? tr('Credit note') : tr('Debit note')}</td>
+              <td>{n.kind === 'credit' ? (n.adjusts === 'price' ? tr('Credit note (price only)') : tr('Credit note')) : tr('Debit note')}</td>
               <td><Pill status={PILL[n.status] ?? n.status} label={tr(STATUS_LABEL[n.status] ?? n.status)} /></td>
               <td className="right" title={n.taxMinor ? trf('Before VAT {net}, VAT {vat}', { net: money(n.netMinor ?? 0, n.currency), vat: money(n.taxMinor, n.currency) }) : undefined}>{money(n.totalMinor, n.currency)}</td>
               <td>{n.reason}</td>
@@ -134,15 +134,23 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
   const [back, setBack] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const [returnGoods, setReturnGoods] = useState(false);
+  // sql/129: a credit note is for goods (as before), price only line by line, or a discount on the whole invoice
+  const [mode, setMode] = useState<'goods' | 'price' | 'whole'>('goods');
+  const [wholeBy, setWholeBy] = useState<'amount' | 'percent'>('amount');
+  const [wholeValue, setWholeValue] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
   const [busy, setBusy] = useState(false);
-  const canStock = kind === 'credit' && session.modules.includes('inventory');
+  const canStock = kind === 'credit' && mode === 'goods' && session.modules.includes('inventory');
+  const priceOnly = kind === 'credit' && mode === 'price';
   const warehouses = useLoad(() => (canStock ? api<Warehouse[]>('/v1/inventory/warehouses') : Promise.resolve([] as Warehouse[])));
 
   const lines = invoice.lines.filter((l): l is typeof l & { id: string } => Boolean(l.id));
-  const maxFor = (l: (typeof lines)[number]) => (kind === 'credit' ? creditableLeft(l.qty, notes, l.id) : Number.POSITIVE_INFINITY);
+  const maxFor = (l: (typeof lines)[number]) =>
+    priceOnly ? l.qty : kind === 'credit' ? creditableLeft(l.qty, notes, l.id) : Number.POSITIVE_INFINITY;
   const qtyOf = (l: (typeof lines)[number]) => { const n = parseAmount(qty[l.id] ?? ''); return Number.isFinite(n) ? n : 0; };
-  const priceOf = (l: (typeof lines)[number]) => (price[l.id] === undefined ? l.unitPriceMinor : toMinor(price[l.id] ?? ''));
+  // price only: the amount taken off each unit, empty until typed
+  const priceOf = (l: (typeof lines)[number]) =>
+    price[l.id] === undefined ? (priceOnly ? 0 : l.unitPriceMinor) : toMinor(price[l.id] ?? '');
   const backOf = (l: (typeof lines)[number]) => { const t = back[l.id]; const n = t === undefined ? qtyOf(l) : parseAmount(t); return Number.isFinite(n) ? n : 0; };
 
   const chosen = lines.filter((l) => qtyOf(l) > 0);
@@ -152,7 +160,14 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
   const returning = returnGoods ? chosen.filter((l) => backOf(l) > 0) : [];
   const needsWarehouse = returning.length > 0 && !warehouseId;
   // Each note line keeps its invoice line's VAT rate (sql/086); the price typed here is before VAT.
-  const totals = noteVatTotals(chosen.map((l) => ({ qty: qtyOf(l), unitPriceMinor: priceOf(l), taxRate: l.taxRate, priceIncludesVat: l.priceIncludesVat })));
+  // A discount on the whole invoice: the same spread the database makes, so the total shown is the total stored.
+  const invoiceValue = lines.reduce((a, l) => a + Math.round(l.qty * l.unitPriceMinor), 0);
+  const wholeNum = parseAmount(wholeValue);
+  const wholeMinor = !Number.isFinite(wholeNum) || wholeNum <= 0 ? 0 : wholeBy === 'amount' ? toMinor(wholeValue) : Math.round((invoiceValue * wholeNum) / 100);
+  const wholeParts = spreadDiscount(lines.map((l) => Math.round(l.qty * l.unitPriceMinor)), wholeMinor);
+  const totals = mode === 'whole' && kind === 'credit'
+    ? noteVatTotals(lines.map((l, i) => ({ qty: 1, unitPriceMinor: wholeParts[i] ?? 0, taxRate: l.taxRate, priceIncludesVat: l.priceIncludesVat })))
+    : noteVatTotals(chosen.map((l) => ({ qty: qtyOf(l), unitPriceMinor: priceOf(l), taxRate: l.taxRate, priceIncludesVat: l.priceIncludesVat })));
   const total = totals.grossMinor;
   // The boxes' own rules (components/Fields.tsx): a credit note cannot go above what is left or above the invoice price.
   const qtyMax = (l: (typeof lines)[number]) => (kind === 'credit' ? maxFor(l) : undefined);
@@ -163,13 +178,22 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
       !fieldOk.amount(price[l.id] ?? '', { max: priceMax(l) }) ||
       (returnGoods && !fieldOk.amount(back[l.id] ?? '', { decimals: 3, max: qtyOf(l) })),
   );
-  const ready = chosen.length > 0 && reason.trim() !== '' && !overQty && !overPrice && !badBack && !needsWarehouse && !badBox;
+  const noAmount = priceOnly && chosen.some((l) => priceOf(l) <= 0);
+  const wholeOk = wholeMinor > 0 && wholeMinor <= invoiceValue && (wholeBy === 'amount' || wholeNum <= 100);
+  const ready = mode === 'whole' && kind === 'credit'
+    ? reason.trim() !== '' && wholeOk
+    : chosen.length > 0 && reason.trim() !== '' && !overQty && !overPrice && !badBack && !needsWarehouse && !badBox && !noAmount;
 
   async function submit() {
     setBusy(true);
     try {
       const body = chosen.map((l) => ({ invoiceLineId: l.id, qty: qtyOf(l), ...(price[l.id] !== undefined ? { unitPriceMinor: priceOf(l) } : {}) }));
-      if (returning.length > 0) {
+      if (kind === 'credit' && mode === 'whole') {
+        const by = wholeBy === 'amount' ? { amountMinor: toMinor(wholeValue) } : { percent: wholeNum };
+        await api(`/v1/sales/invoices/${invoice.id}/discount`, { method: 'POST', body: JSON.stringify({ reason: reason.trim(), ...by }) });
+      } else if (priceOnly) {
+        await api(`/v1/sales/invoices/${invoice.id}/price-notes`, { method: 'POST', body: JSON.stringify({ reason: reason.trim(), lines: chosen.map((l) => ({ invoiceLineId: l.id, qty: qtyOf(l), unitPriceMinor: priceOf(l) })) }) });
+      } else if (returning.length > 0) {
         await api(`/v1/sales/invoices/${invoice.id}/returns`, { method: 'POST', body: JSON.stringify({ reason: reason.trim(), lines: chosen.map((l, i) => ({ ...body[i], returnQty: returnGoods ? backOf(l) : 0, warehouseId: backOf(l) > 0 ? warehouseId : undefined })) }) });
       } else {
         await api(`/v1/sales/invoices/${invoice.id}/notes`, { method: 'POST', body: JSON.stringify({ kind, reason: reason.trim(), lines: body }) });
@@ -181,14 +205,40 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
   return (
     <Modal title={kind === 'credit' ? tr('New credit note') : tr('New debit note')} onClose={onClose}>
       <div className="stack">
-        <p className="muted small">{kind === 'credit' ? tr('Choose the quantity to credit on each line. You cannot credit more than was invoiced.') : tr('Choose the quantity and price to add on each line.')}</p>
+        {kind === 'credit' && (
+          <fieldset className="stack">
+            <legend>{tr('What does the note credit?')}</legend>
+            <label><input type="radio" name="note-mode" checked={mode === 'goods'} onChange={() => setMode('goods')} /> {tr('Goods returned or credited')}</label>
+            <label><input type="radio" name="note-mode" checked={mode === 'price'} onChange={() => { setMode('price'); setPrice({}); setReturnGoods(false); }} /> {tr('Price only (a discount on some lines)')}</label>
+            <label><input type="radio" name="note-mode" checked={mode === 'whole'} onChange={() => { setMode('whole'); setReturnGoods(false); }} /> {tr('A discount on the whole invoice')}</label>
+          </fieldset>
+        )}
+        {kind === 'credit' && mode !== 'goods' && <p className="muted small">{tr('A price-only note lowers what the customer owes. It does not move stock and posts to Sales discounts.')}</p>}
+        {kind === 'credit' && mode === 'whole' ? (
+          <>
+            <div className="form-actions">
+              <label><input type="radio" name="whole-by" checked={wholeBy === 'amount'} onChange={() => setWholeBy('amount')} /> {tr('An amount')}</label>
+              <label><input type="radio" name="whole-by" checked={wholeBy === 'percent'} onChange={() => setWholeBy('percent')} /> {tr('A percent')}</label>
+            </div>
+            <AmountField
+              ariaLabel={wholeBy === 'amount' ? tr('Discount amount') : tr('Discount percent')}
+              max={wholeBy === 'amount' ? invoiceValue / 100 : 100}
+              value={wholeValue}
+              placeholder="0"
+              onChange={setWholeValue}
+            />
+            <p className="muted small">{tr('The discount is spread over the invoice lines by their value; each line keeps its VAT rate. The amount is in the invoice prices.')}</p>
+            {wholeMinor > invoiceValue && <p className="error small">{tr('The discount is more than the invoice.')}</p>}
+          </>
+        ) : (<>
+        <p className="muted small">{priceOnly ? tr('Choose the quantity on each line and the amount taken off each unit.') : kind === 'credit' ? tr('Choose the quantity to credit on each line. You cannot credit more than was invoiced.') : tr('Choose the quantity and price to add on each line.')}</p>
         <div className="table-wrap"><table>
           <thead><tr>
             <th scope="col">{tr('Item')}</th>
             <th scope="col" className="right">{tr('Invoiced')}</th>
-            {kind === 'credit' && <th scope="col" className="right">{tr('Can still be credited')}</th>}
+            {kind === 'credit' && !priceOnly && <th scope="col" className="right">{tr('Can still be credited')}</th>}
             <th scope="col">{kind === 'credit' ? tr('Quantity to credit') : tr('Quantity to add')}</th>
-            <th scope="col">{tr('Unit price')}</th>
+            <th scope="col">{priceOnly ? tr('Amount off each unit') : tr('Unit price')}</th>
             {returnGoods && <th scope="col">{tr('Back into stock')}</th>}
           </tr></thead>
           <tbody>
@@ -196,9 +246,9 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
               <tr key={l.id}>
                 <td>{itemOf(l.orderLineId)}</td>
                 <td className="right">{formatQty(l.qty)}</td>
-                {kind === 'credit' && <td className="right">{formatQty(maxFor(l))}</td>}
+                {kind === 'credit' && !priceOnly && <td className="right">{formatQty(maxFor(l))}</td>}
                 <td><AmountField decimals={3} max={qtyMax(l)} ariaLabel={trf('Quantity for {item}', { item: itemOf(l.orderLineId) })} value={qty[l.id] ?? ''} placeholder="0" disabled={maxFor(l) <= 0} onChange={(v) => setQty((q) => ({ ...q, [l.id]: v }))} /></td>
-                <td><AmountField max={priceMax(l)} ariaLabel={trf('Unit price for {item}', { item: itemOf(l.orderLineId) })} value={price[l.id] ?? String(l.unitPriceMinor / 100)} onChange={(v) => setPrice((p) => ({ ...p, [l.id]: v }))} /></td>
+                <td><AmountField max={priceMax(l)} ariaLabel={trf('Unit price for {item}', { item: itemOf(l.orderLineId) })} value={price[l.id] ?? (priceOnly ? '' : String(l.unitPriceMinor / 100))} onChange={(v) => setPrice((p) => ({ ...p, [l.id]: v }))} /></td>
                 {returnGoods && <td><AmountField decimals={3} max={qtyOf(l)} ariaLabel={trf('Quantity back into stock for {item}', { item: itemOf(l.orderLineId) })} value={back[l.id] ?? String(qtyOf(l) || '')} onChange={(v) => setBack((b) => ({ ...b, [l.id]: v }))} /></td>}
               </tr>
             ))}
@@ -207,6 +257,8 @@ function NoteForm({ kind, invoice, notes, itemOf, onClose, onError, onDone }: {
         {overQty && <p className="error small">{tr('A quantity is above what can still be credited.')}</p>}
         {overPrice && <p className="error small">{tr('A credit note cannot credit more per unit than was invoiced.')}</p>}
         {badBack && <p className="error small">{tr('The quantity back into stock cannot be negative or more than the quantity credited.')}</p>}
+        {noAmount && <p className="error small">{tr('Type the amount taken off each unit.')}</p>}
+        </>)}
         <TextField label={tr('Reason (required)')} multiline rows={2} max={500} value={reason} onChange={setReason} />
         {canStock && (
           <>

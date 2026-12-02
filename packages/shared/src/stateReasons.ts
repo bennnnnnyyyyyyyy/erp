@@ -1,6 +1,7 @@
 // What to say when a stock document is not in the state an action needs (Ben, 25 Nov 2026, option a): which state it is in, what
 // state the action needs, and who acts next. The database raises these sentences (sql/120, public.inv__state_reason); the demo build
-// uses this copy, and a test checks that both say the same. Arabic: apps/web/src/lib/i18nErrors.ts.
+// uses this copy, and a test checks that both say the same. Arabic: apps/web/src/lib/i18nErrors.ts. Sales and purchase documents
+// follow below (SALES_STATE_REASONS, sql/125).
 //
 // Each sentence starts with a capital and ends with a full stop: the API then shows it as the whole message (apps/api/src/lib/rpc.ts).
 
@@ -111,15 +112,142 @@ export const ALREADY_APPROVED: Record<'request' | 'transfer', string> = {
   transfer: 'You have already approved this transfer. It now waits for another approver.',
 };
 
+// Batch 2 (sql/125, public.sal__state_reason): sales orders, invoices, invoice drafts, credit and debit notes, purchase orders and
+// supplier notes. Some states are worked out for the sentence only: an order whose stock request is issued is "delivered"; a
+// purchase order that is part received is "part_received"; an open purchase order uses its approval ("pending", "rejected").
+export type SalesStateDoc = 'order' | 'invoice' | 'draft' | 'note' | 'purchase_order' | 'supplier_note';
+/** request = ask for stock; units = change line units; ship = make a shipment; note = make a credit or debit note; decide = approve or reject. */
+export type SalesStateAction =
+  | 'request'
+  | 'cancel'
+  | 'units'
+  | 'ship'
+  | 'void'
+  | 'note'
+  | 'decide'
+  | 'save'
+  | 'issue'
+  | 'discard'
+  | 'confirm'
+  | 'receive';
+
+export const SALES_STATE_REASONS: Record<SalesStateDoc, Partial<Record<SalesStateAction, Record<string, string>>>> = {
+  order: {
+    request: {
+      requested: 'Stock was already requested for this order. The request is waiting for a manager to approve it.',
+      approved: 'Stock was already requested and approved for this order. It now waits for the warehouse to issue the goods.',
+      delivered: 'This order is already delivered. Nothing more can be requested.',
+      stock_requested: 'Stock was already requested for this order.',
+      cancelled: 'This order was cancelled, so no stock can be requested for it.',
+    },
+    cancel: {
+      delivered: 'This order is already delivered, so it can no longer be cancelled.',
+      cancelled: 'This order is already cancelled.',
+    },
+    units: {
+      stock_requested: 'Stock was already requested for this order, so its units can no longer change.',
+      cancelled: 'This order was cancelled, so its units can no longer change.',
+    },
+    ship: {
+      cancelled: 'This order was cancelled, so it cannot be shipped.',
+    },
+  },
+  invoice: {
+    void: {
+      void: 'This invoice is already void.',
+    },
+    note: {
+      void: 'This invoice is void, so no credit or debit note can be made for it.',
+    },
+  },
+  draft: {
+    save: {
+      issued:
+        'This draft is already issued as an invoice, so it can no longer change. To correct the invoice, make a credit or debit note.',
+      discarded: 'This draft was discarded, so it can no longer change. Make a new draft.',
+    },
+    issue: {
+      issued: 'This draft is already issued as an invoice.',
+      discarded: 'This draft was discarded, so it cannot be issued. Make a new draft.',
+    },
+    discard: {
+      issued: 'This draft is already issued as an invoice, so it can no longer be discarded. To cancel the invoice, void it.',
+      discarded: 'This draft is already discarded.',
+    },
+  },
+  note: {
+    decide: {
+      approved: 'This note is already approved.',
+      rejected: 'This note was already rejected. If it is still needed, make a new note.',
+      cancelled: 'This note was cancelled. If it is still needed, make a new note.',
+      invoice_void: 'The invoice of this note is void, so the note cannot be approved. Reject it instead.',
+    },
+    cancel: {
+      approved: 'This note is already approved, so it can no longer be cancelled.',
+      rejected: 'This note was rejected, so there is nothing to cancel.',
+      cancelled: 'This note is already cancelled.',
+    },
+  },
+  purchase_order: {
+    decide: {
+      approved: 'This purchase order is already approved. It now waits for the goods to arrive.',
+      not_needed: 'This purchase order does not need approval. It now waits for the goods to arrive.',
+      rejected: 'This purchase order was already rejected.',
+      received: 'This purchase order is already received. Nothing is left to decide.',
+      cancelled: 'This purchase order was cancelled. Nothing is left to decide.',
+    },
+    confirm: {
+      pending: 'This purchase order must be approved first. It is waiting for a manager to approve it.',
+      rejected: 'This purchase order was rejected, so it cannot be confirmed.',
+      received: 'This purchase order is already received, so it can no longer be confirmed.',
+      cancelled: 'This purchase order was cancelled, so it cannot be confirmed.',
+    },
+    cancel: {
+      received: 'This purchase order is already received, so it can no longer be cancelled.',
+      cancelled: 'This purchase order is already cancelled.',
+      part_received:
+        'Part of this purchase order was already received, so it can no longer be cancelled. Close it instead: receive it and say the rest will not come.',
+    },
+    receive: {
+      received: 'This purchase order is already received and closed.',
+      cancelled: 'This purchase order was cancelled, so nothing can be received.',
+    },
+    units: {
+      received: 'This purchase order is already received, so its units can no longer change.',
+      cancelled: 'This purchase order was cancelled, so its units can no longer change.',
+      part_received: 'Goods were already received on this purchase order, so its units can no longer change.',
+    },
+  },
+  supplier_note: {
+    decide: {
+      approved: 'This supplier note is already approved.',
+      rejected: 'This supplier note was already rejected. If it is still needed, make a new note.',
+      cancelled: 'This supplier note was cancelled. If it is still needed, make a new note.',
+    },
+    cancel: {
+      approved: 'This supplier note is already approved, so it can no longer be cancelled.',
+      rejected: 'This supplier note was rejected, so there is nothing to cancel.',
+      cancelled: 'This supplier note is already cancelled.',
+    },
+  },
+};
+
 /** The sentence for a document in this state, or the old short detail ("the request is approved") for a state with no sentence. */
 export function stateReason(doc: StateDoc, action: StateAction, status: string): string {
   return STATE_REASONS[doc][action]?.[status] ?? `the ${doc} is ${status}`;
+}
+
+/** The same for sales and purchase documents (sql/125), or a short detail ("the order is open") for a state with no sentence. */
+export function salesStateReason(doc: SalesStateDoc, action: SalesStateAction, status: string): string {
+  return SALES_STATE_REASONS[doc][action]?.[status] ?? `the ${doc.replace(/_/g, ' ')} is ${status.replace(/_/g, ' ')}`;
 }
 
 /** Every distinct sentence (for translations and the SQL check). */
 export function allStateReasons(): string[] {
   const out = new Set<string>(Object.values(ALREADY_APPROVED));
   for (const actions of Object.values(STATE_REASONS))
+    for (const byStatus of Object.values(actions)) for (const s of Object.values(byStatus ?? {})) out.add(s);
+  for (const actions of Object.values(SALES_STATE_REASONS))
     for (const byStatus of Object.values(actions)) for (const s of Object.values(byStatus ?? {})) out.add(s);
   return [...out];
 }

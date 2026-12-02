@@ -1289,6 +1289,224 @@ the Lab 2 comments on the three report questions.
 - Tests: web 243, api 840 (7 skipped), shared 128 (1 skipped); all pass.
 - Not pushed; Ben pushes. Never to be merged into main.
 
+## 2026-12-02 — Price differences: goods in stock and goods sold (sql/130 + test 127, applied to live)
+
+**Objective.** Accounting plan job 4 (Ben's answers of 2 Dec 2026, Q7: one in-stock / sold rule everywhere). When the supplier bills
+a price different from the received cost, the share for goods still in stock changes the average cost and only the share for goods
+already sold goes to cost of goods sold. Before, the whole difference went to 334 Purchase price differences, and a bill could only
+be saved at the order price.
+
+**Actions Completed.**
+- `sql/130_pur_price_differences.sql`: `inv__price_difference` (one rule: in-stock share = on hand now, at most the quantity
+  concerned; never below an average of 0; history in `inv_cost_log`). `pur_record_supplier_invoice` (from 088): `unitCostMinor` per
+  line, default the order price; the difference and its in-stock share are kept on the line. Non-deductible VAT now uses the same
+  split (it was all-or-nothing). `acc__post_pur_invoice` (from 088) posts Inventory and Cost of goods sold per item; 334 keeps only
+  rounding. Supplier credit and debit notes: split on approval into `pur_notes.cost_split` (a before-update trigger, set once) and
+  posted by `acc__post_pur_note` (from 094). Bills and notes from before keep their entries.
+- `sql/tests/127_pur_price_differences.sql` D1-D9. `sql/tests/089_pur_supplier_notes.sql` N5: the credit note now credits Inventory
+  (all its goods are in stock) instead of 334.
+- API `apps/api/src/modules/purchasing/routes.ts`: `POST /supplier-invoices` passes each line's optional `unitCostMinor`.
+- Old UI `apps/web/src/modules/purchasing/SupplierInvoices.tsx`: a "Price on the bill" column (default the order price) and a
+  warning when a price differs; the bill can still be saved. Arabic drafts in `apps/web/src/lib/i18nAccounting.ts`.
+- This branch includes `feat/acc-price-notes` (sql/129, applied) so both share `i18nAccounting.ts`.
+
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master; tests 127 and 089 (updated) on live: ALL TESTS PASSED
+(everything rolled back). Before that, a rolled-back dry run on live: the end checks all true, test 127 passed, and
+16 older tests passed with 130 in place (014 019 020 038 041 042 059 061 079 083 084 085 089 093 105 122; 089 with N5 updated).
+
+**Safety Status.** Not destructive: new columns with defaults (or null for older rows), functions replaced from their latest
+versions, nothing dropped, no existing rows changed. The average cost is company-wide with no layers, so "on hand now" is an estimate
+of "this receipt still in stock" (the plan's stated method). Scanning a bill (erp-master: no scanning chat any more): the draft
+now carries the bill's own price when it differs (`billMatch.ts`, `packages/shared/src/billScan.ts`), the scan screen has a "Price on
+the bill" box (`ScanBill.tsx`), and the price warning says the bill is saved at its own price (Arabic in `i18nScanning.ts`).
+
+## 2026-12-02 — Price-only credit notes and a discount on the whole invoice (sql/129 + test 126, applied to live)
+
+**Objective.** Accounting plan job 5 (Ben's answers of 2 Dec 2026, Q8: a new account 413 Sales discounts). A company can give a
+customer a discount or allowance after the invoice, without pretending goods came back, and can take an amount or a percent off
+the whole invoice. ETA needs a credit note to use the lines of its invoice, so a whole-invoice discount is spread over the lines.
+
+**Actions Completed.**
+- `sql/129_sal_price_notes.sql`: `sal_notes.adjusts` ('goods' or 'price'; a check keeps 'price' to credit notes).
+  `sal__submit_note` (sql/125's function with the type; closed to users), `sal_submit_note` keeps its 4 arguments and makes goods
+  notes, new `sal_submit_price_note` and `sal_submit_invoice_discount`. Goods notes count against the invoiced quantity; every
+  credit note on a line together never takes more than the line's value. The whole-invoice discount gives each line the whole
+  part of its share and the largest remainders the last piasters. `acc__post_note` posts a price-only note to 413 (role
+  `sales_discounts`, sql/127), or to 412 if a company's chart has no such role. `rpt_sales_forecast` takes value, not quantity,
+  for a price-only note. Approval is unchanged (same function, same self-decided rules).
+- `sql/tests/126_sal_price_notes.sql`: P1-P12 (VAT per line, goods and value limits, the spread to the piaster, too much refused,
+  posting to 413 and to 412, amount or percent rules, another company, the inner function closed, the forecast).
+- API `apps/api/src/modules/sales/notes.ts`: `POST /v1/sales/invoices/:id/price-notes` and `POST /v1/sales/invoices/:id/discount`
+  (`sales.notes.create`); each note returns `adjusts`. `apps/api/test/einvoicing.test.ts`: note routes 6 -> 8.
+- Old UI `apps/web/src/modules/sales/InvoiceNotes.tsx`: the credit note form asks what the note credits (goods, price only, a
+  discount on the whole invoice); the list shows "Credit note (price only)". `noteMath.ts`: `spreadDiscount` (the same spread as
+  the database) and price-only notes do not count as goods credited. Arabic drafts in `apps/web/src/lib/i18nAccounting.ts`.
+
+**Database / System Result.** Applied to live 2 Dec 2026 by erp-master; test 126 on live: ALL TESTS PASSED (everything rolled
+back). Before that, a rolled-back dry run on live: the migration's end checks all true, test 126
+passed, and 14 older tests passed with 129 in place (031 038 041 042 060 061 082 085 088 100 107 111 122 125).
+
+**Safety Status.** Not destructive: one new column with a default, functions replaced from their latest versions, nothing dropped.
+Typecheck, tests and biome as in the hand-over. Arabic texts need native review.
+
+## 2026-12-02 — Tax Authority sending, part 1a: queue, send job, callback, one tax number (sql/128 + test 125, applied to live)
+
+**Objective.** Accounting plan job 1a (Ben's answers of 2 Dec 2026, through erp-master): everything for sending invoices and notes
+to the Egyptian Tax Authority (ETA) that needs no outside access. PreProd registration (Ben) and the e-seal signer are job 1b.
+
+**Actions Completed.**
+- `sql/128_eta_sending.sql` (see sql/README.md) and `sql/tests/125_eta_sending.sql` (E1-E12: provider, callback key, queueing, the
+  job's view, answers, callback, failures, voiding, send again, one tax number, isolation and no direct writes, audit rows).
+- Shared: `eta` provider in `integrations.ts` (group `tax`); `fromInvoice.ts` takes each line's own tax rate and net amount (sql/086,
+  sql/093: a price including VAT is worked back to the price before tax, 5 decimals); tests.
+- API: `jobs/etaSend.ts` (every 5 minutes: build, check, sign, send, record; then status checks; version 0.9 until a real signer
+  exists) and `lib/etaInbound.ts` (`PUT /webhooks/eta/<connection id>/notifications/documents` and `/ping`, ApiKey checked against the
+  stored hash first). Master-key exception, Ben's yes 2 Dec 2026: both files added to agents.md and `ADMIN_DB_ALLOWED`
+  (`boundaries.test.ts`). "Check connection" for `eta` signs in once (`integrationChecks.ts`). Routes `/v1/einvoicing/connection`,
+  `callback-key`, `documents`, `documents/:id/send-again`, `items`, `customers`. `ETA_SENT` error message. Tests `eta_send.test.ts`.
+- Web (old UI): Settings, E-invoicing has the connection card (callback address, key shown once), what was sent with "Send again",
+  and forms for item ETA codes and customer tax identity (`EtaSending.tsx`); the Tax Authority card in Settings, Integrations.
+  Arabic drafts in `i18nEta.ts`.
+
+**Database / System Result.** Rolled-back dry run on live: the migration's checks all true; test 125 passed; 29 older tests that touch
+the same functions passed with 128 in place. Applied to live 2 Dec 2026 by erp-master with Ben's yes (it copies existing
+ETA tax ids into empty customer tax numbers); test 125 on live: ALL TESTS PASSED (everything rolled back).
+
+**Safety Status.** typecheck, vitest and biome results are in the hand-over to erp-master. Not verified against ETA: nothing has been
+sent (no PreProd login yet). Next: with PreProd credentials, job 1b sends a first invoice.
+
+## 2026-12-02 — Chart of accounts: Grant's additions (sql/127 + test 124, applied to live)
+
+**Objective.** Grant's answers to part 6 of the accounting review: the chart lacks accounts that Egyptian companies need (cheques,
+advances, sales discounts, goods in transit, letters of credit, factory accounts, withholding tax on both sides, provisions, payroll
+payables). Job 3 of the accounting chat's plan; Ben, 2 Dec (via erp-master): "yes, take Grant's word", build with the proposed codes
+now and send Grant the full list.
+
+**Actions Completed.**
+- `sql/127_acc_chart_additions.sql`: 18 accounts and group 35 (codes and names in `documentation/plans/ACCOUNTING_PLAN.md` §3.1,
+  "Later additions"), added to every company that has a chart and to new charts; roles `sales_discounts` (413), `wht_payable` (2873),
+  `wht_receivable` (1813) for jobs 5 and 2. A code a company already used is skipped and named in its audit row, with its
+  sub-accounts, and no role is set on it; a parent with entries, in use or of another kind gets no sub-account (sql/048's rules).
+  The two provisions (169, 179) are reducing asset accounts so the balance sheet nets them (Grant to confirm against group 26).
+- `sql/tests/124_acc_chart_additions.sql` (C1-C6); `sql/tests/040_accounting_core.sql` now expects 60 accounts and 25 roles.
+- `packages/shared/src/accounting.ts` (`ACCOUNT_ROLES`), `apps/web/src/modules/accounting/SetupAdvanced.tsx` (role labels) and
+  `apps/web/src/lib/i18nScreens.ts` (Arabic): the three roles show in Accounting setup → Advanced.
+- `sql/README.md`, `sql/tests/README.md`, `ACCOUNTING_PLAN.md` §3.1.
+- For Grant (outside git, erp-master forwards): `.temp/2026-12-02-chart-of-accounts-for-grant.md` and `.xlsx` in the accounting
+  worktree: all 60 accounts, the 19 new ones marked, with what posts to each and three questions.
+
+**Database / System Result.** **Applied to live (ggoerp) 2 Dec by erp-master via CLI**; tests 124 and 040 on live: ALL TESTS
+PASSED (rolled back); a read-only query then found 2873 on all 3 charts, `acc__ensure_more_accounts` present and 3 audit rows
+`accounting.chart.accounts_added`. Before that, a rolled-back dry run on live (ggoerp) 2 Dec: migration + test 124, and migration + test 040,
+both ALL TESTS PASSED; read-only checks inside the dry run: 3 charts, 0 without 413, 3 with all three roles, users cannot run the
+add; each of the 3 charts got 19 accounts, none skipped. A read-only query afterwards: no 2873 and no new function on live.
+
+**Safety Status.** Non-destructive (adds rows, replaces one wrapper function, re-adds the role check with more values). Typecheck
+(shared, api, web), vitest (shared 158, api 1291, web 255) and `check-migrations`/`check-doc-links` pass; biome clean on the changed
+files (one earlier warning in SetupAdvanced.tsx imports, not touched). To apply: `npx supabase db query --linked -f
+sql/127_acc_chart_additions.sql`, then tests 124 and 040 on live.
+
+## 2026-12-02 — Word templates: total in words, and a send record for a Word download (sql/126 + test 123, not applied)
+
+**Objective.** Ben's queue (2 Dec, via erp-master): the two Word template follow-ups.
+
+**Actions Completed.**
+- `packages/shared/src/amountWords.ts` (+ test): numbers and amounts in English and Arabic words, with the currency's names (EGP,
+  USD, EUR, GBP, SAR, AED, KWD; others use the code). Arabic: "فقط ... لا غير" in the plain form of Egyptian invoices (draft for
+  Ben's Arabic review). `{total_in_words}` added to the template fields (`wordTemplates.ts`) in the template's language, and to the
+  sample template (`apps/api/src/lib/wordDocs.ts`).
+- `sql/126_sal_word_send_record.sql`: `sal_record_doc_send` with `p_template_id` (see sql/README.md). Test
+  `sql/tests/123_sal_word_send_record.sql` (W1-W9: record, wrong-type, removed and other-company templates, print, "word" alone,
+  old call, viewer, other company).
+- API `POST /v1/sales/documents/:type/:id/sends` takes `templateId` (download only; calls the new form only then, so a send without
+  a template works before sql/126); `GET .../sends` returns `templateId`.
+- Web: after "Download Word" or "Download PDF (Word)" on an issued invoice or approved note, the page records the download with the
+  template (`WordDownload.tsx`, `InvoicePrintPage.tsx`). A failed record never stops the download.
+
+**Database / System Result.** Rolled-back dry run of sql/126 on live passed (2 forms inside, 1 after: live unchanged). Not applied.
+
+**Safety Status.** typecheck (shared, api, web), vitest (shared 154, api 1291, web 255), biome; PGlite tests 123 (and an assertion
+broken on purpose fails), 104, 119, 092, 100 pass. After sql/126 is applied: run test 123 on live, then download a Word file on an
+issued invoice and check its history.
+
+## 2026-12-02 — Live updates on invoices, supplier bills, payments, purchase orders and expenses
+
+**Objective.** Ben's queue (2 Dec, via erp-master): more screens update by themselves when someone else changes a record (live
+updates, sql/123, about 10 s).
+
+**Actions Completed.** Only the `live` option on existing loads (the audit entity types seen on live, read-only):
+- Sales invoices (`CustomerInvoices.tsx`, list and page): `sales_invoice`, `sales_invoice_draft`, `sales_note`, `finance_payment`,
+  `finance_payment_link`; invoice notes, drafts and payment links too.
+- Supplier bills (`SupplierInvoices.tsx`, list, lines to bill and page; `SupplierNotes.tsx`, `UnpaidBills.tsx`): `supplier_invoice`,
+  `supplier_note`, `finance_payment`, `purchase_order`.
+- Payments and expenses (`Finance.tsx` lists and open items, `FinanceRecords.tsx` pages): `finance_payment`, `finance_expense`.
+- Purchase orders (`PurchasingDemo.tsx`, list and page): `purchase_order`, `supplier_invoice`. While the receive form is open, a
+  change shows "This changed: reload" (`ChangedNotice`) instead of reloading.
+
+**Database / System Result.** None.
+
+**Safety Status.** web typecheck, vitest (255) and biome pass. Not yet seen in two browsers on the real app. The new UI uses the same
+`useLoad`, so its screens get this when they pass `live`.
+
+## 2026-12-02 — Phone scanner: a barcode read with its check digit now finds the item
+
+**Objective.** Ben on live: the phone scanner did not add the item "although the barcode matches". A read-only check on live showed
+the phone side worked: session a3fe30bb (1 Dec, purchase order) received `123444555544`. The item P-B500 has the barcode
+`12344455554` (11 digits). A UPC-A label adds a check digit (here 4), and the camera reads it. The order form needed the exact text,
+so it said "No item has the barcode". Some cameras also read a UPC-A as a 13-digit EAN with a leading 0.
+
+**Actions Completed.**
+- `packages/shared/src/barcodes.ts` (+ test): `barcodeForms` lists the forms a scanned code can stand for (exact text first; for a
+  valid EAN-8/UPC-A/EAN-13/GTIN-14 also without the check digit and with other leading zeros); `matchBarcode` picks the exact match
+  first, then the first other form.
+- `apps/api/src/modules/inventory/items.ts`: `GET /items/by-barcode/:code` looks for all the forms (`.in`) and returns the best match.
+- `apps/web/src/modules/trade/common.tsx`: the order form's scan (camera and phone) uses `matchBarcode` on the item list.
+- `apps/api/test/barcodes.test.ts`: checks the route uses the forms.
+
+**Database / System Result.** None (read-only queries on live only). No migration.
+
+**Safety Status.** typecheck (shared, api, web), vitest (shared 154, api 1291, web 255) and biome pass. Not yet seen on a phone:
+after the deploy, scan P-B500 on a purchase order with "Scan with my phone".
+
+## 2026-12-01 — Errors that say which state is needed, orders and invoices (sql/125 + test 122, applied to live)
+
+**Objective.** Ben's option a (25 Nov 2026), batch 2. Batch 1 (sql/120) did the stock flows. Now the same for sales orders, sales
+invoices, invoice drafts and credit/debit notes: "That is not possible in the current state" (or "…: note is approved") becomes one
+sentence that says the state the document is in and what can happen next. Purchase orders and supplier notes had the same short
+refusals and the change was small and of the same kind, so they are in this batch too.
+
+**Actions Completed.**
+- `sql/125_sal_state_reasons.sql`: `sal__state_reason(doc, action, status)` (48 sentences; no app role may call it; a state with no
+  sentence gives a short detail such as "the order is open"). 19 functions copied with only their refusal details changed (each change
+  marked "sql/125"): sales orders `sal_request_stock`, `sal_cancel_order`, `sal_set_order_line_units`, `sal_create_shipment` (order
+  cancelled only); invoices `sal_void_invoice`, `sal_submit_note`; notes `sal_decide_note`, `sal_cancel_note`; drafts
+  `sal_save_invoice_draft`, `sal_issue_invoice_draft`, `sal_discard_invoice_draft`; purchase orders `pur_decide_order`,
+  `pur_cancel_order`, `pur_confirm_order`, `pur_receive_lines`, `pur_receive_order`, `pur_set_order_line_units`; supplier notes
+  `pur_decide_note`, `pur_cancel_note`. Before copying, each live body was compared with its latest migration (read-only, md5 with
+  line endings removed): 18 identical; `sal_request_stock` differs (live has the sql/124 hold-area check), so it is copied from live.
+  So sql/125 needs sql/124 first. Some states are worked out for the sentence only: an order whose stock request is issued is
+  "delivered"; a purchase order with something received is "part received"; an open purchase order uses its approval. Error codes
+  stay `INVALID_STATE`; the API already shows a whole-sentence detail as the whole message (`apps/api/src/lib/rpc.ts`, sql/120).
+- `packages/shared/src/stateReasons.ts`: `SALES_STATE_REASONS`, `salesStateReason`, and `allStateReasons` includes them.
+  `stateReasons.test.ts`: the sql/125 sentences and the TypeScript copy are the same, both ways.
+- `apps/web/src/lib/i18nErrors.ts`: Arabic for every new sentence (machine draft for Ben's review sheet; approval = اعتماد).
+- `sql/tests/122_sal_state_reasons.sql`: drives each flow into a wrong state (34 checks in all) and checks the code is unchanged and the
+  detail is the new sentence; the helper is refused to app roles; a state with no sentence gives the short detail.
+- Not changed, on purpose: refusals that are not about a document's state (Bosta or email not switched on, an open shipment, the
+  send limit, "only an issued invoice or an approved note can be sent/linked"), the table triggers that keep issued invoices, notes
+  and receipts unchanged, and `NOT_DELIVERED` / `NOT_APPROVED` (they already have plain messages).
+- `apps/web/src/lib/demoTrade.ts`: the sample build's order and purchase order refusals use the same sentences
+  (`salesStateReason`), as `demoInventory.ts` does since sql/120.
+
+**Database / System Result.** **Applied to live 1 Dec by erp-master:** `sal__state_reason` present; test 122 passed on live. Not applied. Rolled-back dry run on live 1 Dec 2026 (migration 125 + test 122 in one transaction):
+"ALL TESTS PASSED (everything rolled back)"; afterwards live has no `sal__state_reason` (0) and no function uses it (read-only check).
+Needs Ben's "apply 125", after sql/124.
+
+**Safety Status.** PGlite (this branch plus sql/122-124 and tests 119-121 from their commits, since 125 needs 124): all migrations,
+125 rerun-safe, 120 SQL tests pass; one assertion broken on purpose made test 122 fail, then restored. On this branch alone (no
+sql/124) the tests that request stock fail on `hold_area`: merge after sql/124. Typecheck clean (shared, API, web); tests: shared
+150, API 1263, web 251; biome 0 errors. Until 125 is applied, live keeps the old messages.
+
 ## 2026-12-01 — Word templates, API and screens (function only; sql/122 applied to live)
 
 **Objective.** Phase 1e, built to Ben's answers (plan `.temp/2026-11-30-word-templates-plan.md` §8): companies upload their own Word file for invoices and notes, and the ERP fills it. Q1 = C: Word download everywhere; PDF only where an on-prem converter (Gotenberg) is set up. Old UI: function only (Ben's rule, 1 Dec).

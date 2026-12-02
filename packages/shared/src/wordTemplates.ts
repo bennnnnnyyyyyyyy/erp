@@ -1,10 +1,12 @@
 import type { DocLanguage, DocPrintData } from './docPrint';
+import { amountInWords } from './amountWords';
 import { minorUnitsFor } from './money';
 
 // Word templates for invoices and credit/debit notes (phase 1e; plan .temp/2026-11-30-word-templates-plan.md §2; Ben's answers 1 Dec
 // 2026, sql/122). A company's .docx holds {placeholders}; the API fills them from the same print data as the built-in layouts. Names
 // are English in every language. Amounts and dates come already formatted (company date format, Western or Arabic-Indic digits).
-// Not yet: {total_in_words} and the company's own fields {cf.*} (custom fields are roadmap step 3a).
+// {total_in_words}: the total in words in the template's language (amountWords.ts, 2 Dec 2026). Not yet: the company's own fields
+// {cf.*} (custom fields are roadmap step 3a).
 
 export type WordTemplate = {
   id: string;
@@ -35,6 +37,7 @@ export const WORD_FIELDS = [
   'net',
   'vat',
   'total',
+  'total_in_words',
   'status',
   'customer_name',
   'customer_code',
@@ -146,6 +149,7 @@ export function wordTemplateValues(d: DocPrintData, f: WordFormat): Record<strin
     net: wordAmount(doc.netMinor, cur, f),
     vat: wordAmount(doc.taxMinor, cur, f),
     total: wordAmount(doc.grossMinor, cur, f),
+    total_in_words: amountInWords(doc.grossMinor, cur, f.language),
     status: STATUS[doc.status] ? pick(STATUS[doc.status] as { ar: string; en: string }, f) : doc.status,
     customer_name: cu?.name ?? '',
     customer_code: cu?.code ?? '',

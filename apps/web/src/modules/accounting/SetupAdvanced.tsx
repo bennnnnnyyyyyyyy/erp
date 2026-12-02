@@ -39,6 +39,9 @@ const ROLE_LABEL: Record<AccountRole, string> = {
   output_vat: 'VAT on sales (output VAT)',
   input_vat: 'VAT on purchases (input VAT)',
   vat_settlement: 'VAT settlement (due to or from the tax authority)',
+  sales_discounts: 'Sales discounts allowed',
+  wht_payable: 'Withholding tax payable',
+  wht_receivable: 'Withholding tax deducted by customers',
 };
 
 type RoleRow = { role: AccountRole; accountId: string | null };
