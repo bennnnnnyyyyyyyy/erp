@@ -35,12 +35,14 @@ type Item = {id:string;sku:string;name:string};
 type BillLine = {billLineId?:string;orderLineId:string;qty:number;unitCostMinor:number;taxRate?:number;netMinor?:number;taxMinor?:number;vatClass?:string;costVatMinor?:number};
 type Invoice = {id:string;number:string;supplierId:string;orderId:string;invoiceDate:string;dueDate?:string;currency:string;createdAt:string;totalMinor:number;netMinor?:number;taxMinor?:number;computedTaxMinor?:number;grossMinor?:number;vatDeductible?:boolean;vatClass?:string;vatDocumentRef?:string|null;supplierTaxNumber?:string|null;creditedMinor?:number;debitedMinor?:number;lines:BillLine[]};
 const money=(amountMinor:number,currency:string)=>formatMoney({amountMinor,currency});
+// Live updates (lib/liveChanges.ts): a bill changes when it is paid or a supplier note is approved; a receipt opens new lines to bill.
+const LIVE_BILLS=['supplier_invoice','supplier_note','finance_payment','purchase_order'] as const;
 
 export function SupplierInvoices(){
-  const summaries=useLoad(()=>api<Summary[]>('/v1/purchasing/billing-summary'));
+  const summaries=useLoad(()=>api<Summary[]>('/v1/purchasing/billing-summary'),{live:LIVE_BILLS});
   // Paged and searched on the server (Ben, 25 Nov 2026). Save waits while the bill date box holds a bad date.
   const [search,setSearch]=useState('');
-  const invoices=usePaged<Invoice>(`/v1/purchasing/supplier-invoices${search?`?q=${encodeURIComponent(search)}`:''}`,250);
+  const invoices=usePaged<Invoice>(`/v1/purchasing/supplier-invoices${search?`?q=${encodeURIComponent(search)}`:''}`,250,undefined,LIVE_BILLS);
   const dates=useDateGuard();
   const suppliers=useLoad(()=>api<Supplier[]>('/v1/purchasing/suppliers'));
   const items=useLoad(()=>api<Item[]>('/v1/inventory/items'));
@@ -122,7 +124,7 @@ export function SupplierInvoicePage() {
   const id = useParam('id');
   const session = useSession();
   // The invoice by id, with each line's item and the order number (the list holds the newest 250 only).
-  const invoice = useLoad(() => api<Omit<Invoice, 'lines'> & { orderNumber: string | null; lines: (BillLine & { itemId: string | null })[] }>(`/v1/purchasing/supplier-invoices/${id}`));
+  const invoice = useLoad(() => api<Omit<Invoice, 'lines'> & { orderNumber: string | null; lines: (BillLine & { itemId: string | null })[] }>(`/v1/purchasing/supplier-invoices/${id}`), { live: LIVE_BILLS });
   const suppliers = useLoad(() => api<Supplier[]>('/v1/purchasing/suppliers'));
   const items = useLoad(() => api<Item[]>('/v1/inventory/items'));
   // The supplier's own codes for these items (sql/099), as a "Their code" column when a line has one.

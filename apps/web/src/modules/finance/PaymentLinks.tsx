@@ -42,7 +42,7 @@ export function PaymentLinks({ invoiceId, onPaid }: { invoiceId: string; onPaid:
   const { message, busy, run } = useNotice();
   const allowed = !demoMode && hasPermission(session.permissions, 'finance.entries.manage') && hasPermission(session.permissions, 'core.integrations.view');
   const providers = useLoad(() => (allowed ? api<ProviderSettings[]>('/v1/core/integrations/providers') : Promise.resolve([] as ProviderSettings[])));
-  const links = useLoad(() => (allowed ? api<Link[]>(`/v1/finance/payment-links?invoiceId=${invoiceId}`) : Promise.resolve([] as Link[])));
+  const links = useLoad(() => (allowed ? api<Link[]>(`/v1/finance/payment-links?invoiceId=${invoiceId}`) : Promise.resolve([] as Link[])), { live: ['finance_payment_link', 'finance_payment'] });
   if (!allowed) return null;
   if (!providers.data || !links.data) return <Loading error={providers.error ?? links.error} rows={2} />;
   const on = providers.data.filter((p) => (p.kind === 'paymob' || p.kind === 'fawry') && p.enabled);
