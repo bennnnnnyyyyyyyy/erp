@@ -102,7 +102,8 @@ const periods: Period[] = [];
 let carried = 0;
 for (let m = 1; m < thisMonth; m++) {
   const v = vatOf(m);
-  const closeDay = day(m + 1 > 12 ? 12 : m + 1, 10);
+  // Closed on the 10th of the next month, but never after today (a sample date is never in the future).
+  const closeDay = day(m + 1 > 12 ? 12 : m + 1, m + 1 === thisMonth ? Math.min(10, new Date().getUTCDate()) : 10);
   post(closeDay, `VAT closing ${ym(m)}`, 'manual_journal', 'post', [dr('2201', v.out), cr('1401', v.inp), v.due >= 0 ? cr('2202', v.due) : dr('2202', -v.due)], ym(m));
   const payable = Math.max(0, v.due - carried);
   carried = v.due < 0 ? carried - v.due : Math.max(0, carried - v.due);

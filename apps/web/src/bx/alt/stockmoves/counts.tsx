@@ -135,17 +135,17 @@ export function CountsReview({ d, go, reload }: AltProps) {
       ) : null}
       <div className="bx-panel bx-tablewrap" data-part="bxcounts.table">
         <table className="bx-table bx-table-rows xm-dense">
-          <thead><tr>{tab === 'waiting' ? <th scope="col"><span className="bx-sr">{t('select')}</span></th> : null}<th scope="col">{t('number')}</th><th scope="col">{t('item')}</th><th scope="col">{t('warehouse')}</th><th scope="col" className="bx-num">{t('inBooks')}</th><th scope="col" className="bx-num">{t('counted')}</th><th scope="col" className="bx-num">{t('difference')}</th><th scope="col" className="bx-num">{t('diffValue')}</th><th scope="col">{t('countedBy')}</th><th scope="col">{t('status')}</th></tr></thead>
+          <thead><tr>{tab === 'waiting' ? <th scope="col"><span className="bx-sr">{t('select')}</span></th> : null}<th scope="col">{t('number')}</th><th scope="col">{t('item')}</th><th scope="col">{t('warehouse')}</th><th scope="col" className="bx-num">{t('inBooks')}</th><th scope="col" className="bx-num">{t('counted')}</th><th scope="col" className="bx-num">{t('difference')}</th><th scope="col" className="bx-num">{t('diffValue')}</th><th scope="col">{t('status')}</th></tr></thead>
           <tbody>{rows.map((c) => {
             const flag = pct(c) > limit;
             return (
               <tr key={c.id} className={flag ? 'xm-row-diff' : undefined} onClick={() => go(`/bx/stock/counts/${c.id}`)}>
                 {tab === 'waiting' ? <td onClick={(e) => e.stopPropagation()}>{can(c) ? <input type="checkbox" checked={sel.includes(c.id)} onChange={() => setSel(sel.includes(c.id) ? sel.filter((x) => x !== c.id) : [...sel, c.id])} aria-label={t('selectOne', { n: c.number })} /> : <span className="bx-small bx-muted" title={t('ownCount')}>{c.requesterId === ME ? t('yours') : ''}</span>}</td> : null}
-                <td><a href={`/bx/stock/counts/${c.id}`} onClick={(e) => { e.preventDefault(); go(`/bx/stock/counts/${c.id}`); }}>{c.number}</a><br /><span className="bx-muted bx-small">{f.short(c.createdAt)}</span></td>
+                <td><a href={`/bx/stock/counts/${c.id}`} onClick={(e) => { e.preventDefault(); go(`/bx/stock/counts/${c.id}`); }}>{c.number}</a><br /><span className="bx-muted bx-small">{f.short(c.createdAt)} · {person(c.requesterId, ar)}</span></td>
                 <td>{itemName(d, c.itemId, ar)}<br /><span className="bx-muted bx-small">{reasonOf(c, ar)}</span></td>
                 <td>{wh(d, c.warehouseId)}</td><td className="bx-num">{c.expectedQty}</td><td className="bx-num">{c.countedQty}</td>
                 <td className="bx-num"><b className={c.delta < 0 ? 'bx-bad' : 'bx-good'}>{signed(c.delta)}</b> <span className="bx-muted bx-small">({pct(c)}%)</span>{flag ? <span className="xm-flag"> ⚑ {t('needsLook')}</span> : null}</td>
-                <td className="bx-num">{whole(valueOf(c))}</td><td>{person(c.requesterId, ar)}</td><td><Badge map={CT} s={c.status} /></td>
+                <td className="bx-num">{whole(valueOf(c))}</td><td><Badge map={CT} s={c.status} /></td>
               </tr>
             );
           })}</tbody>

@@ -14,7 +14,7 @@ export type Order = {
 };
 export type Customer = { id: string; name: string; contact: string; phone: string; city: string; address: string };
 export type Item = { id: string; sku: string; name: string; nameAr: string; uom: string; reorderLevel: number | null };
-export type Warehouse = { id: string; name: string };
+export type Warehouse = { id: string; name: string; nameAr?: string };
 export type StockRow = { itemId: string; warehouseId: string; onHand: number; available: number };
 export type Req = { id: string; number: string; requesterId: string; requesterName: string; warehouseId: string; reason: string; status: string; lines: { itemId: string; qty: number }[]; createdAt: string };
 export type PO = { id: string; number: string; supplierId: string; warehouseId?: string; status: string; createdAt: string; receivedAt?: string | null; createdBy?: string; lines: { itemId: string; qty: number; unitCostMinor: number }[]; past?: boolean };
@@ -166,7 +166,14 @@ export const freeQty = (d: Data, itemId: string, warehouseId?: string) =>
   d.stock.filter((s) => s.itemId === itemId && (!warehouseId || s.warehouseId === warehouseId)).reduce((n, s) => n + s.available, 0);
 export const itemOf = (d: Data, id: string) => d.items.find((i) => i.id === id);
 export const customerOf = (d: Data, id: string) => d.customers.find((c) => c.id === id);
-export const warehouseName = (d: Data, id: string) => d.warehouses.find((w) => w.id === id)?.name ?? id;
+/** The warehouse's name in the page's language (Arabic when the page is Arabic and the warehouse has an Arabic name, sql/105). The
+ * language is read from the page (`lib/i18n.tsx` sets it), so the many callers need not pass it. */
+export const warehouseName = (d: Data, id: string) => {
+  const w = d.warehouses.find((x) => x.id === id);
+  if (!w) return id;
+  const ar = typeof document !== 'undefined' && document.documentElement.lang === 'ar';
+  return ar && w.nameAr ? w.nameAr : w.name;
+};
 export const lowItems = (d: Data) => d.items.filter((i) => i.reorderLevel !== null && onHand(d, i.id) <= (i.reorderLevel ?? 0));
 export const vatOf = (minor: number) => Math.round(minor * 0.14);
 

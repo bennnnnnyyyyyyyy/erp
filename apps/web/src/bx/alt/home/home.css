@@ -220,3 +220,5 @@
   .xh-meters, .xh-acts, .xh-g-tiles { grid-template-columns: minmax(0, 1fr); }
   .xh-pills { grid-template-columns: minmax(0, 1fr); }
 }
+.xh-link-btn { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--bx-ink-2); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.xh-link-btn:hover { color: var(--bx-ink); }

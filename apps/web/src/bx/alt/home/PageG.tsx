@@ -36,7 +36,7 @@ export function PageG({ d, go, reload }: AltProps) {
 
   const cards: Record<Card, () => ReactNode> = {
     start: () => <StartCard picked={lay.starts} onPick={(s) => set({ starts: s })} go={go} />,
-    activities: () => <Activities d={d} limits={lay.limits} onLimit={(k, l) => set({ limits: { ...lay.limits, [k]: l } })} go={go} />,
+    activities: () => <Activities d={d} limits={lay.limits} onLimit={(k, l) => set({ limits: { ...lay.limits, [k]: l } })} go={go} customising={panel} />,
     needs: () => <NeedsCard needs={needs} go={go} decide={decide} />,
     cues: () => <CueCards d={d} go={go} />,
     insights: () => (
@@ -179,7 +179,7 @@ function StartCard({ picked, onPick, go }: { picked: StartKey[]; onPick: (s: Sta
 }
 
 /** Four activity tiles, each coloured by the owner's own limits, with the word and a mark too. */
-function Activities({ d, limits, onLimit, go }: Pick<AltProps, 'd' | 'go'> & { limits: Partial<Record<TileKey, Limit>>; onLimit: (k: TileKey, l: Limit) => void }) {
+function Activities({ d, limits, onLimit, go, customising }: Pick<AltProps, 'd' | 'go'> & { limits: Partial<Record<TileKey, Limit>>; onLimit: (k: TileKey, l: Limit) => void; customising: boolean }) {
   const { t } = useW(HW);
   const f = useFmt();
   const [editing, setEditing] = useState<TileKey | null>(null);
@@ -214,16 +214,17 @@ function Activities({ d, limits, onLimit, go }: Pick<AltProps, 'd' | 'go'> & { l
               <span className="xh-act-tone">{word}</span>
               {x.spark ? <Spark values={x.spark} /> : null}
             </a>
-            {editing === x.k ? (
+            {customising && editing === x.k ? (
               <fieldset className="xh-act-edit">
                 <legend className="bx-small">{x.up ? t('limitsUp') : t('limitsDown')}</legend>
                 <label><span className="bx-small">{t('goodFrom')}</span><input type="number" min={0} value={l.good} onChange={(e) => onLimit(x.k, { ...l, good: Math.max(0, Number(e.target.value) || 0) })} /></label>
                 <label><span className="bx-small">{t('badFrom')}</span><input type="number" min={0} value={l.bad} onChange={(e) => onLimit(x.k, { ...l, bad: Math.max(0, Number(e.target.value) || 0) })} /></label>
                 <button type="button" className="bx-btn" onClick={() => setEditing(null)}>{t('done')}</button>
               </fieldset>
-            ) : (
-              <button type="button" className="bx-btn bx-btn-ghost xh-small-btn" aria-expanded={false} onClick={() => setEditing(x.k)}>{t('setColours')}</button>
-            )}
+            ) : customising ? (
+              // Only while the page is being customised: a small link to change when this tile turns green, amber or red.
+              <button type="button" className="xh-link-btn" aria-expanded={false} onClick={() => setEditing(x.k)}>{t('setColours')}</button>
+            ) : null}
           </div>
         );
       })}

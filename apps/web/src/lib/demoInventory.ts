@@ -76,8 +76,8 @@ export const ACTOR_NAMES: Record<string, string> = { u1: 'Layla Hassan', u2: 'Ka
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
 const warehouses: DemoWarehouse[] = [
-  { id: 'w1', name: 'Main warehouse, Cairo' },
-  { id: 'w2', name: 'Alexandria depot' },
+  { id: 'w1', name: 'Main warehouse, Cairo', nameAr: 'المخزن الرئيسي، القاهرة' },
+  { id: 'w2', name: 'Alexandria depot', nameAr: 'مستودع الإسكندرية' },
 ];
 
 const items: DemoItem[] = [

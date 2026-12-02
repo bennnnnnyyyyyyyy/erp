@@ -136,7 +136,7 @@ export const HW = {
   overdueSales: ['Overdue from customers', 'المتأخر على العملاء'],
   grossMargin: ['Gross margin', 'هامش الربح'],
   cashBank: ['Cash and bank', 'النقدية والبنك'],
-  setColours: ['Set the colours', 'ضبط الألوان'],
+  setColours: ['Change colours', 'تغيير الألوان'],
   limitsUp: ['Higher is better', 'الأعلى أفضل'],
   limitsDown: ['Lower is better', 'الأقل أفضل'],
   goodFrom: ['Good from', 'جيد من'],
