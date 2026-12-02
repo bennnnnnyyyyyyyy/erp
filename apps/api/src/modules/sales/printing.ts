@@ -267,7 +267,7 @@ export function registerPrintRoutes(r: Hono<AppEnv>) {
   r.get('/documents/:type/:id/sends', requirePermission('sales.invoices.read'), async (c) => {
     const { data, error } = await userDb(c)
       .from('core_doc_sends')
-      .select('id, channel, mode, recipient, layout, language, sent_by, sent_at')
+      .select('id, channel, mode, recipient, layout, language, template_id, sent_by, sent_at')
       .eq('org_id', orgOf(c))
       .eq('doc_type', sendType(c))
       .eq('doc_id', idParam(c))
@@ -283,6 +283,7 @@ export function registerPrintRoutes(r: Hono<AppEnv>) {
         recipient: s.recipient,
         layout: s.layout,
         language: s.language,
+        templateId: s.template_id,
         sentBy: s.sent_by,
         sentAt: s.sent_at,
       })),
@@ -341,12 +342,16 @@ export function registerPrintRoutes(r: Hono<AppEnv>) {
     const recipient = text(b.recipient);
     const layout = text(b.layout);
     const language = text(b.language);
+    // A Word download names its template (sql/126); the database then records the layout "word".
+    const templateId = text(b.templateId);
     if (!(DOC_SEND_CHANNELS as readonly string[]).includes(channel)) invalid('Choose how it was sent');
     if (!(DOC_SEND_MODES as readonly string[]).includes(mode)) invalid('mode must be device or queue');
     // A send from the company is recorded only by POST .../queue (sql/107), together with its message.
     if (mode !== 'device') invalid('Use the send from the company for that');
     if (recipient.length > 200) invalid('The recipient is too long');
-    if (layout && !(DOC_LAYOUTS as readonly string[]).includes(layout)) invalid('Unknown layout');
+    if (templateId && !UUID_RE.test(templateId)) invalid('Unknown Word template');
+    if (templateId && channel !== 'download') invalid('A Word template is recorded only for a download');
+    if (layout && !(DOC_LAYOUTS as readonly string[]).includes(layout) && !(layout === 'word' && templateId)) invalid('Unknown layout');
     if (language && !(DOC_LANGUAGES as readonly string[]).includes(language)) invalid('Unknown language');
     const id = await callRpc<string>(userDb(c), 'sal_record_doc_send', {
       p_doc_type: sendType(c),
@@ -354,8 +359,10 @@ export function registerPrintRoutes(r: Hono<AppEnv>) {
       p_channel: channel,
       p_mode: mode,
       p_recipient: recipient || null,
-      p_layout: layout || null,
+      p_layout: templateId ? 'word' : layout || null,
       p_language: language || null,
+      // only with a template, so a send without one also works before sql/126 (the 7-argument function)
+      ...(templateId ? { p_template_id: templateId } : {}),
     });
     return ok(c, { id }, 201);
   });

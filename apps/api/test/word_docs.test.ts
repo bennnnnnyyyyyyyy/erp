@@ -112,6 +112,7 @@ describe('Word templates', () => {
     expect(out).toContain('A&amp;B &lt;Ltd&gt;');
     expect(out).toContain('Gloves &lt;XL&gt; &amp; co');
     expect(out).toContain('TAP-002');
+    expect(out).toMatch(/One thousand one hundred forty [A-Za-z ]+ only/); // {total_in_words}
     expect(out).not.toContain('{');
     expect(out).not.toContain('DRAFT');
   });
@@ -120,6 +121,7 @@ describe('Word templates', () => {
     const out = text(fillDocx(sampleDocx(), wordTemplateValues(data, { language: 'ar', dateFormat: 'DD/MM/YYYY', digits: 'arab' })));
     expect(out).toContain('فاتورة ضريبية');
     expect(out).toContain('٠١/١٢/٢٠٢٦');
+    expect(out).toContain('فقط ألف ومائة وأربعون'); // {total_in_words}
   });
 
   it('refuses what is not a plain Word file', () => {

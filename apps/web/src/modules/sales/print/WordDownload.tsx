@@ -9,7 +9,8 @@ import { useLoad } from '../../../lib/useLoad';
 // The company's Word template, filled for this document (phase 1e, sql/122). Function only (old UI rule): a template choice and
 // "Download Word"; "Download PDF (Word)" only where this server converts Word to PDF (on-prem for now, Ben 1 Dec Q1 = C). Shown only
 // when the company has a template for this kind of document.
-export function WordDownload({ type, id, language, fileBase }: { type: PrintDocType; id: string; language: DocLanguage; fileBase: string }) {
+// `onDownloaded`: after a download, the page writes the send record with the template (sql/126).
+export function WordDownload({ type, id, language, fileBase, onDownloaded }: { type: PrintDocType; id: string; language: DocLanguage; fileBase: string; onDownloaded?: (templateId: string, language: DocLanguage) => void }) {
   const list = useLoad(() => (demoMode ? Promise.resolve({ templates: [], pdfAvailable: false }) : api<WordTemplateList>('/v1/core/templates').catch(() => ({ templates: [], pdfAvailable: false }))));
   const docType = type === 'note' ? 'note' : 'invoice';
   const templates = (list.data?.templates ?? []).filter((t) => t.docType === docType);
@@ -25,6 +26,8 @@ export function WordDownload({ type, id, language, fileBase }: { type: PrintDocT
     setError(null);
     try {
       await apiDownload(`/v1/sales/print/${type}/${id}/word?template=${templateId}&as=${as}`, `${fileBase}.${as}`);
+      const used = templates.find((t) => t.id === templateId);
+      if (used) onDownloaded?.(used.id, used.language);
     } catch (e) {
       setError((e as Error).message);
     } finally {

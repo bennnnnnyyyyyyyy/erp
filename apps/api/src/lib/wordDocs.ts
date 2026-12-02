@@ -159,6 +159,7 @@ export function sampleDocx(): Uint8Array {
     p('Net / الصافي: {net} {currency}'),
     p('{#vat_registered}VAT / ضريبة القيمة المضافة: {vat} {currency}{/vat_registered}'),
     p('Total / الإجمالي: {total} {currency}', { bold: true }),
+    p('{total_in_words}'),
     p(''),
     p('{payment_terms}'),
     p('{bank_details}'),

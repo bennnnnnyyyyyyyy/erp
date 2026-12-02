@@ -11,6 +11,29 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-02 — Word templates: total in words, and a send record for a Word download (sql/126 + test 123, not applied)
+
+**Objective.** Ben's queue (2 Dec, via erp-master): the two Word template follow-ups.
+
+**Actions Completed.**
+- `packages/shared/src/amountWords.ts` (+ test): numbers and amounts in English and Arabic words, with the currency's names (EGP,
+  USD, EUR, GBP, SAR, AED, KWD; others use the code). Arabic: "فقط ... لا غير" in the plain form of Egyptian invoices (draft for
+  Ben's Arabic review). `{total_in_words}` added to the template fields (`wordTemplates.ts`) in the template's language, and to the
+  sample template (`apps/api/src/lib/wordDocs.ts`).
+- `sql/126_sal_word_send_record.sql`: `sal_record_doc_send` with `p_template_id` (see sql/README.md). Test
+  `sql/tests/123_sal_word_send_record.sql` (W1-W9: record, wrong-type, removed and other-company templates, print, "word" alone,
+  old call, viewer, other company).
+- API `POST /v1/sales/documents/:type/:id/sends` takes `templateId` (download only; calls the new form only then, so a send without
+  a template works before sql/126); `GET .../sends` returns `templateId`.
+- Web: after "Download Word" or "Download PDF (Word)" on an issued invoice or approved note, the page records the download with the
+  template (`WordDownload.tsx`, `InvoicePrintPage.tsx`). A failed record never stops the download.
+
+**Database / System Result.** Rolled-back dry run of sql/126 on live passed (2 forms inside, 1 after: live unchanged). Not applied.
+
+**Safety Status.** typecheck (shared, api, web), vitest (shared 154, api 1291, web 255), biome; PGlite tests 123 (and an assertion
+broken on purpose fails), 104, 119, 092, 100 pass. After sql/126 is applied: run test 123 on live, then download a Word file on an
+issued invoice and check its history.
+
 ## 2026-12-01 — Errors that say which state is needed, orders and invoices (sql/125 + test 122, applied to live)
 
 **Objective.** Ben's option a (25 Nov 2026), batch 2. Batch 1 (sql/120) did the stock flows. Now the same for sales orders, sales
