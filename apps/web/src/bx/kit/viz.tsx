@@ -12,13 +12,15 @@ export function Initial({ name }: { name: string }) {
 export const Named = ({ name, sub }: { name: string; sub?: ReactNode }) => (
   <span className="bx-named"><Initial name={name} /><span><b>{name}</b>{sub ? <small>{sub}</small> : null}</span></span>
 );
-/** Stock against its reorder level: the bar fills to on hand; the tick is the reorder level. */
-export function StockBar({ have, level, label }: { have: number; level: number | null; label: string }) {
+/** Stock against its reorder level: the tube fills to on hand; the line inside it is the reorder level, and the note says it in
+ *  words (Ben, 2 Dec 2026: the line sat outside the tube). */
+export function StockBar({ have, level, label, note }: { have: number; level: number | null; label: string; note?: string }) {
   const max = Math.max(have, (level ?? 0) * 2, 1);
   const tone = have <= 0 ? 'out' : level !== null && have <= level ? 'low' : 'ok';
   return (
     <span className={`bx-stockbar bx-stockbar-${tone}`} title={label}>
       <span className="bx-stockbar-track"><span className="bx-stockbar-fill" style={{ inlineSize: `${Math.min(100, (have / max) * 100)}%` }} />{level !== null ? <span className="bx-stockbar-tick" style={{ insetInlineStart: `${(level / max) * 100}%` }} /> : null}</span>
+      {note ? <small className="bx-stockbar-note" aria-hidden="true">{note}</small> : null}
       <span className="bx-sr">{label}</span>
     </span>
   );

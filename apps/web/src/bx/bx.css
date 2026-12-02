@@ -499,11 +499,14 @@ html.dark .bx-initial { background: hsl(var(--hue) 30% 24%); color: hsl(var(--hu
 .bx-card .bx-initial { inline-size: 44px; block-size: 44px; font-size: 18px; }
 .bx-named { display: inline-flex; align-items: center; gap: 10px; }
 .bx-named > span:last-child { display: flex; flex-direction: column; } .bx-named small { color: var(--bx-mute); font-size: 12px; font-weight: 400; }
-.bx-stockbar { display: inline-flex; inline-size: 120px; }
-.bx-stockbar-track { position: relative; flex: 1; block-size: 8px; border-radius: 4px; background: var(--bx-sunk); }
+/* The tube: a visible outline, and the reorder line drawn inside it, never past its edges (Ben, 2 Dec 2026). */
+.bx-stockbar { display: inline-flex; align-items: center; gap: 8px; inline-size: 168px; }
+.bx-stockbar-track { position: relative; flex: 1; block-size: 10px; border-radius: 5px; background: var(--bx-sunk); box-shadow: inset 0 0 0 1px var(--bx-line); overflow: hidden; }
+.bx-stockbar-note { flex: none; inline-size: 64px; font-size: 11px; line-height: 14px; color: var(--bx-mute); white-space: nowrap; }
 .bx-stockbar-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 4px; background: var(--bx-yes); }
 .bx-stockbar-low .bx-stockbar-fill { background: #b06d00; } .bx-stockbar-out .bx-stockbar-fill { background: var(--bx-bad); }
-.bx-stockbar-tick { position: absolute; inset-block: -3px; inline-size: 2px; background: var(--bx-ink); }
+.bx-stockbar-tick { position: absolute; inset-block: 0; inline-size: 2px; margin-inline-start: -1px; background: var(--bx-ink); }
+.bx-graphcell { display: inline-flex; flex-direction: column; gap: 2px; } .bx-graphcell small { font-size: 11px; line-height: 14px; color: var(--bx-mute); white-space: nowrap; } .bx-graphcell small.bx-bad { color: var(--bx-bad); }
 .bx-meter { display: inline-flex; align-items: center; gap: 6px; inline-size: 120px; }
 .bx-meter-track { flex: 1; block-size: 6px; border-radius: 3px; background: var(--bx-sunk); overflow: hidden; }
 .bx-meter-track span { display: block; block-size: 100%; background: var(--bx-ink); }
@@ -528,6 +531,20 @@ html.dark .bx-cell-low { color: #f0b34a; }
 .bx-qcard header { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .bx-qcard p { margin: 0; } .bx-qcard ul { margin: 0; padding-inline-start: 18px; font-size: 13px; }
 .bx-qcard-acts { display: flex; gap: 8px; margin-block-start: 4px; } .bx-qcard-acts .bx-btn { flex: 1; justify-content: center; min-block-size: 40px; font-size: 15px; }
+/* Requests D: one low row per request, the decision at the end of the row. */
+.bx-queue:has(.bx-qrow) { display: flex; flex-direction: column; gap: 8px; }
+.bx-qcard.bx-qrow { flex-direction: row; align-items: center; gap: 16px; padding: 10px 16px; }
+.bx-qrow-main { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.bx-qrow-main .bx-badge { vertical-align: 1px; } .bx-qrow-line + .bx-qrow-line::before { content: ' · '; }
+.bx-qrow .bx-qcard-acts { margin: 0; flex: none; } .bx-qrow .bx-qcard-acts .bx-btn { flex: none; min-block-size: 36px; font-size: 14px; padding-inline: 16px; }
+@media (max-width: 720px) { .bx-qcard.bx-qrow { flex-direction: column; align-items: stretch; } .bx-qrow .bx-qcard-acts .bx-btn { flex: 1; } }
+/* On hand D: one row per warehouse; it scrolls past about six rows. */
+.bx-whtable { padding: 12px 16px; } .bx-whtable-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block-end: 8px; }
+.bx-whtable-head .bx-h3 { margin: 0; } .bx-whtable-head .bx-search { margin-inline-start: auto; inline-size: 220px; }
+.bx-whtable-scroll { max-block-size: 290px; overflow: auto; }
+.bx-whtable .bx-link { font-size: 14px; font-weight: 600; color: var(--bx-ink); } .bx-whtable tr.sel td { background: var(--bx-sunk); }
+.bx-whtable-acts { text-align: end; white-space: nowrap; } .bx-btn-sm { min-block-size: 28px; padding: 2px 10px; font-size: 13px; }
+.bx-scopepick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .bx-duechip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bx-sunk); }
 .bx-duechip.late { background: var(--bx-bad-soft); color: var(--bx-bad); } .bx-duechip.soon { background: #fbefd6; color: #7a4a00; }
 html.dark .bx-duechip.soon { background: #3a2c10; color: #f0c070; }

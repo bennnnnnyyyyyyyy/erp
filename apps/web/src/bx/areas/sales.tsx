@@ -38,14 +38,19 @@ const ages = (c: Customer) => { const x = CUSTOMER_FACTS[c.id]; if (!x) return [
 const ageLabel = (c: Customer, h: H) => { const a = ages(c); return h.t('ageLabel', { a: whole(a[0]!), b: whole(a[1]!), c: whole(a[2]!), d: whole(a[3]!) }); };
 const lastOrder = (d: Data, id: string) => d.orders.find((o) => o.customerId === id && o.status !== 'cancelled');
 const lastPaid = (d: Data, id: string) => invoices(d).filter((i) => i.customerId === id && i.status === 'paid').sort((x, y) => y.due.localeCompare(x.due))[0];
+// Ben, 2 Dec 2026, on D: "the graphs are a bit not easy to understand". Each graph now says its point in words under it: how much is
+// late and how late, and how much of the credit limit is used out of what limit.
+const ageWords = (c: Customer, h: H) => { const x = CUSTOMER_FACTS[c.id]; if (!x || x.overdueMinor <= 0) return h.t(x && x.balanceMinor > 0 ? 'nothingLate' : 'owesNothing'); return h.t('lateBy', { amount: whole(x.overdueMinor), days: x.daysLate > 90 ? '90+' : x.daysLate > 60 ? '61–90' : x.daysLate > 30 ? '31–60' : '0–30' }); };
+const AgeCell = ({ c, h }: { c: Customer; h: H }) => <span className="bx-graphcell"><AgeBar parts={ages(c)} total={CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0} label={ageLabel(c, h)} /><small className={(CUSTOMER_FACTS[c.id]?.overdueMinor ?? 0) > 0 ? 'bx-bad' : undefined}>{ageWords(c, h)}</small></span>;
+const CreditCell = ({ c, h }: { c: Customer; h: H }) => { const x = CUSTOMER_FACTS[c.id]; return <span className="bx-graphcell"><Meter used={x?.balanceMinor ?? 0} of={x?.limitMinor ?? 0} label={h.t('creditUsed')} /><small>{h.t('ofLimit', { limit: whole(x?.limitMinor ?? 0) })}</small></span>; };
 /** Version D (page-specific design, 1 Dec 2026); A, B and C stay as Ben picked them. */
 const customersListD: ListCfg<Customer> = {
   key: 'bxcustomers', title: 'customers', area: 'sales', areaTo: '/bx/sales/orders',
   rows: (d) => [...d.customers].sort((x, y) => (CUSTOMER_FACTS[y.id]?.balanceMinor ?? 0) - (CUSTOMER_FACTS[x.id]?.balanceMinor ?? 0)), id: (c) => c.id, search: (c) => `${c.name} ${c.city} ${c.contact}`,
   cols: [
     { k: 'name', label: 'customer', get: (c) => <Named name={c.name} sub={`${c.city} · ${c.contact}`} />, sort: (c) => c.name },
-    { k: 'age', label: 'ageing', get: (c, h) => <AgeBar parts={ages(c)} total={CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0} label={ageLabel(c, h)} />, sort: (c) => CUSTOMER_FACTS[c.id]?.overdueMinor ?? 0 },
-    { k: 'credit', label: 'creditUsed', get: (c, h) => <Meter used={CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0} of={CUSTOMER_FACTS[c.id]?.limitMinor ?? 0} label={h.t('creditUsed')} />, sort: (c) => (CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0) / (CUSTOMER_FACTS[c.id]?.limitMinor || 1) },
+    { k: 'age', label: 'ageing', get: (c, h) => <AgeCell c={c} h={h} />, sort: (c) => CUSTOMER_FACTS[c.id]?.overdueMinor ?? 0 },
+    { k: 'credit', label: 'creditUsed', get: (c, h) => <CreditCell c={c} h={h} />, sort: (c) => (CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0) / (CUSTOMER_FACTS[c.id]?.limitMinor || 1) },
     { k: 'last', label: 'lastOrder', get: (c, h) => { const o = lastOrder(h.d, c.id); return o ? h.f.short(o.createdAt) : '—'; }, sort: (c, h) => lastOrder(h.d, c.id)?.createdAt ?? '', muted: true },
     { k: 'paid', label: 'lastPayment', get: (c, h) => { const i = lastPaid(h.d, c.id); return i ? h.f.short(i.due) : '—'; }, muted: true },
     { k: 'balance', label: 'balance', get: (c) => whole(CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0), sort: (c) => CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0, num: true },
@@ -67,7 +72,8 @@ const customersListD: ListCfg<Customer> = {
         <section className="bx-panel bx-pad">
           <h2 className="bx-h3">{h.t('whoOwesMost')}</h2>
           <div className="bx-owe-list">{top.map((c) => <button key={c.id} type="button" className="bx-owe-row" onClick={() => h.go(`/bx/sales/customers/${c.id}`)}><span>{c.name}</span><span style={{ inlineSize: `${((CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0) / max) * 100}%` }}><AgeBar parts={ages(c)} total={CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0} label={ageLabel(c, h)} /></span><b className="bx-num">{whole(CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0)}</b></button>)}</div>
-          <p className="bx-legend"><span><i className="bx-agebar-k a0" />0–30</span><span><i className="bx-agebar-k a1" />31–60</span><span><i className="bx-agebar-k a2" />61–90</span><span><i className="bx-agebar-k a3" />90+</span></p>
+          <p className="bx-legend"><span className="bx-muted">{h.t('daysSinceDue')}</span><span><i className="bx-agebar-k a0" />0–30</span><span><i className="bx-agebar-k a1" />31–60</span><span><i className="bx-agebar-k a2" />61–90</span><span><i className="bx-agebar-k a3" />90+</span></p>
+          <p className="bx-small bx-muted">{h.t('creditSampleNote')}</p>
         </section>
       </div>
     );

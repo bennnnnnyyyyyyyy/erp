@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { isValidElement, type ReactNode, useMemo, useState } from 'react';
 import { useLabChoice } from '../../lib/labChoice';
 import { ONLY_D, pick } from '../picks';
 import type { Data } from '../data';
@@ -16,13 +16,18 @@ import { type Key, useT } from '../words';
 // Each area gives a config (bx/areas/*.tsx): its rows, columns, status, facts and where a row opens.
 
 export type Tone = 'info' | 'warn' | 'ok' | 'done' | 'off' | 'bad';
-export type H = { t: ReturnType<typeof useT>['t']; ar: boolean; f: ReturnType<typeof useFmt>; d: Data; go: Go; /** Load the data again after an action taken in place. */ reload: () => void };
+export type H = { t: ReturnType<typeof useT>['t']; ar: boolean; f: ReturnType<typeof useFmt>; d: Data; go: Go; /** Load the data again after an action taken in place. */ reload: () => void;
+  /** The chosen scope (a warehouse) when the page has one; '' = all. */ scope?: string; setScope?: (v: string) => void };
 export type Col<R> = { k: string; label: Key; get: (r: R, h: H) => ReactNode; sort?: (r: R, h: H) => string | number; num?: boolean; muted?: boolean; /** Plain text for a column whose label is not a word key (a warehouse name). */ text?: string };
 export type ListCfg<R> = {
   key: string; title: Key; area: Key; areaTo?: string;
   rows: (d: Data) => R[]; id: (r: R) => string; search: (r: R, h: H) => string;
-  /** The columns; a function when they depend on the data (one column per warehouse). */
-  cols: Col<R>[] | ((d: Data) => Col<R>[]);
+  /** The columns; a function when they depend on the data (one column per warehouse) or on the chosen scope. */
+  cols: Col<R>[] | ((d: Data, scope: string) => Col<R>[]);
+  /** The column sorted first. Default: the 'date' column, newest first (Ben, 2 Dec 2026: "default should be newest"). */
+  defaultSort?: { k: string; asc: boolean } | null;
+  /** A scope picker in the command bar (one warehouse, or all): for companies with many branches. */
+  scope?: { label: Key; all: Key; options: (h: H) => { v: string; label: string }[] };
   status?: { get: (r: R, d: Data) => string; label: (s: string, h: H) => string; tone: (s: string) => Tone; order: string[]; /** Statuses that still need someone: they stand out in B. */ active?: string[] };
   /** The money column summed in the totals row (minor units). */
   total?: (r: R) => number;
@@ -41,6 +46,15 @@ export type ListCfg<R> = {
   D?: Partial<ListCfg<R>>;
 };
 
+/** The text inside a cell, for sorting a column that shows more than plain text (a name with its initial). */
+function textOf(n: ReactNode): string {
+  if (n === null || n === undefined || typeof n === 'boolean') return '';
+  if (typeof n === 'string' || typeof n === 'number') return String(n);
+  if (Array.isArray(n)) return n.map(textOf).join(' ');
+  if (isValidElement(n)) { const p = n.props as { children?: ReactNode; name?: string; label?: string }; return [p.name, textOf(p.children)].filter(Boolean).join(' '); }
+  return '';
+}
+
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   return <span className={`bx-badge bx-badge-${tone}`}>{children}</span>;
 }
@@ -48,7 +62,8 @@ export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
 export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Data; go: Go; reload: () => void }) {
   const { t, ar } = useT();
   const f = useFmt();
-  const h: H = { t, ar, f, d, go, reload };
+  const [scope, setScope] = useState('');
+  const h: H = { t, ar, f, d, go, reload, scope, setScope };
   const [qk, setQk] = useState('');
   const [gridSet, setGrid] = useState<boolean | null>(null);
   // B first: Ben picked B for the sales orders list (1 Dec 2026), so every area's list opens on B until he picks otherwise.
@@ -57,7 +72,7 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
   // D is A's layout with the page's own content; a page without a D shows A.
   const cfg: ListCfg<R> = chosen === 'D' && base.D ? { ...base, ...base.D, key: base.key } : base;
   const version = chosen === 'D' ? 'A' : chosen;
-  const cols = typeof cfg.cols === 'function' ? cfg.cols(d) : cfg.cols;
+  const cols = typeof cfg.cols === 'function' ? cfg.cols(d, scope) : cfg.cols;
   const grid = gridSet ?? !!cfg.gridFirst;
   const part = (id: string) => ({ 'data-part': `${cfg.key}.${id}` });
   const all = useMemo(() => cfg.rows(d), [cfg, d]);
@@ -68,7 +83,9 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
   // Version D pages carry their own band, so their filter pane starts folded (the table gets the width). Declared here, after the
   // state it reads (it was read before its declaration in dee2dd5 and broke every list page).
   const pane = paneSet ?? chosen !== 'D';
-  const [sort, setSort] = useState<{ k: string; asc: boolean } | null>(null);
+  const [sortSet, setSort] = useState<{ k: string; asc: boolean } | null | undefined>(undefined);
+  // Every column sorts; a list opens newest first when it has a date column (Ben, 2 Dec 2026).
+  const sort = sortSet !== undefined ? sortSet : cfg.defaultSort !== undefined ? cfg.defaultSort : cols.some((c) => c.k === 'date') ? { k: 'date', asc: false } : null;
   const [sel, setSel] = useState<string | null>(null);
   const [closed, setClosed] = useState<string[]>([]);
   const rows = useMemo(() => {
@@ -76,10 +93,11 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
     const list = all.filter((r) => (!st || cfg.status?.get(r, d) === st) && (!qk || !!cfg.quick?.find((x) => x.k === qk)?.test(r, d)) && (!s || cfg.search(r, h).toLowerCase().includes(s)));
     const col = sort ? cols.find((c) => c.k === sort.k) : null;
     if (!col) return list;
-    const key = (r: R) => (col.sort ? col.sort(r, h) : String(col.get(r, h) ?? ''));
-    return [...list].sort((a, b) => { const x = key(a); const y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * (sort!.asc ? 1 : -1); });
+    const key = (r: R) => (col.sort ? col.sort(r, h) : textOf(col.get(r, h)));
+    const cmp = (x: string | number, y: string | number) => (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), ar ? 'ar' : 'en', { numeric: true }));
+    return [...list].sort((a, b) => cmp(key(a), key(b)) * (sort?.asc ? 1 : -1));
     // biome-ignore lint/correctness/useExhaustiveDependencies: h is rebuilt each render from the same inputs
-  }, [all, st, q, qk, sort, cfg]);
+  }, [all, st, q, qk, sort?.k, sort?.asc, cfg, scope]);
   const picked = rows.find((r) => cfg.id(r) === sel) ?? (version === 'B' ? rows[0] : undefined) ?? null;
   const total = cfg.total ? rows.reduce((s, r) => s + cfg.total!(r), 0) : null;
   const open = (r: R) => { if (cfg.open) go(cfg.open(r)); };
@@ -109,6 +127,7 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
       <button type="button" className="bx-btn bx-btn-ghost"><Icon name="download" size={16} />{t('export')}</button>
       {cfg.quick ? <span className="bx-quick" role="group" aria-label={t('filters')}>{cfg.quick.map((x) => <button key={x.k} type="button" className="bx-chip" aria-pressed={qk === x.k} onClick={() => setQk(qk === x.k ? '' : x.k)}>{t(x.label)} <b>{all.filter((r) => x.test(r, d)).length}</b></button>)}</span> : null}
       <span className="bx-cmd-gap" />
+      {cfg.scope ? <label className="bx-viewpick bx-scopepick"><span>{t(cfg.scope.label)}</span><select value={scope} onChange={(e) => setScope(e.target.value)}><option value="">{t(cfg.scope.all)}</option>{cfg.scope.options(h).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}</select></label> : null}
       {cfg.card ? <span className="bx-seg" role="group" aria-label={t('view')}><button type="button" aria-pressed={!grid} onClick={() => setGrid(false)} aria-label={t('viewList')} title={t('viewList')}><Icon name="list" size={16} /></button><button type="button" aria-pressed={grid} onClick={() => setGrid(true)} aria-label={t('viewGrid')} title={t('viewGrid')}><Icon name="grid" size={16} /></button></span> : null}
       <label className="bx-search bx-search-in"><Icon name="search" size={16} /><input type="search" value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} placeholder={t('searchAny')} aria-label={t('searchAny')} /></label>
       {version === 'A' && cfg.status ? <button type="button" className="bx-btn bx-btn-ghost" aria-pressed={pane} onClick={() => setPane(!pane)}><Icon name="filter" size={16} />{pane ? t('hideFilters') : t('showFilters')}</button> : null}
