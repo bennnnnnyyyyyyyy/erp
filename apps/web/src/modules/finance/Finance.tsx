@@ -24,10 +24,13 @@ import { tr, trf } from '../../lib/i18n';
 
 type Category = { id: string; name: string };
 type Expense = { id: string; number: string; date: string; categoryId: string; supplierId: string | null; amountMinor: number; currency: string; note: string | null; status: 'recorded' | 'void' };
-type Payment = { id: string; number: string; direction: 'in' | 'out'; amountMinor: number; currency: string; paidOn: string; method: string; customerInvoiceId: string | null; supplierInvoiceId: string | null; expenseId: string | null; targetNumber: string | null; note: string | null; status: 'recorded' | 'void' };
+// amountMinor is what the payment settles; whtMinor the withholding tax in it (sql/131), so the cash is amountMinor - whtMinor.
+type Payment = { id: string; number: string; direction: 'in' | 'out'; amountMinor: number; whtMinor?: number; whtCertificate?: string | null; currency: string; paidOn: string; method: string; customerInvoiceId: string | null; supplierInvoiceId: string | null; expenseId: string | null; targetNumber: string | null; note: string | null; status: 'recorded' | 'void' };
 /** An invoice or expense with money still outstanding (GET /v1/finance/open-items). */
 type OpenItem = { value: string; kind: 'customer_invoice' | 'supplier_invoice' | 'expense'; id: string; number: string; partyId: string | null; currency: string; totalMinor: number; paidMinor: number; leftMinor: number; dueDate?: string; daysOverdue?: number; detail?: string };
 type Named = { id: string; name: string };
+/** A supplier bill's withholding tax (GET /v1/purchasing/supplier-invoices/:id/wht, sql/131). */
+type BillWht = { whtMinor: number; paidWhtMinor: number; rate: number | null; label: string | null; baseMinor: number };
 
 const today = () => todayIn();   // company time zone (decision D11)
 // Live updates (lib/liveChanges.ts): the kinds of record that change these lists.
@@ -225,11 +228,26 @@ export function PaymentsPage() {
   const treasuryOn = session.modules.includes('treasury');
   const treasury = useLoad(() => (treasuryOn ? api<TreasuryAccount[]>('/v1/treasury/accounts').catch(() => [] as TreasuryAccount[]) : Promise.resolve([] as TreasuryAccount[])));
   const [boxId, setBoxId] = useState(() => lastBox('bank'));
+  // Withholding tax (sql/131). A supplier bill: the database keeps back its share on each payment; the form shows it and asks only
+  // for the cash. A customer receipt: the tax the customer withheld, with its certificate number.
+  const [billWht, setBillWht] = useState<BillWht | null>(null);
+  const [custWht, setCustWht] = useState('');
+  const [certificate, setCertificate] = useState('');
+  useEffect(() => {
+    setBillWht(null);
+    if (!target.startsWith('s:')) return;
+    let live = true;
+    api<BillWht>(`/v1/purchasing/supplier-invoices/${target.slice(2)}/wht`)
+      .then((w) => { if (live) setBillWht(w); })
+      .catch(() => undefined);   // before the database update: no withholding tax
+    return () => { live = false; };
+  }, [target]);
+  const whtLeft = billWht ? Math.max(billWht.whtMinor - billWht.paidWhtMinor, 0) : 0;
   useEffect(() => {
     if (!preset || !openIn.data || !openOut.data) return;
     const item = [...openIn.data, ...openOut.data].find((t) => t.value === preset);
-    if (item) setAmount((item.leftMinor / 100).toFixed(2));
-  }, [preset, openIn.data, openOut.data]);
+    if (item) setAmount(((item.leftMinor - whtLeft) / 100).toFixed(2));
+  }, [preset, openIn.data, openOut.data, whtLeft]);
 
   if (!payments.data || !openIn.data || !openOut.data || !customers.data || !suppliers.data) {
     return <section className="page"><Loading error={payments.error ?? openIn.error ?? openOut.error} /></section>;
@@ -259,6 +277,12 @@ export function PaymentsPage() {
     : trf('Expense {number}', { number: p.targetNumber ?? '' });
   const targetPath = (p: Payment) => p.customerInvoiceId ? `/sales/invoices/${p.customerInvoiceId}` : p.supplierInvoiceId ? `/purchasing/invoices/${p.supplierInvoiceId}` : `/finance/expenses/${p.expenseId}`;
   const currency = session.org?.defaultCurrency ?? 'EGP';
+  // The cash that can still be paid: what is outstanding, less the withholding tax still to keep back (supplier bill) or the tax the
+  // customer withheld (receipt). This payment's share of the bill's tax is worked out as the database does it.
+  const custWhtMinor = direction === 'in' && fieldOk.amount(custWht) ? toMinor(custWht) : 0;
+  const cashLeft = Math.max((chosen?.left ?? 0) - whtLeft - custWhtMinor, 0);
+  const cash = toMinor(amount);
+  const whtShare = whtLeft === 0 || cash <= 0 ? 0 : cash >= cashLeft ? whtLeft : Math.min(Math.round((whtLeft * cash) / cashLeft), whtLeft);
 
   return (
     <section className="page wide">
@@ -284,7 +308,7 @@ export function PaymentsPage() {
             </label>
           ) : null}
           <label>{tr('For')}
-            <select value={target} onChange={(e) => { setTarget(e.target.value); const t = open.find((x) => x.value === e.target.value); if (t) setAmount((t.left / 100).toFixed(2)); }}>
+            <select value={target} onChange={(e) => { setTarget(e.target.value); setCustWht(''); setCertificate(''); const t = open.find((x) => x.value === e.target.value); if (t) setAmount((t.left / 100).toFixed(2)); }}>
               <option value="">{tr('Choose…')}</option>
               {open.map((t) => <option key={t.value} value={t.value}>{t.label} {tr('· outstanding')} {money(t.left, t.currency)}</option>)}
             </select>
@@ -295,8 +319,24 @@ export function PaymentsPage() {
               </span>
             )}
           </label>
-          <AmountField label={tr('Amount')} above value={amount} onChange={setAmount} />
+          <AmountField label={whtLeft > 0 || custWhtMinor > 0 ? tr('Cash paid') : tr('Amount')} value={amount} onChange={setAmount} />
         </div>
+        {whtLeft > 0 && chosen ? (
+          <p className="muted small">
+            {trf('Withholding tax: {tax} of this bill ({label}) is kept back and paid to the Tax Authority. Cash still to pay: {cash}. This payment keeps back {share}.', {
+              tax: money(whtLeft, chosen.currency),
+              label: billWht?.label ?? '',
+              cash: money(cashLeft, chosen.currency),
+              share: money(whtShare, chosen.currency),
+            })}
+          </p>
+        ) : null}
+        {direction === 'in' && chosen ? (
+          <div className="form-row">
+            <AmountField label={tr('Tax withheld by the customer (optional)')} value={custWht} onChange={setCustWht} />
+            {custWhtMinor > 0 ? <TextField label={tr('Certificate number')} max={100} value={certificate} onChange={setCertificate} /> : null}
+          </div>
+        ) : null}
         <div className="form-row">
           <label>{tr('Date')}<DateInput value={paidOn} onChange={(e) => setPaidOn(e.target.value)} max={todayIn()} onBad={dates.watch('paidOn')} /></label>
           <label>{tr('Method')}<select value={method} onChange={(e) => { setMethod(e.target.value); setBoxId(lastBox(e.target.value)); }}>{METHODS.map((m) => <option key={m} value={m}>{tr(m)}</option>)}</select></label>
@@ -311,17 +351,18 @@ export function PaymentsPage() {
           ) : null}
           <TextField label={tr('Note (optional)')} max={FIELD_MAX.notes} value={note} onChange={setNote} />
         </div>
-        <div><Button disabled={busy || dates.blocked || !chosen || toMinor(amount) <= 0 || !fieldOk.amount(amount, { above: true }) || toMinor(amount) > (chosen?.left ?? 0) || (needsBox && !boxes.some((b) => b.id === boxId))} onClick={() => run(async () => {
+        <div><Button disabled={busy || dates.blocked || !chosen || !fieldOk.amount(amount) || !fieldOk.amount(custWht) || (toMinor(amount) <= 0 && custWhtMinor <= 0) || toMinor(amount) > cashLeft || (custWhtMinor > 0 && !certificate.trim()) || (needsBox && toMinor(amount) > 0 && !boxes.some((b) => b.id === boxId))} onClick={() => run(async () => {
           const [kind, id] = target.split(':');
           const made = await api<{ number: string }>('/v1/finance/payments', { method: 'POST', body: JSON.stringify({
             direction, amountMinor: toMinor(amount), paidOn, method, note,
+            ...(custWhtMinor > 0 ? { whtMinor: custWhtMinor, whtCertificate: certificate.trim() } : {}),
             customerInvoiceId: kind === 'c' ? id : undefined, supplierInvoiceId: kind === 's' ? id : undefined, expenseId: kind === 'e' ? id : undefined,
             treasuryAccountId: needsBox ? boxId : undefined,
           }) });
           if (needsBox) rememberBox(method, boxId);
           return trf('Payment {number} recorded.', { number: made.number });
-        }, () => { setTarget(''); setAmount(''); setNote(''); payments.reload(); openIn.reload(); openOut.reload(); })}>{busy ? tr('Saving…') : tr('Record payment')}</Button>
-        {chosen && toMinor(amount) > chosen.left && <span className="error small"> {trf('Exceeds the outstanding balance of {amount}.', { amount: money(chosen.left, chosen.currency) })}</span>}</div>
+        }, () => { setTarget(''); setAmount(''); setNote(''); setCustWht(''); setCertificate(''); payments.reload(); openIn.reload(); openOut.reload(); })}>{busy ? tr('Saving…') : tr('Record payment')}</Button>
+        {chosen && toMinor(amount) > cashLeft && <span className="error small"> {trf('Exceeds the outstanding balance of {amount}.', { amount: money(cashLeft, chosen.currency) })}</span>}</div>
       </FormToggle>
 
       <h2 className="related">{tr('Payments')}</h2>
@@ -339,7 +380,18 @@ export function PaymentsPage() {
           },
           { key: 'for', label: tr('For'), value: (p) => label(p), render: (p) => <Link to={targetPath(p)}>{label(p)}</Link> },
           { key: 'method', label: tr('Method'), value: (p) => tr(p.method) },
-          { key: 'amount', label: tr('Amount'), value: (p) => p.amountMinor / 100, render: (p) => money(p.amountMinor, p.currency || currency), align: 'right' },
+          {
+            key: 'amount',
+            label: tr('Amount'),
+            value: (p) => p.amountMinor / 100,
+            render: (p) => (
+              <>
+                {money(p.amountMinor, p.currency || currency)}
+                {p.whtMinor ? <div className="muted small">{trf('incl. {tax} withholding tax', { tax: money(p.whtMinor, p.currency || currency) })}</div> : null}
+              </>
+            ),
+            align: 'right',
+          },
           {
             key: 'status',
             label: tr('Status'),
