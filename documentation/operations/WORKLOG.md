@@ -36,6 +36,37 @@ the same functions passed with 128 in place. Not applied.
 **Safety Status.** typecheck, vitest and biome results are in the hand-over to erp-master. Not verified against ETA: nothing has been
 sent (no PreProd login yet). After apply: run test 125 on live; then, with PreProd credentials, job 1b sends a first invoice.
 
+## 2026-12-02 — Chart of accounts: Grant's additions (sql/127 + test 124, applied to live)
+
+**Objective.** Grant's answers to part 6 of the accounting review: the chart lacks accounts that Egyptian companies need (cheques,
+advances, sales discounts, goods in transit, letters of credit, factory accounts, withholding tax on both sides, provisions, payroll
+payables). Job 3 of the accounting chat's plan; Ben, 2 Dec (via erp-master): "yes, take Grant's word", build with the proposed codes
+now and send Grant the full list.
+
+**Actions Completed.**
+- `sql/127_acc_chart_additions.sql`: 18 accounts and group 35 (codes and names in `documentation/plans/ACCOUNTING_PLAN.md` §3.1,
+  "Later additions"), added to every company that has a chart and to new charts; roles `sales_discounts` (413), `wht_payable` (2873),
+  `wht_receivable` (1813) for jobs 5 and 2. A code a company already used is skipped and named in its audit row, with its
+  sub-accounts, and no role is set on it; a parent with entries, in use or of another kind gets no sub-account (sql/048's rules).
+  The two provisions (169, 179) are reducing asset accounts so the balance sheet nets them (Grant to confirm against group 26).
+- `sql/tests/124_acc_chart_additions.sql` (C1-C6); `sql/tests/040_accounting_core.sql` now expects 60 accounts and 25 roles.
+- `packages/shared/src/accounting.ts` (`ACCOUNT_ROLES`), `apps/web/src/modules/accounting/SetupAdvanced.tsx` (role labels) and
+  `apps/web/src/lib/i18nScreens.ts` (Arabic): the three roles show in Accounting setup → Advanced.
+- `sql/README.md`, `sql/tests/README.md`, `ACCOUNTING_PLAN.md` §3.1.
+- For Grant (outside git, erp-master forwards): `.temp/2026-12-02-chart-of-accounts-for-grant.md` and `.xlsx` in the accounting
+  worktree: all 60 accounts, the 19 new ones marked, with what posts to each and three questions.
+
+**Database / System Result.** **Applied to live (ggoerp) 2 Dec by erp-master via CLI**; tests 124 and 040 on live: ALL TESTS
+PASSED (rolled back); a read-only query then found 2873 on all 3 charts, `acc__ensure_more_accounts` present and 3 audit rows
+`accounting.chart.accounts_added`. Before that, a rolled-back dry run on live (ggoerp) 2 Dec: migration + test 124, and migration + test 040,
+both ALL TESTS PASSED; read-only checks inside the dry run: 3 charts, 0 without 413, 3 with all three roles, users cannot run the
+add; each of the 3 charts got 19 accounts, none skipped. A read-only query afterwards: no 2873 and no new function on live.
+
+**Safety Status.** Non-destructive (adds rows, replaces one wrapper function, re-adds the role check with more values). Typecheck
+(shared, api, web), vitest (shared 158, api 1291, web 255) and `check-migrations`/`check-doc-links` pass; biome clean on the changed
+files (one earlier warning in SetupAdvanced.tsx imports, not touched). To apply: `npx supabase db query --linked -f
+sql/127_acc_chart_additions.sql`, then tests 124 and 040 on live.
+
 ## 2026-12-02 — Word templates: total in words, and a send record for a Word download (sql/126 + test 123, not applied)
 
 **Objective.** Ben's queue (2 Dec, via erp-master): the two Word template follow-ups.
