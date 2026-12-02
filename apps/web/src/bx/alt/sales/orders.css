@@ -309,3 +309,7 @@ th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--bx-ink); }
 @media print {
   .xsl-o-page .bx-cmd, .xsl-o-chatter-acts, .xsl-o-od-acts, .xsl-o-obj-acts, .xsl-o-shop-cmd, .xsl-o-anchors, .xsl-o-pager button { display: none; }
 }
+
+/* The tick column: bx.css also uses .bx-check for an inline status ("display: inline-flex"), which broke these cells out of the
+   table (a stray dash beside finished rows). Keep them real table cells. */
+.xsl-o-page td.bx-check, .xsl-o-page th.bx-check, .xsl-ci td.bx-check, .xsl-ci th.bx-check { display: table-cell; inline-size: 36px; }
