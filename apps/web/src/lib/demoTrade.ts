@@ -110,7 +110,7 @@ function addSO(customerId: string, warehouseId: string, lines: SalesOrder['lines
 }
 
 // Seed: one purchase order waiting for goods, two sales orders (one already linked to the pending stock request).
-addPO('s1', 'w1', [{ itemId: 'i3', qty: 300, unitCostMinor: 1850 }, { itemId: 'i2', qty: 48, unitCostMinor: 3200 }], 'u2', hoursAgo(20));
+addPO('s1', 'w1', [{ itemId: 'i3', qty: 300, unitCostMinor: 840 }, { itemId: 'i2', qty: 48, unitCostMinor: 2300 }], 'u2', hoursAgo(20));
 const seeded = addSO('c1', 'w1', [{ itemId: 'i1', qty: 30, unitPriceMinor: 5500 }], 'u3', hoursAgo(4));
 seeded.requestId = 'r2';
 const seededRequest = getRequest('r2');

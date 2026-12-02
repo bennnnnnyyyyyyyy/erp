@@ -7,7 +7,7 @@ import { bills, chev, DAY, daysFrom, expected, gross, itemName, Missing, receive
 import { CostCompare, daysTxt, lastCostBefore, Pair, StandWords, standing, termsDays, useP2O } from './p2oshared';
 
 // bxpo H: Ben's pick D with the critique fixed. The steps across the page (ordered, received, billed, paid) with their dates; one
-// money verdict with its date ("We owe EGP 8,078 on this order, due 4 Jan (in 33 days)"); the lines with ordered, received and still to
+// money verdict with its date ("We owe EGP 4,131 on this order, due 4 Jan (in 33 days)"); the lines with ordered, received and still to
 // come, a progress bar in words, and the cost against last time; its bill and its state at the side. Receive uses the pick's real call.
 
 type K = 'no' | 'item' | 'qty' | 'got' | 'cost' | 'total';
