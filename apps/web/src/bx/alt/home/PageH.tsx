@@ -164,7 +164,7 @@ function CashFlow({ d, months, onMonths, go }: Pick<AltProps, 'd' | 'go'> & { mo
             <table className="bx-table xh-h-ends">
               <caption className="bx-sr">{t('cashAtEnd')}</caption>
               <thead><tr><th scope="col">{t('month')}</th>{rows.map((r) => <th key={r.month} scope="col" className="bx-num">{f.month(r.month)}</th>)}</tr></thead>
-              <tbody><tr><th scope="row">{t('cashAtEnd')}</th>{endRows.map((v, i) => { const prev = i ? endRows[i - 1]! : start; const up = v >= prev; return <td key={rows[i]!.month} className={`bx-num ${up ? 'xh-good-t' : 'xh-bad-t'}`}>{up ? '▲' : '▼'} {whole(v)}</td>; })}</tr></tbody>
+              <tbody><tr><th scope="row">{t('cashAtEnd')}</th>{endRows.map((v, i) => { const prev = i ? endRows[i - 1]! : start; const up = v >= prev; const ok = up && v >= 0; return <td key={rows[i]!.month} className={`bx-num ${ok ? 'xh-good-t' : 'xh-bad-t'}`}>{v < 0 ? '!' : up ? '▲' : '▼'} {whole(v)}</td>; })}</tr></tbody>
             </table>
           </div>
         </div>

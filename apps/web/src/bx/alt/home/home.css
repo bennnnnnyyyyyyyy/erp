@@ -103,8 +103,8 @@
 .xh-pill { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; block-size: 44px; padding-inline: 14px; border-radius: 22px; border: 1px solid var(--bx-line-2); background: var(--bx-surface); font-size: 14px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .xh-pill:hover { background: var(--bx-hover); }
 .xh-pill:focus-visible, .xh-cuepill:focus-visible, .xh-act-main:focus-visible, .xh-g-tile:focus-visible { outline: 2px solid var(--bx-ink); outline-offset: 2px; }
-.xh-pill-main { background: var(--bx-action); color: var(--bx-action-ink); border-color: var(--bx-action); }
-.xh-pill-main:hover { background: var(--bx-action-hover); }
+.bx .xh-pill-main { background: var(--bx-action); color: var(--bx-action-ink); border-color: var(--bx-action); }
+.bx .xh-pill-main:hover { background: var(--bx-action-hover); }
 .xh-pill-report { border-style: dashed; }
 
 .xh-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
