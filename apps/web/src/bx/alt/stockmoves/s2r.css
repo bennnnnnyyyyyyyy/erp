@@ -13,6 +13,7 @@
 .xs2r-strong { font-weight: 700; white-space: nowrap; }
 .xs2r-mono { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 .xs2r-clip { max-inline-size: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs2r-clip-s { max-inline-size: 170px; }
 .xs2r-ic { display: inline-flex; vertical-align: -2px; margin-inline-end: 4px; }
 .xs2r-say { margin: 0; font-size: 14px; line-height: 20px; }
 .xs2r-big { margin: 4px 0; font-size: 28px; font-weight: 700; line-height: 1; }

@@ -41,8 +41,8 @@ export function RequestG({ d, id, go, reload }: AltProps) {
   const asker = person(r.requesterId, ar, r.requesterName);
   const steps = [
     { k: 'stepAsked' as const, done: true, at: r.createdAt, by: asker },
-    { k: r.status === 'rejected' ? ('stepRejected' as const) : ('stepDecided' as const), done: ['approved', 'issued', 'rejected'].includes(r.status), at: r.decidedAt ?? null, by: r.decidedBy ? person(r.decidedBy, ar) : null, bad: r.status === 'rejected' },
-    { k: 'stepIssued' as const, done: r.status === 'issued', at: r.issuedAt ?? null, by: null },
+    { k: r.status === 'rejected' ? ('stepRejected' as const) : ['approved', 'issued'].includes(r.status) ? ('stepDecided' as const) : ('stepDecide' as const), done: ['approved', 'issued', 'rejected'].includes(r.status), at: r.decidedAt ?? null, by: r.decidedBy ? person(r.decidedBy, ar) : null, bad: r.status === 'rejected' },
+    { k: r.status === 'issued' ? ('stepIssued' as const) : ('stepIssue' as const), done: r.status === 'issued', at: r.issuedAt ?? null, by: null },
   ];
   const nowAt = r.status === 'rejected' || r.status === 'cancelled' ? -1 : steps.findIndex((s) => !s.done);
   const whoDecides = g === 'decide' ? t('decidesYou', { me: person(ME, ar) }) : g === 'own' ? t('decidesOther') : r.decidedBy ? person(r.decidedBy, ar) : t('aManager');

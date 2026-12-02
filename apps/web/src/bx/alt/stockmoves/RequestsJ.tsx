@@ -36,11 +36,12 @@ export function RequestsJ({ d, go, reload }: AltProps) {
 
   // Reasons: requests that were not turned down, in the chosen branch, over the last 30 days (like with like).
   const inScope = all.filter((r) => !branch || r.warehouseId === branch);
-  const recent = inScope.filter((r) => within(r.createdAt, WINDOW) && r.status !== 'rejected' && r.status !== 'cancelled');
+  const recent = inScope.filter(out30);
   const byGroup = REASON_GROUPS.map((g) => { const rs2 = recent.filter((r) => reasonGroup(r.reason) === g); return { g, n: rs2.length, units: rs2.reduce((n, r) => n + unitsOf(r.lines), 0) }; }).filter((x) => x.n > 0).sort((a, b) => b.units - a.units);
   const allUnits = byGroup.reduce((n, x) => n + x.units, 0);
   const top = byGroup[0];
   const where = branch ? wh(d, branch) : t('allBranches');
+  const whereLc = branch ? wh(d, branch) : t('allBranchesLc');
 
   const list = inScope.filter((r) => !group || reasonGroup(r.reason) === group);
   const rows = rs.by(list, (r, k) => (k === 'number' ? r.number : k === 'reason' ? reasonOf(r, ar) : k === 'by' ? person(r.requesterId, ar, r.requesterName) : k === 'units' ? unitsOf(r.lines) : k === 'status' ? RQ_RANK[r.status] ?? 9 : r.createdAt));
@@ -94,7 +95,7 @@ export function RequestsJ({ d, go, reload }: AltProps) {
       </section>
 
       <section className="bx-panel xs2r-pad" data-part="bxrequests.views">
-        <h2 className="bx-h3">{t('whyLeft', { where })}</h2>
+        <h2 className="bx-h3">{t('whyLeft', { where: whereLc })}</h2>
         <p className="xs2r-say">{top && allUnits ? t('reasonSay', { what: t(top.g), pct: Math.round((top.units / allUnits) * 100), units: top.units, all: allUnits }) : t('noRecent')}</p>
         <ul className="xs2r-bars">{byGroup.map((x) => (
           <li key={x.g}>

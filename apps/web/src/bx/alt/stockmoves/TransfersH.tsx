@@ -9,7 +9,8 @@ import { SCrumbs, SLink, SNote, TrActs, TR_RANK, trNeeds, unitsOf, useAct, useS,
 
 // Transfers H (2 Dec 2026, round 2): by branch pair. A from -> to grid: each cell says how many transfers and units went that way and
 // whether any is still open; row and column totals say what each branch sent and got. With more than six branches the grid becomes a
-// sortable list of routes (only the pairs that moved stock). A cell or route picks the transfers in the table below.
+// sortable list of routes (only the pairs that moved stock). A cell or route picks the transfers in the table below. That table fits
+// about 1060 px: the route sits under the number, and the status column holds the step's button when a transfer needs someone.
 
 type K = 'number' | 'units' | 'value' | 'date' | 'status';
 type RK = 'route' | 'n' | 'units' | 'open';
@@ -113,22 +114,20 @@ export function TransfersH({ d, go, reload }: AltProps) {
         <table className="bx-table xs2r-table">
           <thead><tr>
             <SortTh col="number" s={ts.s} press={ts.press} label={t('colNo')} text />
-            <th scope="col">{t('fromTo')}</th>
+            <th scope="col">{t('reason')}</th>
             <SortTh col="units" s={ts.s} press={ts.press} label={t('units')} num />
             <SortTh col="value" s={ts.s} press={ts.press} label={t('colValue')} num />
             <SortTh col="date" s={ts.s} press={ts.press} label={t('date')} />
-            <SortTh col="status" s={ts.s} press={ts.press} label={t('status')} text />
-            <th scope="col"><span className="bx-sr">{t('action')}</span></th>
+            <SortTh col="status" s={ts.s} press={ts.press} label={t('statusAction')} text />
           </tr></thead>
           <tbody>{rows.map((x) => (
             <tr key={x.id} className={trNeeds(x) ? 'xs2r-needs' : x.past ? 'xs2r-past' : undefined}>
-              <td><SLink to={`/bx/stock/transfers/${x.id}`} go={go} className="xs2r-strong">{x.number}</SLink><div className="xs2r-small bx-muted xs2r-clip" title={reasonOf(x, ar)}>{reasonOf(x, ar)}</div></td>
-              <td className="xs2r-nowrap"><Route from={wh(d, x.fromWarehouseId)} to={wh(d, x.toWarehouseId)} /></td>
+              <td><SLink to={`/bx/stock/transfers/${x.id}`} go={go} className="xs2r-strong">{x.number}</SLink>{pair ? null : <div className="xs2r-small bx-muted xs2r-nowrap"><Route from={wh(d, x.fromWarehouseId)} to={wh(d, x.toWarehouseId)} /></div>}</td>
+              <td><div className="xs2r-clip xs2r-clip-s" title={reasonOf(x, ar)}>{reasonOf(x, ar)}</div></td>
               <td className="bx-num">{unitsOf(x.lines)}</td>
               <td className="bx-num xs2r-nowrap">{whole(valueOf(x.lines))}</td>
-              <td className="xs2r-nowrap">{f.date(x.createdAt)}</td>
-              <td className="xs2r-nowrap"><Badge map={TR} s={x.status} /></td>
-              <td className="xs2r-nowrap"><TrActs x={x} run={run} busy={busy} compact /></td>
+              <td className="xs2r-nowrap">{f.short(x.createdAt)}</td>
+              <td className="xs2r-nowrap">{trNeeds(x) ? <TrActs x={x} run={run} busy={busy} compact /> : <Badge map={TR} s={x.status} />}</td>
             </tr>
           ))}</tbody>
         </table>

@@ -69,9 +69,9 @@ export function TransfersI({ d, go, reload }: AltProps) {
             const needs = trNeeds(x);
             const steps = [
               { k: 'stepAsked' as const, at: x.createdAt, from: null as string | null },
-              { k: x.status === 'rejected' ? ('stepRejected' as const) : ('stepDecided' as const), at: x.decidedAt, from: x.createdAt },
-              { k: 'stepSent' as const, at: x.dispatchedAt, from: x.decidedAt },
-              { k: 'stepGot' as const, at: x.receivedAt, from: x.dispatchedAt },
+              { k: x.status === 'rejected' ? ('stepRejected' as const) : x.decidedAt ? ('stepDecided' as const) : ('stepDecide' as const), at: x.decidedAt, from: x.createdAt },
+              { k: x.dispatchedAt ? ('stepSent' as const) : ('stepSend' as const), at: x.dispatchedAt, from: x.decidedAt },
+              { k: x.receivedAt ? ('stepGot' as const) : ('stepReceive' as const), at: x.receivedAt, from: x.dispatchedAt },
             ];
             return (
               <Fragment key={x.id}>
