@@ -23,7 +23,7 @@ const ROLE: Record<string, Key> = { u1: 'roleOwner', u2: 'roleManager', u3: 'rol
 const yes = (h: H) => h.t('yesWord'); const no = (h: H) => h.t('noWord');
 
 export const settingsList: ListCfg<Setting> = {
-  key: 'bxsettings', title: 'settings', area: 'settings', areaTo: '/bx/settings',
+  key: 'oldsettings', title: 'settings', area: 'settings', areaTo: '/bx/settings-old',
   rows: () => SETTINGS, id: (s) => s.id, search: (s, h) => `${h.t(s.title)} ${h.t(s.about)}`,
   cols: [
     { k: 'title', label: 'setting', get: (s, h) => h.t(s.title), sort: (s, h) => h.t(s.title) },
@@ -36,11 +36,11 @@ export const settingsList: ListCfg<Setting> = {
       <p className="bx-small">{h.t(s.about)}</p>
     </>
   ),
-  open: (s) => `/bx/settings/${s.id}`,
+  open: (s) => `/bx/settings-old/${s.id}`,
 };
 
 export const settingRecord: RecCfg<Setting> = {
-  key: 'bxsetting', area: 'settings', areaTo: '/bx/settings', list: 'settings', listTo: '/bx/settings',
+  key: 'oldsetting', area: 'settings', areaTo: '/bx/settings-old', list: 'settings', listTo: '/bx/settings-old',
   find: (_d, id) => SETTINGS.find((s) => s.id === id), all: () => SETTINGS, id: (s) => s.id,
   kicker: 'setting', title: (s, h) => h.t(s.title),
   primary: () => ({ label: 'change', icon: 'gear', to: '/bx/soon/settings' }),

@@ -7,6 +7,7 @@
 import { KIT_SCREENS } from './kitScreens';
 import { L, N } from './l10n';
 import { ONLY_D } from '../bx/picks';
+import { ALT_LABELS } from '../bx/alt/labels';
 
 export type Lab2Part = { id: string; label: string };
 export type Lab2Screen = {
@@ -58,11 +59,13 @@ const WITH_D = new Set(['bxitems', 'bxonhand', 'bxrequests', 'bxcustomers', 'bxi
 const D_VERSION = { value: 'D', label: 'D: Designed for this page' };
 // Screens Ben kept to D alone (ONLY_D, bx/picks.ts) offer only D.
 const withD = (key: string, v: { value: string; label: string }[]) => (ONLY_D.has(key) ? [D_VERSION] : WITH_D.has(key) ? [...v, D_VERSION] : v);
+/** A screen's new versions (bx/alt, Ben 2 Dec 2026: three new, ERP-informed versions per screen), after the ones it had. */
+const withAlts = (key: string, v: { value: string; label: string }[]) => [...v, ...(ALT_LABELS[key] ?? []).map(({ value, label }) => ({ value, label }))];
 function bxList(key: string, label: string, base: string): Lab2Screen {
-  return { key, label, question: key, open: base, match: new RegExp(`^${esc(base)}/?$`), versions: withD(key, BX_LIST_VERSIONS), files: ['bx/kit/BxList.tsx'], parts: BX_LIST_PARTS };
+  return { key, label, question: key, open: base, match: new RegExp(`^${esc(base)}/?$`), versions: withAlts(key, withD(key, BX_LIST_VERSIONS)), files: ['bx/kit/BxList.tsx'], parts: BX_LIST_PARTS };
 }
 function bxRecord(key: string, label: string, base: string, sample: string): Lab2Screen {
-  return { key, label, question: key, open: `${base}/${sample}`, match: new RegExp(`^${esc(base)}/(?!new/?$)[^/]+/?$`), versions: withD(key, BX_REC_VERSIONS), files: ['bx/kit/BxRecord.tsx'], parts: BX_REC_PARTS };
+  return { key, label, question: key, open: `${base}/${sample}`, match: new RegExp(`^${esc(base)}/(?!new/?$)[^/]+/?$`), versions: withAlts(key, withD(key, BX_REC_VERSIONS)), files: ['bx/kit/BxRecord.tsx'], parts: BX_REC_PARTS };
 }
 
 export const LAB2_SCREENS: Lab2Screen[] = [
@@ -73,13 +76,13 @@ export const LAB2_SCREENS: Lab2Screen[] = [
     question: 'bxhome',
     open: '/bx',
     match: /^\/bx\/?$/,
-    versions: [
+    versions: withAlts('bxhome', [
       { value: 'A', label: 'A: Figures, then needs you and counts' },
       { value: 'B', label: 'B: Count tiles first' },
       { value: 'C', label: 'C: Figures and chart on top, needs you on the side' },
       { value: 'D', label: 'D: Needs you first' },
       { value: 'E', label: 'E: Money left, operations right' },
-    ],
+    ]),
     files: ['bx/RoleCentre.tsx'],
     parts: [
       { id: 'head', label: 'Greeting' }, { id: 'actions', label: 'Actions bar' }, { id: 'kpis', label: 'Key figures' },
@@ -92,11 +95,11 @@ export const LAB2_SCREENS: Lab2Screen[] = [
     question: 'bxorders',
     open: '/bx/sales/orders',
     match: /^\/bx\/sales\/orders\/?$/,
-    versions: [
+    versions: withAlts('bxorders', [
       { value: 'A', label: 'A: List with filters and a side panel' },
       { value: 'B', label: 'B: List beside the order' },
       { value: 'C', label: 'C: Grouped by status' },
-    ],
+    ]),
     files: ['bx/SalesOrders.tsx'],
     parts: [
       { id: 'title', label: 'Title and view' }, { id: 'actions', label: 'Command bar' }, { id: 'filters', label: 'Filter pane' },
@@ -109,11 +112,11 @@ export const LAB2_SCREENS: Lab2Screen[] = [
     question: 'bxorder',
     open: '/bx/sales/orders/o2',
     match: /^\/bx\/sales\/orders\/(?!new\/?$)[^/]+\/?$/,
-    versions: [
+    versions: withAlts('bxorder', [
       { value: 'A', label: 'A: Document with sections and a side panel' },
       { value: 'B', label: 'B: Paper with a next-step card' },
       { value: 'C', label: 'C: Summary and tabs' },
-    ],
+    ]),
     files: ['bx/SalesOrder.tsx'],
     parts: [
       { id: 'title', label: 'Title' }, { id: 'actions', label: 'Command bar' }, { id: 'next', label: 'Next step' },
@@ -152,8 +155,13 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   bxRecord('bxvatmonth', 'A VAT month', '/bx/acc/vat', `${new Date().getFullYear()}-${String(new Date().getMonth()).padStart(2, '0')}`),
   bxList('bxreports', 'Reports', '/bx/reports'),
   bxRecord('bxreport', 'A report', '/bx/reports', 'income'),
-  bxList('bxsettings', 'Settings', '/bx/settings'),
-  bxRecord('bxsetting', 'A setting', '/bx/settings', 'approvals'),
+  // Settings (Ben, 2 Dec 2026: "all 3 settings versions are shit"): designed from scratch as whole-Settings approaches (bx/alt/settings),
+  // one screen for the settings home and every group in it. The kit versions A-C are in the archive below.
+  { key: 'bxsettings', label: 'Settings', question: 'bxsettings', open: '/bx/settings', match: /^\/bx\/settings(\/[^/]+)?\/?$/,
+    versions: withAlts('bxsettings', []), files: ['bx/alt/settings/pages.tsx'], parts: [{ id: 'title', label: 'Title' }, { id: 'groups', label: 'Setting groups' }, { id: 'edit', label: 'Where you change it' }, { id: 'preview', label: 'Live preview' }] },
+  // Archive: the kit settings (A-C), moved away on 2 Dec 2026.
+  bxList('oldsettings', 'Settings (old kit, A-C)', '/bx/settings-old'),
+  bxRecord('oldsetting', 'A setting (old kit, A-C)', '/bx/settings-old', 'approvals'),
   // Ben's order, 30 Nov 2026: the screens he had voted on (votes reset and archived), home and menu first.
   {
     key: 'empty',

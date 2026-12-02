@@ -34,7 +34,8 @@ describe('Design Lab 2 parts', () => {
     expect(new Set(LAB2_SCREENS.map((s) => s.key)).size).toBe(LAB2_SCREENS.length);
     // Screens Ben kept to D alone (ONLY_D) have one version; every other screen has a choice.
     for (const s of LAB2_SCREENS) expect(s.versions.length).toBeGreaterThan(ONLY_D.has(s.key) ? 0 : 1);
-    for (const k of ONLY_D) expect(LAB2_SCREENS.find((s) => s.key === k)?.versions.map((v) => v.value)).toEqual(['D']);
+    // Kept to D (A-C nuked): D first, then only the new versions.
+    for (const k of ONLY_D) { const v = LAB2_SCREENS.find((s) => s.key === k)?.versions.map((x) => x.value) ?? []; expect(v[0]).toBe('D'); expect(v.some((x) => ['A', 'B', 'C'].includes(x))).toBe(false); }
   });
   it('names a family member by its family', () => {
     const s = LAB2_SCREENS.find((x) => x.key === 'rbuild');

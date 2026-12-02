@@ -1,5 +1,7 @@
 // Arabic names of the Lab's screens, versions and parts (lab2/parts.ts), for the panel in Arabic (erp-master, 1 Dec 2026).
 // The test in l10n.test.ts checks that every label in parts.ts is here.
+import { ALT_LABELS } from '../bx/alt/labels';
+
 export const NAMES_AR: Record<string, string> = {
   '"Add an item" box': 'خانة «أضف صنفًا»',
   '"Alert me when" button': 'زر «نبّهني عندما»',
@@ -538,4 +540,10 @@ export const NAMES_AR: Record<string, string> = {
   'A setting': 'إعداد',
   'Page band': 'شريط الصفحة',
   'D: Designed for this page': 'D: مصمم لهذه الصفحة',
+  'Settings (old kit, A-C)': 'الإعدادات (النسخ القديمة A-C)',
+  'A setting (old kit, A-C)': 'إعداد (النسخ القديمة A-C)',
+  'Setting groups': 'مجموعات الإعدادات',
+  'Where you change it': 'مكان التغيير',
 };
+// The new versions (bx/alt) carry their own Arabic names.
+for (const vs of Object.values(ALT_LABELS)) for (const v of vs) NAMES_AR[v.label] = v.ar;

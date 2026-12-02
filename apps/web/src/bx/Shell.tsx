@@ -4,7 +4,8 @@ import { useI18n } from '../lib/i18n';
 import { useTheme } from '../lib/theme';
 import { Icon, type IconName } from './icons';
 import { RoleCentre } from './RoleCentre';
-import { areaPage } from './routes';
+import { AltGate } from './alt/gate';
+import { areaPage, screenOfPath } from './routes';
 import { SalesOrder } from './SalesOrder';
 import { SalesOrders } from './SalesOrders';
 import { ComingNext } from './ui';
@@ -121,6 +122,9 @@ export function BxApp() {
     const seg = path.split('/').filter(Boolean).slice(1).reverse().find((x) => x in W);
     page = areaPage(path, go) ?? <ComingNext page={(seg ?? 'appName') as Key} go={go} />;
   }
+  // A screen's new version (bx/alt), when one is chosen in the Lab or picked; else the page above, unchanged.
+  const scr = screenOfPath(path);
+  if (scr) page = <AltGate key={`${scr.screen}:${scr.id ?? ''}`} screen={scr.screen} id={scr.id} go={go}>{page}</AltGate>;
   return (
     <div className={`bx${folded ? ' bx-folded' : ''}${drawer ? ' bx-drawer' : ''}`}>
       <AppBar onMenu={() => setDrawer(!drawer)} />

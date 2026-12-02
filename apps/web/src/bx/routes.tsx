@@ -32,7 +32,8 @@ const AREAS: { base: string; list: AnyList; rec?: AnyRec }[] = [
   { base: '/bx/acc/accounts', list: accountsList, rec: accountRecord },
   { base: '/bx/acc/vat', list: vatList, rec: vatRecord },
   { base: '/bx/reports', list: reportsList, rec: reportRecord },
-  { base: '/bx/settings', list: settingsList, rec: settingRecord },
+  // The kit settings (A-C) moved to the Lab archive (Ben, 2 Dec 2026); Settings itself is bx/alt/settings (D, E, F).
+  { base: '/bx/settings-old', list: settingsList, rec: settingRecord },
 ];
 
 function Load({ render }: { render: (d: NonNullable<ReturnType<typeof useData>['d']>, reload: () => void) => ReactNode }) {
@@ -40,6 +41,22 @@ function Load({ render }: { render: (d: NonNullable<ReturnType<typeof useData>['
   const { d, err, reload } = useData();
   if (!d) return <div className="bx-page"><p className="bx-muted">{err ? t('failed', { why: err }) : t('loading')}</p></div>;
   return <>{render(d, reload)}</>;
+}
+
+/** The Lab screen an address shows, and the record id when it is a record page (for the new versions, bx/alt). */
+export function screenOfPath(path: string): { screen: string; id?: string } | null {
+  const p = path.replace(/\/$/, '') || '/bx';
+  if (p === '/bx') return { screen: 'bxhome' };
+  if (p === '/bx/sales/orders') return { screen: 'bxorders' };
+  const so = /^\/bx\/sales\/orders\/([^/]+)$/.exec(p)?.[1];
+  if (so) return so === 'new' ? null : { screen: 'bxorder', id: so };
+  const st = /^\/bx\/settings(?:\/([^/]+))?$/.exec(p);
+  if (st) return { screen: 'bxsettings', id: st[1] };
+  for (const a of AREAS) {
+    if (p === a.base) return { screen: a.list.key };
+    if (a.rec && p.startsWith(`${a.base}/`)) return { screen: a.rec.key, id: p.slice(a.base.length + 1) };
+  }
+  return null;
 }
 
 /** The page for an address in one of these areas, or null when the address is not theirs. */
