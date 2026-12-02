@@ -17,8 +17,10 @@ describe('accounting suite translations', () => {
     for (const [en, ar] of entries) expect(/[؀-ۿ]/.test(ar), en).toBe(true);
   });
 
-  it('covers the price-only and whole-invoice texts of the credit-note form', () => {
-    const form = readFileSync(join(__dirname, '../modules/sales/InvoiceNotes.tsx'), 'utf8');
-    for (const en of Object.keys(ACCOUNTING_AR)) expect(form, en).toContain(`'${en}'`);
+  it('holds only texts the screens use (credit-note form, supplier bill form)', () => {
+    const screens = ['../modules/sales/InvoiceNotes.tsx', '../modules/purchasing/SupplierInvoices.tsx']
+      .map((f) => readFileSync(join(__dirname, f), 'utf8'))
+      .join(' ');
+    for (const en of Object.keys(ACCOUNTING_AR)) expect(screens, en).toContain(`'${en}'`);
   });
 });

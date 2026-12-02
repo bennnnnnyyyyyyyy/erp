@@ -1,5 +1,5 @@
 // Arabic drafts for the accounting suite jobs (accounting plan, 2 Dec 2026): price-only credit notes and a discount on the whole
-// invoice (sql/129). Machine draft, native review needed (documentation/reviews/arabic-review-sheet.md). English text is the key.
+// invoice (sql/129); the supplier bill's own price (sql/130). Machine draft, native review needed (documentation/reviews/arabic-review-sheet.md). English text is the key.
 export const ACCOUNTING_AR: Record<string, string> = {
   // Credit note form (sales invoice page)
   'Credit note (price only)': 'إشعار دائن (سعر فقط)',
@@ -19,4 +19,9 @@ export const ACCOUNTING_AR: Record<string, string> = {
   'Choose the quantity on each line and the amount taken off each unit.': 'اختر الكمية في كل بند والمبلغ المخصوم من كل وحدة.',
   'Amount off each unit': 'المخصوم من كل وحدة',
   'Type the amount taken off each unit.': 'اكتب المبلغ المخصوم من كل وحدة.',
+  // Supplier bill form: the bill's own price (sql/130)
+  'Price on the bill': 'السعر في الفاتورة',
+  'Price on the bill for {item}': 'السعر في الفاتورة للصنف {item}',
+  'A price is different from the order price. The difference goes into the stock cost for the goods still in stock, and to the cost of goods sold for the rest.':
+    'يوجد سعر مختلف عن سعر أمر الشراء. يُضاف الفرق إلى تكلفة المخزون للبضاعة التي ما زالت في المخزن، والباقي إلى تكلفة البضاعة المباعة.',
 };

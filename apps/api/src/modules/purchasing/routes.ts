@@ -606,7 +606,8 @@ purchasingRoutes.post('/supplier-invoices', requirePermission('purchasing.invoic
       const vatClass = text(l.vatClass);
       if (vatClass && !(VAT_CLASSES as readonly string[]).includes(vatClass)) invalid('vatClass must be local, capital or import');
       // The bill's own price per line, before VAT (sql/130); omitted = the order price. A difference is split by the database.
-      const price = l.unitCostMinor === undefined || l.unitCostMinor === null || l.unitCostMinor === '' ? undefined : Number(l.unitCostMinor);
+      const price =
+        l.unitCostMinor === undefined || l.unitCostMinor === null || l.unitCostMinor === '' ? undefined : Number(l.unitCostMinor);
       if (price !== undefined && (!Number.isInteger(price) || price < 0)) invalid('unitCostMinor must be a whole number, not negative');
       return {
         orderLineId: text(l.orderLineId),
