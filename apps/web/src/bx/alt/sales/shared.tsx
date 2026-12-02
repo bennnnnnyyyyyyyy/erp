@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { invoices, type Invoice } from '../../areas/sales';
+import { invoices, type Invoice, partPaid } from '../../areas/sales';
 import { act, CUSTOMER_FACTS, COST, type Data, errText, itemOf, type Order, PEOPLE, type Status } from '../../data';
 import { AgeBar, Meter } from '../../kit/viz';
 import { whole } from '../../Shell';
@@ -20,6 +20,8 @@ export const itemName = (d: Data, id: string, ar: boolean) => (ar ? itemOf(d, id
 export const custName = (d: Data, id: string) => d.customers.find((c) => c.id === id)?.name ?? id;
 export const facts = (id: string) => CUSTOMER_FACTS[id];
 export const invTotal = (i: Invoice) => i.subMinor + i.vatMinor;
+/** Something is paid on the invoice, but not all of it (openMinor is what is left, paidMinor what is paid). */
+export { partPaid };
 export const allInvoices = (d: Data) => invoices(d);
 export { withVat };
 export { warehouseName as warehouseOf } from '../../data';

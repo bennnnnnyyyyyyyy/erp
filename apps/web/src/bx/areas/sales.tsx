@@ -1,4 +1,4 @@
-import { CUSTOMER_FACTS, type Customer, type Data, itemOf, type Order, PEOPLE } from '../data';
+import { CUSTOMER_FACTS, type Customer, type Data, itemOf, type Line, type Order, PEOPLE, PRICE, vatOf } from '../data';
 import { Facts, Fields, type RecCfg } from '../kit/BxRecord';
 import type { H, ListCfg } from '../kit/BxList';
 import { Icon } from '../icons';
@@ -7,22 +7,76 @@ import { money, whole } from '../Shell';
 import { StatusBadge, withVat } from '../ui';
 
 // Sales area of the new ERP screens (bx): customers and invoices, on the shared list and record pages.
-// The sample build has no invoices: every delivered order has one here (sample, marked), paid, unpaid or overdue by its age and the
-// customer's overdue amount.
+// The sample build has no invoices: every delivered order has one here (sample, marked). What each invoice still owes comes from the
+// customer's sample balance (CUSTOMER_FACTS), so every page adds up to the same figures: the money not late yet sits on the newest
+// invoices that are not due yet, the late money on the newest invoices past their due date; everything else is paid. When a
+// customer's orders cannot hold the balance (the sample history is short), one direct invoice (an invoice without an order) holds the
+// rest, so the totals still agree.
 
 const DAY = 86_400_000;
-export type Invoice = { id: string; number: string; order: Order; customerId: string; date: string; due: string; subMinor: number; vatMinor: number; status: 'paid' | 'unpaid' | 'overdue' };
+export type Invoice = {
+  id: string; number: string; order: Order | null; lines: Line[]; customerId: string; date: string; due: string; subMinor: number; vatMinor: number;
+  /** Still owed on this invoice, VAT included (minor units). */
+  openMinor: number;
+  /** Paid so far, VAT included: (subMinor + vatMinor) - openMinor. */
+  paidMinor: number;
+  /** When the (last) payment came in; null when nothing is paid. Never after today, never before the invoice date. */
+  paidAt: string | null;
+  status: 'paid' | 'unpaid' | 'overdue';
+};
+/** Something is paid on it, but not all of it. */
+export const partPaid = (i: Invoice) => i.paidMinor > 0 && i.openMinor > 0;
+const DIRECT_ITEM = 'i3';
+type RawInvoice = Omit<Invoice, 'openMinor' | 'paidMinor' | 'paidAt' | 'status'>;
 export function invoices(d: Data): Invoice[] {
-  return d.orders.filter((o) => o.status === 'delivered').map((o) => {
-    // Invoiced the day after the order, but never dated after today (sample dates are never in the future).
-    const date = new Date(Math.min(new Date(o.createdAt).getTime() + DAY, Date.now())).toISOString();
-    const due = new Date(new Date(date).getTime() + 30 * DAY).toISOString();
-    const late = new Date(due).getTime() < Date.now();
-    const owes = (CUSTOMER_FACTS[o.customerId]?.overdueMinor ?? 0) > 0;
-    const status: Invoice['status'] = late && owes && Number(o.number.slice(-1)) % 3 === 0 ? 'overdue' : late ? 'paid' : 'unpaid';
-    return { id: `i-${o.id}`, number: o.number.replace('SO', 'INV'), order: o, customerId: o.customerId, date, due, subMinor: o.totalMinor, vatMinor: withVat(o) - o.totalMinor, status };
-  });
+  const now = Date.now();
+  const make = (id: string, number: string, order: Order | null, lines: Line[], customerId: string, dateMs: number): RawInvoice => {
+    const sub = lines.reduce((s, l) => s + l.qty * l.unitPriceMinor, 0);
+    return { id, number, order, lines, customerId, date: new Date(dateMs).toISOString(), due: new Date(dateMs + 30 * DAY).toISOString(), subMinor: sub, vatMinor: vatOf(sub) };
+  };
+  // Invoiced the day after the order, but never dated after today (sample dates are never in the future).
+  const raw = d.orders.filter((o) => o.status === 'delivered').map((o) => make(`i-${o.id}`, o.number.replace('SO', 'INV'), o, o.lines, o.customerId, Math.min(new Date(o.createdAt).getTime() + DAY, now)));
+  const gross = (i: RawInvoice) => i.subMinor + i.vatMinor;
+  const isLate = (i: RawInvoice) => new Date(i.due).getTime() < now;
+  const open = new Map<string, number>();
+  let seq = 0;
+  for (const [cid, x] of Object.entries(CUSTOMER_FACTS)) {
+    if (!d.customers.some((c) => c.id === cid)) continue;
+    const mine = raw.filter((i) => i.customerId === cid).sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number));
+    for (const late of [false, true]) {
+      let left = late ? x.overdueMinor : x.balanceMinor - x.overdueMinor;
+      for (const i of mine.filter((k) => isLate(k) === late)) {
+        if (left <= 0) break;
+        const take = Math.min(left, gross(i));
+        open.set(i.id, take);
+        left -= take;
+      }
+      if (left <= 0) continue;
+      // The orders cannot hold it: one direct invoice (no order) for the rest, partly paid so its total is a whole quantity.
+      const price = PRICE[DIRECT_ITEM] ?? 1200;
+      let qty = Math.ceil(left / (price * 1.14) / 10) * 10;
+      while (qty * price + vatOf(qty * price) < left) qty += 10;
+      const dateMs = late ? now - (Math.max(1, x.daysLate) + 30) * DAY : now - 6 * DAY;
+      const inv = make(`i-direct-${cid}-${late ? 'late' : 'open'}`, `INV-7${String(++seq).padStart(3, '0')}`, null, [{ itemId: DIRECT_ITEM, qty, unitPriceMinor: price }], cid, dateMs - 10 * 3_600_000);
+      raw.push(inv);
+      open.set(inv.id, left);
+    }
+  }
+  return raw.map((i): Invoice => {
+    const openMinor = open.get(i.id) ?? 0;
+    const paidMinor = gross(i) - openMinor;
+    // Paid some days before the due date (sample, fixed by the number); when that day is still to come, halfway between the invoice
+    // date and today. Never after today, never before the invoice date.
+    const early = (Number(i.number.replace(/\D/g, '').slice(-2)) || 0) % 12;
+    const from = new Date(i.date).getTime();
+    const on = new Date(i.due).getTime() - early * DAY;
+    const paidAt = paidMinor > 0 ? new Date(Math.max(from, on <= now ? on : from + (now - from) / 2)).toISOString() : null;
+    const status: Invoice['status'] = openMinor <= 0 ? 'paid' : isLate(i) ? 'overdue' : 'unpaid';
+    return { ...i, openMinor, paidMinor, paidAt, status };
+  }).sort((a, b) => b.date.localeCompare(a.date));
 }
+/** The order an invoice was made from, as a link; a direct invoice has none. */
+const orderLink = (i: Invoice, h: H) => (i.order ? <a href={`/bx/sales/orders/${i.order.id}`} onClick={(e) => { e.preventDefault(); if (i.order) h.go(`/bx/sales/orders/${i.order.id}`); }}>{i.order.number}</a> : h.t('directInvoice'));
 const nameOf = (d: Data, id: string) => d.customers.find((c) => c.id === id)?.name ?? id;
 const itemName = (h: H, id: string) => (h.ar ? itemOf(h.d, id)?.nameAr : itemOf(h.d, id)?.name) ?? id;
 const lineTable = (lines: Order['lines'], h: H) => (
@@ -41,7 +95,7 @@ const ages = (c: Customer) => { const x = CUSTOMER_FACTS[c.id]; if (!x) return [
 const notDue = (c: Customer) => { const x = CUSTOMER_FACTS[c.id]; return x ? x.balanceMinor - x.overdueMinor : 0; };
 const ageLabel = (c: Customer, h: H) => { const a = ages(c); return `${h.t('notDueYet')} ${whole(notDue(c))}; ` + h.t('ageLabel', { a: whole(a[0]!), b: whole(a[1]!), c: whole(a[2]!), d: whole(a[3]!) }); };
 const lastOrder = (d: Data, id: string) => d.orders.find((o) => o.customerId === id && o.status !== 'cancelled');
-const lastPaid = (d: Data, id: string) => invoices(d).filter((i) => i.customerId === id && i.status === 'paid').sort((x, y) => y.due.localeCompare(x.due))[0];
+const lastPaid = (d: Data, id: string) => invoices(d).filter((i) => i.customerId === id && i.paidAt).sort((x, y) => (y.paidAt ?? '').localeCompare(x.paidAt ?? ''))[0];
 // Ben, 2 Dec 2026, on D: "the graphs are a bit not easy to understand". Each graph now says its point in words under it: how much is
 // late and how late, and how much of the credit limit is used out of what limit.
 const ageWords = (c: Customer, h: H) => { const x = CUSTOMER_FACTS[c.id]; if (!x || x.overdueMinor <= 0) return h.t(x && x.balanceMinor > 0 ? 'nothingLate' : 'owesNothing'); return h.t('lateBy', { amount: whole(x.overdueMinor), days: x.daysLate > 90 ? '90+' : x.daysLate > 60 ? '61–90' : x.daysLate > 30 ? '31–60' : '1–30' }); };
@@ -56,7 +110,7 @@ const customersListD: ListCfg<Customer> = {
     { k: 'age', label: 'ageing', get: (c, h) => <AgeCell c={c} h={h} />, sort: (c) => CUSTOMER_FACTS[c.id]?.overdueMinor ?? 0 },
     { k: 'credit', label: 'creditUsed', get: (c, h) => <CreditCell c={c} h={h} />, sort: (c) => (CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0) / (CUSTOMER_FACTS[c.id]?.limitMinor || 1) },
     { k: 'last', label: 'lastOrder', get: (c, h) => { const o = lastOrder(h.d, c.id); return o ? h.f.short(o.createdAt) : '—'; }, sort: (c, h) => lastOrder(h.d, c.id)?.createdAt ?? '', muted: true },
-    { k: 'paid', label: 'lastPayment', get: (c, h) => { const i = lastPaid(h.d, c.id); return i ? h.f.short(i.due) : '—'; }, muted: true },
+    { k: 'paid', label: 'lastPayment', get: (c, h) => { const i = lastPaid(h.d, c.id); return i?.paidAt ? h.f.short(i.paidAt) : '—'; }, muted: true },
     { k: 'balance', label: 'balance', get: (c) => whole(CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0), sort: (c) => CUSTOMER_FACTS[c.id]?.balanceMinor ?? 0, num: true },
   ],
   status: { get: custStatus, label: (s, h) => h.t(s === 'late' ? 'stLate' : 'stOnTime'), tone: (s) => (s === 'late' ? 'bad' : 'ok'), order: ['late', 'ok'], active: ['late'] },
@@ -92,7 +146,7 @@ const customersListD: ListCfg<Customer> = {
       <AgeBar notDue={notDue(c)} parts={ages(c)} total={x?.balanceMinor ?? 0} label={ageLabel(c, h)} />
       <Facts items={[{ label: h.t('balance'), value: whole(x?.balanceMinor ?? 0) }, { label: h.t('creditUsed'), value: <Meter used={x?.balanceMinor ?? 0} of={x?.limitMinor ?? 0} label={h.t('creditUsed')} /> }, ...(x?.overdueMinor ? [{ label: h.t('owedToYou'), value: h.t('overdue', { amount: whole(x.overdueMinor) }), bad: true }] : [])]} />
       <p className="bx-mini-h">{h.t('openInvoices')}</p>
-      <ul className="bx-mini-lines">{open.length ? open.map((i) => <li key={i.id}><span>{i.number} · {dueChip(i, h)}</span><span className="bx-num">{money(i.subMinor + i.vatMinor)}</span></li>) : <li><span className="bx-muted">{h.t('none')}</span></li>}</ul>
+      <ul className="bx-mini-lines">{open.length ? open.map((i) => <li key={i.id}><span>{i.number} · {dueChip(i, h)}</span><span className="bx-num">{money(i.openMinor)}</span></li>) : <li><span className="bx-muted">{h.t('none')}</span></li>}</ul>
       <p className="bx-mini-h">{h.t('statement')}</p>
       <ul className="bx-mini-lines">{recent.map((i) => <li key={i.id}><span>{h.f.short(i.date)} · {i.number}</span><span className="bx-num">{money(i.subMinor + i.vatMinor)}</span></li>)}</ul>
     </>
@@ -158,7 +212,8 @@ export function dueChip(i: { due: string; status: string }, h: H) {
   const days = Math.round((new Date(i.due).getTime() - Date.now()) / DAY);
   return days < 0 ? <span className="bx-duechip late">{h.t('daysLateN', { n: -days })}</span> : <span className={`bx-duechip${days <= 7 ? ' soon' : ''}`}>{h.t('dueInN', { n: days })}</span>;
 }
-const invBadge = (i: Invoice, h: H) => <span className={`bx-badge bx-badge-${i.status === 'paid' ? 'ok' : i.status === 'overdue' ? 'bad' : 'info'}`}>{h.t(i.status === 'paid' ? 'stPaid' : i.status === 'overdue' ? 'stOverdue' : 'stUnpaid')}</span>;
+/** Paid, Overdue or Not paid yet; "Part paid" when some of it is paid (overdue stays red). */
+const invBadge = (i: Invoice, h: H) => <span className={`bx-badge bx-badge-${i.status === 'paid' ? 'ok' : i.status === 'overdue' ? 'bad' : partPaid(i) ? 'warn' : 'info'}`}>{h.t(i.status === 'paid' ? 'stPaid' : i.status === 'overdue' ? 'stOverdue' : partPaid(i) ? 'stPartPaid' : 'stUnpaid')}</span>;
 
 /** Version D (page-specific design, 1 Dec 2026); A, B and C stay as Ben picked them. */
 const invoicesListD: ListCfg<Invoice> = {
@@ -172,13 +227,13 @@ const invoicesListD: ListCfg<Invoice> = {
     { k: 'vat', label: 'vatAmount', get: (i) => money(i.vatMinor), num: true, muted: true },
     { k: 'total', label: 'total', get: (i) => money(i.subMinor + i.vatMinor), sort: (i) => i.subMinor, num: true },
   ],
-  band: (_rows, h) => { const all = invoices(h.d); const sum = (f: (i: Invoice) => boolean) => all.filter(f).reduce((s, i) => s + i.subMinor + i.vatMinor, 0); const m = new Date().toISOString().slice(0, 7); return <Kpis items={[{ label: h.t('stOverdue'), value: whole(sum((i) => i.status === 'overdue')), tone: 'bad' }, { label: h.t('stUnpaid'), value: whole(sum((i) => i.status === 'unpaid')) }, { label: h.t('dueThisWeek'), value: whole(sum((i) => i.status !== 'paid' && new Date(i.due).getTime() - Date.now() < 7 * DAY)), tone: 'warn' }, { label: h.t('vatThisMonth'), value: whole(all.filter((i) => i.date.startsWith(m)).reduce((s, i) => s + i.vatMinor, 0)) }]} />; },
+  band: (_rows, h) => { const all = invoices(h.d); const sum = (f: (i: Invoice) => boolean) => all.filter(f).reduce((s, i) => s + i.openMinor, 0); const m = new Date().toISOString().slice(0, 7); return <Kpis items={[{ label: h.t('stOverdue'), value: whole(sum((i) => i.status === 'overdue')), tone: 'bad' }, { label: h.t('stUnpaid'), value: whole(sum((i) => i.status === 'unpaid')) }, { label: h.t('dueThisWeek'), value: whole(sum((i) => i.status !== 'paid' && new Date(i.due).getTime() - Date.now() < 7 * DAY)), tone: 'warn' }, { label: h.t('vatThisMonth'), value: whole(all.filter((i) => i.date.startsWith(m)).reduce((s, i) => s + i.vatMinor, 0)) }]} />; },
   status: { get: (i) => i.status, label: (s, h) => h.t(s === 'paid' ? 'stPaid' : s === 'overdue' ? 'stOverdue' : 'stUnpaid'), tone: (s) => (s === 'paid' ? 'ok' : s === 'overdue' ? 'bad' : 'info'), order: ['overdue', 'unpaid', 'paid'], active: ['overdue', 'unpaid'] },
   total: (i) => i.subMinor + i.vatMinor,
   facts: (i, h) => (
     <>
       <header className="bx-fact-head"><div><p className="bx-kicker">{h.t('invoice')}</p><h2 className="bx-h2">{i.number}</h2></div>{invBadge(i, h)}</header>
-      <Facts items={[{ label: h.t('customer'), value: nameOf(h.d, i.customerId) }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due), bad: i.status === 'overdue' }, { label: h.t('fromOrder'), value: i.order.number }, { label: h.t('totalWithVat'), value: money(i.subMinor + i.vatMinor) }]} />
+      <Facts items={[{ label: h.t('customer'), value: nameOf(h.d, i.customerId) }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due), bad: i.status === 'overdue' }, { label: h.t('fromOrder'), value: i.order?.number ?? h.t('directInvoice') }, { label: h.t('totalWithVat'), value: money(i.subMinor + i.vatMinor) }, ...(i.openMinor > 0 ? [{ label: h.t('leftToPay'), value: money(i.openMinor), bad: i.status === 'overdue' }] : [])]} />
     </>
   ),
   open: (i) => `/bx/sales/invoices/${i.id}`,
@@ -200,7 +255,7 @@ export const invoicesList: ListCfg<Invoice> = {
   facts: (i, h) => (
     <>
       <header className="bx-fact-head"><div><p className="bx-kicker">{h.t('invoice')}</p><h2 className="bx-h2">{i.number}</h2></div>{invBadge(i, h)}</header>
-      <Facts items={[{ label: h.t('customer'), value: nameOf(h.d, i.customerId) }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due), bad: i.status === 'overdue' }, { label: h.t('fromOrder'), value: i.order.number }, { label: h.t('totalWithVat'), value: money(i.subMinor + i.vatMinor) }]} />
+      <Facts items={[{ label: h.t('customer'), value: nameOf(h.d, i.customerId) }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due), bad: i.status === 'overdue' }, { label: h.t('fromOrder'), value: i.order?.number ?? h.t('directInvoice') }, { label: h.t('totalWithVat'), value: money(i.subMinor + i.vatMinor) }, ...(i.openMinor > 0 ? [{ label: h.t('leftToPay'), value: money(i.openMinor), bad: i.status === 'overdue' }] : [])]} />
     </>
   ),
   open: (i) => `/bx/sales/invoices/${i.id}`,
@@ -216,18 +271,18 @@ const invoiceRecordD: RecCfg<Invoice> = {
   status: (i, h) => ({ label: h.t(i.status === 'paid' ? 'stPaid' : i.status === 'overdue' ? 'stOverdue' : 'stUnpaid'), tone: i.status === 'paid' ? 'ok' : i.status === 'overdue' ? 'bad' : 'info' }),
   next: (i, h) => (i.status === 'paid' ? h.t('nextPaid') : i.status === 'overdue' ? h.t('nextOverdue') : h.t('nextUnpaid', { date: h.f.date(i.due) })),
   primary: (i) => (i.status === 'paid' ? null : { label: 'recordPayment', icon: 'wallet', to: '/bx/soon/recordPayment' }),
-  summary: (i, h) => [{ label: 'customer', value: nameOf(h.d, i.customerId) }, { label: 'totalWithVat', value: money(i.subMinor + i.vatMinor) }, { label: 'invoiceDate', value: h.f.date(i.date) }, { label: 'dueOn', value: h.f.date(i.due) }],
+  summary: (i, h) => [{ label: 'customer', value: nameOf(h.d, i.customerId) }, { label: 'totalWithVat', value: money(i.subMinor + i.vatMinor) }, ...(i.openMinor > 0 ? [{ label: 'leftToPay' as const, value: money(i.openMinor) }] : []), { label: 'invoiceDate', value: h.f.date(i.date) }, { label: 'dueOn', value: h.f.date(i.due) }],
   sections: (i, h) => { const c = h.d.customers.find((x) => x.id === i.customerId); return [
-    { title: 'general', body: <Fields items={[{ label: h.t('billTo'), value: c?.name }, { label: h.t('address'), value: c?.address || '—' }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due) }, { label: h.t('fromOrder'), value: <a href={`/bx/sales/orders/${i.order.id}`} onClick={(e) => { e.preventDefault(); h.go(`/bx/sales/orders/${i.order.id}`); }}>{i.order.number}</a> }, { label: h.t('salesperson'), value: CUSTOMER_FACTS[i.customerId]?.salesperson ?? PEOPLE[i.order.createdBy]?.name ?? '—' }]} /> },
+    { title: 'general', body: <Fields items={[{ label: h.t('billTo'), value: c?.name }, { label: h.t('address'), value: c?.address || '—' }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due) }, { label: h.t('fromOrder'), value: orderLink(i, h) }, { label: h.t('salesperson'), value: CUSTOMER_FACTS[i.customerId]?.salesperson ?? PEOPLE[i.order?.createdBy ?? '']?.name ?? '—' }]} /> },
   ]; },
-  lines: (i, h) => lineTable(i.order.lines, h),
+  lines: (i, h) => lineTable(i.lines, h),
   totals: (i) => ({ sub: i.subMinor, vat: i.vatMinor }),
   side: (i, h) => [
-    { title: 'paymentStatus', body: <Facts items={[{ label: h.t('status'), value: invBadge(i, h) }, { label: h.t('dueOn'), value: dueChip(i, h) }, { label: h.t('paidSoFar'), value: money(i.status === 'paid' ? i.subMinor + i.vatMinor : 0) }, { label: h.t('leftToPay'), value: money(i.status === 'paid' ? 0 : i.subMinor + i.vatMinor), bad: i.status === 'overdue' }]} /> },
+    { title: 'paymentStatus', body: <Facts items={[{ label: h.t('status'), value: invBadge(i, h) }, { label: h.t('dueOn'), value: dueChip(i, h) }, { label: h.t('paidSoFar'), value: money(i.paidMinor) }, { label: h.t('leftToPay'), value: money(i.openMinor), bad: i.status === 'overdue' }]} /> },
     { title: 'vatSummary', body: <Facts items={[{ label: h.t('vatRateLine', { rate: 14 }), value: money(i.subMinor) }, { label: h.t('vatAmount'), value: money(i.vatMinor) }, { label: h.t('totalWithVat'), value: money(i.subMinor + i.vatMinor) }]} /> },
     { title: 'customerFacts', body: <Facts items={[{ label: h.t('balance'), value: whole(CUSTOMER_FACTS[i.customerId]?.balanceMinor ?? 0) }, { label: h.t('paymentTerms'), value: h.t('days30') }]} /> },
   ],
-  note: (_i, h) => h.t('sampleInvoice'),
+  note: (i, h) => h.t(i.order ? 'sampleInvoice' : 'sampleDirectInvoice'),
 };
 
 export const invoiceRecord: RecCfg<Invoice> = {
@@ -237,13 +292,13 @@ export const invoiceRecord: RecCfg<Invoice> = {
   status: (i, h) => ({ label: h.t(i.status === 'paid' ? 'stPaid' : i.status === 'overdue' ? 'stOverdue' : 'stUnpaid'), tone: i.status === 'paid' ? 'ok' : i.status === 'overdue' ? 'bad' : 'info' }),
   next: (i, h) => (i.status === 'paid' ? h.t('nextPaid') : i.status === 'overdue' ? h.t('nextOverdue') : h.t('nextUnpaid', { date: h.f.date(i.due) })),
   primary: (i) => (i.status === 'paid' ? null : { label: 'recordPayment', icon: 'wallet', to: '/bx/soon/recordPayment' }),
-  summary: (i, h) => [{ label: 'customer', value: nameOf(h.d, i.customerId) }, { label: 'totalWithVat', value: money(i.subMinor + i.vatMinor) }, { label: 'invoiceDate', value: h.f.date(i.date) }, { label: 'dueOn', value: h.f.date(i.due) }],
+  summary: (i, h) => [{ label: 'customer', value: nameOf(h.d, i.customerId) }, { label: 'totalWithVat', value: money(i.subMinor + i.vatMinor) }, ...(i.openMinor > 0 ? [{ label: 'leftToPay' as const, value: money(i.openMinor) }] : []), { label: 'invoiceDate', value: h.f.date(i.date) }, { label: 'dueOn', value: h.f.date(i.due) }],
   sections: (i, h) => { const c = h.d.customers.find((x) => x.id === i.customerId); return [
-    { title: 'general', body: <Fields items={[{ label: h.t('billTo'), value: c?.name }, { label: h.t('address'), value: c?.address || '—' }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due) }, { label: h.t('fromOrder'), value: <a href={`/bx/sales/orders/${i.order.id}`} onClick={(e) => { e.preventDefault(); h.go(`/bx/sales/orders/${i.order.id}`); }}>{i.order.number}</a> }, { label: h.t('salesperson'), value: CUSTOMER_FACTS[i.customerId]?.salesperson ?? PEOPLE[i.order.createdBy]?.name ?? '—' }]} /> },
+    { title: 'general', body: <Fields items={[{ label: h.t('billTo'), value: c?.name }, { label: h.t('address'), value: c?.address || '—' }, { label: h.t('invoiceDate'), value: h.f.date(i.date) }, { label: h.t('dueOn'), value: h.f.date(i.due) }, { label: h.t('fromOrder'), value: orderLink(i, h) }, { label: h.t('salesperson'), value: CUSTOMER_FACTS[i.customerId]?.salesperson ?? PEOPLE[i.order?.createdBy ?? '']?.name ?? '—' }]} /> },
   ]; },
-  lines: (i, h) => lineTable(i.order.lines, h),
+  lines: (i, h) => lineTable(i.lines, h),
   totals: (i) => ({ sub: i.subMinor, vat: i.vatMinor }),
   side: (i, h) => [{ title: 'customerFacts', body: <Facts items={[{ label: h.t('balance'), value: whole(CUSTOMER_FACTS[i.customerId]?.balanceMinor ?? 0) }, { label: h.t('paymentTerms'), value: h.t('days30') }]} /> }],
-  note: (_i, h) => h.t('sampleInvoice'),
+  note: (i, h) => h.t(i.order ? 'sampleInvoice' : 'sampleDirectInvoice'),
   D: invoiceRecordD,
 };

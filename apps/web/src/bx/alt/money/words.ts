@@ -101,6 +101,7 @@ export const WORDS = {
   stPaid: ['Paid', 'مدفوعة'],
   stOverdue: ['Overdue', 'متأخرة'],
   stOpen: ['Open', 'مفتوحة'],
+  stPartPaid: ['Part paid', 'مدفوعة جزئيًا'],
   leftToApply: ['Left to apply', 'المتبقي للتخصيص'],
   notApplied: ['Not applied yet', 'غير مخصص بعد'],
   fullyApplied: ['Fully applied', 'مخصص بالكامل'],

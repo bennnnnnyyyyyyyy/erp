@@ -4,7 +4,7 @@ import { Bars } from '../../kit/viz';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { AgeKey, AgeWords, allInvoices, cityName, CreditWords, daysTo, facts, invTotal, Lnk, personName, SortTh, useSort, withVat, useTn } from './shared';
+import { AgeKey, AgeWords, allInvoices, partPaid, cityName, CreditWords, daysTo, facts, invTotal, Lnk, personName, SortTh, useSort, withVat, useTn } from './shared';
 import { Missing } from './Missing';
 import { paidOn } from './facts';
 import { SW } from './words';
@@ -31,7 +31,7 @@ export function CustomerD({ d, id, go }: AltProps) {
   const shown = by(shown0, (i, k) => (k === 'date' ? i.date : k === 'number' ? i.number : k === 'due' ? i.due : k === 'status' ? STATUS_RANK[i.status] : invTotal(i)));
   const outstanding = x?.balanceMinor ?? 0;
   const invoicedM = months.map((m) => inv.filter((i) => i.date.startsWith(m)).reduce((s, i) => s + invTotal(i), 0));
-  const paidM = months.map((m) => inv.filter((i) => i.status === 'paid' && paidOn(i).startsWith(m)).reduce((s, i) => s + invTotal(i), 0));
+  const paidM = months.map((m) => inv.filter((i) => i.paidMinor > 0 && paidOn(i).startsWith(m)).reduce((s, i) => s + i.paidMinor, 0));
   const th = (col: Col, label: keyof typeof SW, o: { num?: boolean; text?: boolean } = {}) => <SortTh col={col} s={sort} press={press} label={t(label)} num={o.num} text={o.text} />;
   const late = x?.overdueMinor ?? 0;
   const orders = d.orders.filter((o) => o.customerId === c.id);
@@ -88,8 +88,8 @@ export function CustomerD({ d, id, go }: AltProps) {
                       <td className="xsl-nowrap">{f.date(i.date)}</td>
                       <td><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk></td>
                       <td className="xsl-nowrap">{f.date(i.due)}</td>
-                      <td>{i.status === 'paid' ? <span className="bx-badge bx-badge-ok">{t('pPaid')}</span> : i.status === 'overdue' ? <span className="bx-badge bx-badge-bad">{tn('lateDays', -n)}</span> : <span className="bx-badge bx-badge-info">{n < 0 ? t('pUnpaid') : t('dueInDays', { n })}</span>}</td>
-                      <td className="bx-num">{money(invTotal(i))}</td>
+                      <td>{i.status === 'paid' ? <span className="bx-badge bx-badge-ok">{t('pPaid')}</span> : i.status === 'overdue' ? <span className="bx-badge bx-badge-bad">{tn('lateDays', -n)}</span> : partPaid(i) ? <span className="bx-badge bx-badge-warn">{t('partPaid')}</span> : <span className="bx-badge bx-badge-info">{n < 0 ? t('pUnpaid') : t('dueInDays', { n })}</span>}</td>
+                      <td className="bx-num">{money(invTotal(i))}{partPaid(i) ? <small className="xsl-sub">{t('leftToPay')} {money(i.openMinor)}</small> : null}</td>
                     </tr>
                   );
                 })}</tbody>

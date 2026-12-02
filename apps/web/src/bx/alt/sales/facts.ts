@@ -22,11 +22,8 @@ export const BUYER_TAX_ID: Record<string, string> = {
 /** Sample item codes for the e-invoice (EGS style, made up). */
 export const EGS_CODE: Record<string, string> = { i1: 'EG-000111222-1001', i2: 'EG-000111222-1002', i3: 'EG-000111222-1003', i4: 'EG-000111222-1004', i5: 'EG-000111222-1005' };
 
-/** When a paid invoice was paid: some days before its due date (sample, fixed by its number). */
-export function paidOn(i: Invoice): string {
-  const early = (Number(i.number.replace(/\D/g, '').slice(-2)) || 0) % 12;
-  return new Date(new Date(i.due).getTime() - early * DAY).toISOString();
-}
+/** When the invoice's (last) payment came in (sample, from invoices(): never after today). The due date when nothing is paid. */
+export const paidOn = (i: Invoice): string => i.paidAt ?? i.due;
 
 /** When a customer first bought from us (sample: before the first order we hold). */
 export const CUSTOMER_SINCE: Record<string, number> = { c1: 2019, c2: 2021, c3: 2023, x4: 2020, x5: 2022, x6: 2024, x7: 2021 };

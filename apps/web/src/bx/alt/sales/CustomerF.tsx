@@ -129,7 +129,7 @@ export function CustomerF({ d, id, go }: AltProps) {
             <AgeKey />
             <h2 className="bx-h3 xsl-mt">{t('openItems')}</h2>
             <ul className="xsl-mini">
-              {inv.filter((i) => i.status !== 'paid').map((i) => <li key={i.id}><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk><span className="bx-muted">{f.date(i.due)}</span><b className={`bx-num${i.status === 'overdue' ? ' bx-bad' : ''}`}>{money(invTotal(i))}</b></li>)}
+              {inv.filter((i) => i.status !== 'paid').map((i) => <li key={i.id}><Lnk to={`/bx/sales/invoices/${i.id}`} go={go}>{i.number}</Lnk><span className="bx-muted">{f.date(i.due)}</span><b className={`bx-num${i.status === 'overdue' ? ' bx-bad' : ''}`}>{money(i.openMinor)}</b></li>)}
               {!inv.some((i) => i.status !== 'paid') ? <li className="bx-muted">{t('noOpenItems')}</li> : null}
             </ul>
             <p className="bx-small bx-muted">{t('balanceNote')}</p>

@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, custName, daysTo, invTotal, type Invoice, Lnk, SortTh, useSort, useTn } from './shared';
+import { allInvoices, custName, daysTo, invTotal, type Invoice, Lnk, partPaid, SortTh, useSort, useTn } from './shared';
 import { type EtaState, etaState } from './facts';
 import { SW } from './words';
 
@@ -35,7 +35,7 @@ export function InvoicesG({ d, go }: AltProps) {
   const status = (i: Invoice) => {
     if (i.status === 'paid') return <span className="bx-badge bx-badge-ok">{t('pPaid')}</span>;
     if (i.status === 'overdue') return <span className="bx-badge bx-badge-bad">{tn('lateDays', -daysTo(i.due))}</span>;
-    return <span className="bx-badge bx-badge-info">{t('pUnpaid')}</span>;
+    return partPaid(i) ? <span className="bx-badge bx-badge-warn">{t('partPaid')}</span> : <span className="bx-badge bx-badge-info">{t('pUnpaid')}</span>;
   };
 
   return (
@@ -111,4 +111,5 @@ export function InvoicesG({ d, go }: AltProps) {
   );
 }
 
-const sumOpen = (rows: Invoice[], cid: string) => rows.filter((i) => i.customerId === cid && i.status !== 'paid').reduce((s, i) => s + invTotal(i), 0);
+/** What the customer still owes on these invoices (part-paid ones count for what is left). */
+const sumOpen = (rows: Invoice[], cid: string) => rows.filter((i) => i.customerId === cid).reduce((s, i) => s + i.openMinor, 0);

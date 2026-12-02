@@ -4,7 +4,7 @@ import { Initial } from '../../kit/viz';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs, StatusBadge } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { AgeWords, allInvoices, cityName, CreditWords, facts, invTotal, Lnk, personName, withVat } from './shared';
+import { AgeWords, allInvoices, partPaid, cityName, CreditWords, facts, invTotal, Lnk, personName, withVat } from './shared';
 import { Missing } from './Missing';
 import { CUSTOMER_SINCE, paidOn } from './facts';
 import { SW } from './words';
@@ -30,8 +30,8 @@ export function CustomerE({ d, id, go }: AltProps) {
   const orders = d.orders.filter((o) => o.customerId === c.id);
   const evs: Ev[] = [
     ...orders.map((o): Ev => ({ k: o.id, kind: 'order', at: o.createdAt, title: t('evOrder', { n: o.number }), sub: o.lines.length === 1 ? t('lineOne') : t('linesN', { n: o.lines.length }), amount: withVat(o), to: `/bx/sales/orders/${o.id}`, badge: <StatusBadge s={o.status} /> })),
-    ...inv.map((i): Ev => ({ k: i.id, kind: 'invoice', at: i.date, title: t('evInvoice', { n: i.number }), sub: t('dueDate', { date: f.date(i.due) }), amount: invTotal(i), to: `/bx/sales/invoices/${i.id}`, badge: i.status === 'overdue' ? <span className="bx-badge bx-badge-bad">{t('pOverdue')}</span> : i.status === 'unpaid' ? <span className="bx-badge bx-badge-info">{t('pUnpaid')}</span> : null })),
-    ...inv.filter((i) => i.status === 'paid').map((i): Ev => ({ k: `p${i.id}`, kind: 'payment', at: paidOn(i), title: t('evPayment', { n: i.number }), amount: invTotal(i), to: `/bx/sales/invoices/${i.id}` })),
+    ...inv.map((i): Ev => ({ k: i.id, kind: 'invoice', at: i.date, title: t('evInvoice', { n: i.number }), sub: t('dueDate', { date: f.date(i.due) }), amount: invTotal(i), to: `/bx/sales/invoices/${i.id}`, badge: i.status === 'overdue' ? <span className="bx-badge bx-badge-bad">{t('pOverdue')}</span> : partPaid(i) ? <span className="bx-badge bx-badge-warn">{t('partPaid')}</span> : i.status === 'unpaid' ? <span className="bx-badge bx-badge-info">{t('pUnpaid')}</span> : null })),
+    ...inv.filter((i) => i.paidMinor > 0).map((i): Ev => ({ k: `p${i.id}`, kind: 'payment', at: paidOn(i), title: t('evPayment', { n: i.number }), amount: i.paidMinor, to: `/bx/sales/invoices/${i.id}` })),
     ...notes.map((n): Ev => ({ k: `n${n.id}`, kind: 'note', at: n.at, title: n.text, pinned: n.pinned })),
   ].filter((e) => e.at <= new Date().toISOString() && kinds.includes(e.kind)).sort((a, b) => b.at.localeCompare(a.at));
   const pinned = evs.filter((e) => e.pinned);

@@ -13,9 +13,10 @@ import { invoices } from './sales';
 const DAY = 86_400_000;
 export type Payment = { id: string; number: string; dir: 'in' | 'out'; party: string; partyTo: string; docNumber: string; docTo: string; date: string; amountMinor: number; method: 'bank' | 'cash' | 'cheque'; accountCode: string };
 export function payments(d: Data): Payment[] {
-  const ins: Payment[] = invoices(d).filter((i) => i.status === 'paid').map((i, k) => ({
+  // One payment in for every invoice with money paid on it (in full or in part), for what was paid, on the day it was paid.
+  const ins: Payment[] = invoices(d).filter((i) => i.paidMinor > 0).map((i, k) => ({
     id: `pin-${i.id}`, number: `RCV-${i.number.slice(4)}`, dir: 'in', party: d.customers.find((c) => c.id === i.customerId)?.name ?? i.customerId, partyTo: `/bx/sales/customers/${i.customerId}`,
-    docNumber: i.number, docTo: `/bx/sales/invoices/${i.id}`, date: new Date(new Date(i.due).getTime() - (k % 4) * DAY).toISOString(), amountMinor: i.subMinor + i.vatMinor,
+    docNumber: i.number, docTo: `/bx/sales/invoices/${i.id}`, date: i.paidAt ?? i.date, amountMinor: i.paidMinor,
     method: k % 5 === 3 ? 'cheque' : k % 7 === 6 ? 'cash' : 'bank', accountCode: k % 7 === 6 ? '1101' : '1102',
   }));
   const outs: Payment[] = bills(d).filter((b) => b.status === 'paid').map((b, k) => ({

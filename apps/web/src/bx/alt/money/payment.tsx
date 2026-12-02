@@ -14,7 +14,7 @@ import { accName, accountOfCode, allPayments, cleared, DAY, type Doc, docOf, typ
 const S = 'bxpayment';
 const crumbsOf = (m: M, p: Payment) => [{ label: m.t('payments'), to: '/bx/money/payments' }, { label: p.number }];
 const docWord = (m: M, p: Payment) => m.t(p.dir === 'in' ? 'invoice' : 'bill');
-const statusWord = (m: M, x: Doc) => m.t(x.status === 'paid' ? 'stPaid' : x.status === 'overdue' ? 'stOverdue' : 'stOpen');
+const statusWord = (m: M, x: Doc) => m.t(x.status === 'paid' ? 'stPaid' : x.status === 'overdue' ? 'stOverdue' : x.openMinor < x.totalMinor ? 'stPartPaid' : 'stOpen');
 const statusTone = (x: Doc) => (x.status === 'paid' ? 'ok' : x.status === 'overdue' ? 'bad' : 'info');
 const clearsOn = (p: Payment) => new Date(new Date(p.date).getTime() + (p.method === 'cheque' ? 15 : 2) * DAY).toISOString();
 
@@ -38,7 +38,7 @@ export function PaymentD({ d, id, go }: AltProps) {
   const rows = show === 'applied' ? docs.filter((k) => k.id === doc?.id) : docs;
   const open = docs.filter((k) => k.status !== 'paid');
   // What is still owed is the sum of the open documents shown beside it, so the two always agree.
-  const owes = { balance: open.reduce((s, k) => s + k.totalMinor, 0), late: open.filter((k) => k.status === 'overdue').reduce((s, k) => s + k.totalMinor, 0) };
+  const owes = { balance: open.reduce((s, k) => s + k.openMinor, 0), late: open.filter((k) => k.status === 'overdue').reduce((s, k) => s + k.openMinor, 0) };
   return (
     <div className="bx-page bx-wide xy-page">
       <Head m={m} go={go} screen={S} crumbs={crumbsOf(m, p)} kicker={m.t(p.dir === 'in' ? 'customerPayment' : 'supplierPayment')} title={`${p.number} · ${p.party}`}
@@ -80,7 +80,7 @@ export function PaymentD({ d, id, go }: AltProps) {
                     <tr key={k.id} className={mine ? 'xy-picked' : undefined}>
                       <td className="xy-nowrap">{mine ? <span className="xy-tick"><Icon name="check" size={14} /><span className="bx-sr">{m.t('applied')}</span></span> : null}<To go={go} to={k.to}>{k.number}</To></td><td className="xy-nowrap">{m.f.date(k.due)}</td>
                       <td><span className={`bx-badge bx-badge-${statusTone(k)}`}>{statusWord(m, k)}</span></td>
-                      <td className="bx-num">{money(k.totalMinor)}</td><td className="bx-num">{k.status === 'paid' ? '—' : money(k.totalMinor)}</td><td className="bx-num">{mine ? <b>{money(applied)}</b> : '—'}</td>
+                      <td className="bx-num">{money(k.totalMinor)}</td><td className="bx-num">{k.status === 'paid' ? '—' : money(k.openMinor)}</td><td className="bx-num">{mine ? <b>{money(applied)}</b> : '—'}</td>
                     </tr>
                   );
                 })}</tbody>
@@ -101,7 +101,7 @@ export function PaymentD({ d, id, go }: AltProps) {
           </section>
           <section className="bx-panel xy-pad">
             <h2 className="bx-h3">{m.t('stillOpenDocs', { n: open.length })}</h2>
-            {open.length ? <ul className="xy-mini">{open.map((k) => <li key={k.id}><To go={go} to={k.to}>{k.number}</To><span className="bx-num">{money(k.totalMinor)}</span></li>)}</ul> : <p className="bx-muted bx-small">{m.t('noOpenDocs')}</p>}
+            {open.length ? <ul className="xy-mini">{open.map((k) => <li key={k.id}><To go={go} to={k.to}>{k.number}</To><span className="bx-num">{money(k.openMinor)}</span></li>)}</ul> : <p className="bx-muted bx-small">{m.t('noOpenDocs')}</p>}
             <p className="bx-muted bx-small">{m.t('nextPaymentHint')}</p>
           </section>
         </aside>

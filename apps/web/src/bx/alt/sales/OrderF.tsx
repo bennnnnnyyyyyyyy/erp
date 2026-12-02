@@ -4,7 +4,7 @@ import { Meter } from '../../kit/viz';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, CancelOrder, daysSince, facts, Lnk, Note, useOrderAct, warehouseOf } from './shared';
+import { allInvoices, CancelOrder, daysSince, facts, Lnk, Note, partPaid, useOrderAct, warehouseOf } from './shared';
 import { Missing } from './Missing';
 import { paidOn } from './facts';
 import { SW } from './words';
@@ -25,11 +25,11 @@ export function OrderF({ d, id, go, reload }: AltProps) {
   const x = facts(o.customerId);
   const act = acts.primary(o);
   const vat = vatOf(o.totalMinor);
-  const inv = allInvoices(d).find((i) => i.order.id === o.id);
+  const inv = allInvoices(d).find((i) => i.order?.id === o.id);
   const ship: Ship = o.status === 'delivered' ? { key: 'fShipped', tone: 'ok', icon: 'check' } : o.status === 'cancelled' ? { key: 'st_cancelled', tone: 'off', icon: 'x' }
     : o.status === 'approved' ? { key: 'fReady', tone: 'warn', icon: 'truck' } : o.status === 'stock_requested' ? { key: 'fWaitApproval', tone: 'warn', icon: 'clock' } : { key: 'fNotShipped', tone: 'warn', icon: 'box' };
-  const pay = !inv ? { key: 'pNotInvoiced' as const, tone: 'off' } : inv.status === 'paid' ? { key: 'pPaid' as const, tone: 'ok' } : inv.status === 'overdue' ? { key: 'pOverdue' as const, tone: 'bad' } : { key: 'pUnpaid' as const, tone: 'info' };
-  const paid = inv?.status === 'paid' ? o.totalMinor + vat : 0;
+  const pay = !inv ? { key: 'pNotInvoiced' as const, tone: 'off' } : inv.status === 'paid' ? { key: 'pPaid' as const, tone: 'ok' } : inv.status === 'overdue' ? { key: 'pOverdue' as const, tone: 'bad' } : partPaid(inv) ? { key: 'partPaid' as const, tone: 'warn' } : { key: 'pUnpaid' as const, tone: 'info' };
+  const paid = inv?.paidMinor ?? 0;
   const orders = d.orders.filter((y) => y.customerId === o.customerId && y.status !== 'cancelled');
   const who = PEOPLE[o.createdBy];
   const timeline: { at: string; text: string; icon: IconName }[] = [
@@ -38,7 +38,7 @@ export function OrderF({ d, id, go, reload }: AltProps) {
     ...(o.status === 'approved' || o.status === 'delivered' ? [{ at: o.createdAt, text: t('tlApproved'), icon: 'check' as IconName }] : []),
     ...(o.status === 'delivered' ? [{ at: o.createdAt, text: t('tlShipped', { wh: warehouseOf(d, o.warehouseId) }), icon: 'truck' as IconName }] : []),
     ...(inv ? [{ at: notAfterToday(inv.date), text: t('tlInvoiced', { n: inv.number }), icon: 'file' as IconName }] : []),
-    ...(inv?.status === 'paid' ? [{ at: notAfterToday(paidOn(inv)), text: t('tlPaid', { amount: money(o.totalMinor + vat) }), icon: 'wallet' as IconName }] : []),
+    ...(inv && inv.paidMinor > 0 ? [{ at: notAfterToday(paidOn(inv)), text: t('tlPaid', { amount: money(inv.paidMinor) }), icon: 'wallet' as IconName }] : []),
     ...(o.status === 'cancelled' ? [{ at: o.createdAt, text: t('tlCancelled'), icon: 'x' as IconName }] : []),
   ].reverse();
 
@@ -89,7 +89,7 @@ export function OrderF({ d, id, go, reload }: AltProps) {
               <div><dt>{t('subtotal')}</dt><dd className="bx-muted">{t('itemsN', { n: o.lines.length })}</dd><dd className="bx-num">{money(o.totalMinor)}</dd></div>
               <div><dt>{t('vat14')}</dt><dd /><dd className="bx-num">{money(vat)}</dd></div>
               <div className="xsl-o-paylist-big"><dt>{t('total')}</dt><dd /><dd className="bx-num">{money(o.totalMinor + vat)}</dd></div>
-              <div><dt>{t('paidByCustomer')}</dt><dd className="bx-muted">{inv?.status === 'paid' ? f.date(notAfterToday(paidOn(inv))) : ''}</dd><dd className="bx-num">{money(paid)}</dd></div>
+              <div><dt>{t('paidByCustomer')}</dt><dd className="bx-muted">{inv && inv.paidMinor > 0 ? f.date(notAfterToday(paidOn(inv))) : ''}</dd><dd className="bx-num">{money(paid)}</dd></div>
               <div className="xsl-o-paylist-big"><dt>{t('toCollect')}</dt><dd className="bx-muted">{inv && inv.status !== 'paid' ? t('dueDate', { date: f.date(inv.due) }) : ''}</dd><dd className={`bx-num${inv?.status === 'overdue' ? ' bx-bad' : ''}`}>{money(o.status === 'cancelled' ? 0 : o.totalMinor + vat - paid)}</dd></div>
             </dl>
             <footer className="xsl-o-card-foot">

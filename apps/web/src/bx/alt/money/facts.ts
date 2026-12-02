@@ -25,9 +25,10 @@ export const accName = (r: TrialBalanceRow | undefined, code: string, ar: boolea
 export const accountOfCode = (d: Data, code: string) => d.tbAll.find((r) => r.code === code);
 
 /** The document a payment settles (a sales invoice or a supplier bill), in one shape. */
-export type Doc = { id: string; number: string; to: string; date: string; due: string; totalMinor: number; status: 'paid' | 'unpaid' | 'overdue'; partyId: string };
-const invDoc = (i: Invoice): Doc => ({ id: i.id, number: i.number, to: `/bx/sales/invoices/${i.id}`, date: i.date, due: i.due, totalMinor: i.subMinor + i.vatMinor, status: i.status, partyId: i.customerId });
-const billDoc = (b: Bill): Doc => ({ id: b.id, number: b.number, to: `/bx/buy/bills/${b.id}`, date: b.date, due: b.due, totalMinor: b.subMinor + b.vatMinor, status: b.status, partyId: b.supplierId });
+/** openMinor: what is still owed on it (an invoice can be partly paid; a bill is open in full or paid). */
+export type Doc = { id: string; number: string; to: string; date: string; due: string; totalMinor: number; openMinor: number; status: 'paid' | 'unpaid' | 'overdue'; partyId: string };
+const invDoc = (i: Invoice): Doc => ({ id: i.id, number: i.number, to: `/bx/sales/invoices/${i.id}`, date: i.date, due: i.due, totalMinor: i.subMinor + i.vatMinor, openMinor: i.openMinor, status: i.status, partyId: i.customerId });
+const billDoc = (b: Bill): Doc => ({ id: b.id, number: b.number, to: `/bx/buy/bills/${b.id}`, date: b.date, due: b.due, totalMinor: b.subMinor + b.vatMinor, openMinor: b.status === 'paid' ? 0 : b.subMinor + b.vatMinor, status: b.status, partyId: b.supplierId });
 const docIdOf = (p: Payment) => p.id.replace(/^p(in|out)-/, '');
 export function docOf(d: Data, p: Payment): Doc | undefined {
   const id = docIdOf(p);
@@ -80,7 +81,7 @@ export function weekly(ps: Payment[], n: number) {
 export type Flow = { id: string; number: string; to: string; partyId: string; dir: 'in' | 'out'; due: string; amountMinor: number; late: boolean };
 export function flows(d: Data): Flow[] {
   const now = Date.now();
-  const ins: Flow[] = invoices(d).filter((i) => i.status !== 'paid').map((i) => ({ id: i.id, number: i.number, to: `/bx/sales/invoices/${i.id}`, partyId: i.customerId, dir: 'in', due: i.due, amountMinor: i.subMinor + i.vatMinor, late: new Date(i.due).getTime() < now }));
+  const ins: Flow[] = invoices(d).filter((i) => i.status !== 'paid').map((i) => ({ id: i.id, number: i.number, to: `/bx/sales/invoices/${i.id}`, partyId: i.customerId, dir: 'in', due: i.due, amountMinor: i.openMinor, late: new Date(i.due).getTime() < now }));
   const outs: Flow[] = bills(d).filter((b) => b.status !== 'paid').map((b) => ({ id: b.id, number: b.number, to: `/bx/buy/bills/${b.id}`, partyId: b.supplierId, dir: 'out', due: b.due, amountMinor: b.subMinor + b.vatMinor, late: new Date(b.due).getTime() < now }));
   return [...ins, ...outs].sort((a, b) => a.due.localeCompare(b.due));
 }

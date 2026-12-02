@@ -2,7 +2,7 @@ import { Icon, type IconName } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type AltProps, useW } from '../kit';
-import { allInvoices, custName, daysTo, facts, invTotal, itemName, Lnk, useSeller, useTn } from './shared';
+import { allInvoices, custName, daysTo, facts, invTotal, itemName, Lnk, partPaid, useSeller, useTn } from './shared';
 import { Missing } from './Missing';
 import { etaState, etaUuid, paidOn } from './facts';
 import { SW } from './words';
@@ -21,9 +21,9 @@ export function InvoiceE({ d, id, go }: AltProps) {
   const n = daysTo(i.due);
   const total = invTotal(i);
   const eta = etaState(i);
-  const pill = i.status === 'paid' ? { k: 'pPaid' as const, tone: 'ok' } : i.status === 'overdue' ? { k: 'pOverdue' as const, tone: 'bad' } : { k: 'pUnpaid' as const, tone: 'info' };
+  const pill = i.status === 'paid' ? { k: 'pPaid' as const, tone: 'ok' } : i.status === 'overdue' ? { k: 'pOverdue' as const, tone: 'bad' } : partPaid(i) ? { k: 'partPaid' as const, tone: 'warn' } : { k: 'pUnpaid' as const, tone: 'info' };
   const steps: { done: boolean; late?: boolean; icon: IconName; text: string; at?: string }[] = [
-    { done: true, icon: 'file', text: t('tlMade', { n: i.order.number }), at: i.date },
+    { done: true, icon: 'file', text: i.order ? t('tlMade', { n: i.order.number }) : t('directInvoice'), at: i.date },
     { done: eta !== 'not_sent', icon: 'send', text: eta === 'valid' ? t('tlEtaValid') : eta === 'submitted' ? t('tlEtaSent') : t('tlEtaNotYet') },
     i.status === 'paid' ? { done: true, icon: 'wallet', text: t('tlPaidOn'), at: paidOn(i) }
       : i.status === 'overdue' ? { done: false, late: true, icon: 'alert', text: tn('tlLate', -n), at: i.due }
@@ -48,7 +48,7 @@ export function InvoiceE({ d, id, go }: AltProps) {
         <div><dt>{t('billTo')}</dt><dd><Lnk to={`/bx/sales/customers/${i.customerId}`} go={go}>{c?.name}</Lnk></dd></div>
         <div><dt>{t('invoiceDate')}</dt><dd>{f.date(i.date)}</dd></div>
         <div><dt>{t('dueOn')}</dt><dd>{f.date(i.due)}</dd></div>
-        <div><dt>{t('fromOrder')}</dt><dd><Lnk to={`/bx/sales/orders/${i.order.id}`} go={go}>{i.order.number}</Lnk></dd></div>
+        <div><dt>{t('fromOrder')}</dt><dd>{i.order ? <Lnk to={`/bx/sales/orders/${i.order.id}`} go={go}>{i.order.number}</Lnk> : t('directInvoice')}</dd></div>
       </dl>
       <div className="xsl-amt-grid">
         <div className="xsl-amt-main">
@@ -69,21 +69,21 @@ export function InvoiceE({ d, id, go }: AltProps) {
             <div className="bx-tablewrap">
               <table className="bx-table">
                 <thead><tr><th scope="col">{t('description')}</th><th scope="col" className="bx-num">{t('qty')}</th><th scope="col" className="bx-num">{t('unitPrice')}</th><th scope="col" className="bx-num">{t('amount')}</th></tr></thead>
-                <tbody>{i.order.lines.map((l, k) => <tr key={k}><td>{itemName(d, l.itemId, ar)}</td><td className="bx-num">{l.qty}</td><td className="bx-num">{money(l.unitPriceMinor)}</td><td className="bx-num">{money(l.qty * l.unitPriceMinor)}</td></tr>)}</tbody>
+                <tbody>{i.lines.map((l, k) => <tr key={k}><td>{itemName(d, l.itemId, ar)}</td><td className="bx-num">{l.qty}</td><td className="bx-num">{money(l.unitPriceMinor)}</td><td className="bx-num">{money(l.qty * l.unitPriceMinor)}</td></tr>)}</tbody>
               </table>
             </div>
             <dl className="bx-totals" data-part="bxinvoice.totals">
               <div><dt>{t('subtotal')}</dt><dd>{money(i.subMinor)}</dd></div>
               <div><dt>{t('vat14')}</dt><dd>{money(i.vatMinor)}</dd></div>
               <div><dt>{t('total')}</dt><dd>{money(total)}</dd></div>
-              <div><dt>{t('paidWord')}</dt><dd>{money(i.status === 'paid' ? total : 0)}</dd></div>
-              <div className="bx-totals-big"><dt>{t('amountDue')}</dt><dd>{money(i.status === 'paid' ? 0 : total)}</dd></div>
+              <div><dt>{t('paidWord')}</dt><dd>{money(i.paidMinor)}</dd></div>
+              <div className="bx-totals-big"><dt>{t('amountDue')}</dt><dd>{money(i.openMinor)}</dd></div>
             </dl>
           </section>
           <section className="xsl-amt-sec">
             <h2 className="bx-h2">{t('paymentsWord')}</h2>
-            {i.status === 'paid' ? (
-              <ul className="xsl-mini"><li><span><Icon name="check" size={14} /> {t('bankTransfer')}</span><span className="bx-muted">{f.date(paidOn(i))}</span><b className="bx-num">{money(total)}</b></li></ul>
+            {i.paidMinor > 0 ? (
+              <ul className="xsl-mini"><li><span><Icon name="check" size={14} /> {t('bankTransfer')}</span><span className="bx-muted">{f.date(paidOn(i))}</span><b className="bx-num">{money(i.paidMinor)}</b></li></ul>
             ) : <p className="bx-muted">{t('noPaymentsYet')}</p>}
           </section>
         </div>

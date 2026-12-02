@@ -24,7 +24,7 @@ export function InvoiceF({ d, id, go }: AltProps) {
   const c = d.customers.find((x) => x.id === i.customerId);
   const eta = etaState(i);
   const at = ETA_STEPS.indexOf(eta);
-  const lines = i.order.lines.map((l) => { const net = l.qty * l.unitPriceMinor; const tax = Math.round(net * 0.14); return { ...l, it: itemOf(d, l.itemId), net, tax }; });
+  const lines = i.lines.map((l) => { const net = l.qty * l.unitPriceMinor; const tax = Math.round(net * 0.14); return { ...l, it: itemOf(d, l.itemId), net, tax }; });
   const taxSum = lines.reduce((s, l) => s + l.tax, 0);
 
   return (
@@ -36,7 +36,7 @@ export function InvoiceF({ d, id, go }: AltProps) {
       <div className="bx-cmd" role="toolbar" aria-label={t('actions')} data-part="bxinvoice.actions">
         {eta === 'not_sent' ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/eInvoice')}><Icon name="send" size={16} />{t('sendToEta')}</button> : null}
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => window.print()}><Icon name="print" size={16} />{t('print')}</button>
-        <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go(`/bx/sales/orders/${i.order.id}`)}><Icon name="file" size={16} />{t('openOrder', { n: i.order.number })}</button>
+        {i.order ? <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go(i.order ? `/bx/sales/orders/${i.order.id}` : '/bx/sales/orders')}><Icon name="file" size={16} />{t('openOrder', { n: i.order.number })}</button> : null}
       </div>
       <ol className="xsl-eta-steps" aria-label={t('etaState')} data-part="bxinvoice.next">
         {ETA_STEPS.map((s, k) => <li key={s} className={k < at ? 'done' : k === at ? 'now' : undefined} aria-current={k === at ? 'step' : undefined}><span className="xsl-eta-dot">{k <= at ? <Icon name="check" size={12} /> : k + 1}</span>{t(ETA_STEP_KEY[s])}</li>)}

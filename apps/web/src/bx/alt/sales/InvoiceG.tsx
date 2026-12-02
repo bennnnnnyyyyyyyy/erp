@@ -24,7 +24,7 @@ export function InvoiceG({ d, id, go }: AltProps) {
   const seller = useSeller();
   const i = allInvoices(d).find((x) => x.id === id);
   const today = new Date().toISOString().slice(0, 10);
-  const [pays, setPays] = useState<Pay[]>(() => (i && i.status === 'paid' ? [{ at: paidOn(i), amount: invTotal(i), method: 'bank', ref: '' }] : []));
+  const [pays, setPays] = useState<Pay[]>(() => (i && i.paidMinor > 0 ? [{ at: paidOn(i), amount: i.paidMinor, method: 'bank', ref: '' }] : []));
   const left0 = i ? invTotal(i) - pays.reduce((s, p) => s + p.amount, 0) : 0;
   const [amt, setAmt] = useState(() => (left0 / 100).toFixed(2));
   const [date, setDate] = useState(today);
@@ -71,7 +71,7 @@ export function InvoiceG({ d, id, go }: AltProps) {
           <div className="bx-tablewrap" data-part="bxinvoice.lines">
             <table className="bx-table">
               <thead><tr><th scope="col">{t('item')}</th><th scope="col" className="bx-num">{t('qty')}</th><th scope="col" className="bx-num">{t('unitPrice')}</th><th scope="col" className="bx-num">{t('lineTotal')}</th></tr></thead>
-              <tbody>{i.order.lines.map((l, k) => <tr key={k}><td>{itemName(d, l.itemId, ar)}</td><td className="bx-num">{l.qty}</td><td className="bx-num">{money(l.unitPriceMinor)}</td><td className="bx-num">{money(l.qty * l.unitPriceMinor)}</td></tr>)}</tbody>
+              <tbody>{i.lines.map((l, k) => <tr key={k}><td>{itemName(d, l.itemId, ar)}</td><td className="bx-num">{l.qty}</td><td className="bx-num">{money(l.unitPriceMinor)}</td><td className="bx-num">{money(l.qty * l.unitPriceMinor)}</td></tr>)}</tbody>
             </table>
           </div>
           <dl className="bx-totals" data-part="bxinvoice.totals">
@@ -81,7 +81,7 @@ export function InvoiceG({ d, id, go }: AltProps) {
             {pays.map((p, k) => <div key={k}><dt>{t('paymentOn', { date: f.short(p.at), how: t(METHOD_KEY[p.method]) })}</dt><dd>− {money(p.amount)}</dd></div>)}
             <div className="bx-totals-big"><dt>{t('leftToPay')}</dt><dd>{money(left)}</dd></div>
           </dl>
-          <p className="bx-small bx-muted xsl-pad-h">{t('fromOrderLine')} <Lnk to={`/bx/sales/orders/${i.order.id}`} go={go}>{i.order.number}</Lnk></p>
+          <p className="bx-small bx-muted xsl-pad-h">{i.order ? <>{t('fromOrderLine')} <Lnk to={`/bx/sales/orders/${i.order.id}`} go={go}>{i.order.number}</Lnk></> : t('directInvoice')}</p>
         </article>
         <aside className="xsl-payside" data-part="bxinvoice.side">
           {left > 0 ? (

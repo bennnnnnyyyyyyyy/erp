@@ -34,7 +34,7 @@ export function OrderE({ d, id, go, reload }: AltProps) {
   const margin = o.totalMinor ? Math.round((gp / o.totalMinor) * 100) : 0;
   const lines = o.lines.map((l) => { const have = onHand(d, l.itemId, o.warehouseId); return { ...l, it: itemOf(d, l.itemId), have, short: Math.max(0, l.qty - have) }; });
   const shortLines = isActive(o) && o.status !== 'approved' ? lines.filter((l) => l.short > 0).length : 0;
-  const inv = allInvoices(d).find((i) => i.order.id === o.id);
+  const inv = allInvoices(d).find((i) => i.order?.id === o.id);
   const jump = (s: Sec) => { setAt(s); document.getElementById(`xsl-o-oe-${s}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   return (

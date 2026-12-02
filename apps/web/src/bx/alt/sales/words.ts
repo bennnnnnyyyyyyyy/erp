@@ -520,6 +520,7 @@ export const SW = {
   paymentOn: ['Payment {date} ({how})', 'دفعة {date} ({how})'],
   leftToPay: ['Left to pay', 'المتبقي للدفع'],
   fromOrderLine: ['Made from order', 'أُنشئت من الأمر'],
+  directInvoice: ['Direct invoice (no order)', 'فاتورة مباشرة (بدون أمر بيع)'],
   amountEgp: ['Amount (EGP)', 'المبلغ (جنيه)'],
   payAll: ['All: {amount}', 'الكل: {amount}'],
   payHalf: ['Half', 'النصف'],

@@ -37,7 +37,7 @@ export function OrderD({ d, id, go, reload }: AltProps) {
   const prev = d.orders[idx - 1]; const next = d.orders[idx + 1];
   const ch = chev(ar);
   const feed = [...orderHistory(o, ar, tt.t).map((h) => ({ ...h, note: false })), ...notes.map((n) => ({ ...n, note: true }))].reverse();
-  const inv = allInvoices(d).find((i) => i.order.id === o.id);
+  const inv = allInvoices(d).find((i) => i.order?.id === o.id);
   const maker = PEOPLE[o.createdBy];
 
   return (
