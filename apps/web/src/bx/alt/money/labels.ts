@@ -1,6 +1,7 @@
+import { LABELS_M2P } from './labelsM2P';
 // The money section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows.
-export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = {
+const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   bxpayments: [
     { value: 'D', label: 'D: Business Central-style payment journal, by day with the net so far', ar: 'D: يومية مدفوعات على طريقة Business Central، يومًا بيوم مع الصافي حتى الآن' },
     { value: 'E', label: 'E: Xero-style money in and money out side by side, with the net per week', ar: 'E: الوارد والصادر جنبًا إلى جنب على طريقة Xero، مع الصافي لكل أسبوع' },
@@ -22,3 +23,9 @@ export const LABELS: Record<string, { value: string; label: string; ar: string }
     { value: 'F', label: 'F: Zoho Books-style account overview: trend, who pays in, who is paid', ar: 'F: نظرة عامة على الحساب على طريقة Zoho Books: الاتجاه ومن يدفع ومن يُدفع له' },
   ],
 };
+
+/** Round 1 plus round 2 (2 Dec 2026: three more per screen; .temp/track-c/critique-money.md). */
+const ROUND2 = [LABELS_M2P];
+export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
+  [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
+);
