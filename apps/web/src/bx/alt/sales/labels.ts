@@ -1,5 +1,6 @@
 import { LABELS_C2 } from './labelsC2';
 import { LABELS_I2 } from './labelsI2';
+import { LABELS_O2 } from './labelsO2';
 // The sales section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows, e.g. "E: NetSuite-style saved search with a summary row".
 const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
@@ -36,7 +37,7 @@ const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
 };
 
 /** Round 1 plus round 2 (from Ben's picks). */
-const ROUND2 = [LABELS_C2, LABELS_I2];
+const ROUND2 = [LABELS_O2, LABELS_C2, LABELS_I2];
 export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
   [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
 );

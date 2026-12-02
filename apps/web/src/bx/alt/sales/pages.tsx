@@ -19,6 +19,7 @@ import { OrdersE } from './OrdersE';
 import { OrdersF } from './OrdersF';
 import { PAGES_C2 } from './pagesC2';
 import { PAGES_I2 } from './pagesI2';
+import { PAGES_O2 } from './pagesO2';
 import './orders.css';
 import './ci.css';
 
@@ -26,8 +27,8 @@ import './ci.css';
 // behind each are in .temp/erp-patterns/sales.md; the names the Lab shows are in labels.ts. Round 2 (2 Dec 2026, night: three more from each
 // of Ben's picks, .temp/track-c/critique-sales.md) comes from pagesI2 / pagesO2 / pagesC2.
 export const PAGES: Record<string, Record<string, AltPage>> = {
-  bxorders: { D: OrdersD, E: OrdersE, F: OrdersF },
-  bxorder: { D: OrderD, E: OrderE, F: OrderF },
+  bxorders: { D: OrdersD, E: OrdersE, F: OrdersF, ...PAGES_O2.bxorders },
+  bxorder: { D: OrderD, E: OrderE, F: OrderF, ...PAGES_O2.bxorder },
   bxcustomers: { E: CustomersE, F: CustomersF, G: CustomersG, ...PAGES_C2.bxcustomers },
   bxcustomer: { D: CustomerD, E: CustomerE, F: CustomerF, ...PAGES_C2.bxcustomer },
   bxinvoices: { E: InvoicesE, F: InvoicesF, G: InvoicesG, ...PAGES_I2.bxinvoices },
