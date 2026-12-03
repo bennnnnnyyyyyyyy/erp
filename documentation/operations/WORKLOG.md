@@ -11,6 +11,27 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 — Supplier and customer ageing (no migration)
+
+**Objective.** Grant's report list, report 4 (Ben, 3 Dec 2026): payables by age. What existed: `GET /v1/finance/open-items` (each
+open bill or invoice with its days overdue; the finance home lists them most overdue first) and the report library's "Money owed by
+age" for customers only. Missing: the classic ageing matrix, one row per supplier with the amounts per age band.
+
+**Actions Completed.**
+- `apps/api/src/modules/finance/ageing.ts`: `ageingMatrix` (one row per party and currency; not due, 1-30, 31-60, 61-90, over 90;
+  fully paid items left out; expenses with no supplier share one row), `AGE_BUCKETS`. Tests in `apps/api/test/finance_ageing.test.ts`.
+- API `GET /v1/finance/ageing` (`direction=out` suppliers, the default, or `in` customers; `format=csv`), `finance.reports.view`:
+  the same open items as the payment form (`fin_open_items`, sql/114), with supplier or customer names.
+  `apps/api/test/finance_balances.test.ts` counts it among the guarded finance reads (4 → 5).
+- Old UI: Finance → Ageing (`apps/web/src/modules/finance/Ageing.tsx`): suppliers or customers, as of today, totals per currency,
+  CSV and print. Arabic drafts in its own file `apps/web/src/lib/i18nAgeing.ts` (with its test); page name in `i18nNav.ts`.
+- Branch `feat/acc-ageing` is stacked on `feat/acc-books` (shared files: registry, i18n wiring, i18nNav).
+
+**Database / System Result.** None (no migration; reads `fin_open_items`).
+
+**Safety Status.** Read-only. API and web typecheck and tests pass locally. Ageing is as of today (as `fin_open_items`); an ageing
+"as at" an earlier date is not built.
+
 ## 2026-12-03 — General journal and general ledger printouts (no migration)
 
 **Objective.** Grant's report list, report 3 (Ben, 3 Dec 2026). The books for a period, ready to print, file or download.

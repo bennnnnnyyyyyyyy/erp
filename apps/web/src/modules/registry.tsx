@@ -178,6 +178,7 @@ const BankStatementPage = lazyNamed(() => import('./treasury/Statements'), 'Bank
 const StatementsPage = lazyNamed(() => import('./finance/Statements'), 'StatementsPage');
 const VatSummaryPage = lazyNamed(() => import('./finance/VatSummary'), 'VatSummaryPage');
 const WhtPage = lazyNamed(() => import('./finance/Wht'), 'WhtPage');
+const AgeingPage = lazyNamed(() => import('./finance/Ageing'), 'AgeingPage');
 const ImportFromFile = lazyNamed(() => import('./core/settings/ImportFromFile'), 'ImportFromFile');
 const PeoplePage = lazyNamed(() => import('./hr/People'), 'PeoplePage');
 const ReportLibraryPage = lazyNamed(() => import('./reports/Library'), 'ReportLibraryPage');
@@ -422,6 +423,7 @@ export const APPS: AppDef[] = [
       { path: '/statements', label: 'Statement of account', permission: 'finance.statements.view', component: StatementsPage, newComponent: StatementOfAccountNew },
       { path: '/vat', label: 'VAT summary', permission: 'finance.reports.view', component: VatSummaryPage, newComponent: VatMonthNew },
       { path: '/wht', label: 'Withholding tax', permission: 'finance.reports.view', component: WhtPage },
+      { path: '/ageing', label: 'Ageing', permission: 'finance.reports.view', component: AgeingPage },
       // Home tile targets (UX audit 20 Nov, phase 0)
       { path: '/owed', label: 'Money owed', permission: 'finance.reports.view', component: MoneyOwedPage, newComponent: MoneyOwedNew },
       { path: '/product-sales', label: 'Sales by product', permission: 'finance.reports.view', component: ProductSalesPage, newComponent: ProductSalesNew },

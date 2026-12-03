@@ -119,6 +119,7 @@ export const NAV_AR: Record<string, string> = {
   'Changes in equity': 'قائمة التغير في حقوق الملكية',
   'General journal': 'دفتر اليومية العامة',
   'General ledger': 'دفتر الأستاذ العام',
+  Ageing: 'أعمار الديون',
   'Statement lines': 'بنود القوائم المالية',
   Journal: 'دفتر اليومية',
   'Journal entry': 'قيد يومية',
