@@ -17,7 +17,7 @@ run or deployed.
 live. erp-master checked the findings and asked for the fixes before the demo on 4 December.
 
 **Actions Completed.**
-- `documentation/plans/checklist.md`: status summary rewritten for 3 December: migrations 001–132 on live, 133 in progress; the
+- `documentation/plans/checklist.md`: status summary rewritten for 3 December: migrations 001–133 on live (133 merged meanwhile, #160); the
   accounting suite from Grant's review and his report list (what is live, in progress, not started); ETA sending built but waiting
   for registration; the new UI on its own branch, not live. Details stay in this worklog and `sql/README.md`.
 - `sql/README.md`, row 132: removed the old sentence "Migration 131 (withholding tax) is on `feat/acc-wht`" (131 is live).
@@ -32,6 +32,32 @@ accounts per company, settings counts).
 
 **Safety Status.** Documentation only. Typecheck, tests and the documentation link check run before commit. Not verified: when and by
 whom sql/126 was applied. erp-master ran test 123 on live on 3 Dec: ALL TESTS PASSED (rolled back).
+
+## 2026-12-03 — Gross margin by item and by customer (sql/133, applied to live)
+
+**Objective.** Grant's report list, report 6 (Ben, 3 Dec 2026). The finance home showed sales by product (revenue only) and the
+owner home a monthly cost of goods; nothing showed margin per item or per customer. Item costs are hidden from signed-in users
+column by column (sql/023), so the margin must be summed in the database.
+
+**Actions Completed.**
+- `sql/133_fin_gross_margin.sql`: `fin_gross_margin(p_from, p_to)`, read-only, owners and admins, own company only. Revenue =
+  issued invoice lines (by invoice date) less approved credit note lines plus debit note lines (by approval day, company time zone).
+  Cost = each invoice line at the average cost its item was issued at for that sales order (the item's average cost when none), less
+  customer returns at their original cost. Per item and per customer and currency; cost is in the company currency, so sales in another
+  currency show revenue only (the ledger keeps them in their own currency too; a sales invoice stores no rate).
+- `sql/tests/130_fin_gross_margin.sql`: a known answer (G1-G3), an empty period, bad dates, members refused, isolation, no anonymous.
+- API `GET /v1/finance/gross-margin?from=&to=` (`format=csv&by=item|customer`), `finance.reports.view`, margin % added.
+  `finance_balances.test.ts` counts it among the guarded finance reads (5 → 6).
+- Old UI: Finance → Gross margin (`GrossMargin.tsx`): by item or by customer, period picker, totals per currency, CSV and print.
+  Arabic drafts in its own file `apps/web/src/lib/i18nMargin.ts` (with its test); page name in `i18nNav.ts`.
+- Branch `feat/acc-margin` from `feat/acc-compare` after main was merged in (dd81135).
+
+**Database / System Result.** Rolled-back dry run on live (ggoerp) 3 Dec 2026: migration body + test 130 → "ALL TESTS PASSED
+(everything rolled back)". **Applied to live 3 Dec 2026 by erp-master**: end checks all ok; test 130 on live passed. One new
+read-only function, nothing changed or removed.
+
+**Safety Status.** Read-only. API and web typecheck and tests pass locally; migration and doc-link checks pass.
+
 
 ## 2026-12-03 — Month vs month and year vs year comparisons (no migration)
 
