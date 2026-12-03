@@ -1,13 +1,13 @@
-import { Fragment, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { Icon } from '../../icons';
-import { Bars, Kpis } from '../../kit/viz';
 import { money, whole } from '../../Shell';
 import type { AltProps } from '../kit';
-import { SAMPLE } from '../../data';
+import { figures, SAMPLE } from '../../data';
 import { useLiveMoney } from '../../live/money';
+import { useLiveSales } from '../../live/sales';
 import { MoneyNote } from '../../live/MoneyNote';
 import { Head, type M, methodWord, SampleNote, Signed, To, useM } from './common';
-import { accName, accountOfCode, allPayments, daysAgo, dayKey, downloadCsv, type Payment, signed, sum, weekly } from './facts';
+import { accName, accountOfCode, allPayments, DAY, daysAgo, dayKey, downloadCsv, type Payment, signed, sum, weekly } from './facts';
 
 // Payments list, three new versions:
 // D: Business Central-style payment journal: the lines by day, a total per day and the net so far.
@@ -87,17 +87,112 @@ export function PaymentsD({ d, go }: AltProps) {
 }
 
 // ---------- E: money in and money out side by side ----------
+// Ben (3 Dec 2026): six equal tiles, each opens something; the graph says its point in words, with amounts, a zero line and the net.
+type WeekRow = { end: string; in: number; out: number };
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+const short = (minor: number) => compact.format(Math.round(minor / 100));
+const signedWhole = (minor: number) => `${minor < 0 ? '− ' : minor > 0 ? '+ ' : ''}${whole(Math.abs(minor))}`;
+
+/** One tile: a button that filters the list below, or a link to another page. */
+function Tile({ go, label, value, sub, tone, valueClass, pressed, onClick, to }: {
+  go: AltProps['go']; label: string; value: string; sub: ReactNode; tone?: 'bad'; valueClass?: string; pressed?: boolean; onClick?: () => void; to?: string;
+}) {
+  const inner = (
+    <>
+      <span className="xy-t6-label">{label}</span>
+      <b className={`xy-t6-value bx-num${tone ? ` bx-${tone}` : valueClass ? ` ${valueClass}` : ''}`}>{value}</b>
+      <small className="xy-t6-sub">{sub}</small>
+    </>
+  );
+  return to
+    ? <a className="xy-t6" href={to} onClick={(e) => { e.preventDefault(); go(to); }}>{inner}</a>
+    : <button type="button" className="xy-t6" aria-pressed={pressed} onClick={onClick}>{inner}</button>;
+}
+
+/** Money in above the zero line, money out below it, and the week's net as a ring on its own level. Each week is a button: it shows
+ *  that week's payments below; hover or focus shows its amounts. */
+function WeekChart({ m, weeks, pick, onPick }: { m: M; weeks: WeekRow[]; pick: string | null; onPick: (end: string | null) => void }) {
+  const maxIn = Math.max(0, ...weeks.map((w) => w.in)), maxOut = Math.max(0, ...weeks.map((w) => w.out));
+  const span = maxIn + maxOut;
+  const k = span ? 76 / span : 0;
+  const z = 12 + maxIn * k;
+  const net = sum(weeks, (w) => w.in - w.out);
+  const best = weeks.reduce<WeekRow | null>((b, w) => (w.in > (b?.in ?? 0) ? w : b), null);
+  const n = weeks.length;
+  return (
+    <div className="bx-panel xy-pad xy-wk-panel">
+      <h2 className="bx-h3">{m.t('perWeek')}</h2>
+      <p className="xy-wk-say">
+        {span ? (
+          <>
+            {best ? <>{m.t('chartBest', { date: m.f.short(best.end), amount: whole(best.in) })} </> : null}
+            <span className={net < 0 ? 'bx-bad' : undefined}>{m.t('chartNet', { n, amount: signedWhole(net) })}{net < 0 ? ` ${m.t('chartMoreOut')}` : ''}</span>
+          </>
+        ) : m.t('chartNone')}
+      </p>
+      {span ? (
+        <div className={`xy-wk-wrap${n > 6 ? ' xy-wk-many' : ''}`}>
+          <span className="xy-wk-zero" style={{ insetBlockStart: `calc(var(--xy-wk-h) * ${z / 100})` }} aria-hidden="true" />
+          <ul className="xy-wk" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+            {weeks.map((w, i) => {
+              const nt = w.in - w.out;
+              const hin = w.in * k, hout = w.out * k;
+              const date = m.f.short(w.end);
+              const say = `${m.t('weekTo', { date })}. ${m.t('moneyIn')}: ${whole(w.in)}. ${m.t('moneyOut')}: ${whole(w.out)}. ${m.t('net')}: ${signedWhole(nt)}.`;
+              const edge = i < 2 ? ' xy-wk-tip-s' : i >= n - 2 ? ' xy-wk-tip-e' : '';
+              return (
+                <li key={w.end}>
+                  <button type="button" aria-pressed={pick === w.end} aria-label={`${say} ${m.t('pickWeek')}`} onClick={() => onPick(pick === w.end ? null : w.end)}>
+                    <span className="xy-wk-plot" aria-hidden="true">
+                      {w.in ? <span className="xy-wk-lbl" style={{ insetBlockEnd: `${100 - (z - hin)}%` }}>{short(w.in)}</span> : null}
+                      {w.in ? <span className="xy-wk-in" style={{ insetBlockStart: `${z - hin}%`, blockSize: `${hin}%` }} /> : null}
+                      {w.out ? <span className="xy-wk-out" style={{ insetBlockStart: `${z}%`, blockSize: `${hout}%` }} /> : null}
+                      {w.out ? <span className="xy-wk-lbl xy-wk-lbl-out" style={{ insetBlockStart: `${z + hout}%` }}>{short(w.out)}</span> : null}
+                      {w.in || w.out ? <span className={`xy-wk-net${nt < 0 ? ' xy-wk-net-bad' : ''}`} style={{ insetBlockStart: `${z - nt * k}%` }} /> : null}
+                    </span>
+                    <span className="xy-wk-x" aria-hidden="true">{date}</span>
+                    <span className={`xy-wk-tip${edge}`} aria-hidden="true">
+                      <b>{m.t('weekTo', { date })}</b>
+                      <span>{m.t('moneyIn')}: {whole(w.in)}</span>
+                      <span>{m.t('moneyOut')}: {whole(w.out)}</span>
+                      <span className={nt < 0 ? 'bx-bad' : undefined}>{m.t('net')}: {signedWhole(nt)}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+      {span ? (
+        <p className="bx-legend">
+          <span><i className="bx-bar-k-a" />{m.t('moneyIn')}</span><span><i className="bx-bar-k-b" />{m.t('moneyOut')}</span>
+          <span><i className="xy-wk-key-net" />{m.t('netWeek')}</span><span><i className="xy-wk-key-zero" />{m.t('zeroLine')}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function PaymentsE({ d, go }: AltProps) {
   const m = useM();
   useLiveMoney();
+  useLiveSales();
   const [days, setDays] = useState<7 | 30 | 90 | 0>(30);
   const [order, setOrder] = useState<'new' | 'big'>('new');
+  const [show, setShow] = useState<'all' | 'in' | 'out'>('all');
+  const [pick, setPick] = useState<string | null>(null);
   const all = allPayments(d);
-  const ps = all.filter((p) => !days || daysAgo(p.date) < days);
+  const weeks = weekly(all, days === 7 ? 4 : days === 30 ? 5 : 13);
+  const pickEnd = pick && weeks.some((w) => w.end === pick) ? pick : null;
+  const inWeek = (iso: string) => { const t = new Date(iso).getTime(), e = new Date(pickEnd!).getTime(); return t > e - 7 * DAY && t <= e; };
+  const ps = all.filter((p) => (pickEnd ? inWeek(p.date) : !days || daysAgo(p.date) < days));
   const sorted = order === 'big' ? [...ps].sort((a, b) => b.amountMinor - a.amountMinor) : ps;
   const ins = sorted.filter((p) => p.dir === 'in'), outs = sorted.filter((p) => p.dir === 'out');
   const tin = sum(ins, (p) => p.amountMinor), tout = sum(outs, (p) => p.amountMinor);
-  const weeks = weekly(all, days === 7 ? 4 : days === 30 ? 5 : 13);
+  // Owed and cash: the same figures as Home and the other pages (bx/data.ts figures: sample facts, or open items and the treasury on
+  // real data). A figure that could not be read shows a dash, never a sample number.
+  const f = figures(d);
   const col = (dir: 'in' | 'out', xs: Payment[], total: number) => (
     <section className="bx-panel xy-col" aria-labelledby={`xy-col-${dir}`} data-part={dir === 'in' ? `${S}.table` : `${S}.side`}>
       <header className="xy-col-head">
@@ -118,26 +213,38 @@ export function PaymentsE({ d, go }: AltProps) {
       ) : <p className="bx-muted xy-pad">{m.t('noneInPeriod')}</p>}
     </section>
   );
+  const net = tin - tout;
   return (
     <div className="bx-page bx-wide xy-page">
       <Head m={m} go={go} screen={S} crumbs={[{ label: m.t('payments') }]} kicker={m.t('cashMoves')} title={m.t('payments')} sub={m.t('splitSub')} actions={<RecordBtn m={m} go={go} />} />
       <div className="xy-filterbar" data-part={`${S}.filters`}>
         <div className="bx-seg" role="group" aria-label={m.t('period')}>
-          {([7, 30, 90, 0] as const).map((k) => <button key={k} type="button" aria-pressed={days === k} onClick={() => setDays(k)}>{k ? m.t('lastDays', { n: k }) : m.t('all')}</button>)}
+          {([7, 30, 90, 0] as const).map((k) => <button key={k} type="button" aria-pressed={!pickEnd && days === k} onClick={() => { setDays(k); setPick(null); }}>{k ? m.t('lastDays', { n: k }) : m.t('all')}</button>)}
         </div>
         <div className="bx-seg" role="group" aria-label={m.t('order')}>
           <button type="button" aria-pressed={order === 'new'} onClick={() => setOrder('new')}>{m.t('newestFirst')}</button>
           <button type="button" aria-pressed={order === 'big'} onClick={() => setOrder('big')}>{m.t('biggestFirst')}</button>
         </div>
       </div>
-      <section className="xy-band" data-part={`${S}.band`} aria-label={m.t('summary')}>
-        <Kpis items={[{ label: m.t('moneyIn'), value: whole(tin), tone: 'ok' }, { label: m.t('moneyOut'), value: whole(tout) }, { label: m.t('net'), value: `${tin - tout < 0 ? '− ' : '+ '}${whole(Math.abs(tin - tout))}`, tone: tin - tout < 0 ? 'bad' : 'ok' }]} />
-        <div className="bx-panel xy-pad">
-          <h2 className="bx-h3">{m.t('perWeek')}</h2>
-          <Bars height={120} labels={weeks.map((w) => m.f.short(w.end))} series={[{ name: m.t('moneyIn'), values: weeks.map((w) => w.in), tone: 'a' }, { name: m.t('moneyOut'), values: weeks.map((w) => w.out), tone: 'b' }]} />
+      <section className="xy-band6" data-part={`${S}.band`} aria-label={m.t('summary')}>
+        <div className="xy-tiles6">
+          <Tile go={go} label={m.t('moneyIn')} value={whole(tin)} valueClass="xy-in" pressed={show === 'in'} onClick={() => setShow(show === 'in' ? 'all' : 'in')} sub={m.t(show === 'in' ? 'filterOn' : 'filterIn')} />
+          <Tile go={go} label={m.t('moneyOut')} value={whole(tout)} pressed={show === 'out'} onClick={() => setShow(show === 'out' ? 'all' : 'out')} sub={m.t(show === 'out' ? 'filterOn' : 'filterOut')} />
+          <Tile go={go} label={m.t('net')} value={signedWhole(net)} tone={net < 0 ? 'bad' : undefined} pressed={show === 'all'} onClick={() => setShow('all')} sub={m.t('showBoth')} />
+          <Tile go={go} label={m.t('lateFromCustomers')} value={f.knownIn ? whole(f.overdueIn) : '—'} tone={f.knownIn && f.overdueIn > 0 ? 'bad' : undefined} to="/bx/sales/collect" sub={f.knownIn ? m.t('goCollect') : m.t('notRead')} />
+          <Tile go={go} label={m.t('dueSuppliersWeek')} value={f.knownOut ? whole(f.dueWeek) : '—'} to="/bx/buy/topay"
+            sub={!f.knownOut ? m.t('notRead') : f.lateOut > 0 ? <span className="bx-bad">{m.t('lateOfIt', { amount: whole(f.lateOut) })}</span> : m.t('goToPay')} />
+          <Tile go={go} label={m.t('cashAndBank')} value={whole(f.cash)} to="/bx/money/bank" sub={m.t('goBank')} />
         </div>
+        <WeekChart m={m} weeks={weeks} pick={pickEnd} onPick={setPick} />
       </section>
-      <div className="xy-two">{col('in', ins, tin)}{col('out', outs, tout)}</div>
+      {pickEnd ? (
+        <p className="xy-strip" role="status">
+          <span>{m.t('weekShown', { date: m.f.short(pickEnd) })}</span>
+          <button type="button" className="bx-btn bx-btn-ghost" onClick={() => setPick(null)}><Icon name="x" size={14} />{m.t('wholePeriod')}</button>
+        </p>
+      ) : null}
+      <div className={show === 'all' ? 'xy-two' : 'xy-two xy-two-one'}>{show !== 'out' ? col('in', ins, tin) : null}{show !== 'in' ? col('out', outs, tout) : null}</div>
       {SAMPLE ? <SampleNote m={m} /> : <MoneyNote text="realPayments" />}
     </div>
   );
