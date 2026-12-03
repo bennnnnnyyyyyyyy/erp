@@ -5,7 +5,19 @@ import { ParamsContext } from '../lib/router';
 import { resolveRoute, visibleApps } from '../modules/registry';
 import { SessionContext } from '../session';
 import type { Go } from './Shell';
-import { ComingNext } from './ui';
+import { useT } from './words';
+
+/** A page this person cannot open here (not in their apps, or no right to it): said plainly, with the way on. Never "coming next". */
+function NotHere({ go }: { go: Go }) {
+  const { t } = useT();
+  return (
+    <div className="bx-page">
+      <h1 className="bx-h1">{t('notHereTitle')}</h1>
+      <p className="bx-lead">{t('notHereBody')}</p>
+      <p><button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/all')}>{t('allPages')}</button> <button type="button" className="bx-btn" onClick={() => go('/bx')}>{t('goHome')}</button></p>
+    </div>
+  );
+}
 
 // Every page of the app on real data (Ben, 3 Dec 2026: "all pages ready tonight"). A page the new UI has no screen for yet opens its
 // old screen inside the new frame, from the same page list and permissions as the old UI (modules/registry.tsx), so nothing is a dead
@@ -15,10 +27,10 @@ import { ComingNext } from './ui';
 export function OldPage({ path, go }: { path: string; go: Go }) {
   const sess = useContext(SessionContext)?.session;
   const { lang } = useI18n();
-  if (!sess) return <ComingNext page="appName" go={go} />;
+  if (!sess) return <NotHere go={go} />;
   const route = resolveRoute(path, visibleApps(sess));
   const Page = route?.page ? route.page.newComponent ?? route.page.component : null;
-  if (!Page) return <ComingNext page="appName" go={go} />;
+  if (!Page) return <NotHere go={go} />;
   return (
     <div className="bx-oldpage">
       <ParamsContext.Provider value={route?.params ?? {}}>

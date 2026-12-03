@@ -71,7 +71,7 @@ function bxRecord(key: string, label: string, base: string, sample: string): Lab
 }
 
 /** New pages of their own (3 Dec 2026: "who to call today", "who to pay"): one version until Ben asks for more. */
-export const SINGLE = new Set(['bxcollect', 'bxtopay']);
+export const SINGLE = new Set(['bxcollect', 'bxtopay', 'bxbuildreport']);
 
 export const LAB2_SCREENS: Lab2Screen[] = [
   {
@@ -160,6 +160,9 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   bxRecord('bxvatmonth', 'A VAT month', '/bx/acc/vat', `${new Date().getFullYear()}-${String(new Date().getMonth()).padStart(2, '0')}`),
   bxList('bxreports', 'Reports', '/bx/reports'),
   bxRecord('bxreport', 'A report', '/bx/reports', 'income'),
+  // Not built yet (badge "Not built"): needs versions. On the live site the old builder opens inside the new frame.
+  { key: 'bxbuildreport', label: 'Build a report', question: 'bxbuildreport', open: '/bx/soon/buildReport', match: /^\/bx\/soon\/buildReport\/?$/,
+    versions: withAlts('bxbuildreport', [{ value: 'A', label: 'A: needs versions' }]), files: ['bx/areas/reports.tsx'], parts: [] },
   // Settings (Ben, 2 Dec 2026: "all 3 settings versions are shit"): designed from scratch as whole-Settings approaches (bx/alt/settings),
   // one screen for the settings home and every group in it. The kit versions A-C are in the archive below.
   { key: 'bxcollect', label: 'Who to call today', question: 'bxcollect', open: '/bx/sales/collect', match: /^\/bx\/sales\/collect\/?$/,

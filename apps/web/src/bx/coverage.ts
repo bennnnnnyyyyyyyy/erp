@@ -46,6 +46,8 @@ export const COVERAGE: Record<string, { state: LiveState; to: string }> = {
   bxreports: { state: 'live', to: '/bx/reports' },
   bxreport: { state: 'live', to: '/bx/reports' },
   bxsettings: { state: 'live', to: '/bx/settings' },
+  // Not built in the new UI yet (3 Dec 2026): on the live site "Build a report" opens the old builder inside the new frame.
+  bxbuildreport: { state: 'none', to: '/bx/reports/new' },
 };
 
 /** Menu addresses in the new UI that are not screens of their own yet ("coming next" pages): hidden on the live site. Recent, Pinned

@@ -11,6 +11,7 @@ import { areaPage, screenOfPath } from './routes';
 import { SalesOrder } from './SalesOrder';
 import { SalesOrders } from './SalesOrders';
 import { ComingNext } from './ui';
+import { SOON_OLD } from './live/actions';
 import { AllPages, OldPage } from './OldPage';
 import { usePath, navigate } from '../lib/router';
 import { SAMPLE } from './data';
@@ -138,6 +139,12 @@ function AppBar({ onMenu, exits }: { onMenu: () => void; exits: Exits }) {
   );
 }
 
+/** Replaces the address with another one and lets the router draw it (no extra history step). */
+function GoTo({ to }: { to: string }) {
+  useEffect(() => { window.history.replaceState(window.history.state, '', to); window.dispatchEvent(new Event('erp:navigate')); }, [to]);
+  return null;
+}
+
 export function BxApp(exits: Exits = {}) {
   const [path, go] = useAddress();
   const { t } = useT();
@@ -150,6 +157,8 @@ export function BxApp(exits: Exits = {}) {
   let page: ReactNode;
   if (doc) page = <SalesOrder key={doc} id={doc} go={go} />;
   else if (/^\/bx\/sales\/orders\/?$/.test(path)) page = <SalesOrders go={go} />;
+  // On real data a "coming next" address is never shown: it opens its real page at once (the address is replaced, so Back works).
+  else if (soon && !SAMPLE && SOON_OLD[soon]) page = <GoTo to={SOON_OLD[soon] as string} />;
   else if (soon && soon in W) page = <ComingNext page={soon as Key} go={go} />;
   else if (path === '/bx' || path === '/bx/') page = <RoleCentre go={go} />;
   else if (path === '/bx/all' || path === '/bx/all/') page = <AllPages go={go} title={t('allPages')} lead={t('allPagesLead')} />;
@@ -158,7 +167,8 @@ export function BxApp(exits: Exits = {}) {
   else {
     // An area page, or a plain "coming next" page for an address that is not built yet (never Home, never a dead page).
     const seg = path.split('/').filter(Boolean).slice(1).reverse().find((x) => x in W);
-    page = areaPage(path, go) ?? <ComingNext page={(seg ?? 'appName') as Key} go={go} />;
+    // On real data never "coming next": an address with no page here says plainly that it cannot be opened (bx/OldPage.tsx).
+    page = areaPage(path, go) ?? (SAMPLE ? <ComingNext page={(seg ?? 'appName') as Key} go={go} /> : <OldPage path={path} go={go} />);
   }
   // A screen's new version (bx/alt), when one is chosen in the Lab or picked; else the page above, unchanged.
   const scr = screenOfPath(path);

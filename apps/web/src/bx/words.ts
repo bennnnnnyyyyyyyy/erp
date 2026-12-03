@@ -38,6 +38,8 @@ export const W = {
   sample: ['Sample company', 'شركة تجريبية'],
   switchCompany: ['Switch company', 'تبديل الشركة'],
   allPages: ['All pages', 'كل الصفحات'],
+  notHereTitle: ['This page cannot be opened here', 'لا يمكن فتح هذه الصفحة هنا'],
+  notHereBody: ['Either the app it belongs to is not switched on for this company, or your role cannot open it. All pages lists what you can open.', 'إما أن التطبيق الذي تتبعه غير مفعّل لهذه الشركة، أو أن دورك لا يسمح بفتحها. صفحة "كل الصفحات" تعرض ما يمكنك فتحه.'],
   allPagesLead: ['Every page you can open. Pages without a new design yet open their current screen here.', 'كل صفحة يمكنك فتحها. الصفحات التي لم يُصمَّم لها شكل جديد بعد تفتح بشاشتها الحالية هنا.'],
   signOut: ['Sign out', 'تسجيل الخروج'],
 
