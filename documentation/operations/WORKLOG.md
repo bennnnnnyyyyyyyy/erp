@@ -26,6 +26,8 @@ live. erp-master checked the findings and asked for the fixes before the demo on
   "not applied"; it is left as written, as history).
 - Codex's finding that this worklog ends on 12 November is wrong: the newest entries are at the top, up to 3 December. The order is
   unchanged.
+- Codex's report copied unchanged to `documentation/reviews/2026-12-03-pre-presentation-readiness-audit.md`, with erp-master's
+  correction under its first P1 finding (Ben allowed the copy, 3 Dec).
 
 **Database / System Result.** None changed. Read-only queries on live only (functions and tables of migrations 122–132, chart
 accounts per company, settings counts).
