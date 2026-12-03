@@ -179,6 +179,7 @@ const StatementsPage = lazyNamed(() => import('./finance/Statements'), 'Statemen
 const VatSummaryPage = lazyNamed(() => import('./finance/VatSummary'), 'VatSummaryPage');
 const WhtPage = lazyNamed(() => import('./finance/Wht'), 'WhtPage');
 const AgeingPage = lazyNamed(() => import('./finance/Ageing'), 'AgeingPage');
+const GrossMarginPage = lazyNamed(() => import('./finance/GrossMargin'), 'GrossMarginPage');
 const ImportFromFile = lazyNamed(() => import('./core/settings/ImportFromFile'), 'ImportFromFile');
 const PeoplePage = lazyNamed(() => import('./hr/People'), 'PeoplePage');
 const ReportLibraryPage = lazyNamed(() => import('./reports/Library'), 'ReportLibraryPage');
@@ -212,6 +213,7 @@ const BalanceSheetPage = lazyNamed(() => import('./accounting/Statements'), 'Bal
 const StatementLinesPage = lazyNamed(() => import('./accounting/Statements'), 'StatementLinesPage');
 const CashFlowPage = lazyNamed(() => import('./accounting/CashFlowEquity'), 'CashFlowPage');
 const EquityChangesPage = lazyNamed(() => import('./accounting/CashFlowEquity'), 'EquityChangesPage');
+const IncomeByMonthPage = lazyNamed(() => import('./accounting/IncomeByMonth'), 'IncomeByMonthPage');
 const GeneralJournalPage = lazyNamed(() => import('./accounting/Books'), 'GeneralJournalPage');
 const GeneralLedgerPage = lazyNamed(() => import('./accounting/Books'), 'GeneralLedgerPage');
 
@@ -424,6 +426,7 @@ export const APPS: AppDef[] = [
       { path: '/vat', label: 'VAT summary', permission: 'finance.reports.view', component: VatSummaryPage, newComponent: VatMonthNew },
       { path: '/wht', label: 'Withholding tax', permission: 'finance.reports.view', component: WhtPage },
       { path: '/ageing', label: 'Ageing', permission: 'finance.reports.view', component: AgeingPage },
+      { path: '/gross-margin', label: 'Gross margin', permission: 'finance.reports.view', component: GrossMarginPage },
       // Home tile targets (UX audit 20 Nov, phase 0)
       { path: '/owed', label: 'Money owed', permission: 'finance.reports.view', component: MoneyOwedPage, newComponent: MoneyOwedNew },
       { path: '/product-sales', label: 'Sales by product', permission: 'finance.reports.view', component: ProductSalesPage, newComponent: ProductSalesNew },
@@ -438,6 +441,7 @@ export const APPS: AppDef[] = [
       { path: '/trial-balance', label: 'Trial balance', permission: 'accounting.ledger.view', component: TrialBalancePage, newComponent: TrialBalanceNew, nav: false, parent: '' },
       { path: '/income-statement', label: 'Income statement', permission: 'accounting.ledger.view', component: IncomeStatementPage, newComponent: IncomeStatementNew },
       { path: '/balance-sheet', label: 'Balance sheet', permission: 'accounting.ledger.view', component: BalanceSheetPage, newComponent: BalanceSheetNew },
+      { path: '/income-by-month', label: 'Income statement by month', permission: 'accounting.ledger.view', component: IncomeByMonthPage },
       { path: '/cash-flow', label: 'Cash flow statement', permission: 'accounting.ledger.view', component: CashFlowPage },
       { path: '/equity-changes', label: 'Changes in equity', permission: 'accounting.ledger.view', component: EquityChangesPage },
       { path: '/general-journal', label: 'General journal', permission: 'accounting.ledger.view', component: GeneralJournalPage },

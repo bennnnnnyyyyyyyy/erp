@@ -1,4 +1,4 @@
-import { AsAtPicker, BOUNDED_PRESETS, PeriodPicker, usePeriod } from '../../components/PeriodPicker';
+import { AsAtPicker, BOUNDED_PRESETS, PeriodPicker, rangeFromAddress, usePeriod } from '../../components/PeriodPicker';
 import { useState } from 'react';
 import {
   ASSET_LINES,
@@ -7,7 +7,9 @@ import {
   STATEMENT_LINE_LABELS,
   buildBalanceSheet,
   buildIncomeStatement,
+  changePercent,
   hasPermission,
+  previousPeriod,
   sameDateLastYear,
   type Account,
   type FinancialLine,
@@ -29,6 +31,13 @@ import { Notice, accountName, firstOfYear, money, today, useNotice } from './com
 
 type Answer = { currency: string; current: StatementRow[]; compare: StatementRow[] | null };
 
+type Compare = 'none' | 'previous' | 'last_year';
+/** The period the income statement is compared with, or null for none. */
+function comparePeriod(p: { from: string; to: string; compare: Compare }): { from: string; to: string } | null {
+  if (!p.from || !p.to || p.compare === 'none') return null;
+  return p.compare === 'previous' ? previousPeriod(p.from, p.to) : { from: sameDateLastYear(p.from), to: sameDateLastYear(p.to) };
+}
+
 const lineLabel = (line: FinancialLine) => tr(STATEMENT_LINE_LABELS[line]);
 const rowName = (r: StatementRow) => accountName(r); // computed equity rows carry their Arabic name from the database too
 const rowKey = (r: StatementRow) => `${r.line}|${r.accountId ?? r.name}`;
@@ -46,20 +55,33 @@ function SectionRows({ current, compare, currency, linkRange }: {
   const now = (r: StatementRow) => current.rows.find((x) => rowKey(x) === rowKey(r))?.amountMinor ?? 0;
   return (
     <>
-      <tr><th scope="rowgroup" colSpan={compare ? 4 : 3} className="statement-section">{lineLabel(current.line)}</th></tr>
+      <tr><th scope="rowgroup" colSpan={compare ? 6 : 3} className="statement-section">{lineLabel(current.line)}</th></tr>
       {rows.map((r) => (
         <tr key={rowKey(r)}>
           <td>{r.code ? <code>{r.code}</code> : null}</td>
           <td>{r.accountId ? <Link to={`/accounting/accounts/${r.accountId}?from=${linkRange.from}&to=${linkRange.to}&currency=${currency}`}>{rowName(r)}</Link> : rowName(r)}</td>
           <td className="right">{money(now(r), currency)}</td>
           {compare ? <td className="right muted">{money(prior(r), currency)}</td> : null}
+          {compare ? <ChangeCells now={now(r)} prior={prior(r)} currency={currency} /> : null}
         </tr>
       ))}
       <tr>
         <th scope="row" colSpan={2}>{trf('Total: {line}', { line: lineLabel(current.line) })}</th>
         <td className="right"><strong>{money(current.totalMinor, currency)}</strong></td>
         {compare ? <td className="right muted"><strong>{money(compare.totalMinor, currency)}</strong></td> : null}
+        {compare ? <ChangeCells now={current.totalMinor} prior={compare.totalMinor} currency={currency} /> : null}
       </tr>
+    </>
+  );
+}
+
+/** The change from the comparison column, and that change as a % of it (— when there is nothing to compare with). */
+function ChangeCells({ now, prior, currency }: { now: number; prior: number; currency: string }) {
+  const p = changePercent(now, prior);
+  return (
+    <>
+      <td className="right">{money(now - prior, currency)}</td>
+      <td className="right muted">{p === null ? '—' : `${p > 0 ? '+' : ''}${p}%`}</td>
     </>
   );
 }
@@ -71,6 +93,7 @@ function TotalRow({ label, now, prior, currency, strong }: { label: string; now:
       <th scope="row" colSpan={2}>{label}</th>
       <td className="right">{cell(now)}</td>
       {prior !== null ? <td className="right muted">{cell(prior)}</td> : null}
+      {prior !== null ? <ChangeCells now={now} prior={prior} currency={currency} /> : null}
     </tr>
   );
 }
@@ -81,20 +104,23 @@ function Head({ compare, nowLabel, priorLabel }: { compare: boolean; nowLabel: s
       <th scope="col">{tr('Code')}</th><th scope="col">{tr('Account')}</th>
       <th scope="col" className="right">{nowLabel}</th>
       {compare ? <th scope="col" className="right">{priorLabel}</th> : null}
+      {compare ? <><th scope="col" className="right">{tr('Change')}</th><th scope="col" className="right">%</th></> : null}
     </tr></thead>
   );
 }
 
 export function IncomeStatementPage() {
   const session = useSession();
-  const [period, setPeriod] = usePeriod('income_statement', 'this_year', { presets: BOUNDED_PRESETS });
+  const [period, setPeriod] = usePeriod('income_statement', 'this_year', { presets: BOUNDED_PRESETS, initial: rangeFromAddress() });
   const from = period.range?.from ?? '';
   const to = period.range?.to ?? '';
-  const [compare, setCompare] = useState(true);
+  // Report 5 (3 Dec 2026): compare with nothing, the period before (month vs month) or the same period last year (year vs year)
+  const [compare, setCompare] = useState<Compare>('last_year');
   const [shown, setShown] = useState({ from, to, compare });
+  const base = comparePeriod(shown);
   const qs = () => {
-    const base = `from=${shown.from}&to=${shown.to}`;
-    return shown.compare ? `${base}&compareFrom=${sameDateLastYear(shown.from)}&compareTo=${sameDateLastYear(shown.to)}` : base;
+    const q = `from=${shown.from}&to=${shown.to}`;
+    return base ? `${q}&compareFrom=${base.from}&compareTo=${base.to}` : q;
   };
   const data = useLoad(() => api<Answer>(`/v1/accounting/statements/income?${qs()}`));
   const { message, busy, run } = useNotice();
@@ -117,7 +143,13 @@ export function IncomeStatementPage() {
       <Notice message={message} />
       <div className="form-row">
         <PeriodPicker value={period} onChange={setPeriod} presets={BOUNDED_PRESETS} />
-        <label className="flex items-center gap-2"><input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />{tr('Compare with the same period last year')}</label>
+        <label>{tr('Compare with')}
+          <select value={compare} onChange={(e) => setCompare(e.target.value as Compare)}>
+            <option value="none">{tr('Nothing')}</option>
+            <option value="previous">{tr('The period before')}</option>
+            <option value="last_year">{tr('The same period last year')}</option>
+          </select>
+        </label>
         <Button variant="outline" disabled={!from || !to || to < from} onClick={() => { setShown({ from, to, compare }); data.reload(); }}>{tr('Show')}</Button>
         <Button variant="ghost" disabled={busy} onClick={() => run(async () => {
           await apiDownload(`/v1/accounting/statements/income?${qs()}&format=csv`, `income-statement-${shown.from}-to-${shown.to}.csv`);
@@ -127,7 +159,7 @@ export function IncomeStatementPage() {
       </div>
       {!data.data ? <Loading error={data.error} /> : (
         <div className="table-wrap"><table>
-          <Head compare={!!prior} nowLabel={trf('{from} to {to}', { from: shown.from, to: shown.to })} priorLabel={trf('{from} to {to}', { from: sameDateLastYear(shown.from), to: sameDateLastYear(shown.to) })} />
+          <Head compare={!!prior} nowLabel={trf('{from} to {to}', { from: shown.from, to: shown.to })} priorLabel={base ? trf('{from} to {to}', base) : ''} />
           <tbody>
             {section('revenue')}
             {section('cost_of_sales')}

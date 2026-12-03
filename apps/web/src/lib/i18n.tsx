@@ -24,6 +24,8 @@ import { ACCOUNTING_AR } from './i18nAccounting';
 import { CASH_FLOW_AR } from './i18nCashFlow';
 import { BOOKS_AR } from './i18nBooks';
 import { AGEING_AR } from './i18nAgeing';
+import { COMPARE_AR } from './i18nCompare';
+import { MARGIN_AR } from './i18nMargin';
 
 export type Lang = 'en' | 'ar';
 
@@ -45,7 +47,7 @@ export const AR: Record<string, string> = {
   'Arabic (right to left)': 'العربية (من اليمين إلى اليسار)',
 };
 
-Object.assign(AR, NAV_AR, SCREENS_AR, AUDIT_AR, ERRORS_AR, UX_AUDIT_AR, DECISIONS_AR, MASTER_DATA_AR, PEOPLE_AR, PRINTING_AR, SIGNIN_AR, SCANNING_AR, REPORTS_AR, ACCOUNTING_UI_AR, REPORTS_UI_AR, MORE_UI_AR, PERIODS_AR, ETA_AR, ACCOUNTING_AR, CASH_FLOW_AR, BOOKS_AR, AGEING_AR);
+Object.assign(AR, NAV_AR, SCREENS_AR, AUDIT_AR, ERRORS_AR, UX_AUDIT_AR, DECISIONS_AR, MASTER_DATA_AR, PEOPLE_AR, PRINTING_AR, SIGNIN_AR, SCANNING_AR, REPORTS_AR, ACCOUNTING_UI_AR, REPORTS_UI_AR, MORE_UI_AR, PERIODS_AR, ETA_AR, ACCOUNTING_AR, CASH_FLOW_AR, BOOKS_AR, AGEING_AR, COMPARE_AR, MARGIN_AR);
 
 // The language in use right now, readable from anywhere (including plain functions and column definitions that are not React components).
 // The provider sets it while rendering, before any child renders; the page is re-mounted when the language changes, so nothing keeps a stale text.
