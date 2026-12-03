@@ -124,6 +124,32 @@ the old UI; the new UI decides the look later.
 non-cash items have no separate add-back yet (they show under their account's statement line); until year-end closing (list item 9)
 exists, profit stays in "profit not yet closed".
 
+## 2026-12-03 (late night) — The new UI on real data at bellvox-app.pages.dev for Ben's management demo (track-c; front end only)
+
+**Objective.** Ben's priority change (3 Dec, 8 pm, via erp-master): show the new screens (bx) on his real company tomorrow. Front end
+only; no API, SQL or migration change; no new kind of write; the old UI on erp-live unchanged; nothing pushed.
+
+**Actions Completed.**
+- Build flag `BX_LIVE=1` (vite.config.ts, App.tsx): after the usual sign-in and company choice, `/bx` is the app. bellvox-app
+  (already in the live API's `ALLOWED_ORIGINS`) is rebuilt with `.temp/app-site/release-bx.sh` from a clean snapshot of a commit,
+  with erp-live's public values. No secret is used or stored.
+- `SAMPLE` (bx/data.ts, true only in the sample/Lab build): sample history and sample facts are added only there. On real data:
+  the signed-in person's greeting and initials, Switch company and Sign out, no "Sample company" tag.
+- Real API reads (GET only, the calls the old UI already makes), each in its own loader under `bx/live/`: sales invoices, open
+  items, payments, supplier invoices, treasury accounts and lines, the income, balance, cash-flow and equity statements, ageing
+  and gross margin. Home's money figures, invoices, customers, Who to call, bills, suppliers' owed, payments, a bank account,
+  Who to pay, the reports list and report G read them. A figure with no real source (credit limits, salespeople, last-year
+  figures the API does not give, sample-cost reports) is hidden on real data; a failed call shows "—" and a plain message.
+- Pages still sample only are out of the live menu (`LIVE_HIDDEN` in bx/Shell.tsx): Settings, Quotes, Recent, Pinned.
+- Picks updated from the Lab: customers D, customer D.
+- Merged origin/main #157, #158, #159, #160 into feat/bellvox-look (both sides kept in registry.tsx, i18n.tsx, WORKLOG.md).
+
+**Database / System Result.** No SQL, no API change. bellvox-app.pages.dev redeployed (real data). The Lab (bellvox-lab) and the
+old UI (erp-live) are unchanged.
+
+**Safety Status.** Type check and Lab tests pass (435); web lib tests pass (141 at the #158 merge). Not yet seen on real data by
+the team: erp-master checks it in Ben's signed-in browser (read only). Nothing pushed.
+
 ## 2026-12-03 (night) — Lab: "Mark as Final" in every screen's panel; Home part versions O, P, Q (track-c; no SQL)
 
 **Objective.** Ben's go (3 Dec, through erp-master): a visible Final mark on every Lab screen, and part versions for Home,
