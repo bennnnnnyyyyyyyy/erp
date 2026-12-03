@@ -1,17 +1,22 @@
 import type { TrialBalanceRow } from '@erp/shared';
 import { type ReactNode, useState } from 'react';
-import { COST, CUSTOMER_FACTS, type Data, itemOf, onHand } from '../data';
+import { LIVE_REPORTS, type LiveId, say, useLiveHead } from '../alt/reports/liveLib';
+import type { LK } from '../alt/reports/wordsLive';
+import { COST, CUSTOMER_FACTS, type Data, itemOf, onHand, SAMPLE } from '../data';
 import type { H, ListCfg, Tone } from '../kit/BxList';
 import { Facts, type RecCfg } from '../kit/BxRecord';
 import { Bars, Kpis, ShareBars, Spark } from '../kit/viz';
+import { ageTotals, useLiveReports } from '../live/reports';
 import { whole } from '../Shell';
 import { withVat } from '../ui';
 import type { Key } from '../words';
 
 // Reports area of the new ERP screens (bx): a list of the reports, each opening as a record page (key figures, then the report in
 // folding sections). Every figure comes from the sample data already loaded (ledger, orders, stock); nothing is typed in.
+// On real data (bellvox-app, !SAMPLE) list D shows the reports the real books answer (alt/reports/liveLib.ts) with their real figures.
 
-type Report = { id: string; title: Key; group: 'money' | 'sales' | 'stock'; about: Key };
+type Report = { id: string; title: Key | LK; group: 'money' | 'sales' | 'stock'; about: Key | LK };
+const tx = (h: H, k: Key | LK) => say(k, h.ar, h.t);
 const REPORTS: Report[] = [
   { id: 'income', title: 'rIncome', group: 'money', about: 'rIncomeAbout' },
   { id: 'balance', title: 'rBalance', group: 'money', about: 'rBalanceAbout' },
@@ -64,24 +69,53 @@ function headline(r: Report, h: H): { value: string; sub: string; trend?: number
     default: return { value: whole(x.sold.reduce((s, o) => s + o.totalMinor, 0)), sub: h.t('salesBeforeVat'), trend: months.map((m) => m.sales) };
   }
 }
+// Version D on real data: each figure from the real reports (alt/reports/liveLib.ts), '…' while they load, '—' when a call failed.
+function LiveFig({ id, h, trend }: { id: LiveId; h: H; trend?: boolean }) {
+  const x = useLiveHead(id, h.d, h.t, h.ar);
+  return trend ? <Spark values={x.trend ?? []} /> : <>{x.value}</>;
+}
+function LiveCard({ r, h }: { r: Report; h: H }) {
+  const x = useLiveHead(r.id as LiveId, h.d, h.t, h.ar);
+  return (
+    <>
+      <span className="bx-row-top"><b>{tx(h, r.title)}</b><span className={`bx-badge bx-badge-${GROUP[r.group]![1]}`}>{h.t(GROUP[r.group]![0])}</span></span>
+      <span className="bx-muted bx-small">{x.sub}</span>
+      <span className="bx-repcard-fig">{x.value}</span>
+      {x.trend && x.trend.length > 1 ? <Spark values={x.trend} /> : null}
+      <span className="bx-muted bx-small">{tx(h, r.about)}</span>
+    </>
+  );
+}
+function LiveBand({ h }: { h: H }) {
+  const { r, err } = useLiveReports();
+  const dash = r || err ? '—' : '…';
+  const now = r?.months?.[r.months.length - 1];
+  return <Kpis items={[
+    { label: h.t('salesThisMonth'), value: now ? whole(now.sales) : dash, onClick: () => h.go('/bx/reports/margin') },
+    { label: h.t('profitYear'), value: r?.income ? whole(r.income.now.netProfitMinor) : dash, onClick: () => h.go('/bx/reports/income') },
+    { label: h.t('stOverdue'), value: r?.ageIn ? whole(ageTotals(r.ageIn).late) : dash, tone: 'bad', onClick: () => h.go('/bx/reports/aged') },
+    { label: h.t('youOwe'), value: r?.ageOut ? whole(ageTotals(r.ageOut).total) : dash, onClick: () => h.go('/bx/reports/agedout') },
+  ]} />;
+}
+
 const reportsListD: ListCfg<Report> = {
-  key: 'bxreports', title: 'reports', area: 'reports', rows: () => REPORTS, id: (r) => r.id, search: (r, h) => `${h.t(r.title)} ${h.t(r.about)}`,
+  key: 'bxreports', title: 'reports', area: 'reports', rows: () => (SAMPLE ? REPORTS : LIVE_REPORTS), id: (r) => r.id, search: (r, h) => `${tx(h, r.title)} ${tx(h, r.about)}`,
   cols: [
-    { k: 'title', label: 'report', get: (r, h) => <span className="bx-named"><span><b>{h.t(r.title)}</b><small>{h.t(r.about)}</small></span></span>, sort: (r, h) => h.t(r.title) },
-    { k: 'fig', label: 'now', get: (r, h) => headline(r, h).value, num: true },
-    { k: 'trend', label: 'trend', get: (r, h) => <span style={{ display: 'inline-block', inlineSize: 120 }}><Spark values={headline(r, h).trend ?? []} /></span> },
+    { k: 'title', label: 'report', get: (r, h) => <span className="bx-named"><span><b>{tx(h, r.title)}</b><small>{tx(h, r.about)}</small></span></span>, sort: (r, h) => tx(h, r.title) },
+    { k: 'fig', label: 'now', get: (r, h) => (SAMPLE ? headline(r, h).value : <LiveFig id={r.id as LiveId} h={h} />), num: true },
+    { k: 'trend', label: 'trend', get: (r, h) => <span style={{ display: 'inline-block', inlineSize: 120 }}>{SAMPLE ? <Spark values={headline(r, h).trend ?? []} /> : <LiveFig id={r.id as LiveId} h={h} trend />}</span> },
   ],
   gridFirst: true,
-  card: (r, h) => { const x = headline(r, h); return (
+  card: (r, h) => { if (!SAMPLE) return <LiveCard r={r} h={h} />; const x = headline(r, h); return (
     <>
-      <span className="bx-row-top"><b>{h.t(r.title)}</b><span className={`bx-badge bx-badge-${GROUP[r.group]![1]}`}>{h.t(GROUP[r.group]![0])}</span></span>
+      <span className="bx-row-top"><b>{tx(h, r.title)}</b><span className={`bx-badge bx-badge-${GROUP[r.group]![1]}`}>{h.t(GROUP[r.group]![0])}</span></span>
       <span className="bx-muted bx-small">{x.sub}</span>
       <span className="bx-repcard-fig">{x.value}</span>
       {x.trend ? <Spark values={x.trend} /> : null}
-      <span className="bx-muted bx-small">{h.t(r.about)}</span>
+      <span className="bx-muted bx-small">{tx(h, r.about)}</span>
     </>
   ); },
-  band: (_rows, h) => { const fig = figures(REPORTS[0]!, h.d); const now = h.d.months[h.d.months.length - 1]; return <Kpis items={[{ label: h.t('salesThisMonth'), value: whole(now?.sales ?? 0), onClick: () => h.go('/bx/reports/income') }, { label: h.t('profitYear'), value: whole(fig.profit), onClick: () => h.go('/bx/reports/income') }, { label: h.t('stOverdue'), value: whole(Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.overdueMinor, 0)), tone: 'bad', onClick: () => h.go('/bx/reports/aged') }, { label: h.t('stockValue'), value: whole(fig.stockValue), onClick: () => h.go('/bx/reports/stockvalue') }]} />; },
+  band: (_rows, h) => { if (!SAMPLE) return <LiveBand h={h} />; const fig = figures(REPORTS[0]!, h.d); const now = h.d.months[h.d.months.length - 1]; return <Kpis items={[{ label: h.t('salesThisMonth'), value: whole(now?.sales ?? 0), onClick: () => h.go('/bx/reports/income') }, { label: h.t('profitYear'), value: whole(fig.profit), onClick: () => h.go('/bx/reports/income') }, { label: h.t('stOverdue'), value: whole(Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.overdueMinor, 0)), tone: 'bad', onClick: () => h.go('/bx/reports/aged') }, { label: h.t('stockValue'), value: whole(fig.stockValue), onClick: () => h.go('/bx/reports/stockvalue') }]} />; },
   open: (r) => `/bx/reports/${r.id}`,
   actions: [{ label: 'buildReport', icon: 'plus', primary: true, to: '/bx/soon/buildReport' }],
 };
@@ -109,7 +143,7 @@ function IncomeByMonth({ h }: { h: H }) {
 const reportRecordD: Partial<RecCfg<Report>> = {
   // The report takes the whole width; what it shows is in the summary strip.
   side: () => [],
-  summary: (r, h) => { const x = headline(r, h); return [{ label: 'now', value: x.value }, { label: 'whatItShows', value: h.t(r.about) }]; },
+  summary: (r, h) => { const x = headline(r, h); return [{ label: 'now', value: x.value }, { label: 'whatItShows', value: tx(h, r.about) }]; },
   sections: (r, h) => {
     const x = figures(r, h.d);
     if (r.id === 'income') {
@@ -189,16 +223,16 @@ const reportRecordD: Partial<RecCfg<Report>> = {
 export const reportsList: ListCfg<Report> = {
   D: reportsListD,
   key: 'bxreports', title: 'reports', area: 'reports', areaTo: '/bx/reports',
-  rows: () => REPORTS, id: (r) => r.id, search: (r, h) => `${h.t(r.title)} ${h.t(r.about)}`,
+  rows: () => REPORTS, id: (r) => r.id, search: (r, h) => `${tx(h, r.title)} ${tx(h, r.about)}`,
   cols: [
-    { k: 'title', label: 'report', get: (r, h) => h.t(r.title), sort: (r, h) => h.t(r.title) },
-    { k: 'about', label: 'whatItShows', get: (r, h) => h.t(r.about), muted: true },
+    { k: 'title', label: 'report', get: (r, h) => tx(h, r.title), sort: (r, h) => tx(h, r.title) },
+    { k: 'about', label: 'whatItShows', get: (r, h) => tx(h, r.about), muted: true },
   ],
   status: { get: (r) => r.group, label: (s, h) => h.t(GROUP[s]![0]), tone: (s) => GROUP[s]![1], order: ['money', 'sales', 'stock'] },
   facts: (r, h) => (
     <>
-      <header className="bx-fact-head"><div><p className="bx-kicker">{h.t(GROUP[r.group]![0])}</p><h2 className="bx-h2">{h.t(r.title)}</h2></div></header>
-      <p className="bx-small">{h.t(r.about)}</p>
+      <header className="bx-fact-head"><div><p className="bx-kicker">{h.t(GROUP[r.group]![0])}</p><h2 className="bx-h2">{tx(h, r.title)}</h2></div></header>
+      <p className="bx-small">{tx(h, r.about)}</p>
     </>
   ),
   open: (r) => `/bx/reports/${r.id}`,
@@ -209,7 +243,7 @@ export const reportRecord: RecCfg<Report> = {
   D: reportRecordD,
   key: 'bxreport', area: 'reports', areaTo: '/bx/reports', list: 'reports', listTo: '/bx/reports',
   find: (_d, id) => REPORTS.find((r) => r.id === id), all: () => REPORTS, id: (r) => r.id,
-  kicker: 'report', title: (r, h) => h.t(r.title),
+  kicker: 'report', title: (r, h) => tx(h, r.title),
   summary: (r, h) => {
     const x = figures(r, h.d);
     if (r.id === 'income') return [{ label: 'kRevenue', value: whole(x.rev) }, { label: 'kExpense', value: whole(x.exp) }, { label: 'profit', value: whole(x.profit) }, { label: 'margin', value: x.rev ? `${Math.round((x.profit / x.rev) * 100)}%` : '—' }];
@@ -244,5 +278,5 @@ export const reportRecord: RecCfg<Report> = {
     const by = new Map<string, number>(); for (const o of x.sold) for (const l of o.lines) by.set(l.itemId, (by.get(l.itemId) ?? 0) + l.qty * l.unitPriceMinor);
     return [{ title: 'rByItem', body: <Block rows={[...by].sort((a, b) => b[1] - a[1]).map(([id, m]) => ({ k: id, label: (h.ar ? itemOf(h.d, id)?.nameAr : itemOf(h.d, id)?.name) ?? id, minor: m }))} total={[...by.values()].reduce((s, m) => s + m, 0)} totalLabel={h.t('salesBeforeVat')} /> }];
   },
-  side: (r, h) => [{ title: 'aboutFigures', body: <p className="bx-small">{h.t(r.about)} {h.t('aboutFiguresBody')}</p> }],
+  side: (r, h) => [{ title: 'aboutFigures', body: <p className="bx-small">{tx(h, r.about)} {h.t('aboutFiguresBody')}</p> }],
 };

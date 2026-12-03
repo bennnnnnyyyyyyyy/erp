@@ -5,7 +5,7 @@ import { Bars } from '../../kit/viz';
 import { useFmt, whole } from '../../Shell';
 import { useT } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { agesIn, agesOut, ME, type Need, purchasesByMonth, STARTS, useDecide, useNeeds, useStored } from './common';
+import { agesIn, agesOut, ME, type Need, purchasesByMonth, STARTS, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { HW } from './words';
 
 // H: after Zoho Books' home dashboard and Odoo's activities (behaviour only). A "+ New" menu grouped by area; total receivables and
@@ -21,6 +21,7 @@ type Layout = { hidden: Panel[]; months: 3 | 6; done: string[] };
 const START: Layout = { hidden: [], months: 6, done: [] };
 
 export function PageH({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW);
   const tt = useT().t;
   const f = useFmt();

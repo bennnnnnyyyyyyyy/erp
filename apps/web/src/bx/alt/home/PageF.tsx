@@ -4,7 +4,7 @@ import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import { useT } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { agesIn, CHART_NAME, CHART_REPORT, CHARTS, type ChartKey, cuesOf, HomeChart, ME, move, ordersByMonth, purchasesByMonth, REPORT_LINKS, STARTS, stockValueOf, useDecide, useNeeds, useStored } from './common';
+import { agesIn, CHART_NAME, CHART_REPORT, CHARTS, type ChartKey, cuesOf, HomeChart, ME, move, ordersByMonth, purchasesByMonth, REPORT_LINKS, STARTS, stockValueOf, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { HW } from './words';
 
 // F: after NetSuite's dashboard (behaviour only): the page is a set of portlets the owner arranges. "Personalize" shows, on every
@@ -25,6 +25,7 @@ const PORT_NAME: Record<Port, keyof typeof HW> = { reminders: 'pReminders', mete
 const PORT_PART: Partial<Record<Port, string>> = { reminders: 'bxhome.needs', meters: 'bxhome.kpis', shortcuts: 'bxhome.actions', chart: 'bxhome.insights', snapshot: 'bxhome.cues' };
 
 export function PageF({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW);
   const tt = useT().t;
   const f = useFmt();

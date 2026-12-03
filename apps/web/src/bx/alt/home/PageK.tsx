@@ -4,7 +4,7 @@ import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import { useT } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { type ChartKey, ME, type Need, type StartKey, STARTS, useDecide, useNeeds, useStored } from './common';
+import { type ChartKey, ME, type Need, type StartKey, STARTS, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { NeedAction, ReportsAndChart, urgency, useFigures, useNeedTitle, useWhen, Verdict } from './ijk';
 import { HW2 } from './wordsIJK';
 
@@ -37,6 +37,7 @@ function branchRows(d: Data): Row[] {
 const branchOf = (d: Data, n: Need) => (n.kind === 'request' ? d.reqs.find((r) => r.id === n.reqId)?.warehouseId ?? null : null);
 
 export function PageK({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW2);
   const tt = useT().t;
   const f = useFmt();

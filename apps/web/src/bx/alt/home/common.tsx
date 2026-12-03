@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { act, BILLS_DUE, COST, CUSTOMER_FACTS, customerOf, type Data, errText, type Item, itemOf, onHand, PEOPLE, poTotal, stockVerdict, SUPPLIER_FACTS, warehouseName } from '../../data';
+import { useLiveMoney } from '../../live/money';
+import { allCustFacts, billsDue, useLiveSales } from '../../live/sales';
+import { act, COST, customerOf, type Data, errText, type Item, itemOf, onHand, PEOPLE, poTotal, stockVerdict, SUPPLIER_FACTS, warehouseName } from '../../data';
 import { Bars, ShareBars } from '../../kit/viz';
 import { type Go, useFmt, whole } from '../../Shell';
 import { type Key, useT } from '../../words';
@@ -8,6 +10,13 @@ import { HW } from './words';
 
 // Shared parts of the home section's new versions (F, G, H): what needs the owner, the counts, the charts the owner can choose, and a
 // small store for each page's own layout (localStorage, keys start with bx.alt.home.).
+
+/** Real data: draws a home page again when the sales money (bx/live/sales.ts) and the money owed (bx/live/money.ts) arrive. Does
+ *  nothing in the sample build. */
+export function useLiveHome() {
+  useLiveSales();
+  useLiveMoney();
+}
 
 /** The signed-in person in the sample company (the owner). */
 export const ME = 'u1';
@@ -87,10 +96,10 @@ export function useNeeds(d: Data): Need[] {
       meta: t('byWho', { who: p ? (ar ? p.nameAr : p.name) : r.requesterName, where: warehouseName(d, r.warehouseId) }),
     });
   }
-  for (const [id, c] of Object.entries(CUSTOMER_FACTS).filter(([, c]) => c.overdueMinor > 0).sort((a, b) => b[1].daysLate - a[1].daysLate)) {
+  for (const [id, c] of allCustFacts().filter(([, c]) => c.overdueMinor > 0).sort((a, b) => b[1].daysLate - a[1].daysLate)) {
     out.push({ key: `late-${id}`, kind: 'late', who: customerOf(d, id)?.name ?? id, days: -c.daysLate, amount: c.overdueMinor, to: `/bx/sales/customers/${id}`, title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor) });
   }
-  for (const b of BILLS_DUE) out.push({ key: `bill-${b.id}`, kind: 'bill', who: b.name, days: b.inDays, amount: b.amountMinor, to: `/bx/buy/suppliers/${b.id}`, title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor) });
+  for (const b of billsDue(d)) out.push({ key: `bill-${b.id}`, kind: 'bill', who: b.name, days: b.inDays, amount: b.amountMinor, to: `/bx/buy/suppliers/${b.id}`, title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor) });
   for (const i of stockProblems(d)) out.push({ key: `low-${i.id}`, kind: 'low', days: 0, to: `/bx/stock/items/${i.id}`, title: problemTitle(t, d, i, ar), meta: i.sku });
   if (d.vatDueMinor > 0) {
     const m = d.months[d.months.length - 2]?.month ?? '';
@@ -106,7 +115,7 @@ export function cuesOf(d: Data): { h: Key; items: Cue[] }[] {
   const recentDelivered = d.orders.filter((o) => o.status === 'delivered' && Date.now() - new Date(o.createdAt).getTime() < 14 * 86_400_000).length;
   return [
     { h: 'ongoingSales', items: [{ k: 'cueOpen', n: count('open'), to: '/bx/sales/orders?view=open' }, { k: 'cueWaiting', n: count('stock_requested'), to: '/bx/sales/orders?view=waiting', watch: true }, { k: 'cueToShip', n: count('approved'), to: '/bx/sales/orders?view=ready', watch: true }, { k: 'cueToInvoice', n: recentDelivered, to: '/bx/sales/orders?view=delivered' }] },
-    { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/buy/orders?view=ordered' }, { k: 'cueBills', n: BILLS_DUE.length, to: '/bx/buy/bills', watch: true }] },
+    { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/buy/orders?view=ordered' }, { k: 'cueBills', n: billsDue(d).length, to: '/bx/buy/bills', watch: true }] },
     { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, watch: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: stockProblems(d).length, bad: true, to: '/bx/stock/items?view=low' }] },
   ];
 }
@@ -153,7 +162,7 @@ export const stockValueOf = (d: Data) => d.items.map((i) => [i.id, onHand(d, i.i
 export function agesIn() {
   const b = [0, 0, 0, 0, 0];
   const add = (i: number, v: number) => { b[i] = (b[i] ?? 0) + v; };
-  for (const c of Object.values(CUSTOMER_FACTS)) {
+  for (const [, c] of allCustFacts()) {
     add(0, Math.max(0, c.balanceMinor - c.overdueMinor));
     if (c.overdueMinor > 0) add(c.daysLate <= 15 ? 1 : c.daysLate <= 30 ? 2 : c.daysLate <= 45 ? 3 : 4, c.overdueMinor);
   }

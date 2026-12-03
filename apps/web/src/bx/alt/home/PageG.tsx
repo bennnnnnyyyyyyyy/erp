@@ -5,7 +5,7 @@ import { Spark } from '../../kit/viz';
 import { useFmt, whole } from '../../Shell';
 import { useT } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { CHART_NAME, CHART_REPORT, CHARTS, type ChartKey, cuesOf, HomeChart, ME, move, type Need, REPORT_LINKS, type StartKey, STARTS, topOf, useDecide, useNeeds, useStored } from './common';
+import { CHART_NAME, CHART_REPORT, CHARTS, type ChartKey, cuesOf, HomeChart, ME, move, type Need, REPORT_LINKS, type StartKey, STARTS, topOf, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { HW } from './words';
 
 // G: after Dynamics 365 Business Central's role centre (behaviour only), reworked with Ben's notes on Home: a headline that steps
@@ -24,6 +24,7 @@ const CARD_PART: Record<Card, string> = { start: 'bxhome.actions', activities: '
 type Tone = 'good' | 'watch' | 'bad';
 
 export function PageG({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW);
   const tt = useT().t;
   const [lay, setLay, resetLay] = useStored<Layout>('g', START);

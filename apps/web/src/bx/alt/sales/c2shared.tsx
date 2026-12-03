@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { CUSTOMER_FACTS, type Data } from '../../data';
+import type { Data } from '../../data';
+import { custFacts } from '../../live/sales';
 import { Icon } from '../../icons';
 import { Meter } from '../../kit/viz';
 import { whole } from '../../Shell';
@@ -28,9 +29,9 @@ export const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 export const DAY = 86_400_000;
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 
-/** One customer's money facts (sample, from CUSTOMER_FACTS) in one place. */
+/** One customer's money facts in one place (sample facts in the sample build, open items on real data: bx/live/sales.ts). */
 export function cmoney(id: string) {
-  const x = CUSTOMER_FACTS[id];
+  const x = custFacts(id);
   const bal = x?.balanceMinor ?? 0;
   const late = x?.overdueMinor ?? 0;
   const limit = x?.limitMinor ?? 0;

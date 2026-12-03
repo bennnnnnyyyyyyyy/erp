@@ -3,7 +3,7 @@ import { figures } from '../../data';
 import { Icon } from '../../icons';
 import { whole } from '../../Shell';
 import { type AltProps, useW } from '../kit';
-import { type Need, ordersByMonth, useDecide, useNeeds, useStored } from './common';
+import { type Need, ordersByMonth, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { CashChart, H4Frame, H4To, type H4Tone, H4Word, ProfitChart, WeeksChart } from './h4parts';
 import { H3Act, KIND_ICON, KIND_OF } from './h3parts';
 import { HW4 } from './wordsH4';
@@ -26,6 +26,7 @@ const CHART_WORD: Record<ChartPick, keyof typeof HW4> = { profit: 'pTitle', cash
 const upTo = (v: number, step: number) => Math.max(step, Math.ceil(v / step) * step);
 
 export function PageQ({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t } = useW(HW4);
   const needs = useNeeds(d);
   const { msg, decide } = useDecide(reload);

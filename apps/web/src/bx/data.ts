@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { LedgerEntry, TrialBalanceRow, VatMonth } from '@erp/shared';
 import { api } from '../lib/api';
 import { demoMode } from '../lib/demo';
+import { ensureMoney, liveDueWeekMinor, liveOwedOutMinor, moneyState } from './live/money';
+import { allCustFacts, owedInKnown } from './live/sales';
 
 /** Sample history (past orders, customers, purchase orders, transfers, counts, stock moves) is for the sample build and the Lab only.
  *  On real data (bellvox-app) only the company's own rows show. */
@@ -184,15 +186,21 @@ export function figures(d: Data) {
   // (erp-master, 2 Dec 2026: the trial balance gave 244,350 and 72,000 here, against 263,800 and 97,100 there). On real data both
   // must come from one source: receivables and payables in the ledger are the sum of the open invoices and bills, so the new UI never
   // shows two truths.
-  const owedIn = Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.balanceMinor, 0);
-  const owedOut = Object.values(SUPPLIER_FACTS).reduce((s, x) => s + x.owedMinor, 0);
+  // On real data (bellvox-app) both come from the open items (bx/live/sales.ts): what is left on each customer invoice, and on each
+  // supplier bill and expense (what you owe: bx/live/money.ts, the same source as the Purchasing and Money pages). knownIn / knownOut
+  // are false when that could not be read (hide the figure).
+  if (!SAMPLE) queueMicrotask(ensureMoney);
+  const cf = allCustFacts().map(([, c]) => c);
+  const owedIn = cf.reduce((s, c) => s + c.balanceMinor, 0);
+  const owedOut = SAMPLE ? Object.values(SUPPLIER_FACTS).reduce((s, x) => s + x.owedMinor, 0) : liveOwedOutMinor();
   const now = d.months[d.months.length - 1] ?? { sales: 0, cogs: 0 };
   const last = d.months[d.months.length - 2] ?? { sales: 0, cogs: 0 };
   const gp = now.sales - now.cogs;
   return {
     cash, owedIn, owedOut, afterOpen: cash + owedIn - owedOut, salesNow: now.sales, salesChange: last.sales ? Math.round(((now.sales - last.sales) / last.sales) * 100) : null,
     gp, margin: now.sales ? Math.round((gp / now.sales) * 100) : null,
-    overdueIn: Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.overdueMinor, 0), dueWeek: BILLS_DUE.filter((b) => b.inDays <= 7).reduce((s, b) => s + b.amountMinor, 0),
+    overdueIn: cf.reduce((s, c) => s + c.overdueMinor, 0), dueWeek: SAMPLE ? BILLS_DUE.filter((b) => b.inDays <= 7).reduce((s, b) => s + b.amountMinor, 0) : liveDueWeekMinor(),
+    knownIn: owedInKnown(), knownOut: SAMPLE || (moneyState().state === 'ready' && moneyState().openOk),
   };
 }
 

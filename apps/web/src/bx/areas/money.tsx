@@ -1,5 +1,7 @@
 import type { TrialBalanceRow } from '@erp/shared';
-import type { Data } from '../data';
+import { type Data, SAMPLE } from '../data';
+import { livePayments, useLiveMoney } from '../live/money';
+import { MoneyNote } from '../live/MoneyNote';
 import type { H, ListCfg, Tone } from '../kit/BxList';
 import { Facts, Fields, type RecCfg } from '../kit/BxRecord';
 import { money, whole } from '../Shell';
@@ -12,7 +14,11 @@ import { invoices } from './sales';
 
 const DAY = 86_400_000;
 export type Payment = { id: string; number: string; dir: 'in' | 'out'; party: string; partyTo: string; docNumber: string; docTo: string; date: string; amountMinor: number; method: 'bank' | 'cash' | 'cheque'; accountCode: string };
+/** The payments: sample payments in the sample build; on real data, the company's own (bx/live/money.ts). */
 export function payments(d: Data): Payment[] {
+  return SAMPLE ? samplePayments(d) : livePayments(d);
+}
+function samplePayments(d: Data): Payment[] {
   // One payment in for every invoice with money paid on it (in full or in part), for what was paid, on the day it was paid.
   const ins: Payment[] = invoices(d).filter((i) => i.paidMinor > 0).map((i, k) => ({
     id: `pin-${i.id}`, number: `RCV-${i.number.slice(4)}`, dir: 'in', party: d.customers.find((c) => c.id === i.customerId)?.name ?? i.customerId, partyTo: `/bx/sales/customers/${i.customerId}`,
@@ -53,11 +59,18 @@ export const paymentsList: ListCfg<Payment> = {
   ),
   open: (p) => `/bx/money/payments/${p.id}`,
   actions: [{ label: 'recordPayment', icon: 'plus', primary: true, to: '/bx/soon/recordPayment' }],
+  // On real data the list redraws when the payments arrive (they come after the page data).
+  ...(SAMPLE ? {} : { band: (_rows: Payment[], h: H) => <MoneyNote reload={h.reload} /> }),
 };
 
 export const paymentRecord: RecCfg<Payment> = {
   key: 'bxpayment', area: 'money', areaTo: '/bx/money/payments', list: 'payments', listTo: '/bx/money/payments',
-  find: (d, id) => payments(d).find((p) => p.id === id), all: (d) => payments(d), id: (p) => p.id,
+  find: (d, id) => {
+    // biome-ignore lint/correctness/useHookAtTopLevel: called once per draw from BxRecord's find; SAMPLE never changes while the app runs
+    if (!SAMPLE) useLiveMoney();
+    return payments(d).find((p) => p.id === id);
+  },
+  all: (d) => payments(d), id: (p) => p.id,
   kicker: 'payment', title: (p) => `${p.number} · ${p.party}`,
   status: (p, h) => ({ label: dirLabel(p.dir, h), tone: dirTone(p.dir) }),
   next: (p, h) => h.t(p.dir === 'in' ? 'nextPayIn' : 'nextPayOut', { doc: p.docNumber }),
@@ -66,8 +79,9 @@ export const paymentRecord: RecCfg<Payment> = {
   sections: (p, h) => { const acc = h.d.tbAll.find((r) => r.code === p.accountCode); return [
     { title: 'general', body: <Fields items={[{ label: h.t('paidByTo'), value: linkTo(h, p.partyTo, p.party) }, { label: h.t('amount'), value: money(p.amountMinor) }, { label: h.t('date'), value: h.f.date(p.date) }, { label: h.t('method'), value: h.t(p.method === 'bank' ? 'mBank' : p.method === 'cash' ? 'mCash' : 'mCheque') }, { label: h.t('account'), value: acc ? linkTo(h, `/bx/money/bank/${acc.accountId}`, accName(h, acc, p.accountCode)) : p.accountCode }, { label: h.t('forDoc'), value: linkTo(h, p.docTo, p.docNumber) }]} /> },
   ]; },
-  side: (p, h) => [{ title: 'entryTitle', body: <Facts items={p.dir === 'in' ? [{ label: h.t('debitAcc', { acc: p.accountCode }), value: money(p.amountMinor) }, { label: h.t('creditAcc', { acc: '1201' }), value: money(p.amountMinor) }] : [{ label: h.t('debitAcc', { acc: '2101' }), value: money(p.amountMinor) }, { label: h.t('creditAcc', { acc: p.accountCode }), value: money(p.amountMinor) }]} /> }],
-  note: (_p, h) => h.t('samplePayment'),
+  // The sample entry names sample accounts; a real payment's entry is on the ledger (hidden on real data).
+  side: (p, h) => (!SAMPLE ? [] : [{ title: 'entryTitle', body: <Facts items={p.dir === 'in' ? [{ label: h.t('debitAcc', { acc: p.accountCode }), value: money(p.amountMinor) }, { label: h.t('creditAcc', { acc: '1201' }), value: money(p.amountMinor) }] : [{ label: h.t('debitAcc', { acc: '2101' }), value: money(p.amountMinor) }, { label: h.t('creditAcc', { acc: p.accountCode }), value: money(p.amountMinor) }]} /> }]),
+  note: (_p, h) => (SAMPLE ? h.t('samplePayment') : null),
 };
 
 export const bankList: ListCfg<TrialBalanceRow> = {

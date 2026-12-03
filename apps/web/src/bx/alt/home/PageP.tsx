@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../../icons';
 import { whole } from '../../Shell';
 import { type AltProps, useW } from '../kit';
-import { type Need, ordersByMonth, purchasesByMonth, useDecide, useNeeds } from './common';
+import { type Need, ordersByMonth, purchasesByMonth, useDecide, useNeeds, useLiveHome } from './common';
 import { H4Frame, H4Th, H4To, type H4Tone, H4Word, useH4Sort, WeeksChart } from './h4parts';
 import { H3Act, h3Urgency, KIND_ICON, KIND_OF } from './h3parts';
 import { HW4 } from './wordsH4';
@@ -13,6 +13,7 @@ import { HW4 } from './wordsH4';
 const KIND_WORD: Record<Need['kind'], keyof typeof HW4> = { request: 'kRequest', late: 'kLate', bill: 'kBill', vat: 'kVat', low: 'kLow' };
 
 export function PageP({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW4);
   const needs = useNeeds(d);
   const { msg, decide } = useDecide(reload);

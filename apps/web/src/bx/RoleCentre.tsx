@@ -1,9 +1,11 @@
 import { useContext } from 'react';
 import { SessionContext } from '../session';
 import { type ReactNode, useRef, useState } from 'react';
-import { act, BILLS_DUE, CUSTOMER_FACTS, customerOf, type Data, errText, figures, itemOf, onHand, PEOPLE, stockVerdict, useData, warehouseName } from './data';
+import { act, customerOf, type Data, errText, figures, itemOf, onHand, PEOPLE, stockVerdict, useData, warehouseName } from './data';
 import { Icon, type IconName } from './icons';
 import { useLabChoice } from '../lib/labChoice';
+import { moneyState, useLiveMoney } from './live/money';
+import { allCustFacts, billsDue, liveSales, useLiveSales } from './live/sales';
 import { type Go, useFmt, whole } from './Shell';
 import { useT } from './words';
 import { useW } from './alt/kit';
@@ -21,6 +23,10 @@ type Need = { key: string; icon: IconName; tone: 'act' | 'bad' | 'plain'; title:
 export function RoleCentre({ go }: { go: Go }) {
   const { t } = useT();
   const { d, err, reload } = useData();
+  // Real data: the money parts (owed to you, you owe, who is late, bills due) come from the open items (bx/live/sales.ts); this draws
+  // the page again when they come. The sample build keeps its sample facts.
+  useLiveSales();
+  useLiveMoney();
   if (!d) return <div className="bx-page"><p className="bx-muted">{err ? t('failed', { why: err }) : t('loading')}</p></div>;
   return <Centre d={d} go={go} reload={reload} />;
 }
@@ -51,10 +57,11 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
       actions: mine ? <span className="bx-muted bx-small">{t('ownRequest')}</span> : <><button type="button" className="bx-btn bx-btn-yes" onClick={() => void decide(r.id, r.number, 'approve')}><Icon name="check" size={16} />{t('approve')}</button><button type="button" className="bx-btn bx-btn-no" onClick={() => void decide(r.id, r.number, 'reject')}><Icon name="x" size={16} />{t('reject')}</button></>,
     });
   }
-  for (const [id, c] of Object.entries(CUSTOMER_FACTS).filter(([, c]) => c.overdueMinor > 0).sort((a, b) => b[1].daysLate - a[1].daysLate)) {
+  for (const [id, c] of allCustFacts().filter(([, c]) => c.overdueMinor > 0).sort((a, b) => b[1].daysLate - a[1].daysLate)) {
     needs.push({ key: `late-${id}`, icon: 'alert', tone: 'bad', title: t('lateCustomer', { name: customerOf(d, id)?.name ?? id, days: c.daysLate }), meta: whole(c.overdueMinor), actions: <button type="button" className="bx-btn" onClick={() => go(`/bx/sales/customers/${id}`)}><Icon name="send" size={16} />{t('remind')}</button> });
   }
-  for (const b of BILLS_DUE) needs.push({ key: `bill-${b.id}`, icon: 'file', tone: 'plain', title: t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor), actions: <button type="button" className="bx-btn" onClick={() => go(`/bx/buy/suppliers/${b.id}`)}>{t('pay')}</button> });
+  const bills = billsDue(d);
+  for (const b of bills) needs.push({ key: `bill-${b.id}`, icon: 'file', tone: b.inDays < 0 ? 'bad' : 'plain', title: b.inDays < 0 ? w('billLate', { name: b.name, days: -b.inDays }) : b.inDays === 0 ? w('billToday', { name: b.name }) : t('billDue', { name: b.name, days: b.inDays }), meta: whole(b.amountMinor), actions: <button type="button" className="bx-btn" onClick={() => go(`/bx/buy/suppliers/${b.id}`)}>{t('pay')}</button> });
   // Stock problems by the one verdict (stockVerdict): out, at or below the reorder level, or lasting less than the lead time.
   const problems = d.items.filter((i) => onHand(d, i.id) <= 0 || stockVerdict(d, i.id).v === 'problem');
   for (const i of problems) {
@@ -71,7 +78,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const recentDelivered = d.orders.filter((o) => o.status === 'delivered' && Date.now() - new Date(o.createdAt).getTime() < 14 * 86_400_000).length;
   const cues: { h: 'ongoingSales' | 'ongoingPurchases' | 'stockWork'; items: { k: Parameters<typeof t>[0]; n: number; to?: string; warn?: boolean; bad?: boolean }[] }[] = [
     { h: 'ongoingSales', items: [{ k: 'cueOpen', n: count('open'), to: '/bx/sales/orders?view=open' }, { k: 'cueWaiting', n: count('stock_requested'), to: '/bx/sales/orders?view=waiting', warn: true }, { k: 'cueToShip', n: count('approved'), to: '/bx/sales/orders?view=ready' }, { k: 'cueToInvoice', n: recentDelivered, to: '/bx/sales/orders?view=delivered' }] },
-    { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/buy/orders?view=ordered' }, { k: 'cueBills', n: BILLS_DUE.length, to: '/bx/buy/bills' }] },
+    { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/buy/orders?view=ordered' }, { k: 'cueBills', n: bills.length, to: '/bx/buy/bills' }] },
     { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: problems.length, bad: true, to: '/bx/stock/items?view=low' }] },
   ];
 
@@ -87,8 +94,12 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }), to: '/bx/money/bank' },
     { label: t('salesMonth'), value: whole(fig.salesNow), sub: fig.salesChange === null ? w('salesNoLast') : fig.salesChange === 0 ? w('salesSame') : <><span className={fig.salesChange > 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange > 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t('vsLast')}</>, to: '/bx/sales/orders' },
     { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/reports/income' },
-    { label: t('owedToYou'), value: whole(fig.owedIn), sub: fig.overdueIn > 0 ? <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span> : w('noneLate'), tone: fig.overdueIn > 0 ? 'bad' : undefined, to: '/bx/sales/invoices' },
-    { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }), to: '/bx/buy/bills' },
+    fig.knownIn
+      ? { label: t('owedToYou'), value: whole(fig.owedIn), sub: fig.overdueIn > 0 ? <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span> : w('noneLate'), tone: fig.overdueIn > 0 ? 'bad' : undefined, to: '/bx/sales/invoices' }
+      : { label: t('owedToYou'), value: '—', sub: liveSales().status === 'ready' ? w('notRead') : t('loading'), to: '/bx/sales/invoices' },
+    fig.knownOut
+      ? { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }), to: '/bx/buy/bills' }
+      : { label: t('youOwe'), value: '—', sub: moneyState().state === 'ready' ? w('notRead') : t('loading'), to: '/bx/buy/bills' },
   ];
 
   // The parts every version is built from (Design Lab part names: bxhome.<part>).

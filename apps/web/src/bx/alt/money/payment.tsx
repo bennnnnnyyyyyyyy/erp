@@ -3,6 +3,9 @@ import { Icon } from '../../icons';
 import { money } from '../../Shell';
 import { type AltProps, useCompanyName } from '../kit';
 import { useT } from '../../words';
+import { SAMPLE } from '../../data';
+import { useLiveMoney } from '../../live/money';
+import { MoneyNote } from '../../live/MoneyNote';
 import { Head, type M, methodWord, NotFound, SampleNote, Signed, To, useM } from './common';
 import { accName, accountOfCode, allPayments, cleared, DAY, type Doc, docOf, type Payment, partyDocs } from './facts';
 
@@ -197,9 +200,12 @@ export function PaymentF({ d, id, go }: AltProps) {
   const m = useM();
   const { t: tt } = useT();
   const company = useCompanyName() || tt('sampleCompany');
+  const live = useLiveMoney();
   const x = usePayment(d, id);
-  if (!x) return <NotFound m={m} go={go} to="/bx/money/payments" />;
-  const { p, doc, acc, applied, isBank } = x;
+  if (!x) return !SAMPLE && live.state !== 'ready' ? <div className="bx-page"><MoneyNote /></div> : <NotFound m={m} go={go} to="/bx/money/payments" />;
+  const { p, doc, acc, applied } = x;
+  // The bank step uses the sample clearing rule (a cheque in 15 days, a transfer in 2): sample build only.
+  const isBank = SAMPLE && x.isBank;
   const onStatement = cleared(p);
   const steps = [
     ...(doc ? [{ k: 'issued', at: doc.date, text: m.t(p.dir === 'in' ? 'tlInvoiced' : 'tlBilled', { n: doc.number }), done: true }, { k: 'due', at: doc.due, text: m.t('tlDue'), done: new Date(doc.due).getTime() <= Date.now() }] : []),
@@ -212,7 +218,7 @@ export function PaymentF({ d, id, go }: AltProps) {
         actions={<>
           <button type="button" className="bx-btn bx-btn-primary" onClick={() => window.print()}><Icon name="print" size={16} />{m.t('print')}</button>
           {doc ? <button type="button" className="bx-btn" onClick={() => go(doc.to)}><Icon name="file" size={16} />{m.t('openDocN', { n: doc.number })}</button> : null}
-          <button type="button" className="bx-btn" onClick={() => go(p.partyTo)}><Icon name="user" size={16} />{m.t(p.dir === 'in' ? 'openCustomer' : 'openSupplier')}</button>
+          {p.partyTo ? <button type="button" className="bx-btn" onClick={() => go(p.partyTo)}><Icon name="user" size={16} />{m.t(p.dir === 'in' ? 'openCustomer' : 'openSupplier')}</button> : null}
         </>} />
       <div className="xy-rec">
         <article className="xy-paper" data-part={`${S}.general`} aria-labelledby="xy-pf-title">
@@ -227,7 +233,7 @@ export function PaymentF({ d, id, go }: AltProps) {
           <dl className="xy-dl xy-dl-2">
             <div><dt>{m.t(p.dir === 'in' ? 'receivedFrom' : 'paidTo')}</dt><dd>{p.party}</dd></div>
             <div><dt>{m.t('method')}</dt><dd>{methodWord(m, p)}</dd></div>
-            <div><dt>{m.t('account')}</dt><dd>{p.accountCode} · {accName(acc, p.accountCode, m.ar)}</dd></div>
+            {p.accountCode ? <div><dt>{m.t('account')}</dt><dd>{p.accountCode} · {accName(acc, p.accountCode, m.ar)}</dd></div> : null}
             <div><dt>{m.t('date')}</dt><dd>{m.f.date(p.date)}</dd></div>
           </dl>
           <div className="bx-tablewrap" data-part={`${S}.lines`}>
@@ -254,7 +260,7 @@ export function PaymentF({ d, id, go }: AltProps) {
           </section>
         </aside>
       </div>
-      <SampleNote m={m} />
+      {SAMPLE ? <SampleNote m={m} /> : null}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import type { Key } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { CHART_NAME, CHART_REPORT, type ChartKey, HomeChart, type Need, useDecide, useNeeds } from './common';
+import { CHART_NAME, CHART_REPORT, type ChartKey, HomeChart, type Need, useDecide, useNeeds, useLiveHome } from './common';
 import { countsOf, H3Act, H3Frame, h3Urgency, KIND_ICON, KIND_OF, To, useH3Title, useH3When } from './h3parts';
 import { type Figure, useChartSays, useFigures, Verdict } from './ijk';
 import { HW } from './words';
@@ -23,6 +23,7 @@ function fill(s: string, vals: Record<string, ReactNode>): ReactNode[] {
 }
 
 export function PageM({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t } = useW(HW3);
   const hw = useW(HW).t;
   const f = useFmt();

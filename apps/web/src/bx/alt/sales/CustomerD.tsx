@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { type Customer, SAMPLE } from '../../data';
+import { useLiveSales } from '../../live/sales';
 import { Icon } from '../../icons';
 import { Bars } from '../../kit/viz';
 import { money, useFmt, whole } from '../../Shell';
@@ -17,6 +19,8 @@ type Col = 'date' | 'number' | 'due' | 'status' | 'amount';
 const STATUS_RANK = { overdue: 3, unpaid: 2, paid: 1 } as const;
 
 export function CustomerD({ d, id, go }: AltProps) {
+  // Real data: draws again when the invoices and open items come (bx/live/sales.ts).
+  useLiveSales();
   const { t, ar } = useW(SW);
   const tn = useTn();
   const f = useFmt();
@@ -35,6 +39,8 @@ export function CustomerD({ d, id, go }: AltProps) {
   const th = (col: Col, label: keyof typeof SW, o: { num?: boolean; text?: boolean } = {}) => <SortTh col={col} s={sort} press={press} label={t(label)} num={o.num} text={o.text} />;
   const late = x?.overdueMinor ?? 0;
   const orders = d.orders.filter((o) => o.customerId === c.id);
+  // Real data: the customer's own payment terms (null = the company default, which this page does not know).
+  const termsWords = (cu: Customer) => { const n = (cu as Customer & { paymentTermsDays?: number | null }).paymentTermsDays; return typeof n === 'number' ? tn('daysN', n) : t('termsDefault'); };
 
   return (
     <div className="bx-page bx-wide xsl-page xsl-ci">
@@ -106,17 +112,19 @@ export function CustomerD({ d, id, go }: AltProps) {
               <div><dt>{t('contact')}</dt><dd>{c.contact}</dd></div>
               <div><dt>{t('phone')}</dt><dd><a href={`tel:${c.phone.replace(/\s/g, '')}`}><bdi>{c.phone}</bdi></a></dd></div>
               <div><dt>{t('address')}</dt><dd>{c.address || '—'}</dd></div>
-              <div><dt>{t('salesperson')}</dt><dd>{personName(x?.salesperson, ar)}</dd></div>
+              {SAMPLE ? <div><dt>{t('salesperson')}</dt><dd>{personName(x?.salesperson, ar)}</dd></div> : null}
             </dl>
           </section>
           <section className="bx-panel xsl-pad">
             <h2 className="bx-h3">{t('moneyRules')}</h2>
             <dl className="xsl-dl xsl-dl-stack">
-              <div><dt>{t('paymentTerms')}</dt><dd>{t('days30')}</dd></div>
-              <div><dt>{t('creditLimit')} <span className="bx-muted">{t('sampleWord')}</span></dt><dd className="bx-num">{whole(x?.limitMinor ?? 0)}</dd></div>
-              <div><dt>{t('creditUsed')}</dt><dd><CreditWords id={c.id} /></dd></div>
+              <div><dt>{t('paymentTerms')}</dt><dd>{SAMPLE ? t('days30') : termsWords(c)}</dd></div>
+              {SAMPLE ? <>
+                <div><dt>{t('creditLimit')} <span className="bx-muted">{t('sampleWord')}</span></dt><dd className="bx-num">{whole(x?.limitMinor ?? 0)}</dd></div>
+                <div><dt>{t('creditUsed')}</dt><dd><CreditWords id={c.id} /></dd></div>
+              </> : null}
             </dl>
-            <p className="bx-small bx-muted">{t('creditSampleNote')}</p>
+            {SAMPLE ? <p className="bx-small bx-muted">{t('creditSampleNote')}</p> : null}
           </section>
           <section className="bx-panel xsl-pad">
             <h2 className="bx-h3">{t('recentOrders')}</h2>

@@ -3,7 +3,7 @@ import { Icon, type IconName } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import { type Key, useT } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { cuesOf, ME, useDecide, useNeeds, useStored } from './common';
+import { cuesOf, ME, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { GROUP_ICON, GROUP_NAME, GROUP_OF, GROUP_ORDER, NeedAction, ReportsAndChart, useFigures, useNeedTitle, useWhen, Verdict } from './ijk';
 import type { ChartKey } from './common';
 import { HW2 } from './wordsIJK';
@@ -19,6 +19,7 @@ const ACTIONS: { k: Key; icon: IconName; to: string; primary?: boolean }[] = [
 ];
 
 export function PageI({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW2);
   const tt = useT().t;
   const f = useFmt();

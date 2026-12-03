@@ -604,4 +604,6 @@ export const SW = {
   tlLateOne: ['Not paid: 1 day late', 'لم تُدفع: متأخرة يومًا واحدًا'],
   tlDueOne: ['Due in 1 day', 'تستحق بعد يوم واحد'],
   dayTotalOne: ['1 invoice, {amount}', 'فاتورة واحدة، {amount}'],
+  // Real data (bellvox-app): words for what the sample build always has.
+  termsDefault: ['The company default', 'الافتراضي للشركة'],
 } as const;

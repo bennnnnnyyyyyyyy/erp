@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { CUSTOMER_FACTS, type Data, warehouseName } from '../../data';
+import { type Data, warehouseName } from '../../data';
+import { custFacts } from '../../live/sales';
 import { Icon } from '../../icons';
 import { useFmt } from '../../Shell';
 import { useW } from '../kit';
@@ -48,8 +49,8 @@ export const openSum = (l: Invoice[]) => l.reduce((s, i) => s + i.openMinor, 0);
 export const totalSum = (l: Invoice[]) => l.reduce((s, i) => s + invTotal(i), 0);
 export const vatSum = (l: Invoice[]) => l.reduce((s, i) => s + i.vatMinor, 0);
 export const lateDays = (i: Invoice) => Math.max(0, -daysTo(i.due));
-export const customerLate = (id: string) => CUSTOMER_FACTS[id]?.overdueMinor ?? 0;
-export const customerBalance = (id: string) => CUSTOMER_FACTS[id]?.balanceMinor ?? 0;
+export const customerLate = (id: string) => custFacts(id)?.overdueMinor ?? 0;
+export const customerBalance = (id: string) => custFacts(id)?.balanceMinor ?? 0;
 
 /** "Invoices: 3" (no plural trouble in either language). */
 export function useCount() {

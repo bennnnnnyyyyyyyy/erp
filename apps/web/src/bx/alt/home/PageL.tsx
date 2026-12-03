@@ -3,7 +3,7 @@ import { Icon } from '../../icons';
 import { whole } from '../../Shell';
 import { type Key, useT } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { CHART_NAME, CHART_REPORT, CHARTS, type ChartKey, HomeChart, REPORT_LINKS, useDecide, useNeeds, useStored } from './common';
+import { CHART_NAME, CHART_REPORT, CHARTS, type ChartKey, HomeChart, REPORT_LINKS, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { H3Act, H3Frame, type H3Kind, KIND_ICON, KIND_NAME, KIND_OF, KIND_ORDER, To, countsOf, useH3Title, useH3When } from './h3parts';
 import { useChartSays, useFigures, Verdict } from './ijk';
 import { HW } from './words';
@@ -16,6 +16,7 @@ import { HW3 } from './wordsH3';
 type Step = { k: Key | 'late'; label: keyof typeof HW3; n: number; to: string; tone: 'plain' | 'watch' | 'bad' };
 
 export function PageL({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW3);
   const tt = useT().t;
   const hw = useW(HW).t;

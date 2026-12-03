@@ -4,7 +4,12 @@ import { Bars, Kpis, ShareBars } from '../../kit/viz';
 import { money, whole } from '../../Shell';
 import { Fold, type AltProps } from '../kit';
 import { Head, type M, methodWord, NotFound, SampleNote, Signed, To, useM } from './common';
-import { accName, accountsOf, bankState, cleared, daysAgo, type Payment, signed, sum, weekly } from './facts';
+import { SAMPLE } from '../../data';
+import { treasuryOf, useAccountLines } from '../../live/money';
+import { MoneyNote } from '../../live/MoneyNote';
+import { LIVE_MONEY_WORDS } from '../../live/moneyWords';
+import { useW } from '../kit';
+import { accName, accountsOf, allPayments, bankState, cleared, daysAgo, type Payment, signed, sum, weekly } from './facts';
 
 // A bank or cash account, three new versions:
 // D: Dynamics 365-style reconciliation worksheet (a preview): what is in the books but not on the bank, and the other way round.
@@ -185,10 +190,20 @@ export function BankAccE({ d, id, go }: AltProps) {
 // ---------- F: account overview ----------
 export function BankAccF({ d, id, go }: AltProps) {
   const m = useM();
+  const lw = useW(LIVE_MONEY_WORDS);
   const [who, setWho] = useState<'in' | 'out'>('in');
+  // On real data: the treasury account behind this ledger account and its lines for the last 12 months (bx/live/money.ts).
+  const trs = SAMPLE || !id ? undefined : treasuryOf(id);
+  const lines = useAccountLines(trs?.id);
   const x = useAccount(d, id);
   if (!x) return <NotFound m={m} go={go} to="/bx/money/bank" />;
-  const { r, s } = x;
+  const { r } = x;
+  // The sample build's bank facts (account number, last match) are sample values; on real data the payments are those on the
+  // account's own ledger lines, the number is the bank's, and the last match is not shown.
+  const s: { cash: boolean; ps: Payment[]; last4: string; matchedAt: string | null } = SAMPLE ? x.s : (() => {
+    const ids = new Set((lines ?? []).filter((l) => l.sourceType === 'payment' && l.sourceId).map((l) => l.sourceId as string));
+    return { cash: trs ? trs.kind === 'cash' : x.s.cash, ps: allPayments(d).filter((p) => ids.has(p.id)).map((p) => ({ ...p, accountCode: r.code })), last4: trs?.bankAccountNo ? trs.bankAccountNo.slice(-4) : '', matchedAt: null };
+  })();
   const name = accName(r, r.code, m.ar);
   const wk = weekly(s.ps, 8);
   const byParty = new Map<string, { to: string; v: number }>();
@@ -226,9 +241,9 @@ export function BankAccF({ d, id, go }: AltProps) {
             <dl className="xy-dl">
               <div><dt>{m.t('code')}</dt><dd>{r.code}</dd></div>
               <div><dt>{m.t('kind')}</dt><dd>{m.t(s.cash ? 'cashBox' : 'bankAcc')}</dd></div>
-              {s.cash ? null : <div><dt>{m.t('accountNo')}</dt><dd>•••• {s.last4}</dd></div>}
+              {s.cash || !s.last4 ? null : <div><dt>{m.t('accountNo')}</dt><dd>•••• {s.last4}</dd></div>}
               <div><dt>{m.t('currency')}</dt><dd>{r.currency}</dd></div>
-              {s.cash ? null : <div><dt>{m.t('lastMatchedCol')}</dt><dd>{m.f.date(s.matchedAt)}</dd></div>}
+              {s.cash || !s.matchedAt ? null : <div><dt>{m.t('lastMatchedCol')}</dt><dd>{m.f.date(s.matchedAt)}</dd></div>}
             </dl>
           </section>
           <section className="bx-panel xy-pad">
@@ -238,11 +253,12 @@ export function BankAccF({ d, id, go }: AltProps) {
           <section className="bx-panel xy-pad" data-part={`${S}.next`}>
             <h2 className="bx-h3">{m.t('latest')}</h2>
             <ul className="xy-mini">{s.ps.slice(0, 5).map((p) => <li key={p.id}><span><To go={go} to={`/bx/money/payments/${p.id}`}>{p.number}</To><small className="bx-muted"> · {m.f.short(p.date)}</small></span><Signed m={m} minor={signed(p)} whole /></li>)}</ul>
+            {!SAMPLE && lines && !s.ps.length ? <p className="bx-muted bx-small">{lw.t('noLines')}</p> : null}
             <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/money/payments')}>{m.t('allPayments')}</button>
           </section>
         </aside>
       </div>
-      <SampleNote m={m} />
+      {SAMPLE ? <SampleNote m={m} /> : <MoneyNote />}
     </div>
   );
 }

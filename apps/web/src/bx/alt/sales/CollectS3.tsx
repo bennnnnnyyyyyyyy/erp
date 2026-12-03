@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DateInput } from '../../../components/DateInput';
-import type { Customer } from '../../data';
+import { type Customer, SAMPLE } from '../../data';
+import { useLiveSales } from '../../live/sales';
 import { Icon } from '../../icons';
 import { whole } from '../../Shell';
 import { Crumbs } from '../../ui';
@@ -19,6 +20,8 @@ type Col = 'name' | 'owes' | 'next' | 'last';
 const TODAY_MAX = 5;
 
 export function CollectA({ d, go }: AltProps) {
+  // Real data: draws again when the open items come (bx/live/sales.ts). Salespeople and credit limits are sample-only (hidden there).
+  useLiveSales();
   const { t, ar, f } = useS3();
   const seller = useSeller();
   const [who, setWho] = useState('all');
@@ -80,12 +83,12 @@ export function CollectA({ d, go }: AltProps) {
         <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/remind')}><Icon name="send" size={16} />{t('remindAllLate')}</button>
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/sales/invoices')}><Icon name="file" size={16} />{t('invoices')}</button>
         <span className="bx-cmd-gap" />
-        <div data-part="bxcollect.filters">
+        {SAMPLE ? <div data-part="bxcollect.filters">
           <Chips<string> label={t('whoseCalls')} value={who} set={setWho} items={[
             { k: 'all', label: t('everyone') },
             ...people.map((p) => ({ k: p, label: personName(p, ar), n: d.customers.filter((c) => sp(c.id) === p && (late(c.id) > 0 || bal(c.id) > 0)).length })),
           ]} />
-        </div>
+        </div> : null}
       </div>
       <ol className="xs3-queue" data-part="bxcollect.table" aria-label={t('collectTitle')}>
         {queue.map((c, k) => {
@@ -97,7 +100,7 @@ export function CollectA({ d, go }: AltProps) {
               <span className="xs3-call-n" aria-hidden="true">{k + 1}</span>
               <div className="xs3-call-who">
                 <h2 className="bx-h3"><Lnk to={`/bx/sales/customers/${c.id}`} go={go}>{c.name}</Lnk></h2>
-                <p className="bx-muted bx-small">{c.contact} · {cityName(c.city, ar)} · {t('spShort', { who: personName(sp(c.id), ar) })}</p>
+                {SAMPLE ? <p className="bx-muted bx-small">{c.contact} · {cityName(c.city, ar)} · {t('spShort', { who: personName(sp(c.id), ar) })}</p> : <p className="bx-muted bx-small">{[c.contact, cityName(c.city, ar)].filter(Boolean).join(' · ')}</p>}
                 <StatusPill id={c.id} strong={late(c.id) > 0} />
               </div>
               <div className="xs3-call-why">
@@ -109,7 +112,7 @@ export function CollectA({ d, go }: AltProps) {
                 ) : (
                   <p>{t('bigBalance', { amount: whole(bal(c.id)) })} {nd ? <>{t('nextDueOn')} <Day iso={nd} /> ({daysAway(nd) <= 0 ? t('dueToday') : t('dueInDays', { n: daysAway(nd) })}).</> : null}</p>
                 )}
-                <CreditLine id={c.id} meter={false} />
+                {SAMPLE ? <CreditLine id={c.id} meter={false} /> : null}
                 <button type="button" className="xs3-linkbtn" aria-expanded={say === c.id} onClick={() => setSay(say === c.id ? null : c.id)}>{t('whatToSay')}</button>
                 {say === c.id ? <blockquote className="xs3-say">{words(c)}</blockquote> : null}
               </div>
@@ -165,7 +168,7 @@ export function CollectA({ d, go }: AltProps) {
         </div>
         {!later.length ? <p className="bx-empty">{t('nobodyElse')}</p> : null}
       </section>
-      <p className="bx-small bx-muted">{t('creditSample')}</p>
+      {SAMPLE ? <p className="bx-small bx-muted">{t('creditSample')}</p> : null}
     </div>
   );
 }

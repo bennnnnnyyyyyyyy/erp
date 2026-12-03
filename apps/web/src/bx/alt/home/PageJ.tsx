@@ -3,7 +3,7 @@ import { PEOPLE } from '../../data';
 import { useFmt, whole } from '../../Shell';
 import { useT } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { type ChartKey, cuesOf, ME, type Need, useDecide, useNeeds, useStored } from './common';
+import { type ChartKey, cuesOf, ME, type Need, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { homeFacts, NeedAction, ReportsAndChart, urgency, useFigures, useWhen, Verdict } from './ijk';
 import { HW2 } from './wordsIJK';
 
@@ -14,6 +14,7 @@ import { HW2 } from './wordsIJK';
 type Sort = 'when' | 'amount';
 
 export function PageJ({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW2);
   const tt = useT().t;
   const f = useFmt();

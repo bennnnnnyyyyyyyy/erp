@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { invoices, type Invoice, partPaid } from '../../areas/sales';
-import { act, CUSTOMER_FACTS, COST, type Data, errText, itemOf, type Order, PEOPLE, type Status } from '../../data';
+import { act, COST, type Data, errText, itemOf, type Order, PEOPLE, SAMPLE, type Status } from '../../data';
+import { custFacts, liveSales } from '../../live/sales';
 import { AgeBar, Meter } from '../../kit/viz';
 import { whole } from '../../Shell';
 import { CITY_AR } from './facts';
@@ -19,7 +20,8 @@ export const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - n
 export const daysTo = (iso: string) => Math.round((new Date(iso).getTime() - Date.now()) / DAY);
 export const itemName = (d: Data, id: string, ar: boolean) => (ar ? itemOf(d, id)?.nameAr : itemOf(d, id)?.name) ?? id;
 export const custName = (d: Data, id: string) => d.customers.find((c) => c.id === id)?.name ?? id;
-export const facts = (id: string) => CUSTOMER_FACTS[id];
+/** A customer's money facts: sample facts in the sample build, the open items on real data (bx/live/sales.ts). */
+export const facts = (id: string) => custFacts(id);
 export const invTotal = (i: Invoice) => i.subMinor + i.vatMinor;
 /** Something is paid on the invoice, but not all of it (openMinor is what is left, paidMinor what is paid). */
 export { partPaid };
@@ -44,21 +46,22 @@ export const orderProfit = (o: Order) => o.totalMinor - orderCost(o);
 /** What a customer owes that is late, by how late: 1-30, 31-60, 61-90, 90+ days. What is not due yet is NOT in here (see notDue):
  *  Ben (2 Dec 2026) wants money not yet due kept apart, in grey, never in a late colour. */
 export function ages(id: string): [number, number, number, number] {
-  const x = CUSTOMER_FACTS[id];
+  const x = custFacts(id);
   const out: [number, number, number, number] = [0, 0, 0, 0];
   if (!x || x.overdueMinor <= 0) return out;
+  if (x.ages) return [...x.ages];
   out[x.daysLate > 90 ? 3 : x.daysLate > 60 ? 2 : x.daysLate > 30 ? 1 : 0] = x.overdueMinor;
   return out;
 }
 /** What a customer owes that is not due yet. */
-export const notDue = (id: string) => { const x = CUSTOMER_FACTS[id]; return x ? x.balanceMinor - x.overdueMinor : 0; };
+export const notDue = (id: string) => { const x = custFacts(id); return x ? x.balanceMinor - x.overdueMinor : 0; };
 /** The late band in words: "1–30", "31–60", "61–90", "90+". */
 export const lateBand = (days: number) => (days > 90 ? '90+' : days > 60 ? '61–90' : days > 30 ? '31–60' : '1–30');
 /** The share of the (sample) credit limit in use, in whole per cent. */
-export const limitPct = (id: string) => { const x = CUSTOMER_FACTS[id]; return x && x.limitMinor > 0 ? Math.round((x.balanceMinor / x.limitMinor) * 100) : 0; };
+export const limitPct = (id: string) => { const x = custFacts(id); return x && x.limitMinor > 0 ? Math.round((x.balanceMinor / x.limitMinor) * 100) : 0; };
 /** The three figures customers D shows on top (owed to you, late, late payers): the same numbers on every version. */
 export function owedFigures(d: Data) {
-  const xs = d.customers.map((c) => ({ c, x: CUSTOMER_FACTS[c.id] }));
+  const xs = d.customers.map((c) => ({ c, x: custFacts(c.id) }));
   const owed = xs.reduce((s, r) => s + (r.x?.balanceMinor ?? 0), 0);
   const late = xs.reduce((s, r) => s + (r.x?.overdueMinor ?? 0), 0);
   const payers = xs.filter((r) => (r.x?.overdueMinor ?? 0) > 0).sort((a, b) => (b.x?.overdueMinor ?? 0) - (a.x?.overdueMinor ?? 0)).map((r) => r.c);
@@ -102,7 +105,7 @@ export function SortTh<K extends string>({ col, s, press, label, num = false, te
 /** The age bar with its point in words under it: "EGP 21,000 late, 1–30 days" or "EGP 82,000, none late". Grey = not due yet. */
 export function AgeWords({ id, wide = false }: { id: string; wide?: boolean }) {
   const { t } = useW(SW);
-  const x = CUSTOMER_FACTS[id];
+  const x = custFacts(id);
   const bal = x?.balanceMinor ?? 0;
   const late = x?.overdueMinor ?? 0;
   const words = !bal ? t('owesNothing') : late > 0 ? t('lateRange', { amount: whole(late), days: lateBand(x?.daysLate ?? 0) }) : t('noneLate', { amount: whole(bal) });
@@ -117,7 +120,7 @@ export function AgeWords({ id, wide = false }: { id: string; wide?: boolean }) {
 /** The credit meter with its point in words: "43% of a EGP 150,000 limit". Limits are sample figures (say so near it). */
 export function CreditWords({ id }: { id: string }) {
   const { t } = useW(SW);
-  const x = CUSTOMER_FACTS[id];
+  const x = custFacts(id);
   const p = limitPct(id);
   return (
     <span className="xsl-graphw">
@@ -196,9 +199,11 @@ export function useOrderAct(go: Go, reload: () => void) {
     // Ben, 2 Dec 2026: "Ready to ship" ships in one press, for someone who may issue stock. Others still go to the stock request.
     if (o.status === 'approved' && o.requestId && canIssue) return { label: t('shipNow'), icon: 'truck', doIt: () => askShip(o, r.setMsg, reload) };
     if (o.status === 'approved') return { label: t('shipFromRequest'), icon: 'truck', doIt: () => go(o.requestId ? `/bx/stock/requests/${o.requestId}` : '/bx/stock/requests') };
-    if (o.status === 'delivered') return { label: t('openInvoice'), icon: 'file', doIt: () => go(`/bx/sales/invoices/i-${o.id}`) };
+    if (o.status === 'delivered') return { label: t('openInvoice'), icon: 'file', doIt: () => go(SAMPLE ? `/bx/sales/invoices/i-${o.id}` : invoiceLink(o)) };
     return null;
   };
+  // Real data: the invoice made from the order, else the invoices list.
+  const invoiceLink = (o: Order) => { const i = (liveSales().invoices ?? []).find((x) => x.orderId === o.id && x.status === 'issued'); return i ? `/bx/sales/invoices/${i.id}` : '/bx/sales/invoices'; };
   const cancel = (o: Order) => void r.run(() => act.cancel(o.id), t('doneCancelled', { n: o.number }));
   return { ...r, primary, cancel };
 }

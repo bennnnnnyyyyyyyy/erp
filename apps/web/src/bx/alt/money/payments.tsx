@@ -3,6 +3,9 @@ import { Icon } from '../../icons';
 import { Bars, Kpis } from '../../kit/viz';
 import { money, whole } from '../../Shell';
 import type { AltProps } from '../kit';
+import { SAMPLE } from '../../data';
+import { useLiveMoney } from '../../live/money';
+import { MoneyNote } from '../../live/MoneyNote';
 import { Head, type M, methodWord, SampleNote, Signed, To, useM } from './common';
 import { accName, accountOfCode, allPayments, daysAgo, dayKey, downloadCsv, type Payment, signed, sum, weekly } from './facts';
 
@@ -86,6 +89,7 @@ export function PaymentsD({ d, go }: AltProps) {
 // ---------- E: money in and money out side by side ----------
 export function PaymentsE({ d, go }: AltProps) {
   const m = useM();
+  useLiveMoney();
   const [days, setDays] = useState<7 | 30 | 90 | 0>(30);
   const [order, setOrder] = useState<'new' | 'big'>('new');
   const all = allPayments(d);
@@ -134,7 +138,7 @@ export function PaymentsE({ d, go }: AltProps) {
         </div>
       </section>
       <div className="xy-two">{col('in', ins, tin)}{col('out', outs, tout)}</div>
-      <SampleNote m={m} />
+      {SAMPLE ? <SampleNote m={m} /> : <MoneyNote text="realPayments" />}
     </div>
   );
 }

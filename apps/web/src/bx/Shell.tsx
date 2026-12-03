@@ -42,7 +42,7 @@ function useAddress(): [string, Go] {
 
 /** On real data (bellvox-app), pages that are still sample only stay out of the menu until they are wired to the real API. The Lab
  *  (sample build) shows everything. Remove an address here once its page reads real data. */
-export const LIVE_HIDDEN = new Set(['/bx/soon/quotes', '/bx/sales/invoices', '/bx/sales/collect', '/bx/buy/bills', '/bx/buy/topay', '/bx/money/payments', '/bx/money/bank', '/bx/reports', '/bx/settings', '/bx/soon/recent', '/bx/soon/pinned']);
+export const LIVE_HIDDEN = new Set(['/bx/soon/quotes', '/bx/settings', '/bx/soon/recent', '/bx/soon/pinned']);
 const shown = (to?: string) => SAMPLE || !to || !LIVE_HIDDEN.has(to);
 const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: string }[] = [
   { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/sales/invoices' }, { k: 'customers', to: '/bx/sales/customers' }, { k: 'whoToCall', to: '/bx/sales/collect' }] },

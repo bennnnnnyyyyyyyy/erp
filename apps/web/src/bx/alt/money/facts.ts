@@ -2,7 +2,8 @@ import type { TrialBalanceRow } from '@erp/shared';
 import { type Payment, payments } from '../../areas/money';
 import { type Bill, bills } from '../../areas/purchasing';
 import { type Invoice, invoices } from '../../areas/sales';
-import type { Data } from '../../data';
+import { type Data, SAMPLE } from '../../data';
+import { liveDocOf } from '../../live/money';
 
 // Money section, new versions: figures worked out from the sample data. The sample build keeps no bank statements; so a few bank
 // facts are fixed sample values here (marked), and "on the bank statement" is worked out by a plain rule: a cheque takes up to 15
@@ -31,6 +32,8 @@ const invDoc = (i: Invoice): Doc => ({ id: i.id, number: i.number, to: `/bx/sale
 const billDoc = (b: Bill): Doc => ({ id: b.id, number: b.number, to: `/bx/buy/bills/${b.id}`, date: b.date, due: b.due, totalMinor: b.subMinor + b.vatMinor, openMinor: b.openMinor, status: b.status, partyId: b.supplierId });
 const docIdOf = (p: Payment) => p.id.replace(/^p(in|out)-/, '');
 export function docOf(d: Data, p: Payment): Doc | undefined {
+  // On real data a payment's id is its own; the document comes from its link (bx/live/money.ts).
+  if (!SAMPLE) return liveDocOf(d, p);
   const id = docIdOf(p);
   if (p.dir === 'in') { const i = invoices(d).find((x) => x.id === id); return i ? invDoc(i) : undefined; }
   const b = bills(d).find((x) => x.id === id);
@@ -40,6 +43,7 @@ export function docOf(d: Data, p: Payment): Doc | undefined {
 export function partyDocs(d: Data, p: Payment): Doc[] {
   const doc = docOf(d, p);
   if (!doc) return [];
+  if (!SAMPLE) return p.dir === 'in' ? [doc] : bills(d).filter((b) => b.supplierId === doc.partyId).map(billDoc);
   return p.dir === 'in' ? invoices(d).filter((i) => i.customerId === doc.partyId).map(invDoc) : bills(d).filter((b) => b.supplierId === doc.partyId).map(billDoc);
 }
 

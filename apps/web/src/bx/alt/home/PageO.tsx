@@ -3,7 +3,7 @@ import { PEOPLE } from '../../data';
 import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import { type AltProps, useW } from '../kit';
-import { type Need, useDecide, useNeeds } from './common';
+import { type Need, useDecide, useNeeds, useLiveHome } from './common';
 import { CashChart, H4Frame, H4Th, H4To, type H4Tone, H4Word, useH4Sort } from './h4parts';
 import { H3Act, KIND_ICON, KIND_OF } from './h3parts';
 import { useFigures } from './ijk';
@@ -19,6 +19,7 @@ const FILTER_OF: Record<Need['kind'], Filter> = { request: 'decide', late: 'mone
 const KIND_WORD: Record<Need['kind'], keyof typeof HW4> = { request: 'kRequest', late: 'kLate', bill: 'kBill', vat: 'kVat', low: 'kLow' };
 
 export function PageO({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW4);
   const f = useFmt();
   const needs = useNeeds(d);

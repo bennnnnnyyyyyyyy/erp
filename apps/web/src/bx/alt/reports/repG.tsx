@@ -12,19 +12,19 @@ import { XW } from './words';
 // Power BI's): first a short summary in plain words, worked out from the figures; then a waterfall that shows how the total is built;
 // then what you can do about it; the figures behind the chart are folded at the end.
 
-type C = { d: Data; t: (k: keyof typeof XW, v?: Record<string, string | number>) => string; tt: ReturnType<typeof useT>['t']; ar: boolean; f: ReturnType<typeof useFmt>; go: Go };
-type Todo = { k: string; text: string; to: string; tone?: 'bad' | 'warn' };
-type Story = { lines: string[]; tone: 'ok' | 'bad' | 'info'; chartTitle: string; steps: Step[]; todo: Todo[] };
+export type C = { d: Data; t: (k: keyof typeof XW, v?: Record<string, string | number>) => string; tt: ReturnType<typeof useT>['t']; ar: boolean; f: ReturnType<typeof useFmt>; go: Go };
+export type Todo = { k: string; text: string; to: string; tone?: 'bad' | 'warn' };
+export type Story = { lines: string[]; tone: 'ok' | 'bad' | 'info'; chartTitle: string; steps: Step[]; todo: Todo[] };
 
 const abs = (m: number) => whole(Math.abs(m));
 /** Keeps the n largest steps and puts the rest in one "others" step. */
-function topN(steps: Step[], n: number, others: string): Step[] {
+export function topN(steps: Step[], n: number, others: string): Step[] {
   const sorted = [...steps].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   const rest = sorted.slice(n);
   return rest.length ? [...sorted.slice(0, n), { k: 'others', label: others, value: sum(rest, (s) => s.value) }] : sorted;
 }
 
-function story(id: RepId, c: C): Story {
+export function story(id: RepId, c: C): Story {
   const { d, t, tt, ar, f } = c;
   const dir = (p: number) => (p >= 0 ? t('rose') : t('fell'));
   switch (id) {

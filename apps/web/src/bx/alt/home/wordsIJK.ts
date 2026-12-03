@@ -18,6 +18,10 @@ export const HW2 = {
   salesDown: ['Down {n}% on last month', 'أقل {n}% من الشهر الماضي'],
   salesSame: ['The same as last month', 'مثل الشهر الماضي'],
   salesNoLast: ['No sales last month to compare', 'لا مبيعات في الشهر الماضي للمقارنة'],
+  // Real data (bellvox-app): a bill already late, a bill due today, and a figure that could not be read.
+  billLate: ['Bill from {name} is {days} days late', 'فاتورة {name} متأخرة {days} يومًا'],
+  billToday: ['Bill from {name} is due today', 'فاتورة {name} مستحقة اليوم'],
+  notRead: ['Could not be read', 'تعذّرت القراءة'],
   marginUp: ['Better than last month ({n}%)', 'أفضل من الشهر الماضي ({n}%)'],
   marginDown: ['Lower than last month ({n}%)', 'أقل من الشهر الماضي ({n}%)'],
   marginSame: ['The same as last month ({n}%)', 'مثل الشهر الماضي ({n}%)'],

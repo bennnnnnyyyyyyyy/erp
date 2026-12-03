@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type Bill, bills } from '../../areas/purchasing';
-import { figures, SUPPLIER_FACTS } from '../../data';
+import { figures, SAMPLE, SUPPLIER_FACTS } from '../../data';
+import { liveSupplierFacts, useLiveMoney } from '../../live/money';
+import { MoneyNote } from '../../live/MoneyNote';
 import { Icon } from '../../icons';
 import { money, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
@@ -22,6 +24,8 @@ const whenOf = (b: Bill): When => { const n = daysAway(b.due); return n < 0 ? 'l
 
 export function ToPayA({ d, go }: AltProps) {
   const { t, ar } = useS3();
+  // On real data the bills come from the company's books (bx/live/money.ts); the page draws again when they arrive.
+  const lv = useLiveMoney();
   const [branch, setBranch] = useState<Branch>('all');
   const all = bills(d).filter((b) => b.openMinor > 0);
   const whOf = (b: Bill) => b.po.warehouseId ?? '';
@@ -31,6 +35,9 @@ export function ToPayA({ d, go }: AltProps) {
   const order = [...open].sort((a, b) => a.due.localeCompare(b.due) || b.openMinor - a.openMinor);
   // Late and due within a week are ticked to start with.
   const [ticked, setTicked] = useState<Set<string>>(() => new Set(all.filter((b) => daysAway(b.due) <= 7).map((b) => b.id)));
+  // On real data the bills arrive after the first draw: tick the late ones and this week's then.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the live bills arrive (lv.v), not on every draw
+  useEffect(() => { if (!SAMPLE && lv.v) setTicked(new Set(bills(d).filter((b) => b.openMinor > 0 && daysAway(b.due) <= 7).map((b) => b.id))); }, [lv.v]);
   const { s, by, press } = useSort<Col>('last');
   const sup = (id: string) => d.suppliers.find((x) => x.id === id);
   const supName = (id: string) => sup(id)?.name ?? id;
@@ -51,10 +58,10 @@ export function ToPayA({ d, go }: AltProps) {
   const sids = [...new Set(open.map((b) => b.supplierId))];
   const bySup = sids.map((id) => {
     const l = open.filter((b) => b.supplierId === id);
-    return { id, n: l.length, owed: sum(l), next: [...l].sort((a, b) => a.due.localeCompare(b.due))[0]?.due ?? '', last: l.reduce((m, b) => (b.date > m ? b.date : m), ''), terms: SUPPLIER_FACTS[id]?.termsDays ?? 30 };
+    return { id, n: l.length, owed: sum(l), next: [...l].sort((a, b) => a.due.localeCompare(b.due))[0]?.due ?? '', last: l.reduce((m, b) => (b.date > m ? b.date : m), ''), terms: SAMPLE ? (SUPPLIER_FACTS[id]?.termsDays ?? 30) : liveSupplierFacts(d, id).termsDays };
   });
   type Row = (typeof bySup)[number];
-  const supRows = by(bySup, (r: Row, k) => (k === 'name' ? supName(r.id) : k === 'bills' ? r.n : k === 'owed' ? r.owed : k === 'next' ? -new Date(r.next).getTime() : k === 'terms' ? r.terms : r.last));
+  const supRows = by(bySup, (r: Row, k) => (k === 'name' ? supName(r.id) : k === 'bills' ? r.n : k === 'owed' ? r.owed : k === 'next' ? -new Date(r.next).getTime() : k === 'terms' ? (r.terms ?? -1) : r.last));
 
   return (
     <div className="bx-page bx-wide xs3-page">
@@ -163,7 +170,7 @@ export function ToPayA({ d, go }: AltProps) {
                 <td className="bx-num">{r.n}</td>
                 <td className="bx-num"><b>{whole(r.owed)}</b></td>
                 <td>{r.next ? <><Day iso={r.next} /> <span className="xs3-sub">{why(r.next)}</span></> : '—'}</td>
-                <td className="bx-num">{t('daysN', { n: r.terms })}</td>
+                <td className="bx-num">{r.terms === null ? '—' : t('daysN', { n: r.terms })}</td>
                 <td>{r.last ? <Day iso={r.last} /> : '—'}</td>
                 <td>{sp?.phone ? <TelLink phone={sp.phone} /> : '—'}</td>
               </tr>
@@ -173,7 +180,7 @@ export function ToPayA({ d, go }: AltProps) {
         </div>
         {!supRows.length ? <p className="bx-empty">{t('nothingToPay')}</p> : null}
       </section>
-      <p className="bx-small bx-muted">{t('newestFirst')} {t('sampleBills')}</p>
+      {SAMPLE ? <p className="bx-small bx-muted">{t('newestFirst')} {t('sampleBills')}</p> : <MoneyNote text="realBills" />}
     </div>
   );
 }

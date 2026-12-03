@@ -5,7 +5,7 @@ import { Bars } from '../../kit/viz';
 import { useFmt, whole } from '../../Shell';
 import { useT } from '../../words';
 import { type AltProps, useW } from '../kit';
-import { CHART_NAME, CHART_REPORT, CHARTS, type ChartKey, cuesOf, HomeChart, purchasesByMonth, stockValueOf, topOf, useDecide, useNeeds, useStored } from './common';
+import { CHART_NAME, CHART_REPORT, CHARTS, type ChartKey, cuesOf, HomeChart, purchasesByMonth, stockValueOf, topOf, useDecide, useNeeds, useStored, useLiveHome } from './common';
 import { H3Act, H3Frame, h3Urgency, KIND_ICON, KIND_OF, To, useH3Title, useH3When } from './h3parts';
 import { useChartSays } from './ijk';
 import { HW } from './words';
@@ -34,6 +34,7 @@ function windowOf(d: Data, from: number, to: number) {
 type SortKey = 'a' | 'b' | 'c' | 'd' | 'e';
 
 export function PageN({ d, go, reload }: AltProps) {
+  useLiveHome();
   const { t, ar } = useW(HW3);
   const tt = useT().t;
   const hw = useW(HW).t;
