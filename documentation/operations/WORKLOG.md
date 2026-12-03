@@ -11,6 +11,28 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 — Status documents brought up to date (Codex pre-presentation audit; no migration)
+
+**Objective.** Codex's pre-presentation readiness audit (3 Dec 2026) found that the status documents had drifted from the code and
+live. erp-master checked the findings and asked for the fixes before the demo on 4 December.
+
+**Actions Completed.**
+- `documentation/plans/checklist.md`: status summary rewritten for 3 December: migrations 001–132 on live, 133 in progress; the
+  accounting suite from Grant's review and his report list (what is live, in progress, not started); ETA sending built but waiting
+  for registration; the new UI on its own branch, not live. Details stay in this worklog and `sql/README.md`.
+- `sql/README.md`, row 132: removed the old sentence "Migration 131 (withholding tax) is on `feat/acc-wht`" (131 is live).
+- `sql/README.md`, row 126: "Not applied" changed to on live. A read-only check on 3 Dec found the 8-argument
+  `sal_record_doc_send` with `p_template_id` on live. The run was not recorded in this worklog (the entry of 2 Dec below still says
+  "not applied"; it is left as written, as history).
+- Codex's finding that this worklog ends on 12 November is wrong: the newest entries are at the top, up to 3 December. The order is
+  unchanged.
+
+**Database / System Result.** None changed. Read-only queries on live only (functions and tables of migrations 122–132, chart
+accounts per company, settings counts).
+
+**Safety Status.** Documentation only. Typecheck, tests and the documentation link check run before commit. Not verified: when and by
+whom sql/126 was applied, and whether test 123 was run on live after it.
+
 ## 2026-12-03 — Month vs month and year vs year comparisons (no migration)
 
 **Objective.** Grant's report list, report 5 (Ben, 3 Dec 2026). The income statement could already compare with the same period last
