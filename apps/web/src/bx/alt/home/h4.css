@@ -180,6 +180,3 @@
   .xh4-pbars ul { gap: 2px; }
   .xh4-pbar-v { font-size: 10px; }
 }
-/* O: the "what" column gets the room; the who column stays narrow */
-.xh4-ntable .xh4-table td:nth-child(1) { min-inline-size: 260px; }
-.xh4-ntable .xh4-table td:nth-child(2) { max-inline-size: 150px; }
