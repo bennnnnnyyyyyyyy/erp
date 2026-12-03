@@ -31,7 +31,7 @@ live. erp-master checked the findings and asked for the fixes before the demo on
 accounts per company, settings counts).
 
 **Safety Status.** Documentation only. Typecheck, tests and the documentation link check run before commit. Not verified: when and by
-whom sql/126 was applied, and whether test 123 was run on live after it.
+whom sql/126 was applied. erp-master ran test 123 on live on 3 Dec: ALL TESTS PASSED (rolled back).
 
 ## 2026-12-03 — Month vs month and year vs year comparisons (no migration)
 
