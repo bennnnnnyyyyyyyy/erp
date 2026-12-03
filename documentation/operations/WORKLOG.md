@@ -149,6 +149,24 @@ the old UI; the new UI decides the look later.
 non-cash items have no separate add-back yet (they show under their account's statement line); until year-end closing (list item 9)
 exists, profit stays in "profit not yet closed".
 
+## 2026-12-03 (late night, 3) — The new UI on real data: bank and cash, solid dialogs, faster reloads, no company picker (track-c; front end only)
+
+**Objective.** The tester's blockers on bellvox-app (Bank and cash empty three times; see-through dialogs) and the slow reload with the
+company picker after every reload.
+
+**Actions Completed.**
+- Bank and cash: the list kept its own copy of the sample chart's rule (codes starting 11); it now lists the treasury accounts with
+  their own kind. Unit test with the API's real answer shape (`bx/live/bank.test.ts`).
+- Dialogs: drawn inside the app's root, so they have a surface, a backdrop and field boxes; focus stays inside, Escape closes.
+- One short read cache for the new screens (`bx/live/cache.ts`): identical reads share one call, answers are kept 60 s, any saved
+  change empties it (`lib/api.ts` gains an empty hook the old UI never fills). Unit test `bx/live/cache.test.ts`.
+- On the live new UI, a session call that fails for a passing reason is retried before the company is forgotten (no picker after a
+  slow reload). erp-live unchanged. New purchase order rules and transfers "Asked by" names.
+
+**Database / System Result.** No SQL, no API change. bellvox-app and the Lab redeployed (78f1a58).
+
+**Safety Status.** Type check, Lab tests (435) and web tests (151) pass. Nothing pushed. Waiting for the tester's recheck.
+
 ## 2026-12-03 (late night, 2) — The new UI: every page on real data, the demo workflows, the tester's findings, Ben's Lab comments (track-c; front end only)
 
 **Objective.** Ben (3 Dec, 9 pm): every page ready on bellvox-app for a walkthrough with Grant; the demo workflows end to end; the
