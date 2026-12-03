@@ -171,7 +171,8 @@ export function ActionHost({ d, reload, fromUrl }: { d: Data; reload?: () => voi
     return () => { hosts = hosts.filter((x) => x !== id); for (const f of hsubs) f(); };
   }, []);
   useEffect(() => {
-    if (!fromUrl || SAMPLE) return;
+    // Also in the sample build when the address asks for it (?do=ask): the Lab never links there, but a picture of the dialog can.
+    if (!fromUrl) return;
     const check = () => {
       const q = new URLSearchParams(window.location.search);
       if (q.get('do') !== 'ask') return;
