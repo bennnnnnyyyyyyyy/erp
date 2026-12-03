@@ -11,6 +11,29 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 — Month vs month and year vs year comparisons (no migration)
+
+**Objective.** Grant's report list, report 5 (Ben, 3 Dec 2026). The income statement could already compare with the same period last
+year (a checkbox). Missing: comparison with the period just before (month vs month), the change, and a year laid out month by month.
+
+**Actions Completed.**
+- `packages/shared/src/accounting.ts`: `previousPeriod` (whole months give the months just before; other periods the same number of
+  days before), `changePercent` (share of the earlier amount, one decimal, null when it is zero), `monthsOfYear`. Tests in
+  `packages/shared/src/compare.test.ts`.
+- Income statement (`Statements.tsx`): "Compare with" is now a choice (nothing, the period before, the same period last year; default
+  last year as before). With a comparison, each line also shows the change and the change in %. The page also reads `?from=&to=` from
+  the address (the month links below use it).
+- API `GET /v1/accounting/statements/income-months?year=` (`format=csv`), `accounting.ledger.view`: twelve calls to the existing
+  `acc_income_statement`, one per month.
+- Old UI: Accounting → Income statement by month (`IncomeByMonth.tsx`): revenue, cost of sales, gross profit, other income, operating
+  expenses, operating profit, finance costs, income tax and net profit per month and for the year; each month opens its income
+  statement; CSV and print. Arabic drafts in its own file `apps/web/src/lib/i18nCompare.ts` (with its test); page name in `i18nNav.ts`.
+- Branch `feat/acc-compare` is stacked on `feat/acc-ageing`.
+
+**Database / System Result.** None (no migration; reads `acc_income_statement`).
+
+**Safety Status.** Read-only. Shared, API and web typecheck and tests pass locally. The balance sheet keeps its existing comparison.
+
 ## 2026-12-03 — Supplier and customer ageing (no migration)
 
 **Objective.** Grant's report list, report 4 (Ben, 3 Dec 2026): payables by age. What existed: `GET /v1/finance/open-items` (each
