@@ -74,6 +74,8 @@ export function EditPanel(props: {
   views: ReactNode; notes: ReactNode; partOnPage: (part: string) => boolean;
   /** "Choose fast" (Ben, 1 Dec 2026): every screen without a pick, one click each. */
   fast: ReactNode | null; undecided: number;
+  /** Ben's taste (Taste.tsx): thumbs and rank under each version, the screen status, keep / never rules on a part. */
+  voteFor?: (v: string) => ReactNode; status?: ReactNode; ruleFor?: (part: string, label: string, ver: string) => ReactNode;
 }) {
   const { screen, pickBase, tab, setTab, dr } = props;
   const ver = dr.draft.base;
@@ -107,12 +109,16 @@ export function EditPanel(props: {
       <div className="edit-body" role="tabpanel">
         {tab === 'fast' && props.fast ? props.fast : tab === 'versions' || (tab === 'fast' && !props.fast) ? (
           <>
+            {props.status}
             <div className="edit-shots">
               {screen.versions.map((v) => (
-                <button key={v.value} type="button" className={`shot${ver === v.value ? ' on' : ''}`} aria-pressed={ver === v.value} onClick={() => props.choose(v.value)} title={N(v.label)}>
-                  <ShotImage screenKey={screen.key} v={v.value} />
-                  <span className="shot-name">{N(v.label)}{pickBase === v.value ? ' ✓' : ''}</span>
-                </button>
+                <div key={v.value} className="shot-wrap">
+                  <button type="button" className={`shot${ver === v.value ? ' on' : ''}`} aria-pressed={ver === v.value} onClick={() => props.choose(v.value)} title={N(v.label)}>
+                    <ShotImage screenKey={screen.key} v={v.value} />
+                    <span className="shot-name">{N(v.label)}{pickBase === v.value ? ' ✓' : ''}</span>
+                  </button>
+                  {props.voteFor?.(v.value)}
+                </div>
               ))}
             </div>
             <p className="muted">{L('Click a picture to build on that version. Parts you took from other versions and your tweaks stay.')}</p>
@@ -136,6 +142,7 @@ export function EditPanel(props: {
                       <span className="muted">{here ? (n ? L('{n} open', { n }) : '') : L('Not in version {v}', { v: ver })}</span>
                     </button>
                     {props.selected === full ? <PartEditor screen={screen} id={p.id} here={here} dr={dr} openNotes={() => props.openNotes(full)} comments={n} /> : null}
+                    {props.selected === full ? props.ruleFor?.(full, N(p.label), dr.draft.parts[p.id] ?? ver) : null}
                   </li>
                 );
               })}

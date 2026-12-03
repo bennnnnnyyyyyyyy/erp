@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type Lab2Feed, addComment, pickOf, saveSpec } from './api';
+import { Board, Rules } from './Board';
 import { LAB2_SCREENS } from './parts';
 
 // Design Lab 2 index (Ben, 30 Nov 2026: "the one place for every decision"). Every question with its state: not decided, or Ben's
@@ -37,6 +38,7 @@ export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | nul
   const failed = qs !== null && qs.length === 0;
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
+  const [view, setView] = useState<'board' | 'rules' | 'questions'>(() => (new URLSearchParams(location.search).get('lab2view') as 'board' | 'rules' | 'questions' | null) ?? 'board');
 
   const decider = feed?.decider ?? '';
   const spec = (q: Lab2Question) => pickOf(feed, keyOf(q), q.id);
@@ -49,12 +51,18 @@ export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | nul
         <div className="index-head">
           <div>
             <p className="kicker">Design Lab 2</p>
-            <h1>All questions</h1>
+            <h1>{view === 'board' ? 'Decision board' : view === 'rules' ? 'My design rules' : 'All questions'}</h1>
             <p className="row"><a className="btn main" href="/?lab2walk=0">Walk through them in order</a></p>
             <p className="muted">{decider ? `${decider} decides every question. Everyone else's choice is advice.` : ''} Open a screen to use it, comment on any part and save your pick there.</p>
           </div>
           <button type="button" className="btn dark" onClick={onClose}>Close</button>
         </div>
+        <div className="chips index-views" role="tablist" aria-label="Views">
+          {([['board', 'Decision board'], ['rules', 'My design rules'], ['questions', 'All questions']] as const).map(([k, l]) => (
+            <button key={k} type="button" role="tab" className="chip" aria-selected={view === k} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>
+          ))}
+        </div>
+        {view === 'board' ? <Board feed={feed} /> : view === 'rules' ? <Rules feed={feed} me={me} setFeed={setFeed} /> : <>
         <div className="chips">
           {([['all', `All (${qs?.length ?? 0})`], ['open', `Needs ${decider}’s pick (${nOpen})`], ['picked', `${decider} picked (${(qs?.length ?? 0) - nOpen})`]] as [Filter, string][]).map(([k, l]) => (
             <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>
@@ -89,6 +97,7 @@ export function Lab2Index({ feed, me, setFeed, onClose }: { feed: Lab2Feed | nul
             ];
           })}
         </ul>
+        </>}
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import { NAMES_AR } from './l10nNames';
 import { LAB2_SCREENS } from './parts';
 
 // The Lab panel's words in Arabic (Ben, 1 Dec 2026): every L('…') text in the Lab files has its Arabic, and keeps its {places}.
-const FILES = ['Lab2.tsx', 'Edit.tsx', 'Walk.tsx'];
+const FILES = ['Lab2.tsx', 'Edit.tsx', 'Walk.tsx', 'Taste.tsx'];
 const places = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 
 describe('Lab 2 panel in Arabic', () => {

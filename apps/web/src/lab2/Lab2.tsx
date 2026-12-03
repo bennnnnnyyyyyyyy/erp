@@ -9,6 +9,7 @@ import { Views, WALKED, WALK_SCREENS, screenUrl } from './Walk';
 import { KIT_LIVE, KIT_SCREENS } from './kitScreens';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, isWhole, partLabel, screensFor, wholeOf } from './parts';
+import { RuleButtons, StatusPick, VoteRow } from './Taste';
 
 // Design Lab 2 (plan: .temp/2026-11-30-design-lab-2-plan.md; Ben's go 30 Nov 2026). A bar on the real screens of the sample build:
 //   Use      the screen works as normal.
@@ -490,6 +491,9 @@ function Lab2() {
           notes={<Panel screen={screen} ver={ver} me={isParked(screen) ? '' : me} feed={feed} comments={comments} picked={picked} setPicked={setPicked}
             setFeed={setFeed} onClose={fold} />}
           undecided={0}
+          voteFor={isParked(screen) ? undefined : (v) => <VoteRow screen={screen.key} ver={v} feed={feed} me={me} setFeed={setFeed} onErr={setMsg} />}
+          status={isParked(screen) ? undefined : <StatusPick screen={screen.key} question={screen.question} isDecider={isDecider} feed={feed} me={me} setFeed={setFeed} onErr={setMsg} />}
+          ruleFor={isParked(screen) ? undefined : (part, label, v) => <RuleButtons key={part} screen={screen.key} part={part} partLabel={label} ver={v} feed={feed} me={me} setFeed={setFeed} onErr={setMsg} />}
           fast={null} />
       ) : !frame ? edgeTab : null}
 

@@ -28,8 +28,19 @@ export type Lab2Feed = {
   advice: Record<string, Record<string, { base: string; parts?: Record<string, string>; tweaks?: Record<string, Lab2Tweak>; saved: string }>>;
   /** person -> screen -> version -> what they like and dislike in it (Ben, 30 Nov 2026). */
   notes: Record<string, Record<string, Record<string, Lab2Note>>>;
+  /** person -> votes, ranks, screen status and design rules (plan of 2 Dec 2026, pieces 1, 3, 5). Missing on an older API. */
+  taste?: Record<string, Lab2Taste>;
 };
 export type Lab2Note = { like: string; dislike: string; at: string };
+/** Where a screen stands. Final (Ben, 2 Dec 2026): the screen is decided; its parts (tiles, tables) get their own versions next. */
+export type Lab2Status = 'exploring' | 'leaning' | 'picked' | 'final';
+export type Lab2Rule = { id: string; kind: 'keep' | 'never'; text: string; why: string; on: boolean; at: string; screen?: string; part?: string; ver?: string };
+export type Lab2Taste = {
+  votes?: Record<string, Record<string, { v: 1 | -1; at: string }>>;
+  ranks?: Record<string, { order: string[]; at: string }>;
+  status?: Record<string, { s: Lab2Status; at: string }>;
+  rules?: Lab2Rule[];
+};
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(`/lab2api/${path}`, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -50,3 +61,33 @@ export const saveNote = (person: string, screen: string, ver: string, like: stri
  *  moved into Lab 2 (empty start, 30 Nov 2026), so nothing in the store has to be moved. */
 export const pickOf = (feed: Lab2Feed | null, key: string, question?: string): Lab2Spec | undefined =>
   feed?.specs[key] ?? (question && question !== key ? feed?.specs[question] : undefined);
+
+type Fed = { feed: Lab2Feed };
+export const vote = (person: string, screen: string, ver: string, v: 1 | -1 | 0) => call<Fed>('taste', { person, action: 'vote', screen, ver, v });
+export const rank = (person: string, screen: string, order: string[]) => call<Fed>('taste', { person, action: 'rank', screen, order });
+export const setStatus = (person: string, screen: string, status: Lab2Status) => call<Fed>('taste', { person, action: 'status', screen, status });
+export const addRule = (person: string, r: { kind: 'keep' | 'never'; text: string; why?: string; screen?: string; part?: string; ver?: string }) =>
+  call<Fed>('taste', { person, action: 'rule', op: 'add', ...r });
+export const ruleOp = (person: string, op: 'toggle' | 'delete', id: string) => call<Fed>('taste', { person, action: 'rule', op, id });
+
+/** A screen's status: the decider's own mark, else what the Lab knows (a pick: Picked; a rank: Leaning; nothing: Exploring). */
+export function statusOf(feed: Lab2Feed | null, key: string, question?: string): Lab2Status {
+  const t = feed?.taste?.[feed.decider];
+  const own = t?.status?.[key]?.s;
+  if (own) return own;
+  if (pickOf(feed, key, question)) return 'picked';
+  if (t?.ranks?.[key]?.order.length) return 'leaning';
+  return 'exploring';
+}
+/** The leading version: the decider's first-ranked, else the pick. */
+export const leadOf = (feed: Lab2Feed | null, key: string, question?: string) =>
+  feed?.taste?.[feed.decider]?.ranks?.[key]?.order[0] ?? pickOf(feed, key, question)?.base ?? null;
+/** Thumbs per version from everyone: { ver: { up, down } }. */
+export function votesOf(feed: Lab2Feed | null, key: string): Record<string, { up: number; down: number }> {
+  const out: Record<string, { up: number; down: number }> = {};
+  for (const t of Object.values(feed?.taste ?? {})) for (const [v, x] of Object.entries(t.votes?.[key] ?? {})) {
+    const o = (out[v] ??= { up: 0, down: 0 });
+    if (x.v > 0) o.up += 1; else o.down += 1;
+  }
+  return out;
+}
