@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
       // The live new UI (bellvox-app, real data and sign-in since 1 Dec 2026): each screen as Ben decided it, no Lab panel
       // (lab2/applySpecs.ts). Only with APP_SPECS=1 (with NEW_UI=1); every other build, including erp-live's, leaves it empty.
       'import.meta.env.VITE_APP_SPECS': JSON.stringify(process.env.APP_SPECS === '1' ? '1' : ''),
+      // The new ERP screens (bx) on real data (bellvox-app, Ben's demo of 4 Dec 2026): after sign-in, /bx is the app. Only with BX_LIVE=1;
+      // every other build, including erp-live's, leaves it empty.
+      'import.meta.env.VITE_BX_LIVE': JSON.stringify(process.env.BX_LIVE === '1' ? '1' : ''),
     },
   };
 });

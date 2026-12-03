@@ -18,6 +18,9 @@ import { newUi } from './lib/uiMode';
 
 // The new UI (lib/uiMode.ts) loads as separate chunks, only when it is switched on; the live build only runs the old UI.
 const SignInNew = lazy(() => import('./components/SignInNew').then((m) => ({ default: m.SignInNew })));
+// The new ERP screens on real data (bellvox-app, BX_LIVE=1): after sign-in and the company, /bx is the app (constant-false elsewhere).
+const bxLive = import.meta.env.VITE_BX_LIVE === '1';
+const BxApp = lazy(() => import('./bx/Shell').then((m) => ({ default: m.BxApp })));
 const ShellNew = lazy(() => import('./components/ShellNew').then((m) => ({ default: m.ShellNew })));
 
 export function App() {
@@ -101,6 +104,10 @@ export function App() {
             supabase.auth.signOut();
           },
         };
+        if (bxLive) {
+          if (!window.location.pathname.startsWith('/bx')) window.history.replaceState(null, '', '/bx');
+          return <Suspense fallback={<main className="center"><Loading /></main>}><BxApp /></Suspense>;
+        }
         return newUi ? <Suspense fallback={<main className="center"><Loading /></main>}><ShellNew {...props} /></Suspense> : <Shell {...props} />;
       })()}
     </SessionContext.Provider>

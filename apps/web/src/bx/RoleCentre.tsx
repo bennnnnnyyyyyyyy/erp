@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { SessionContext } from '../session';
 import { type ReactNode, useRef, useState } from 'react';
 import { act, BILLS_DUE, CUSTOMER_FACTS, customerOf, type Data, errText, figures, itemOf, onHand, PEOPLE, stockVerdict, useData, warehouseName } from './data';
 import { Icon, type IconName } from './icons';
@@ -92,7 +94,10 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   // The parts every version is built from (Design Lab part names: bxhome.<part>).
   const part = (id: string) => ({ 'data-part': `bxhome.${id}` });
   const person = PEOPLE[me];
-  const hello = (ar ? person?.nameAr : person?.name)?.split(' ')[0] ?? '';
+  const sess = useContext(SessionContext);
+  // On real data the greeting uses the signed-in person (their name, else the start of their email); the sample build uses its person.
+  const real = sess?.session;
+  const hello = (real ? real.name || real.email.split('@')[0] : (ar ? person?.nameAr : person?.name))?.split(' ')[0] ?? '';
   const lead = needs.length === 0 ? t('needsNone') : needs.length === 1 ? t('needsOne') : t('needsCount', { n: needs.length });
   const head = (
     <header className="bx-rc-head" {...part('head')}>

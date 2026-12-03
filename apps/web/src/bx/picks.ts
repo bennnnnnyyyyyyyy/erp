@@ -3,7 +3,7 @@
 // current favourite, not final.
 export type Ver = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L';
 export const PICKS: Record<string, Ver> = {
-  bxhome: 'A', bxorders: 'B', bxorder: 'B', bxcustomers: 'A', bxcustomer: 'B', bxinvoices: 'D', bxinvoice: 'D',
+  bxhome: 'A', bxorders: 'B', bxorder: 'B', bxcustomers: 'D', bxcustomer: 'D', bxinvoices: 'D', bxinvoice: 'D',
   bxitems: 'D', bxitem: 'B', bxonhand: 'D', bxpos: 'D', bxpo: 'D', bxsuppliers: 'D', bxsupplier: 'D', bxbill: 'B',
   bxrequests: 'D', bxrequest: 'A', bxtransfer: 'B', bxcount: 'D',
   bxpayments: 'E', bxpayment: 'F', bxbankacc: 'F', bxentries: 'F', bxentry: 'E', bxvat: 'E', bxvatmonth: 'F',

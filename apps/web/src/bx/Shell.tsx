@@ -10,6 +10,7 @@ import { areaPage, screenOfPath } from './routes';
 import { SalesOrder } from './SalesOrder';
 import { SalesOrders } from './SalesOrders';
 import { ComingNext } from './ui';
+import { SAMPLE } from './data';
 import { W } from './words';
 import { type Key, useT } from './words';
 import './bx.css';
@@ -38,6 +39,10 @@ function useAddress(): [string, Go] {
   return [path, go];
 }
 
+/** On real data (bellvox-app), pages that are still sample only stay out of the menu until they are wired to the real API. The Lab
+ *  (sample build) shows everything. Remove an address here once its page reads real data. */
+export const LIVE_HIDDEN = new Set(['/bx/soon/quotes', '/bx/sales/invoices', '/bx/sales/collect', '/bx/buy/bills', '/bx/buy/topay', '/bx/money/payments', '/bx/money/bank', '/bx/reports', '/bx/settings', '/bx/soon/recent', '/bx/soon/pinned']);
+const shown = (to?: string) => SAMPLE || !to || !LIVE_HIDDEN.has(to);
 const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: string }[] = [
   { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/sales/invoices' }, { k: 'customers', to: '/bx/sales/customers' }, { k: 'whoToCall', to: '/bx/sales/collect' }] },
   { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders', to: '/bx/buy/orders' }, { k: 'bills', to: '/bx/buy/bills' }, { k: 'suppliers', to: '/bx/buy/suppliers' }, { k: 'whoToPay', to: '/bx/buy/topay' }] },
@@ -65,10 +70,10 @@ function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folde
         <Icon name={folded === ar ? 'chevStart' : 'chevEnd'} size={16} />
       </button>
       {link('home', '/bx', 'home')}
-      {link('recent', '/bx/soon/recent', 'clock')}
-      {link('pinned', '/bx/soon/pinned', 'pin')}
+      {shown('/bx/soon/recent') ? link('recent', '/bx/soon/recent', 'clock') : null}
+      {shown('/bx/soon/pinned') ? link('pinned', '/bx/soon/pinned', 'pin') : null}
       <div className="bx-nav-rule" />
-      {NAV.map((g) => (
+      {NAV.map((g) => ({ ...g, links: g.links.filter((l) => shown(l.to)) })).filter((g) => (g.to ? shown(g.to) : g.links.length > 0)).map((g) => (
         <div key={g.area} className="bx-nav-group">
           <button type="button" className="bx-nav-link bx-nav-area" aria-expanded={open === g.area} title={folded ? t(g.area) : undefined} onClick={() => (g.to ? (go(g.to), onPick()) : folded ? (onFold(), setOpen(g.area)) : setOpen(open === g.area ? null : g.area))}>
             <Icon name={g.icon} /><span>{t(g.area)}</span>{g.links.length && !folded ? <Icon name="chevDown" size={14} className={open === g.area ? 'bx-rot' : undefined} /> : null}
@@ -76,7 +81,7 @@ function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folde
           {!folded && open === g.area ? g.links.map((l) => link(l.k, l.to, undefined, true)) : null}
         </div>
       ))}
-      <div className="bx-nav-end">{link('settings', '/bx/settings', 'gear')}</div>
+      <div className="bx-nav-end">{shown('/bx/settings') ? link('settings', '/bx/settings', 'gear') : null}</div>
     </nav>
   );
 }

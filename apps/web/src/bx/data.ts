@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { LedgerEntry, TrialBalanceRow, VatMonth } from '@erp/shared';
 import { api } from '../lib/api';
+import { demoMode } from '../lib/demo';
+
+/** Sample history (past orders, customers, purchase orders, transfers, counts, stock moves) is for the sample build and the Lab only.
+ *  On real data (bellvox-app) only the company's own rows show. */
+export const SAMPLE = demoMode;
+const ifSample = <T,>(xs: T[]): T[] => (SAMPLE ? xs : []);
 
 // Data for the new ERP screens (bx). Live data comes through the sample build's API, under the real rules. The sample build holds only
 // two sales orders and three customers, which cannot show a working list; so this layer adds a fixed sample history: earlier orders
@@ -66,9 +72,9 @@ function pastPOs(): PO[] {
 }
 export const PAST_POS = pastPOs();
 /** Supplier facts the sample build does not keep (what we owe, terms). */
-export const SUPPLIER_FACTS: Record<string, { owedMinor: number; dueSoonMinor: number; termsDays: number }> = {
+export const SUPPLIER_FACTS: Record<string, { owedMinor: number; dueSoonMinor: number; termsDays: number }> = SAMPLE ? {
   s1: { owedMinor: 2850000, dueSoonMinor: 2850000, termsDays: 30 }, s2: { owedMinor: 6860000, dueSoonMinor: 6860000, termsDays: 45 }, s3: { owedMinor: 0, dueSoonMinor: 0, termsDays: 30 },
-};
+} : {};
 /** Earlier transfers and counts (read only): the sample company starts with none. */
 export const PAST_TRANSFERS: Transfer[] = [
   { id: 'pt1', number: 'TR-008012', requesterId: 'u3', fromWarehouseId: 'w1', toWarehouseId: 'w2', reason: 'Stock for the Alexandria orders', status: 'received', createdAt: ago(6), decidedAt: ago(6, 6), dispatchedAt: ago(5), receivedAt: ago(4), lines: [{ itemId: 'i3', qty: 120 }, { itemId: 'i2', qty: 24 }], past: true },
@@ -83,7 +89,7 @@ export const PAST_COUNTS: Count[] = [
 export const poTotal = (p: PO) => p.lines.reduce((s, l) => s + l.qty * l.unitCostMinor, 0);
 
 /** Customer facts that the sample build does not hold (balance, credit limit, overdue, salesperson): fixed sample values. */
-export const CUSTOMER_FACTS: Record<string, { balanceMinor: number; overdueMinor: number; daysLate: number; limitMinor: number; salesperson: string }> = {
+export const CUSTOMER_FACTS: Record<string, { balanceMinor: number; overdueMinor: number; daysLate: number; limitMinor: number; salesperson: string }> = SAMPLE ? {
   c1: { balanceMinor: 8200000, overdueMinor: 0, daysLate: 0, limitMinor: 25000000, salesperson: 'Mona Saeed' },
   c2: { balanceMinor: 6400000, overdueMinor: 2100000, daysLate: 18, limitMinor: 15000000, salesperson: 'Karim Adel' },
   c3: { balanceMinor: 1250000, overdueMinor: 0, daysLate: 0, limitMinor: 10000000, salesperson: 'Mona Saeed' },
@@ -91,8 +97,8 @@ export const CUSTOMER_FACTS: Record<string, { balanceMinor: number; overdueMinor
   x5: { balanceMinor: 2380000, overdueMinor: 0, daysLate: 0, limitMinor: 12000000, salesperson: 'Mona Saeed' },
   x6: { balanceMinor: 960000, overdueMinor: 0, daysLate: 0, limitMinor: 6000000, salesperson: 'Layla Hassan' },
   x7: { balanceMinor: 3150000, overdueMinor: 640000, daysLate: 9, limitMinor: 9000000, salesperson: 'Karim Adel' },
-};
-export const BILLS_DUE = [
+} : {};
+export const BILLS_DUE = !SAMPLE ? [] : [
   { id: 's2', name: 'Nile Industrial Trading', amountMinor: 6860000, inDays: 2 },
   { id: 's1', name: 'Delta Packaging Supplies', amountMinor: 2850000, inDays: 5 },
 ];
@@ -160,9 +166,9 @@ export function useData() {
     ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat]) => {
       if (!live) return;
       setD({
-        orders: [...orders.map((o) => ({ ...o, past: false })), ...PAST].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        customers: [...customers, ...PAST_CUSTOMERS], items, warehouses, stock, reqs, suppliers, ledger: [...ledger, ...pastMoves(stock, ledger)].sort((a, b) => b.postedAt.localeCompare(a.postedAt)), transfers: [...transfers, ...PAST_TRANSFERS], counts: [...counts, ...PAST_COUNTS], entries, vatMonths,
-        pos: [...pos.map((p) => ({ ...p, past: false })), ...PAST_POS].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor,
+        orders: [...orders.map((o) => ({ ...o, past: false })), ...ifSample(PAST)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        customers: [...customers, ...ifSample(PAST_CUSTOMERS)], items, warehouses, stock, reqs, suppliers, ledger: [...ledger, ...ifSample(pastMoves(stock, ledger))].sort((a, b) => b.postedAt.localeCompare(a.postedAt)), transfers: [...transfers, ...ifSample(PAST_TRANSFERS)], counts: [...counts, ...ifSample(PAST_COUNTS)], entries, vatMonths,
+        pos: [...pos.map((p) => ({ ...p, past: false })), ...ifSample(PAST_POS)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor,
       });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
