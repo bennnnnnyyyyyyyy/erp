@@ -1,9 +1,12 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { act, BILLS_DUE, CUSTOMER_FACTS, customerOf, type Data, errText, figures, itemOf, onHand, PEOPLE, stockVerdict, useData, warehouseName } from './data';
 import { Icon, type IconName } from './icons';
 import { useLabChoice } from '../lib/labChoice';
 import { type Go, useFmt, whole } from './Shell';
 import { useT } from './words';
+import { useW } from './alt/kit';
+import { HW2 } from './alt/home/wordsIJK';
+import './alt/home/h3.css';
 
 // The owner's role centre (after Dynamics 365 Business Central's role centre: behaviour only). A greeting with the count of what needs
 // you; one actions bar; five key figures that open the list behind them; the "needs you" list with the decision buttons in place;
@@ -25,6 +28,8 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [chart, setChart] = useState<'sales' | 'customers'>('sales');
   const version = useLabChoice('bxhome', VERSIONS, 'A');
+  const w = useW(HW2).t;
+  const insRef = useRef<HTMLElement>(null);
   const fig = figures(d);
   const me = 'u1';
   const decide = async (id: string, n: string, a: 'approve' | 'reject') => {
@@ -61,10 +66,10 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
 
   const count = (s: string) => d.orders.filter((o) => o.status === s).length;
   const recentDelivered = d.orders.filter((o) => o.status === 'delivered' && Date.now() - new Date(o.createdAt).getTime() < 14 * 86_400_000).length;
-  const cues: { h: 'ongoingSales' | 'ongoingPurchases' | 'stockWork'; items: { k: Parameters<typeof t>[0]; n: number; to?: string; warn?: boolean }[] }[] = [
+  const cues: { h: 'ongoingSales' | 'ongoingPurchases' | 'stockWork'; items: { k: Parameters<typeof t>[0]; n: number; to?: string; warn?: boolean; bad?: boolean }[] }[] = [
     { h: 'ongoingSales', items: [{ k: 'cueOpen', n: count('open'), to: '/bx/sales/orders?view=open' }, { k: 'cueWaiting', n: count('stock_requested'), to: '/bx/sales/orders?view=waiting', warn: true }, { k: 'cueToShip', n: count('approved'), to: '/bx/sales/orders?view=ready' }, { k: 'cueToInvoice', n: recentDelivered, to: '/bx/sales/orders?view=delivered' }] },
     { h: 'ongoingPurchases', items: [{ k: 'cueToReceive', n: d.pos.filter((p) => p.status === 'ordered').length, to: '/bx/buy/orders?view=ordered' }, { k: 'cueBills', n: BILLS_DUE.length, to: '/bx/buy/bills' }] },
-    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: problems.length, warn: true, to: '/bx/stock/items?view=low' }] },
+    { h: 'stockWork', items: [{ k: 'cueRequests', n: d.reqs.filter((r) => r.status === 'submitted').length, warn: true, to: '/bx/stock/requests?view=submitted' }, { k: 'cueReady', n: d.reqs.filter((r) => r.status === 'approved').length, to: '/bx/stock/requests?view=approved' }, { k: 'cueLow', n: problems.length, bad: true, to: '/bx/stock/items?view=low' }] },
   ];
 
   // Top customers this quarter, from the orders (live and history).
@@ -77,20 +82,21 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
 
   const kpis: { label: string; value: string; sub: ReactNode; tone?: 'good' | 'bad'; to?: string }[] = [
     { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }), to: '/bx/money/bank' },
-    { label: t('salesMonth'), value: whole(fig.salesNow), sub: fig.salesChange === null ? '' : <><span className={fig.salesChange >= 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange >= 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t('vsLast')}</>, to: '/bx/sales/orders' },
+    { label: t('salesMonth'), value: whole(fig.salesNow), sub: fig.salesChange === null ? w('salesNoLast') : fig.salesChange === 0 ? w('salesSame') : <><span className={fig.salesChange > 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange > 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t('vsLast')}</>, to: '/bx/sales/orders' },
     { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/reports/income' },
-    { label: t('owedToYou'), value: whole(fig.owedIn), sub: <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span>, tone: 'bad', to: '/bx/sales/invoices' },
+    { label: t('owedToYou'), value: whole(fig.owedIn), sub: fig.overdueIn > 0 ? <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span> : w('noneLate'), tone: fig.overdueIn > 0 ? 'bad' : undefined, to: '/bx/sales/invoices' },
     { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }), to: '/bx/buy/bills' },
   ];
 
   // The parts every version is built from (Design Lab part names: bxhome.<part>).
   const part = (id: string) => ({ 'data-part': `bxhome.${id}` });
-  const hello = ar ? 'ليلى' : 'Layla';
+  const person = PEOPLE[me];
+  const hello = (ar ? person?.nameAr : person?.name)?.split(' ')[0] ?? '';
   const lead = needs.length === 0 ? t('needsNone') : needs.length === 1 ? t('needsOne') : t('needsCount', { n: needs.length });
   const head = (
     <header className="bx-rc-head" {...part('head')}>
       <div><h1 className="bx-h1">{t('hello', { name: hello })}</h1><p className="bx-lead">{lead}</p></div>
-      <span className="bx-muted bx-small">{f.date(new Date().toISOString())}</span>
+      <span className="bx-muted bx-small"><bdi>{f.date(new Date().toISOString())}</bdi></span>
     </header>
   );
   const actionList: { k: Parameters<typeof t>[0]; icon: IconName; primary?: boolean; to?: string }[] = [
@@ -101,6 +107,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     <div className="bx-cmd" role="toolbar" aria-label={t('more')} {...part('actions')}>
       {actionList.map((a) => <button key={a.k} type="button" className={a.primary ? 'bx-btn bx-btn-primary' : 'bx-btn bx-btn-ghost'} onClick={a.to ? () => go(a.to!) : undefined}><Icon name={a.icon} size={16} />{t(a.k)}</button>)}
       <span className="bx-cmd-gap" />
+      {version === 'E' ? null : <button type="button" className="bx-btn bx-btn-ghost" onClick={() => insRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Icon name="chevDown" size={16} />{t('insights')}</button>}
       <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/reports')}><Icon name="chart" size={16} />{t('allReports')}</button>
     </div>
   );
@@ -130,8 +137,9 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     </section>
   );
   const cueTile = (c: (typeof cues)[number]['items'][number]) => {
-    const inner = <><span className={`bx-cue-n${c.warn && c.n ? ' bx-cue-warn' : ''}`}>{c.n}</span><span className="bx-cue-label">{t(c.k)}</span></>;
-    return c.to ? <a key={c.k} href={c.to} className="bx-cue bx-cue-link" onClick={(e) => { e.preventDefault(); go(c.to!); }}>{inner}</a> : <div key={c.k} className="bx-cue">{inner}</div>;
+    const inner = <><span className={`bx-cue-n${c.warn && c.n ? ' bx-cue-warn' : ''}${c.bad && c.n ? ' xh3-a-cue-bad' : ''}`}>{c.n}</span><span className="bx-cue-label">{t(c.k)}</span></>;
+    const cls = `bx-cue${c.n === 0 ? ' xh3-a-cue-zero' : ''}`;
+    return c.to ? <a key={c.k} href={c.to} className={`${cls} bx-cue-link`} onClick={(e) => { e.preventDefault(); go(c.to!); }}>{inner}</a> : <div key={c.k} className={cls}>{inner}</div>;
   };
   const cueGroups = (
     <aside className="bx-cues" {...part('cues')}>
@@ -171,7 +179,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     </div>
   );
   const insights = (
-    <section className="bx-panel bx-insights" aria-labelledby="bx-ins-h" {...part('insights')}>
+    <section ref={insRef} className="bx-panel bx-insights" aria-labelledby="bx-ins-h" {...part('insights')}>
       <header className="bx-panel-head">
         <h2 id="bx-ins-h" className="bx-h2">{t('insights')}</h2>
         <span className="bx-seg" role="group" aria-label={t('view')}>
@@ -212,5 +220,5 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   } else {
     body = <>{head}{actions}{note}{kpiRow}<div className="bx-rc-grid">{needList()}{cueGroups}</div>{insights}</>;
   }
-  return <div className={`bx-page bx-rc bx-rc-${version.toLowerCase()}`}>{body}</div>;
+  return <div className={`bx-page bx-rc bx-rc-${version.toLowerCase()} xh3-a`}>{body}</div>;
 }
