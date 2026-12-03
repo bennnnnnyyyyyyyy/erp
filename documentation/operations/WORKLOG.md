@@ -11,6 +11,29 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 (afternoon) — Lab: Ben's newest comments built; votes, ranks, Final status, design rules, decision board; VAT G-I (track-c; no SQL)
+
+**Objective.** Build Ben's five newest Lab comments (2 Dec, 21:02-21:16), and pieces 1, 3 and 5 of the Lab plan
+(`.temp/2026-12-02-lab-decisions-plan.md`). Start the Accounting round.
+
+**Actions Completed.**
+- Home: A polished (same button and tile sizes, red only for bad, quiet zeros, an Insights shortcut). New Home L, M, N give
+  each tile (figures, needs you, counts, insights) other designs with A's part names, so Ben can mix any tile into A.
+- Sales: customers K (D's tiles with G's A/B/C ranking as a column and filter); invoices K (D with J's bar and F's calendar as a
+  second view). Two new pages with one version each: "Who to call today" (`/bx/sales/collect`) and "Who to pay"
+  (`/bx/buy/topay`), in the menu and in the Lab (`SINGLE` in `lab2/parts.ts`).
+- Lab (`apps/web/src/lab2`): thumbs up/down and a 1st/2nd/3rd rank under each version; a screen status (Exploring, Leaning,
+  Picked, Final; only the decider sets it; Final means its parts get their own versions next); "Keep this everywhere" and
+  "Never do this again" on a part; a "My design rules" page; a decision board as the Lab index's first view. Store:
+  `lab2:taste:<person>` through a new Lab endpoint `/lab2api/taste` (Lab site, outside the repo). Arabic for every new Lab word.
+- Accounting: critique of the picks (`.temp/track-c/critique-accounting.md`); VAT months G, H, I (one sortable table with clear
+  month states; deadline first; a chart that says its point in words).
+- Bank G joins account names with " · " (a name with a comma read as two accounts).
+
+**Database / System Result.** No SQL, no API change. Lab only (lab-release-16). The live ERP is unchanged.
+
+**Safety Status.** Type check and Lab tests pass (435). Votes, ranks and rules are kept in the Lab store; nothing touches ERP data.
+
 ## 2026-12-03 — New ERP screens: Money, 3 new versions per picked screen; one stock-verdict rule (track-c; no SQL)
 
 **Objective.** Section 5 of the round (Money): 3 new versions per screen from Ben's picks, after a critique. Also erp-master's
