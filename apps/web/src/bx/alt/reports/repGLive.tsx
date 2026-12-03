@@ -260,7 +260,7 @@ function liveStory(id: LiveId, r: LiveReports, d: Data, w: W, xt: (k: keyof type
       return {
         lines, tone: 'ok', chartTitle: say(item ? 'rByItem' : 'rByCustomer', ar, (k) => w(k)),
         steps: [
-          ...head.map((x, i) => ({ k: `${x.id}-${i}`, label: name(x), value: x.revenueMinor })),
+          ...head.map((x, i) => ({ k: `${x.id}-${i}`, label: name(x), full: name(x), value: x.revenueMinor })),
           ...(rest.length ? [{ k: 'others', label: w('lvOthers', { n: rest.length }), value: sum(rest, (x) => x.revenueMinor) }] : []),
           { k: 'tot', label: w('lvSales'), value: total, total: true },
         ],
@@ -292,7 +292,7 @@ function liveStory(id: LiveId, r: LiveReports, d: Data, w: W, xt: (k: keyof type
       return {
         lines, tone: book === target ? 'ok' : 'info', chartTitle: say('rStockValue', ar, (k) => w(k)),
         steps: [
-          ...head.map((x, i) => ({ k: `${x.itemId}-${i}`, label: x.name || x.sku || '—', value: x.bookMinor })),
+          ...head.map((x, i) => ({ k: `${x.itemId}-${i}`, label: x.name || x.sku || '—', full: x.name || x.sku || '—', value: x.bookMinor })),
           ...(rest.length ? [{ k: 'others', label: w('lvOthers', { n: rest.length }), value: sum(rest, (x) => x.bookMinor) }] : []),
           { k: 'tot', label: w('lvBookValue'), value: book, total: true },
         ],
@@ -371,6 +371,8 @@ export function RepGLive({ d, id, go }: AltProps) {
   const isAge = rep.id === 'aged' || rep.id === 'agedout';
   // The trial balance and the sales and stock lists are the report itself: their table shows open, not folded.
   const tableUp = rep.id === 'tb' || rep.id === 'bycustomer' || rep.id === 'byitem' || rep.id === 'stockvalue';
+  // The table's heading says what the table is (tester #29/#30: a sales report said "Balances today").
+  const tableHead = w(rep.id === 'bycustomer' ? 'lvEveryCustomer' : rep.id === 'byitem' ? 'lvEveryItem' : rep.id === 'stockvalue' ? 'lvEveryStock' : 'lvBalances');
   const note = isAge && r?.otherCurrencyRows ? w('lvOtherCur', { n: r.otherCurrencyRows }) : null;
   return (
     <div className="bx-page xr xr-story-page">
@@ -386,7 +388,7 @@ export function RepGLive({ d, id, go }: AltProps) {
           <Waterfall steps={s.steps} ar={ar} label={s.chartTitle} />
         </section>
       ) : null}
-      {tableUp && s.table ? <section className="bx-panel" aria-label={w('lvBalances')} data-part="bxreport.lines"><h2 className="bx-h3">{w('lvBalances')}</h2><div className="bx-tablewrap">{s.table}</div></section> : null}
+      {tableUp && s.table ? <section className="bx-panel" aria-label={tableHead} data-part="bxreport.lines"><h2 className="bx-h3">{tableHead}</h2><div className="bx-tablewrap">{s.table}</div></section> : null}
       <section className="xr-todo" aria-labelledby="xr-todo-h" data-part="bxreport.next">
         <h2 className="bx-h3" id="xr-todo-h">{xt('whatYouCanDo')}</h2>
         <ul className="xr-plain">

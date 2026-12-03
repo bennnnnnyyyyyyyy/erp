@@ -132,17 +132,20 @@ function Doc({ d, o, go, reload }: { d: Data; o: Order; go: Go; reload: () => vo
     <table className="bx-table bx-lines">
       <thead><tr><th scope="col">{t('code')}</th><th scope="col">{t('item')}</th><th scope="col" className="bx-num">{t('qty')}</th><th scope="col" className="bx-num">{t('unitPrice')}</th><th scope="col" className="bx-num">{t('vat')}</th><th scope="col" className="bx-num">{t('lineTotal')}</th></tr></thead>
       <tbody>
-        {o.lines.map((l, i) => { const it = itemOf(d, l.itemId); return <tr key={`${l.itemId}${i}`}><td className="bx-muted">{it?.sku}</td><td>{ar ? it?.nameAr : it?.name}</td><td className="bx-num">{l.qty} <span className="bx-muted">{it?.uom}</span></td><td className="bx-num">{money(l.unitPriceMinor)}</td><td className="bx-num">{om.rate === null ? '—' : `${om.rate}%`}</td><td className="bx-num">{money(l.qty * l.unitPriceMinor)}</td></tr>; })}
+        {o.lines.map((l, i) => { const it = itemOf(d, l.itemId); return <tr key={`${l.itemId}${i}`}><td className="bx-muted">{it?.sku}</td><td>{ar ? it?.nameAr : it?.name}</td><td className="bx-num">{l.qty} <span className="bx-muted">{it?.uom}</span></td><td className="bx-num">{money(l.unitPriceMinor)}</td><td className="bx-num">{(() => { const r = om.lineRates?.[i] ?? om.rate; return r === null ? '—' : `${r}%`; })()}</td><td className="bx-num">{money(l.qty * l.unitPriceMinor)}</td></tr>; })}
       </tbody>
     </table>
   );
-  const totals = (
+  const totals = (<>
     <dl className="bx-totals" {...part('totals')}>
       <div><dt>{t('subtotal')}</dt><dd>{money(om.net)}</dd></div>
       <div><dt>{t('vatAmount')}</dt><dd>{money(vat)}</dd></div>
       <div className="bx-totals-big"><dt>{t('totalWithVat')}</dt><dd>{money(om.gross)}</dd></div>
     </dl>
-  );
+    {/* Real data: a fully invoiced order shows its invoice's figures; when today's VAT would give another total, say why. */}
+    {om.invoices?.length && om.estimate && om.estimate.gross !== om.gross
+      ? <p className="bx-small bx-muted">{aw.t('fromInvoice', { n: om.invoices.join(', '), vat: money(om.vat), est: money(om.estimate.gross) })}</p> : null}
+  </>);
   // Real data: the person's name (GET /v1/core/people), never a raw id.
   const hist = orderHistory(o, ar, t);
   if (!SAMPLE && hist[0]) hist[0] = { ...hist[0], text: t('created', { who: personName(o.createdBy, ar) }) };
@@ -252,7 +255,11 @@ function NewOrder({ d, go }: { d: Data; go: Go }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const live = d.customers.filter((c) => !c.id.startsWith('x'));
-  const ok = cust && lines.some((l) => l.itemId && l.qty > 0);
+  const hasLine = lines.some((l) => l.itemId && l.qty > 0);
+  const ok = cust && hasLine;
+  // Real data: "Save the order" waits for a customer and one line with a quantity, and says why (tester #36, 3 Dec 2026). The sample
+  // build keeps its button as it was.
+  const why = SAMPLE || ok ? null : aw.t(!cust && !hasLine ? 'saveWhyBoth' : !cust ? 'saveWhyCust' : 'saveWhyLine');
   const priceOf = (l: { itemId: string }, i: number) => (SAMPLE ? PRICE[l.itemId] ?? 0 : toMinor(prices[i] ?? ''));
   const net = lines.reduce((s, l, i) => s + priceOf(l, i) * l.qty, 0);
   const itemKey = lines.map((l) => l.itemId).join(',');
@@ -287,9 +294,10 @@ function NewOrder({ d, go }: { d: Data; go: Go }) {
         <div className="bx-doc-title"><h1 className="bx-h1">{t('newOrder')}</h1></div>
       </header>
       <div className="bx-cmd" role="toolbar" aria-label={t('more')}>
-        <button type="button" className="bx-btn bx-btn-primary" disabled={busy} onClick={() => void save()}><Icon name="check" size={16} />{t('saveOrder')}</button>
+        <button type="button" className="bx-btn bx-btn-primary" disabled={busy || !!why} aria-describedby={why ? 'bx-so-why' : undefined} onClick={() => void save()}><Icon name="check" size={16} />{t('saveOrder')}</button>
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/sales/orders')}>{t('cancel')}</button>
       </div>
+      {why ? <p id="bx-so-why" className="bx-small bx-muted" role="status">{why}</p> : null}
       {err ? <p className="bx-note bx-note-bad" role="alert">{err}</p> : null}
       <div className="bx-panel">
         <Section title={t('general')}>
@@ -314,7 +322,7 @@ function NewOrder({ d, go }: { d: Data; go: Go }) {
             </tbody>
           </table>
           <button type="button" className="bx-btn bx-btn-ghost bx-addline" onClick={() => setLines([...lines, { itemId: '', qty: 1 }])}><Icon name="plus" size={16} />{t('addLine')}</button>
-          {(() => { const m = orderMoney({ totalMinor: net }); return <dl className="bx-totals"><div><dt>{t('subtotal')}</dt><dd>{money(m.net)}</dd></div><div><dt>{t('vatAmount')}</dt><dd>{money(m.vat)}</dd></div><div className="bx-totals-big"><dt>{t('totalWithVat')}</dt><dd>{money(m.gross)}</dd></div></dl>; })()}
+          {(() => { const m = orderMoney({ totalMinor: net, lines: SAMPLE ? undefined : lines.map((l, i) => ({ itemId: l.itemId, qty: l.qty, unitPriceMinor: priceOf(l, i), vatRateId: (itemOf(d, l.itemId) as { vatRateId?: string | null } | undefined)?.vatRateId ?? null })).filter((l) => l.itemId) }); return <dl className="bx-totals"><div><dt>{t('subtotal')}</dt><dd>{money(m.net)}</dd></div><div><dt>{t('vatAmount')}</dt><dd>{money(m.vat)}</dd></div><div className="bx-totals-big"><dt>{t('totalWithVat')}</dt><dd>{money(m.gross)}</dd></div></dl>; })()}
         </Section>
       </div>
     </div>

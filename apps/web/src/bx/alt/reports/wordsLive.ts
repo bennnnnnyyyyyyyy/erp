@@ -67,6 +67,9 @@ export const LW = {
   lvDebit: ['Debit', 'مدين'],
   lvCredit: ['Credit', 'دائن'],
   lvBalances: ['Balances today', 'الأرصدة اليوم'],
+  lvEveryCustomer: ['Sales per customer this year', 'المبيعات لكل عميل هذا العام'],
+  lvEveryItem: ['Sales per item this year', 'المبيعات لكل صنف هذا العام'],
+  lvEveryStock: ['Stock value per item', 'قيمة المخزون لكل صنف'],
 
   aiL1: ['Customers owe you {total}. {late} of it is late ({pct}%).', 'العملاء عليهم لك {total}. منها {late} متأخر ({pct}%).'],
   aiL1ok: ['Customers owe you {total}. None of it is late.', 'العملاء عليهم لك {total}. لا شيء منها متأخر.'],

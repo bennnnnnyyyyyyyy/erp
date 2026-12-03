@@ -135,22 +135,27 @@ function useNamer() {
     ['/bx/stock/items', 'items'], ['/bx/stock/onhand', 'stockOnHand'], ['/bx/stock/requests', 'requests'], ['/bx/money/payments', 'payments'],
     ['/bx/money/bank', 'bank'], ['/bx/reports', 'reports'], ['/bx/settings', 'settings'], ['/bx/soon/quotes', 'quotes'], ['/bx/all', 'allPages'],
   ];
-  return (v: Visit): string => {
-    if (v.title) return v.title;
-    if (v.path === '/bx' || v.path === '/bx/') return word('home');
-    const hit = BX.find(([base]) => v.path === base || v.path.startsWith(`${base}/`));
+  const isHome = (p: string) => p === '/bx' || p === '/bx/';
+  /** The part of the system a page belongs to, in words ("Bills", "Sales · Customers"); '' when unknown. Shown under the title
+   *  instead of the raw address (tester #33, 3 Dec 2026). */
+  const area = (path: string): string => {
+    if (isHome(path)) return word('home');
+    const hit = BX.find(([base]) => path === base || path.startsWith(`${base}/`));
     if (hit) return word(hit[1]);
     if (sess) {
-      const r = resolveRoute(v.path, visibleApps(sess));
+      const r = resolveRoute(path, visibleApps(sess));
       if (r?.page) return `${t(r.app.name)} · ${t(r.page.label)}`;
     }
-    return v.path;
+    return '';
   };
+  // Home's heading is a greeting ("Good evening, …"), not a name: Home is always called Home.
+  const name = (v: Visit): string => (isHome(v.path) ? word('home') : v.title || area(v.path) || v.path);
+  return { name, area };
 }
 
 function VisitTable({ rows, go, pinned, when }: { rows: Visit[]; go: Go; pinned: Visit[]; when: boolean }) {
   const { t, ar } = useW(PW);
-  const name = useNamer();
+  const { name, area } = useNamer();
   const loc = ar ? 'ar-EG-u-nu-latn' : 'en-GB';
   return (
     <div className="bx-panel bx-tablewrap">
@@ -160,9 +165,10 @@ function VisitTable({ rows, go, pinned, when }: { rows: Visit[]; go: Go; pinned:
           {rows.map((v) => {
             const isPinned = pinned.some((x) => x.path === v.path);
             const n = name(v);
+            const where = area(v.path);
             return (
               <tr key={v.path}>
-                <td><a href={v.path} onClick={(e) => { e.preventDefault(); go(v.path); }}>{n}</a><div className="bx-small bx-muted"><bdi>{v.path}</bdi></div></td>
+                <td><a href={v.path} onClick={(e) => { e.preventDefault(); go(v.path); }}>{n}</a>{where && where !== n ? <div className="bx-small bx-muted">{where}</div> : null}</td>
                 {when ? <td className="bx-small">{v.at ? new Date(v.at).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}</td> : null}
                 <td>
                   <button type="button" className="bx-btn" aria-pressed={isPinned} aria-label={t(isPinned ? 'unpinThis' : 'pinThis', { page: n })} onClick={() => togglePin({ ...v, title: v.title || n })}>

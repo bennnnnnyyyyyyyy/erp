@@ -3,7 +3,8 @@ import type { AccountLine, TreasuryAccount } from '@erp/shared';
 import { api } from '../../lib/api';
 import type { Payment } from '../areas/money';
 import type { Bill } from '../areas/purchasing';
-import { type Data, type PO, SAMPLE } from '../data';
+import { type Data, plainMemo, type PO, SAMPLE } from '../data';
+import { allPages, PAGE } from './paging';
 
 // Real money and purchasing data for the new screens on real data (bellvox-app, BX_LIVE=1; track-c L3, 3 Dec 2026). In the sample
 // build and the Lab (SAMPLE) nothing here is fetched and the pages keep their sample data. Read only: the same GET calls the old UI
@@ -44,8 +45,9 @@ const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f
 const snap = () => store;
 
 const asList = <T,>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
-async function get<T>(path: string, name: string, failed: string[]): Promise<{ rows: T[]; ok: boolean }> {
-  try { return { rows: asList<T>(await api<unknown>(path)), ok: true }; } catch { failed.push(name); return { rows: [], ok: false }; }
+/** One list; with `size`, every page of a list the API pages (?offset=, bx/live/paging.ts: payments and bills stopped at 300 / 250). */
+async function get<T>(path: string, name: string, failed: string[], size?: number): Promise<{ rows: T[]; ok: boolean }> {
+  try { return { rows: size ? await allPages<T>(path, size) : asList<T>(await api<unknown>(path)), ok: true }; } catch { failed.push(name); return { rows: [], ok: false }; }
 }
 
 /** Starts the one load of this page load (nothing in the sample build). Safe to call while drawing: it tells the pages only when the
@@ -56,10 +58,10 @@ export function ensureMoney() {
   loading = true;
   const failed: string[] = [];
   void Promise.all([
-    get<LivePay>('/v1/finance/payments', 'payments', failed),
-    get<LiveBill>('/v1/purchasing/supplier-invoices', 'bills', failed),
+    get<LivePay>('/v1/finance/payments', 'payments', failed, PAGE.payments),
+    get<LiveBill>('/v1/purchasing/supplier-invoices', 'bills', failed, PAGE.bills),
     get<OpenItem>('/v1/finance/open-items?direction=out', 'openItems', failed),
-    get<LiveInvoice>('/v1/sales/invoices', 'invoices', failed),
+    get<LiveInvoice>('/v1/sales/invoices', 'invoices', failed, PAGE.invoices),
     get<TreasuryAccount>('/v1/treasury/accounts', 'treasury', failed),
   ]).then(([p, b, o, i, t]) => {
     store = {
@@ -241,7 +243,7 @@ export function useAccountLines(treasuryId: string | undefined): AccountLine[] |
     const to = Date.now();
     api<{ lines?: AccountLine[] }>(`/v1/treasury/accounts/${treasuryId}/lines?from=${ymd(to - 365 * DAY)}&to=${ymd(to)}`)
       .then((r) => asList<AccountLine>(r?.lines), () => [] as AccountLine[])
-      .then((rows) => { lines.set(treasuryId, { state: 'ready', rows: rows.filter((l) => !l.isOpening) }); emit(); });
+      .then((rows) => { lines.set(treasuryId, { state: 'ready', rows: rows.filter((l) => !l.isOpening).map((l) => ({ ...l, memo: plainMemo(l.memo) })) }); emit(); });
   }, [treasuryId]);
   return s?.state === 'ready' ? s.rows : null;
 }

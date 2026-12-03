@@ -78,6 +78,13 @@ export function ComingNext({ page, go }: { page: Key; go: (to: string) => void }
   );
 }
 
+/** Real data: says "Loading…" while the older pages of the long lists are still being read (data.ts, bx/live/paging.ts); nothing
+ *  otherwise, and never in the sample build. */
+export function MoreNote({ d }: { d: Data | null | undefined }) {
+  const { t } = useT();
+  return d?.loadingMore ? <span className="bx-small bx-muted" role="status">{t('loading')}</span> : null;
+}
+
 export function Crumbs({ items, go }: { items: { label: string; to?: string }[]; go: (to: string) => void }) {
   const { ar } = useT();
   return (

@@ -1,7 +1,7 @@
 import type { AccountLine, LedgerEntry, ManualJournal, TrialBalanceRow, VatMonth, VatSummary } from '@erp/shared';
 import { type ReactNode, useEffect, useState } from 'react';
 import { api } from '../../../lib/api';
-import { type Data, errText, plainEntry, SAMPLE } from '../../data';
+import { type Data, errText, plainEntry, plainMemo, SAMPLE } from '../../data';
 import { type Go, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { useW } from '../kit';
@@ -98,7 +98,7 @@ export function useAccountLines(id: string) {
     if (!id) { setRows([]); return; }
     setRows(null);
     api<AccountLine[]>(`/v1/accounting/accounts/${id}/lines?from=2000-01-01`).then(
-      (x) => { linesCache.set(id, x); if (live) setRows(x); },
+      (x) => { const ls = (Array.isArray(x) ? x : []).map((l) => ({ ...l, memo: plainMemo(l.memo) })); linesCache.set(id, ls); if (live) setRows(ls); },
       (x) => { if (live) { setErr(errText(x)); setRows([]); } },
     );
     return () => { live = false; };

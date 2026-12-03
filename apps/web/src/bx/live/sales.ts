@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { api } from '../../lib/api';
+import { PAGE } from './paging';
 import { BILLS_DUE, CUSTOMER_FACTS, type Data, SAMPLE } from '../data';
 
 // Sales money on real data (bellvox-app, BX_LIVE=1): customer invoices, what is still owed on them (open items, in) and what the
@@ -89,8 +90,8 @@ function load() {
     return out;
   };
   void Promise.all([
-    getAll('/v1/sales/invoices', 200, toInvoice), get('/v1/finance/open-items?direction=in', toOpen), get('/v1/finance/open-items?direction=out', toOpen),
-    get('/v1/finance/payments', toPayment),
+    getAll('/v1/sales/invoices', PAGE.invoices, toInvoice), get('/v1/finance/open-items?direction=in', toOpen), get('/v1/finance/open-items?direction=out', toOpen),
+    getAll('/v1/finance/payments', PAGE.payments, toPayment),
   ]).then(([invoices, openIn, openOut, payments]) => {
     if (invoices === null) failedAt = Date.now();
     const currency = mostUsed([...(invoices ?? []).map((i) => i.currency), ...(openIn ?? []).map((o) => o.currency), ...(openOut ?? []).map((o) => o.currency)]);

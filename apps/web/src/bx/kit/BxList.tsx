@@ -4,7 +4,7 @@ import { ONLY_D, pick } from '../picks';
 import type { Data } from '../data';
 import { Icon, type IconName } from '../icons';
 import { type Go, money, useFmt } from '../Shell';
-import { Crumbs } from '../ui';
+import { Crumbs, MoreNote } from '../ui';
 import { type Key, useT } from '../words';
 
 // The list page of the new ERP screens (bx), shared by every area (customers, invoices, purchase orders, items…). Three versions for
@@ -111,6 +111,7 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
       <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, ...(cfg.area === cfg.title ? [] : [{ label: t(cfg.area), to: cfg.areaTo }]), { label: t(cfg.title) }]} />
       <div className="bx-list-title">
         <h1 className="bx-h1">{t(cfg.title)}</h1>
+        <MoreNote d={d} />
         {cfg.status ? (
           <label className="bx-viewpick"><span className="bx-sr">{t('view')}</span>
             <select value={st} onChange={(e) => setSt(e.target.value)}>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../../../lib/api';
 import { errText, PEOPLE } from '../../data';
 import { Icon } from '../../icons';
+import { MoreNote } from '../../ui';
 import { Spark } from '../../kit/viz';
 import { money, useFmt, whole } from '../../Shell';
 import { type AltProps, Fold } from '../kit';
@@ -274,7 +275,7 @@ export function EntriesF({ d, go }: AltProps) {
         })}
       </div>
       <div className="xa-row-between" data-part="bxentries.filters">
-        <h2 className="bx-h2">{j ? t(j.w) : t('allJournals')} <span className="bx-muted bx-small">({rows.length})</span></h2>
+        <h2 className="bx-h2">{j ? t(j.w) : t('allJournals')} <span className="bx-muted bx-small">({rows.length})</span> <MoreNote d={d} /></h2>
         <div className="xa-acts">
           {j ? <button type="button" className="bx-btn bx-btn-ghost" onClick={() => setJk(null)}><Icon name="x" size={14} />{t('allJournals')}</button> : null}
           <input className="xa-input" type="search" aria-label={t('searchEntries')} placeholder={t('searchHint')} value={q} onChange={(e) => setQ(e.target.value)} />

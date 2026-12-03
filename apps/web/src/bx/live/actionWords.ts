@@ -83,6 +83,10 @@ export const AW = {
   priceHint: ['Price per unit before VAT (suggested from the price list; you can change it)', 'سعر الوحدة قبل الضريبة (مقترح من قائمة الأسعار؛ يمكنك تغييره)'],
   priceHintIncl: ['Price per unit including VAT (suggested from the price list; you can change it)', 'سعر الوحدة شامل الضريبة (مقترح من قائمة الأسعار؛ يمكنك تغييره)'],
   needPrice: ['Each item needs a price. Type 0 if it is free.', 'كل صنف يحتاج سعرًا. اكتب 0 إن كان مجانيًا.'],
+  saveWhyCust: ['To save, choose a customer.', 'للحفظ، اختر عميلًا.'],
+  saveWhyLine: ['To save, add at least one item with a quantity.', 'للحفظ، أضف صنفًا واحدًا على الأقل بكمية.'],
+  saveWhyBoth: ['To save, choose a customer and add at least one item with a quantity.', 'للحفظ، اختر عميلًا وأضف صنفًا واحدًا على الأقل بكمية.'],
+  fromInvoice: ["These totals are from invoice {n} (VAT {vat}). Today's VAT on these prices would give {est}; the invoice keeps the VAT of the day it was issued, and it is what the customer owes.", 'هذه الإجماليات من الفاتورة {n} (الضريبة {vat}). ضريبة اليوم على هذه الأسعار تعطي {est}؛ الفاتورة تحتفظ بضريبة يوم إصدارها، وهي ما يدين به العميل.'],
   orderSaved: ['Order {n} saved. Next: ask for its stock.', 'حُفظ الأمر {n}. التالي: اطلب مخزونه.'],
   // People
   someone: ['Someone', 'شخص ما'],

@@ -6,7 +6,7 @@ import { orderMoney, useLiveBasics } from './live/actions';
 import { custFacts, useLiveSales } from './live/sales';
 import { Icon } from './icons';
 import { type Go, money, useFmt, whole } from './Shell';
-import { Crumbs, customerName, StatusBadge, StepBar, STATUS_KEY } from './ui';
+import { Crumbs, customerName, MoreNote, StatusBadge, StepBar, STATUS_KEY } from './ui';
 
 /** The order's total with VAT: the sample's 14% in the sample build; the company's own VAT basis on real data (bx/live/actions.tsx). */
 const withVat = (o: Order) => orderMoney(o).gross;
@@ -95,6 +95,7 @@ function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
       <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('sales') }, { label: t('salesOrders') }]} />
       <div className="bx-list-title">
         <h1 className="bx-h1">{t('salesOrders')}</h1>
+        <MoreNote d={d} />
         <label className="bx-viewpick">
           <span className="bx-sr">{t('view')}</span>
           <select value={view} onChange={(e) => setView(e.target.value as View)}>

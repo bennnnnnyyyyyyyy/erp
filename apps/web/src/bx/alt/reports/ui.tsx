@@ -58,7 +58,9 @@ export function Delta({ pct, upIsGood = true, plain = false }: { pct: number | n
   );
 }
 
-export type Step = { k: string; label: string; value: number; total?: boolean };
+/** `full`: a name that may be long (a customer, an item). Under its bar it is then cut to two short lines ending in "…"; the whole
+ *  name stays in the bar's hover text and in the report's table (tester #29, 3 Dec 2026: long names ran into each other). */
+export type Step = { k: string; label: string; value: number; total?: boolean; full?: string };
 /** A waterfall drawn in SVG: each step starts where the one before ended; totals stand on zero. Rises in green with +, falls in
  *  berry with −, totals in ink. Right to left in Arabic. */
 export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; label: string }) {
@@ -86,6 +88,18 @@ export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; la
     for (let i = 0; i < s.length; i++) if (s[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
     return [s.slice(0, best), s.slice(best + 1)];
   };
+  // A long name: at most two lines of 12 characters, the rest cut with "…".
+  const clip = (s: string): string[] => {
+    const max = 12, out: string[] = [];
+    for (const word of s.split(/\s+/).filter(Boolean)) {
+      const last = out[out.length - 1];
+      if (last !== undefined && `${last} ${word}`.length <= max) out[out.length - 1] = `${last} ${word}`;
+      else out.push(word);
+    }
+    const two = out.slice(0, 2).map((l) => (l.length > max ? `${l.slice(0, max - 1)}…` : l));
+    if (out.length > 2 && two[1] && !two[1].endsWith('…')) two[1] = `${two[1].length >= max ? two[1].slice(0, max - 1) : two[1]}…`;
+    return two;
+  };
   const amt = (v: number) => (Math.round(v / 100) || 0).toLocaleString('en-US');
   return (
     <div className="xr-wf-wrap">
@@ -100,11 +114,11 @@ export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; la
           const ty = below ? y(Math.min(b.from, b.to)) + 14 : y1 - 6;
           return (
             <g key={b.k}>
-              <title>{`${b.label}: ${sign}${whole(Math.abs(b.value))}`}</title>
+              <title>{`${b.full ?? b.label}: ${sign}${whole(Math.abs(b.value))}`}</title>
               <rect x={x(i) + 12} y={y1} width={W - 24} height={h} className={`xr-wf-${kind}`} rx={2} />
               {i < n - 1 ? <line className="xr-wf-link" x1={ar ? x(i) + 12 : x(i) + W - 12} x2={ar ? x(i) - 12 : x(i) + W + 12} y1={y(b.to)} y2={y(b.to)} /> : null}
               <text x={x(i) + W / 2} y={ty} textAnchor="middle" className="xr-wf-val">{sign}{amt(Math.abs(b.value))}</text>
-              <text x={x(i) + W / 2} y={H - 24} textAnchor="middle" className={`xr-wf-lab${b.total ? ' xr-wf-lab-t' : ''}`}>{lines(b.label).map((l, j) => <tspan key={l} x={x(i) + W / 2} dy={j ? 13 : 0}>{l}</tspan>)}</text>
+              <text x={x(i) + W / 2} y={H - 24} textAnchor="middle" className={`xr-wf-lab${b.total ? ' xr-wf-lab-t' : ''}`}>{(b.full ? clip(b.full) : lines(b.label)).map((l, j) => <tspan key={l} x={x(i) + W / 2} dy={j ? 13 : 0}>{l}</tspan>)}</text>
             </g>
           );
         })}

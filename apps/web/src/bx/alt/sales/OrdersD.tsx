@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Order, Status } from '../../data';
 import { Icon } from '../../icons';
 import { money, useFmt, whole } from '../../Shell';
-import { Crumbs, StatusBadge } from '../../ui';
+import { Crumbs, MoreNote, StatusBadge } from '../../ui';
 import { type AltProps, useW } from '../kit';
 import { ACTIVE, CancelOrder, custName, daysSince, facts, isActive, Lnk, Note, ORDER_FLOW, STATUS_ICON, useOrderAct, WAITS_FOR, warehouseOf, withVat } from './shared';
 import { SW } from './words';
@@ -83,6 +83,7 @@ export function OrdersD({ d, go, reload }: AltProps) {
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('sales') }, { label: t('salesOrders') }]} />
         <div className="xsl-o-title">
           <h1 className="bx-h1">{t('salesOrders')}</h1>
+          <MoreNote d={d} />
           <p className="bx-muted">{waiting.length === 1 ? t('needOne') : t('needMany', { n: waiting.length, amount: whole(waiting.reduce((s, o) => s + withVat(o), 0)) })}</p>
         </div>
       </header>

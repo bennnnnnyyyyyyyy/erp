@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import type { H, ListCfg, Tone } from '../kit/BxList';
 import { Facts, Fields, type RecCfg } from '../kit/BxRecord';
+import { plainEntry, plainMemo } from '../data';
 import { money, whole } from '../Shell';
 import { type Key, useT } from '../words';
 
@@ -20,7 +21,7 @@ function EntryLines({ id, h }: { id: string; h: H }) {
   const { t } = useT();
   const [e, setE] = useState<LedgerEntry | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { let live = true; api<LedgerEntry>(`/v1/accounting/entries/${id}`).then((x) => live && setE(x), (x) => live && setErr(String(x))); return () => { live = false; }; }, [id]);
+  useEffect(() => { let live = true; api<LedgerEntry>(`/v1/accounting/entries/${id}`).then((x) => live && setE(plainEntry(x)), (x) => live && setErr(String(x))); return () => { live = false; }; }, [id]);
   if (!e) return <p className="bx-muted">{err ? t('failed', { why: err }) : t('loading')}</p>;
   const lines = e.lines ?? [];
   const dr = lines.reduce((s, l) => s + l.debitMinor, 0); const cr = lines.reduce((s, l) => s + l.creditMinor, 0);
@@ -71,7 +72,7 @@ const kind = (k: string) => KIND[k] ?? (['kAsset', 'off'] as [Key, Tone]);
 function AccountLines({ id, h }: { id: string; h: H }) {
   const { t } = useT();
   const [rows, setRows] = useState<AccountLine[] | null>(null);
-  useEffect(() => { let live = true; api<AccountLine[]>(`/v1/accounting/accounts/${id}/lines?from=2000-01-01`).then((x) => live && setRows(x), () => live && setRows([])); return () => { live = false; }; }, [id]);
+  useEffect(() => { let live = true; api<AccountLine[]>(`/v1/accounting/accounts/${id}/lines?from=2000-01-01`).then((x) => live && setRows((Array.isArray(x) ? x : []).map((l) => ({ ...l, memo: plainMemo(l.memo) }))), () => live && setRows([])); return () => { live = false; }; }, [id]);
   if (!rows) return <p className="bx-muted">{t('loading')}</p>;
   const shown = rows.filter((r) => !r.isOpening).slice(-15).reverse();
   return shown.length ? (

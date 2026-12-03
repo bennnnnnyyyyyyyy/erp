@@ -70,16 +70,53 @@ const vatRate = (): { rate: number; incl: boolean } | null => {
   const r = vat.rates.find((x) => x.id === vat!.defaultVatRateId)?.rate;
   return typeof r === 'number' ? { rate: r, incl: vat.pricesIncludeVat } : null;
 };
-/** An order's VAT and total with VAT. The sample adds 14%; on real data the company's own basis: nothing added when prices include
- *  VAT (the VAT is inside the total) or the company is not VAT registered. */
-export function orderMoney(o: { totalMinor: number }): { net: number; vat: number; gross: number; rate: number | null } {
+export type OrderMoney = {
+  net: number; vat: number; gross: number;
+  /** The VAT rate in per cent when every line has the same one; null when unknown or mixed. */
+  rate: number | null;
+  /** Real data: each line's VAT rate (by line index), when known. */
+  lineRates?: (number | null)[];
+  /** Real data: the issued invoices these totals come from (the order is fully invoiced), and what today's VAT would have given. */
+  invoices?: string[]; estimate?: { vat: number; gross: number };
+};
+/** One amount's VAT at a rate: inside it when prices include VAT, else on top. */
+const vatIn = (minor: number, rate: number, incl: boolean) => (incl ? Math.round(minor - minor / (1 + rate / 100)) : Math.round((minor * rate) / 100));
+/** An order's VAT and total with VAT, worked out as the invoice will be. The sample adds 14%; on real data the company's own basis:
+ *  each line at its item's own VAT rate, else the company's default (sql/086, sql/092); nothing added when prices include VAT (the
+ *  VAT is inside the total) or the company is not VAT registered. A fully invoiced order shows its invoices' own figures: an invoice
+ *  keeps the VAT of the day it was issued (SO-0329 showed 2,280 while INV-0329 was 2,000: tester #8b, 3 Dec 2026). */
+export function orderMoney(o: { id?: string; totalMinor: number; lines?: { itemId: string; qty: number; unitPriceMinor: number; id?: string; vatRateId?: string | null }[] }): OrderMoney {
   if (SAMPLE) { const v = vatOf(o.totalMinor); return { net: o.totalMinor, vat: v, gross: o.totalMinor + v, rate: 14 }; }
   if (vat === undefined) queueMicrotask(loadVat);
   const b = vatRate();
-  if (!b) return { net: o.totalMinor, vat: 0, gross: o.totalMinor, rate: vat?.vatRegistered ? null : 0 };
-  if (b.incl) { const v = Math.round(o.totalMinor - o.totalMinor / (1 + b.rate / 100)); return { net: o.totalMinor - v, vat: v, gross: o.totalMinor, rate: b.rate }; }
-  const v = Math.round((o.totalMinor * b.rate) / 100);
-  return { net: o.totalMinor, vat: v, gross: o.totalMinor + v, rate: b.rate };
+  let est: OrderMoney;
+  if (!b) est = { net: o.totalMinor, vat: 0, gross: o.totalMinor, rate: vat?.vatRegistered ? null : 0 };
+  else if (o.lines?.length) {
+    const rates = o.lines.map((l) => (l.vatRateId ? vat?.rates.find((r) => r.id === l.vatRateId)?.rate ?? b.rate : b.rate));
+    const v = o.lines.reduce((s, l, i) => s + vatIn(l.qty * l.unitPriceMinor, rates[i]!, b.incl), 0);
+    const one = rates.every((r) => r === rates[0]) ? rates[0]! : null;
+    est = b.incl ? { net: o.totalMinor - v, vat: v, gross: o.totalMinor, rate: one, lineRates: rates } : { net: o.totalMinor, vat: v, gross: o.totalMinor + v, rate: one, lineRates: rates };
+  } else {
+    const v = vatIn(o.totalMinor, b.rate, b.incl);
+    est = b.incl ? { net: o.totalMinor - v, vat: v, gross: o.totalMinor, rate: b.rate } : { net: o.totalMinor, vat: v, gross: o.totalMinor + v, rate: b.rate };
+  }
+  const invs = o.id ? invoicesCovering(o as { id: string; lines?: { qty: number; id?: string }[] }) : null;
+  if (!invs) return est;
+  const all = invs.flatMap((i) => i.lines);
+  const r0 = all[0]?.taxRate;
+  return {
+    net: invs.reduce((s, i) => s + i.netMinor, 0), vat: invs.reduce((s, i) => s + i.taxMinor, 0), gross: invs.reduce((s, i) => s + i.grossMinor, 0),
+    rate: r0 !== undefined && all.every((l) => l.taxRate === r0) ? r0 : null,
+    invoices: invs.map((i) => i.number), estimate: { vat: est.vat, gross: est.gross },
+  };
+}
+/** The issued invoices of an order when together they cover every line of it (real data); null otherwise. */
+function invoicesCovering(o: { id: string; lines?: { qty: number; id?: string }[] }) {
+  const mine = (liveSales().invoices ?? []).filter((i) => i.orderId === o.id && i.status === 'issued');
+  if (!mine.length || !o.lines?.length) return null;
+  const done = new Map<string, number>();
+  for (const i of mine) for (const l of i.lines) if (l.orderLineId) done.set(l.orderLineId, (done.get(l.orderLineId) ?? 0) + l.qty);
+  return o.lines.every((l) => !l.id || (done.get(l.id) ?? 0) >= l.qty) ? mine : null;
 }
 /** Prices in the company's settings include VAT (real data; false in the sample). */
 export const pricesIncludeVat = () => !SAMPLE && vat?.pricesIncludeVat === true;
@@ -151,17 +188,35 @@ export function ActionHost({ d, reload, fromUrl }: { d: Data; reload?: () => voi
   if (first !== me.current || !c) return note;
   const close = () => setCur(null);
   const done = (x: Done) => { const k = c; setCur(null); k.ok(x); };
-  return <>{note}{createPortal(<Dialog d={d} dlg={c.dlg} close={close} done={done} />, document.body)}</>;
+  // Into the new frame's root (.bx), not <body>: the colours, the boxes of the fields and the direction (Arabic) are set on .bx, so
+  // a dialog drawn outside it had no surface and no field borders (tester #35, 3 Dec 2026).
+  const root = document.querySelector<HTMLElement>('.bx') ?? document.body;
+  return <>{note}{createPortal(<Dialog d={d} dlg={c.dlg} close={close} done={done} />, root)}</>;
 }
 
 function Dialog({ d, dlg, close, done }: { d: Data; dlg: Dlg; close: () => void; done: (x: Done) => void }) {
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLDivElement>(null);
-  useEffect(() => { first.current?.querySelector<HTMLElement>('input,select,button')?.focus(); }, []);
+  // Focus goes into the dialog and back to where it was when the dialog closes.
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) close(); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
+    const before = document.activeElement as HTMLElement | null;
+    first.current?.querySelector<HTMLElement>('input,select,button')?.focus();
+    return () => { if (before && document.contains(before)) before.focus(); };
+  }, []);
+  // Escape closes; Tab and Shift+Tab stay inside the dialog.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab' || !first.current) return;
+      const all = [...first.current.querySelectorAll<HTMLElement>('input,select,textarea,button,a[href],[tabindex]:not([tabindex="-1"])')].filter((x) => !(x as HTMLInputElement).disabled);
+      if (!all.length) return;
+      const a = all[0]!; const z = all[all.length - 1]!;
+      const inside = first.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === a || !inside)) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && (document.activeElement === z || !inside)) { e.preventDefault(); a.focus(); }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
   }, [busy, close]);
   const p = { d, busy, setBusy, close, done };
   const body = dlg.kind === 'invoice' ? <InvoiceForm {...p} o={dlg.o} /> : dlg.kind === 'pay' ? <PayForm {...p} x={dlg} />

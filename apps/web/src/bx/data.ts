@@ -3,6 +3,7 @@ import type { LedgerEntry, TreasuryAccount, TrialBalanceRow, VatMonth } from '@e
 import { api } from '../lib/api';
 import { demoMode } from '../lib/demo';
 import { ensureMoney, liveDueWeekMinor, liveLateOutMinor, liveOwedOutMinor, moneyState } from './live/money';
+import { addNew, PAGE, restPages } from './live/paging';
 import { allCustFacts, owedInKnown } from './live/sales';
 
 /** Sample history (past orders, customers, purchase orders, transfers, counts, stock moves) is for the sample build and the Lab only.
@@ -15,7 +16,7 @@ const ifSample = <T,>(xs: T[]): T[] => (SAMPLE ? xs : []);
 // and four more customers (PAST_*), marked `past: true`. Past orders open read only; every action works on the live ones.
 
 export type Status = 'open' | 'stock_requested' | 'approved' | 'delivered' | 'cancelled';
-export type Line = { itemId: string; qty: number; unitPriceMinor: number };
+export type Line = { itemId: string; qty: number; unitPriceMinor: number; /** Real data: the item's own VAT rate (null: the company's default). */ vatRateId?: string | null };
 export type Order = {
   id: string; number: string; customerId: string; warehouseId: string; status: Status; lines: Line[]; totalMinor: number;
   createdAt: string; createdBy: string; requestId: string | null; requestNumber: string | null; past: boolean;
@@ -149,11 +150,25 @@ export type Data = {
   salesSameDaysLast?: number | null;
   /** Real data only: the company's cash boxes and bank accounts (GET /v1/treasury/accounts); [] when not readable. */
   treasury?: TreasuryAccount[];
+  /** Real data only: true while the older pages of the long lists are still being read (bx/live/paging.ts). */
+  loadingMore?: boolean;
 };
 
 /** A posting memo for people: quantities the database writes with three decimals ("receipt 5640.000 PO-0162") lose the trailing
  *  zeros ("receipt 5640 PO-0162"; "1.500" reads "1.5"). Real data only; the sample memos are already plain. */
-export const plainMemo = (m: string | null): string | null => (m == null || SAMPLE ? m : m.replace(/(-?\d+)\.(\d*?)0+(?!\d)/g, (_x, a: string, b: string) => (b ? `${a}.${b}` : a)));
+const zeros = (m: string) => m.replace(/(-?\d+)\.(\d*?)0+(?!\d)/g, (_x, a: string, b: string) => (b ? `${a}.${b}` : a));
+/** The stock posting memo the database writes ("{kind} {qty} {ref}", sql/046) in words: "issue -60.000 OUT-0387" reads
+ *  "Goods issued: 60 · OUT-0387" (tester #22, 3 Dec 2026: memos were still technical). Other memos only lose the trailing zeros. */
+const STOCK_MEMO: Record<string, string> = { receipt: 'Goods received', issue: 'Goods issued', adjust: 'Stock adjusted', transfer_out: 'Moved out', transfer_in: 'Moved in', return_in: 'Returned' };
+export const plainMemo = (m: string | null): string | null => {
+  if (m == null || SAMPLE) return m;
+  const x = /^(receipt|issue|adjust|transfer_out|transfer_in|return_in) (-?\d+(?:\.\d+)?)(?: (.*))?$/.exec(m.trim());
+  if (!x) return zeros(m);
+  const n = Number(x[2]);
+  const qty = Number.isFinite(n) ? (x[1] === 'adjust' ? n : Math.abs(n)).toLocaleString('en-US', { maximumFractionDigits: 3 }) : zeros(x[2]!);
+  const ref = (x[3] ?? '').trim();
+  return `${STOCK_MEMO[x[1]!]}: ${x[1] === 'adjust' && n > 0 ? '+' : ''}${qty}${ref ? ` · ${ref}` : ''}`;
+};
 /** The same for an entry and its lines. */
 export const plainEntry = (e: LedgerEntry): LedgerEntry => (SAMPLE ? e : { ...e, memo: plainMemo(e.memo), ...(e.lines ? { lines: e.lines.map((l) => ({ ...l, memo: plainMemo(l.memo) })) } : {}) });
 
@@ -193,15 +208,39 @@ export function useData() {
       api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
       SAMPLE ? Promise.resolve([] as TreasuryAccount[]) : api<unknown>('/v1/treasury/accounts').then((x) => (Array.isArray(x) ? (x as TreasuryAccount[]) : []), () => [] as TreasuryAccount[]),
       SAMPLE ? Promise.resolve(null) : (async () => { const s = monthStart(1); const e = new Date(s.getFullYear(), s.getMonth(), Math.min(new Date().getDate(), monthEnd(1).getDate())); return leafMove(await tb(s, e), (r) => r.kind === 'revenue'); })(),
-    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat, treasuryRows, sameDays]) => {
+    ]).then(([orders0, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat, treasuryRows, sameDays]) => {
       if (!live) return;
+      // Real data: each order line carries its item's own VAT rate, so the order's VAT is worked out as its invoice will be.
+      const itemVat = new Map(items.map((i) => [i.id, (i as { vatRateId?: string | null }).vatRateId ?? null]));
+      const withItemVat = (o: Omit<Order, 'past'>): Omit<Order, 'past'> => (SAMPLE ? o : { ...o, lines: (o.lines ?? []).map((l) => ({ ...l, vatRateId: itemVat.get(l.itemId) ?? null })) });
+      const orders = orders0.map(withItemVat);
+      // Real data: the lists the API pages (?offset=) are read to the end after the first page is drawn, so every page opens at once
+      // and the lists then hold every row (tester #20, 3 Dec 2026: they stopped at 200 or 300). Pages say "Loading…" meanwhile.
+      const full = [orders.length >= PAGE.orders, reqs.length >= PAGE.requests, pos.length >= PAGE.purchaseOrders, ledger.length >= PAGE.ledger, transfers.length >= PAGE.transfers, counts.length >= PAGE.adjustments, entries.length >= PAGE.entries].some(Boolean);
       setD({
         orders: [...orders.map((o) => ({ ...o, past: false })), ...ifSample(PAST)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         // Real data: an item without an Arabic name shows its English name on Arabic pages (the column was empty: tester, 3 Dec 2026).
         // The API gives no Arabic unit name, so units stay as kept.
         customers: [...customers, ...ifSample(PAST_CUSTOMERS)], items: SAMPLE ? items : items.map((i) => ({ ...i, nameAr: i.nameAr?.trim() ? i.nameAr : i.name })), warehouses, stock, reqs, suppliers, ledger: [...ledger, ...ifSample(pastMoves(stock, ledger))].sort((a, b) => b.postedAt.localeCompare(a.postedAt)), transfers: [...transfers, ...ifSample(PAST_TRANSFERS)], counts: [...counts, ...ifSample(PAST_COUNTS)], entries: SAMPLE ? entries : entries.map(plainEntry), vatMonths,
         pos: [...pos.map((p) => ({ ...p, past: false })), ...ifSample(PAST_POS)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor, salesSameDaysLast: sameDays, treasury: treasuryRows,
+        loadingMore: !SAMPLE && full,
       });
+      if (SAMPLE || !full) return;
+      void Promise.all([
+        restPages<Omit<Order, 'past'>>('/v1/sales/orders', PAGE.orders, orders.length), restPages<Req>('/v1/inventory/requests', PAGE.requests, reqs.length),
+        restPages<PO>('/v1/purchasing/orders', PAGE.purchaseOrders, pos.length), restPages<Move>('/v1/inventory/ledger', PAGE.ledger, ledger.length),
+        restPages<Transfer>('/v1/inventory/transfers', PAGE.transfers, transfers.length), restPages<Count>('/v1/inventory/adjustments', PAGE.adjustments, counts.length),
+        restPages<LedgerEntry>('/v1/accounting/entries', PAGE.entries, entries.length),
+      ]).then(([mo, mr, mp, ml, mt, mc, me]) => {
+        if (!live) return;
+        const newest = <T extends { createdAt: string }>(xs: T[]) => xs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        setD((x) => (x ? {
+          ...x, loadingMore: false,
+          orders: newest(addNew(x.orders, mo.map((o) => ({ ...withItemVat(o), past: false })))), reqs: addNew(x.reqs, mr),
+          pos: newest(addNew(x.pos, mp.map((p) => ({ ...p, past: false })))), ledger: addNew(x.ledger, ml).sort((a, b) => b.postedAt.localeCompare(a.postedAt)),
+          transfers: addNew(x.transfers, mt), counts: addNew(x.counts, mc), entries: addNew(x.entries, me.map(plainEntry)),
+        } : x));
+      }, () => { if (live) setD((x) => (x ? { ...x, loadingMore: false } : x)); });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
   }, [tick]);
