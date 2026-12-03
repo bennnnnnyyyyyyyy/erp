@@ -68,6 +68,9 @@ function bxRecord(key: string, label: string, base: string, sample: string): Lab
   return { key, label, question: key, open: `${base}/${sample}`, match: new RegExp(`^${esc(base)}/(?!new/?$)[^/]+/?$`), versions: withAlts(key, withD(key, BX_REC_VERSIONS)), files: ['bx/kit/BxRecord.tsx'], parts: BX_REC_PARTS };
 }
 
+/** New pages of their own (3 Dec 2026: "who to call today", "who to pay"): one version until Ben asks for more. */
+export const SINGLE = new Set(['bxcollect', 'bxtopay']);
+
 export const LAB2_SCREENS: Lab2Screen[] = [
   {
     // The new ERP screens (bx, 1 Dec 2026): the Lab's front page. Only these take picks and comments; the rest is the archive.
@@ -157,6 +160,10 @@ export const LAB2_SCREENS: Lab2Screen[] = [
   bxRecord('bxreport', 'A report', '/bx/reports', 'income'),
   // Settings (Ben, 2 Dec 2026: "all 3 settings versions are shit"): designed from scratch as whole-Settings approaches (bx/alt/settings),
   // one screen for the settings home and every group in it. The kit versions A-C are in the archive below.
+  { key: 'bxcollect', label: 'Who to call today', question: 'bxcollect', open: '/bx/sales/collect', match: /^\/bx\/sales\/collect\/?$/,
+    versions: withAlts('bxcollect', []), files: ['bx/kit/BxList.tsx'], parts: BX_LIST_PARTS },
+  { key: 'bxtopay', label: 'Who to pay', question: 'bxtopay', open: '/bx/buy/topay', match: /^\/bx\/buy\/topay\/?$/,
+    versions: withAlts('bxtopay', []), files: ['bx/kit/BxList.tsx'], parts: BX_LIST_PARTS },
   { key: 'bxsettings', label: 'Settings', question: 'bxsettings', open: '/bx/settings', match: /^\/bx\/settings(\/[^/]+)?\/?$/,
     versions: withAlts('bxsettings', []), files: ['bx/alt/settings/pages.tsx'], parts: [{ id: 'title', label: 'Title' }, { id: 'groups', label: 'Setting groups' }, { id: 'edit', label: 'Where you change it' }, { id: 'preview', label: 'Live preview' }] },
   // Archive: the kit settings (A-C), moved away on 2 Dec 2026.

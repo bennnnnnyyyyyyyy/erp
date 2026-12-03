@@ -48,6 +48,8 @@ export function screenOfPath(path: string): { screen: string; id?: string } | nu
   const p = path.replace(/\/$/, '') || '/bx';
   if (p === '/bx') return { screen: 'bxhome' };
   if (p === '/bx/sales/orders') return { screen: 'bxorders' };
+  if (p === '/bx/sales/collect') return { screen: 'bxcollect' };
+  if (p === '/bx/buy/topay') return { screen: 'bxtopay' };
   const so = /^\/bx\/sales\/orders\/([^/]+)$/.exec(p)?.[1];
   if (so) return so === 'new' ? null : { screen: 'bxorder', id: so };
   const st = /^\/bx\/settings(?:\/([^/]+))?$/.exec(p);

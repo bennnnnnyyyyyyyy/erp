@@ -1,6 +1,7 @@
+import { LABELS_A2V } from './labelsA2V';
 // The accounting section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows.
-export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = {
+const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   bxentries: [
     { value: 'D', label: 'D: Business Central-style general ledger entries (one row per line) with Find entries', ar: 'D: حركات دفتر الأستاذ على طريقة Business Central (صف لكل سطر) مع البحث عن الحركات' },
     { value: 'E', label: 'E: NetSuite-style approvals first, then the posted register by month with a memo per line', ar: 'E: على طريقة NetSuite: الموافقات أولاً، ثم سجل القيود المرحلة حسب الشهر مع بيان لكل سطر' },
@@ -32,3 +33,8 @@ export const LABELS: Record<string, { value: string; label: string; ar: string }
     { value: 'F', label: 'F: Odoo-style tax closing checklist with the closing entry shown', ar: 'F: قائمة إقفال الضريبة على طريقة Odoo مع عرض قيد الإقفال' },
   ],
 };
+
+const ROUND2 = [LABELS_A2V];
+export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
+  [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
+);

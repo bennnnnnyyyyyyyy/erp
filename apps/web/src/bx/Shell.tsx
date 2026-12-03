@@ -39,8 +39,8 @@ function useAddress(): [string, Go] {
 }
 
 const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: string }[] = [
-  { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/sales/invoices' }, { k: 'customers', to: '/bx/sales/customers' }] },
-  { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders', to: '/bx/buy/orders' }, { k: 'bills', to: '/bx/buy/bills' }, { k: 'suppliers', to: '/bx/buy/suppliers' }] },
+  { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/sales/invoices' }, { k: 'customers', to: '/bx/sales/customers' }, { k: 'whoToCall', to: '/bx/sales/collect' }] },
+  { area: 'purchasing', icon: 'cart', links: [{ k: 'purchaseOrders', to: '/bx/buy/orders' }, { k: 'bills', to: '/bx/buy/bills' }, { k: 'suppliers', to: '/bx/buy/suppliers' }, { k: 'whoToPay', to: '/bx/buy/topay' }] },
   { area: 'stock', icon: 'box', links: [{ k: 'items', to: '/bx/stock/items' }, { k: 'stockOnHand', to: '/bx/stock/onhand' }, { k: 'requests', to: '/bx/stock/requests' }, { k: 'transfers', to: '/bx/stock/transfers' }, { k: 'counts', to: '/bx/stock/counts' }] },
   { area: 'money', icon: 'coin', links: [{ k: 'payments', to: '/bx/money/payments' }, { k: 'bank', to: '/bx/money/bank' }] },
   { area: 'accounting', icon: 'book', links: [{ k: 'journal', to: '/bx/acc/entries' }, { k: 'trialBalance', to: '/bx/acc/accounts' }, { k: 'vatMonths', to: '/bx/acc/vat' }] },

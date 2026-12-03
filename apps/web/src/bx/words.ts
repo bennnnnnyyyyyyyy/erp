@@ -20,6 +20,8 @@ export const W = {
   quotes: ['Quotes', 'عروض الأسعار'],
   invoices: ['Invoices', 'الفواتير'],
   customers: ['Customers', 'العملاء'],
+  whoToCall: ['Who to call today', 'بمن تتصل اليوم'],
+  whoToPay: ['Who to pay', 'لمن تدفع'],
   purchaseOrders: ['Purchase orders', 'أوامر الشراء'],
   suppliers: ['Suppliers', 'الموردون'],
   bills: ['Supplier bills', 'فواتير الموردين'],

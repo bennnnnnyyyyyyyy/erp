@@ -1,3 +1,4 @@
+import { LABELS_S3 } from './labelsS3';
 import { LABELS_C2 } from './labelsC2';
 import { LABELS_I2 } from './labelsI2';
 import { LABELS_O2 } from './labelsO2';
@@ -37,7 +38,7 @@ const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
 };
 
 /** Round 1 plus round 2 (from Ben's picks). */
-const ROUND2 = [LABELS_O2, LABELS_C2, LABELS_I2];
+const ROUND2 = [LABELS_O2, LABELS_C2, LABELS_I2, LABELS_S3];
 export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
   [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
 );

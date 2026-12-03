@@ -9,7 +9,7 @@ import { ALT_PAGES } from './pages';
 
 type Letter = (typeof LETTERS)[number];
 /** The version a screen opens on outside the Lab, for screens whose old versions were all moved away. */
-const FIRST: Record<string, Letter> = { bxsettings: 'D' };
+const FIRST: Record<string, Letter> = { bxsettings: 'D', bxcollect: 'A', bxtopay: 'A' };
 
 /** Shows a screen's new version when one is chosen; else the page that was there (children). */
 export function AltGate({ screen, id, go, children }: { screen: string; id?: string; go: Go; children: ReactNode }) {

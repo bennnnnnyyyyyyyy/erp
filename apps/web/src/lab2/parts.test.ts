@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LAB2_SCREENS, partLabel, screensFor } from './parts';
+import { LAB2_SCREENS, SINGLE, partLabel, screensFor } from './parts';
 import { ONLY_D } from '../bx/picks';
 
 // Design Lab 2: a comment is stored against a part's name, so the names in parts.ts and the names on the screens must match exactly.
@@ -33,7 +33,7 @@ describe('Design Lab 2 parts', () => {
   it('screen keys are unique and every screen has versions', () => {
     expect(new Set(LAB2_SCREENS.map((s) => s.key)).size).toBe(LAB2_SCREENS.length);
     // Screens Ben kept to D alone (ONLY_D) have one version; every other screen has a choice.
-    for (const s of LAB2_SCREENS) expect(s.versions.length).toBeGreaterThan(ONLY_D.has(s.key) ? 0 : 1);
+    for (const s of LAB2_SCREENS) expect(s.versions.length).toBeGreaterThan(ONLY_D.has(s.key) || SINGLE.has(s.key) ? 0 : 1);
     // Kept to D (A-C nuked): D first, then only the new versions.
     for (const k of ONLY_D) { const v = LAB2_SCREENS.find((s) => s.key === k)?.versions.map((x) => x.value) ?? []; expect(v[0]).toBe('D'); expect(v.some((x) => ['A', 'B', 'C'].includes(x))).toBe(false); }
   });

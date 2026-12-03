@@ -1,3 +1,4 @@
+import { PAGES_S3 } from './pagesS3';
 import type { AltPage } from '../kit';
 import { CustomerD } from './CustomerD';
 import { CustomerE } from './CustomerE';
@@ -30,10 +31,13 @@ import './ci.css';
 const ALL: Record<string, Record<string, AltPage>> = {
   bxorders: { D: OrdersD, E: OrdersE, F: OrdersF, ...PAGES_O2.bxorders },
   bxorder: { D: OrderD, E: OrderE, F: OrderF, ...PAGES_O2.bxorder },
-  bxcustomers: { E: CustomersE, F: CustomersF, G: CustomersG, ...PAGES_C2.bxcustomers },
+  bxcustomers: { E: CustomersE, F: CustomersF, G: CustomersG, ...PAGES_C2.bxcustomers, ...PAGES_S3.bxcustomers },
   bxcustomer: { D: CustomerD, E: CustomerE, F: CustomerF, ...PAGES_C2.bxcustomer },
-  bxinvoices: { E: InvoicesE, F: InvoicesF, G: InvoicesG, ...PAGES_I2.bxinvoices },
+  bxinvoices: { E: InvoicesE, F: InvoicesF, G: InvoicesG, ...PAGES_I2.bxinvoices, ...PAGES_S3.bxinvoices },
   bxinvoice: { E: InvoiceE, F: InvoiceF, G: InvoiceG, ...PAGES_I2.bxinvoice },
+  // 3 Dec: Ben's "I on another page, and one for who I owe": two pages of their own (one version each).
+  bxcollect: { ...PAGES_S3.bxcollect },
+  bxtopay: { ...PAGES_S3.bxtopay },
 };
 
 /** Every sales order page (list and record) gets the Ship now confirm (Ben, 2 Dec 2026: ready to ship ships in one press). */

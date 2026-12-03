@@ -3,6 +3,8 @@
 import { ALT_LABELS } from '../bx/alt/labels';
 
 export const NAMES_AR: Record<string, string> = {
+  'Who to call today': 'بمن تتصل اليوم',
+  'Who to pay': 'لمن تدفع',
   '"Add an item" box': 'خانة «أضف صنفًا»',
   '"Alert me when" button': 'زر «نبّهني عندما»',
   '"All pages" button': 'زر «كل الصفحات»',
