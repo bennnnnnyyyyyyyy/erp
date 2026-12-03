@@ -58,7 +58,9 @@ const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\/]/g, (m) => `\\${m}`);
 const WITH_D = new Set(['bxitems', 'bxonhand', 'bxrequests', 'bxcustomers', 'bxinvoices', 'bxinvoice', 'bxpos', 'bxpo', 'bxsuppliers', 'bxsupplier', 'bxreports', 'bxreport']);
 const D_VERSION = { value: 'D', label: 'D: Designed for this page' };
 // Screens Ben kept to D alone (ONLY_D, bx/picks.ts) offer only D.
-const withD = (key: string, v: { value: string; label: string }[]) => (ONLY_D.has(key) ? [D_VERSION] : WITH_D.has(key) ? [...v, D_VERSION] : v);
+/** Versions Ben asked to replace (2 Dec 2026, accounts: "I like D and F, replace A and B"): hidden from the Lab list. */
+const HIDDEN: Record<string, string[]> = { bxaccounts: ['A', 'B'] };
+const withD = (key: string, v: { value: string; label: string }[]) => (ONLY_D.has(key) ? [D_VERSION] : WITH_D.has(key) ? [...v, D_VERSION] : v).filter((x) => !HIDDEN[key]?.includes(x.value));
 /** A screen's new versions (bx/alt, Ben 2 Dec 2026: three new, ERP-informed versions per screen), after the ones it had. */
 const withAlts = (key: string, v: { value: string; label: string }[]) => [...v, ...(ALT_LABELS[key] ?? []).map(({ value, label }) => ({ value, label }))];
 function bxList(key: string, label: string, base: string): Lab2Screen {
