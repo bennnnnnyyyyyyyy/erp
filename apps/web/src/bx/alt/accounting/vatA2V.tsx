@@ -21,10 +21,10 @@ type K = keyof typeof W;
 const trail = (t: (k: K) => string) => [{ label: t('accounting'), to: '/bx/acc/entries' }, { label: t('vatMonths') }];
 
 /** One state per month, in words that do not mislead: a credit month or an empty month is not "Paid". */
-function stateOf(v: VatMonth): [K, Tone] {
+function stateOf(v: VatMonth, toPay: number): [K, Tone] {
   const s = vatStep(v);
   if (s === 'paid' && v.ledgerDueMinor < 0) return ['stCredit', 'info'];
-  if (s === 'paid' && v.ledgerDueMinor === 0) return ['stNothing', 'done'];
+  if (s === 'paid' && toPay === 0) return ['stNothing', 'done'];
   return VSTEP[s] as [WKey & K, Tone];
 }
 const needs = (v: VatMonth) => { const s = vatStep(v); return s === 'file' || s === 'pay'; };
@@ -80,13 +80,14 @@ function VatTable({ d, go }: Pick<AltProps, 'd' | 'go'>) {
             <SortTh col="out" s={s} press={press} label={t('onSales')} num />
             <SortTh col="in" s={s} press={press} label={t('onBuys')} num />
             <SortTh col="net" s={s} press={press} label={t('net')} num />
-            <SortTh col="pay" s={s} press={press} label={t('toPay')} num />
+            <SortTh col="pay" s={s} press={press} label={t('dueAfterCredit')} num />
             <SortTh col="due" s={s} press={press} label={t('dueBy')} />
           </tr></thead>
           <tbody>
             {rows.map((v) => {
-              const [w, tone] = stateOf(v);
               const cc = c.get(v.month);
+              const [w, tone] = stateOf(v, cc?.toPay ?? 0);
+              const running = vatStep(v) === 'open';
               const late = needs(v) && daysTo(v.returnDueOn) < 0;
               return (
                 <tr key={v.month} className={needs(v) ? 'xa2v-needs' : undefined}>
@@ -95,14 +96,14 @@ function VatTable({ d, go }: Pick<AltProps, 'd' | 'go'>) {
                   <td className="bx-num">{whole(v.ledgerOutputMinor)}</td>
                   <td className="bx-num">{whole(v.ledgerInputMinor)}</td>
                   <td className="bx-num">{v.ledgerDueMinor < 0 ? <span>{whole(-v.ledgerDueMinor)} {t('creditWord')}</span> : whole(v.ledgerDueMinor)}{cc?.creditIn && v.ledgerDueMinor > 0 ? <small className="xa2v-sub">{t('creditIn')}: {whole(Math.min(cc.creditIn, v.ledgerDueMinor))}</small> : null}</td>
-                  <td className="bx-num">{cc?.toPay ? <b>{whole(cc.toPay)}</b> : <span className="bx-muted">—</span>}</td>
+                  <td className="bx-num">{running ? <span className="bx-muted">{whole(cc?.toPay ?? 0)}<small className="xa2v-sub">{t('soFar')}</small></span> : cc?.toPay ? <b>{whole(cc.toPay)}</b> : <span className="bx-muted">—</span>}</td>
                   <td>{vatStep(v) === 'open' ? <span className="bx-muted">{t('afterMonthEnds')}</span> : <>{f.date(v.returnDueOn)}{late ? <span className="xa-bad bx-small"> · {t('late')}</span> : null}</>}</td>
                 </tr>
               );
             })}
             {!rows.length ? <tr><td colSpan={7} className="bx-muted">{t('nothingFound')}</td></tr> : null}
           </tbody>
-          <tfoot><tr><td colSpan={2}>{t('total')}</td><td className="bx-num">{whole(sum((v) => v.ledgerOutputMinor))}</td><td className="bx-num">{whole(sum((v) => v.ledgerInputMinor))}</td><td className="bx-num">{whole(sum((v) => v.ledgerDueMinor))}</td><td className="bx-num">{whole(sum((v) => c.get(v.month)?.toPay ?? 0))}</td><td /></tr></tfoot>
+          <tfoot><tr><td colSpan={2}>{t('total')}</td><td className="bx-num">{whole(sum((v) => v.ledgerOutputMinor))}</td><td className="bx-num">{whole(sum((v) => v.ledgerInputMinor))}</td><td className="bx-num">{whole(sum((v) => v.ledgerDueMinor))}</td><td className="bx-num">{whole(sum((v) => (vatStep(v) === 'open' ? 0 : c.get(v.month)?.toPay ?? 0)))}</td><td /></tr></tfoot>
         </table>
       </div>
       <p className="bx-small bx-muted">{t('creditNote')}</p>
@@ -172,7 +173,7 @@ export function VatI({ d, go }: AltProps) {
   const asc = [...d.vatMonths].sort((a, b) => a.month.localeCompare(b.month));
   const max = Math.max(1, ...asc.map((v) => Math.max(v.ledgerOutputMinor, v.ledgerInputMinor)));
   const more = asc.filter((v) => v.ledgerOutputMinor > v.ledgerInputMinor).length;
-  const big = [...asc].sort((a, b) => b.ledgerDueMinor - a.ledgerDueMinor)[0];
+  const big = asc.filter((v) => vatStep(v) !== 'open').sort((a, b) => b.ledgerDueMinor - a.ledgerDueMinor)[0];
   const credits = asc.filter((v) => v.ledgerDueMinor < 0);
   const H = 160, BW = 14, GAP = 18, colW = BW * 2 + GAP;
   return (

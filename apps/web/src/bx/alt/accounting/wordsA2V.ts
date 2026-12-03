@@ -1,7 +1,9 @@
 // Words for the lead's VAT months pages of round 2 (VAT G-I): English and Arabic; {x} marks a value.
 export const A2VW = {
   stCredit: ['Credit carried', 'رصيد مرحَّل'],
-  stNothing: ['Nothing due', 'لا شيء مستحق'],
+  stNothing: ['Nothing to pay', 'لا شيء للسداد'],
+  soFar: ['so far', 'حتى الآن'],
+  dueAfterCredit: ['Due after credit', 'المستحق بعد الرصيد'],
   month: ['Month', 'الشهر'],
   onSales: ['VAT on sales', 'ضريبة المبيعات'],
   onBuys: ['VAT on purchases', 'ضريبة المشتريات'],
@@ -15,7 +17,7 @@ export const A2VW = {
   allMonths: ['All months', 'كل الشهور'],
   onlyNeeds: ['Only what needs you', 'فقط ما يحتاجك'],
   total: ['Total', 'الإجمالي'],
-  creditNote: ['A credit month carries its credit to the next months; a month with tax due uses it first.', 'شهر الرصيد يرحّل رصيده إلى الشهور التالية؛ والشهر الذي عليه ضريبة يستخدمه أولًا.'],
+  creditNote: ['A credit month carries its credit to the next months; a month with tax due uses it first. "Nothing to pay": the credit covered the month. The running month is "so far" and not in the total.', 'شهر الرصيد يرحّل رصيده إلى الشهور التالية؛ والشهر الذي عليه ضريبة يستخدمه أولًا. "لا شيء للسداد": غطّى الرصيد الشهر. الشهر الجاري "حتى الآن" وليس في الإجمالي.'],
   // H
   hTitle: ['VAT: what is due and when', 'ضريبة القيمة المضافة: ما المستحق ومتى'],
   hNone: ['Nothing is due. The next return is for {month}, due {date}.', 'لا شيء مستحق. الإقرار التالي عن {month}، مستحق {date}.'],
