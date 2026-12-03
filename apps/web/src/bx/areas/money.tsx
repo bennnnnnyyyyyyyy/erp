@@ -1,6 +1,6 @@
 import type { TrialBalanceRow } from '@erp/shared';
 import { type Data, SAMPLE } from '../data';
-import { livePayments, useLiveMoney } from '../live/money';
+import { livePayments, LiveSync, useLiveMoney } from '../live/money';
 import { MoneyNote } from '../live/MoneyNote';
 import type { H, ListCfg, Tone } from '../kit/BxList';
 import { Facts, Fields, type RecCfg } from '../kit/BxRecord';
@@ -87,6 +87,8 @@ export const paymentRecord: RecCfg<Payment> = {
 export const bankList: ListCfg<TrialBalanceRow> = {
   key: 'bxbank', title: 'bank', area: 'money', areaTo: '/bx/money/payments',
   rows: (d) => accountsOf(d), id: (r) => r.accountId, search: (r) => `${r.code} ${r.name} ${r.nameAr ?? ''}`,
+  // On real data the accounts come from the treasury list, which loads after the page: draw again when it arrives.
+  band: SAMPLE ? undefined : (_rows, h) => <LiveSync reload={h.reload} />,
   cols: [
     { k: 'name', label: 'account', get: (r, h) => accName(h, r, r.code), sort: (r) => r.name },
     { k: 'code', label: 'code', get: (r) => r.code, muted: true },

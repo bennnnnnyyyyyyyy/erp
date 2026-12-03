@@ -187,9 +187,18 @@ export function useData() {
 export function cashRows(d: Data): TrialBalanceRow[] {
   const leaf = d.tbAll.filter((r) => r.isLeaf && r.kind === 'asset');
   if (SAMPLE) return leaf.filter((r) => r.code.startsWith('11'));
-  const ids = new Set(moneyState().treasury.map((t) => t.ledgerAccountId));
-  const byTreasury = leaf.filter((r) => ids.has(r.accountId));
-  if (byTreasury.length) return byTreasury;
+  const treasury = moneyState().treasury;
+  if (treasury.length) {
+    // One row per ledger account behind the treasury accounts; an account the trial balance does not list yet (no movement) still
+    // shows, with the treasury's own balance.
+    const out = new Map<string, TrialBalanceRow>();
+    for (const t of treasury) {
+      if (out.has(t.ledgerAccountId)) continue;
+      const r = leaf.find((x) => x.accountId === t.ledgerAccountId);
+      out.set(t.ledgerAccountId, r ?? { accountId: t.ledgerAccountId, code: t.code, name: t.name, nameAr: t.nameAr, kind: 'asset', parentId: null, isLeaf: true, currency: t.currency, openingMinor: 0, debitMinor: 0, creditMinor: 0, closingMinor: Number(t.balanceMinor) || 0 });
+    }
+    return [...out.values()];
+  }
   return leaf.filter((r) => /cash|bank|safe|نقد|بنك|خزين|صندوق/i.test(`${r.name} ${r.nameAr ?? ''}`));
 }
 
