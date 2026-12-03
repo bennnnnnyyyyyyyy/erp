@@ -1,8 +1,8 @@
 // Words for the lead's Settings versions of round 2 (G, H, I): English and Arabic; {x} marks a value.
 export const S2W = {
   stillMissing: ['Still missing: {what}', 'ما زال ناقصًا: {what}'],
-  missingN: ['Missing: {n}', 'ناقص: {n}'],
-  doneWhen: ['This step is done by itself once {what} is filled in.', 'تكتمل هذه الخطوة وحدها عند إدخال {what}.'],
+  notDone: ['Not done yet', 'لم يكتمل بعد'],
+  doneWhen: ['This step is done by itself once nothing above is missing.', 'تكتمل هذه الخطوة وحدها عندما لا ينقص شيء مما بالأعلى.'],
   leftN: ['Left to do: {n}', 'متبقٍ: {n}'],
   leftTitle: ['What is left', 'ما تبقى'],
   doneN: ['Done steps: {n}', 'خطوات منتهية: {n}'],

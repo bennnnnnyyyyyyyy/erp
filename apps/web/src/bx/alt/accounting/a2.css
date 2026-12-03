@@ -115,3 +115,5 @@ button.xa2-eqpart[aria-pressed='true'] { border-color: var(--bx-ink); box-shadow
   .xa2-monthnav .xa-fld { min-inline-size: 0; flex: 1; }
   .xa2-plain-head { font-size: 17px; line-height: 24px; }
 }
+/* Entry G's lines table needs the full width at 1360 px with the menu open: the side panel goes under it below 1500 px. */
+@media (max-width: 1500px) { .xa2-split { grid-template-columns: minmax(0, 1fr); } }

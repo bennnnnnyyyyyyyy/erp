@@ -64,14 +64,14 @@ export const SettingsG: AltPage = (p) => {
         <button type="button" className="xs-step-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.k)}>
           <span className="xs-step-no" aria-hidden="true">{d ? '✓' : STEPS.indexOf(x) + 1}</span>
           <span className="xs-step-title"><b>{w.t(x.title)}</b>{!isOpen ? <span className="bx-small bx-muted">{m.length ? w.t('stillMissing', { what: m.join(', ') }) : w.t(x.why)}</span> : null}</span>
-          {d ? <Status tone="ok">{w.t('done')}</Status> : <Status tone="warn">{w.t('missingN', { n: m.length || 1 })}</Status>}
+          {d ? <Status tone="ok">{w.t('done')}</Status> : <Status tone="warn">{w.t('notDone')}</Status>}
         </button>
         {isOpen ? (
           <div className="xs-step-body">
             <p className="xs-why"><b>{w.t('whyItMatters')}:</b> {w.t(x.why)}</p>
             {guided(x.k, s, set, p, w)}
             {!d ? (
-              <p className="xs-step-act bx-small">{w.t('doneWhen', { what: m.join(', ') })}</p>
+              <p className="xs-step-act bx-small">{w.t('doneWhen')}</p>
             ) : null}
           </div>
         ) : null}
@@ -137,7 +137,7 @@ export const SettingsH: AltPage = (p) => {
                 <li key={k}>
                   <button type="button" className="xs2-row" aria-expanded={on} onClick={() => setOpen(on ? null : k)}>
                     <b>{w.t(x.title)}</b><span className="bx-small bx-muted">{m.length ? w.t('stillMissing', { what: m.join(', ') }) : w.t(x.why)}</span>
-                    {m.length ? <Status tone="warn">{w.t('missingN', { n: m.length })}</Status> : <Status tone="ok">{w.t('done')}</Status>}
+                    {m.length ? <Status tone="warn">{w.t('notDone')}</Status> : <Status tone="ok">{w.t('done')}</Status>}
                   </button>
                   {on ? <div className="xs2-body">{guided(k, s, set, p, w)}</div> : null}
                 </li>
