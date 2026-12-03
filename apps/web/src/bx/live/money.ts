@@ -132,7 +132,17 @@ export function liveBills(d: Data): Bill[] {
     const due = dayIso(b.dueDate) || date;
     const status: Bill['status'] = openMinor === 0 ? 'paid' : new Date(due).getTime() + DAY <= now ? 'overdue' : 'unpaid';
     return { id: b.id, number: b.number, po: stub, supplierId: b.supplierId, date, due, subMinor: total - vat, vatMinor: vat, status, openMinor, paidMinor: total - openMinor, paidAt: paid ? dayIso(paid.at) : null };
-  }).sort((a, b) => b.date.localeCompare(a.date));
+  });
+  // Open expenses are bills to pay too (Home counts them from the same open items): shown beside the supplier invoices, with their own
+  // number, so the bills page never says 0 while Home says there are bills to pay.
+  const have = new Set(rows.map((b) => b.id));
+  for (const o of store.openOut) {
+    if (o.kind !== 'expense' || have.has(o.id)) continue;
+    const due = dayIso(o.dueDate) || new Date().toISOString();
+    const stub: PO = { id: '', number: '—', supplierId: o.partyId ?? '', status: 'received', createdAt: due, receivedAt: null, lines: [] } as unknown as PO;
+    rows.push({ id: o.id, number: o.number, po: stub, supplierId: o.partyId ?? '', date: due, due, subMinor: o.totalMinor, vatMinor: 0, status: o.leftMinor === 0 ? 'paid' : o.daysOverdue > 0 ? 'overdue' : 'unpaid', openMinor: o.leftMinor, paidMinor: o.paidMinor, paidAt: null });
+  }
+  rows.sort((a, b) => b.date.localeCompare(a.date));
   billCache = { v: store.v, d, rows };
   return rows;
 }

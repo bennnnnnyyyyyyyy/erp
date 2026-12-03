@@ -145,6 +145,8 @@ function pastMoves(stock: StockRow[], live: Move[]): Move[] {
 export type Data = {
   orders: Order[]; customers: Customer[]; items: Item[]; warehouses: Warehouse[]; stock: StockRow[]; reqs: Req[]; pos: PO[]; suppliers: Supplier[]; ledger: Move[]; transfers: Transfer[]; counts: Count[]; entries: LedgerEntry[]; vatMonths: VatMonth[];
   tbAll: TrialBalanceRow[]; months: { month: string; sales: number; cogs: number }[]; vatDueMinor: number;
+  /** Real data only: sales in the same days of last month (1st to the same day), for a fair "this month so far" compare. */
+  salesSameDaysLast?: number | null;
 };
 
 export function useData() {
@@ -165,12 +167,13 @@ export function useData() {
         Promise.all(Array.from({ length: new Date().getMonth() + 1 }, (_, k) => api<VatMonth>(`/v1/accounting/vat-months/${new Date().getFullYear()}-${pad(k + 1)}`).catch(() => null))).then((xs) => xs.filter((x): x is VatMonth => !!x).reverse())]), tb(new Date(2000, 0, 1), new Date()),
       Promise.all([5, 4, 3, 2, 1, 0].map(async (back) => { const rows = await tb(monthStart(back), back ? monthEnd(back) : new Date()); return { month: ymd(monthStart(back)).slice(0, 7), sales: leafMove(rows, (r) => r.kind === 'revenue'), cogs: -leafMove(rows, (r) => r.kind === 'expense' && r.code.startsWith('51')) }; })),
       api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
-    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat]) => {
+      SAMPLE ? Promise.resolve(null) : (async () => { const s = monthStart(1); const e = new Date(s.getFullYear(), s.getMonth(), Math.min(new Date().getDate(), monthEnd(1).getDate())); return leafMove(await tb(s, e), (r) => r.kind === 'revenue'); })(),
+    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat, sameDays]) => {
       if (!live) return;
       setD({
         orders: [...orders.map((o) => ({ ...o, past: false })), ...ifSample(PAST)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         customers: [...customers, ...ifSample(PAST_CUSTOMERS)], items, warehouses, stock, reqs, suppliers, ledger: [...ledger, ...ifSample(pastMoves(stock, ledger))].sort((a, b) => b.postedAt.localeCompare(a.postedAt)), transfers: [...transfers, ...ifSample(PAST_TRANSFERS)], counts: [...counts, ...ifSample(PAST_COUNTS)], entries, vatMonths,
-        pos: [...pos.map((p) => ({ ...p, past: false })), ...ifSample(PAST_POS)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor,
+        pos: [...pos.map((p) => ({ ...p, past: false })), ...ifSample(PAST_POS)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor, salesSameDaysLast: sameDays,
       });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
@@ -179,9 +182,21 @@ export function useData() {
 }
 
 /** Figures from the books (trial balance from the start to today). */
+/** The cash and bank accounts in the trial balance. The sample chart keeps them under 11; a real company's chart may not, so on real
+ *  data they are the ledger accounts of its treasury accounts (bx/live/money.ts), else the asset accounts named cash, bank or safe. */
+export function cashRows(d: Data): TrialBalanceRow[] {
+  const leaf = d.tbAll.filter((r) => r.isLeaf && r.kind === 'asset');
+  if (SAMPLE) return leaf.filter((r) => r.code.startsWith('11'));
+  const ids = new Set(moneyState().treasury.map((t) => t.ledgerAccountId));
+  const byTreasury = leaf.filter((r) => ids.has(r.accountId));
+  if (byTreasury.length) return byTreasury;
+  return leaf.filter((r) => /cash|bank|safe|نقد|بنك|خزين|صندوق/i.test(`${r.name} ${r.nameAr ?? ''}`));
+}
+
 export function figures(d: Data) {
   const bal = (f: (r: TrialBalanceRow) => boolean) => d.tbAll.filter((r) => r.isLeaf && f(r)).reduce((s, r) => s + r.closingMinor, 0);
-  const cash = bal((r) => r.kind === 'asset' && r.code.startsWith('11'));
+  const cash = cashRows(d).reduce((s, r) => s + r.closingMinor, 0);
+  void bal;
   // Owed to you and owed by you come from the customer and supplier facts, the same source as the Sales and Purchasing pages
   // (erp-master, 2 Dec 2026: the trial balance gave 244,350 and 72,000 here, against 263,800 and 97,100 there). On real data both
   // must come from one source: receivables and payables in the ledger are the sum of the open invoices and bills, so the new UI never
@@ -197,7 +212,7 @@ export function figures(d: Data) {
   const last = d.months[d.months.length - 2] ?? { sales: 0, cogs: 0 };
   const gp = now.sales - now.cogs;
   return {
-    cash, owedIn, owedOut, afterOpen: cash + owedIn - owedOut, salesNow: now.sales, salesChange: last.sales ? Math.round(((now.sales - last.sales) / last.sales) * 100) : null,
+    cash, owedIn, owedOut, afterOpen: cash + owedIn - owedOut, salesNow: now.sales, salesChange: SAMPLE ? (last.sales ? Math.round(((now.sales - last.sales) / last.sales) * 100) : null) : d.salesSameDaysLast ? Math.round(((now.sales - d.salesSameDaysLast) / d.salesSameDaysLast) * 100) : null,
     gp, margin: now.sales ? Math.round((gp / now.sales) * 100) : null,
     overdueIn: cf.reduce((s, c) => s + c.overdueMinor, 0), dueWeek: SAMPLE ? BILLS_DUE.filter((b) => b.inDays <= 7).reduce((s, b) => s + b.amountMinor, 0) : liveDueWeekMinor(),
     knownIn: owedInKnown(), knownOut: SAMPLE || (moneyState().state === 'ready' && moneyState().openOk),

@@ -1,3 +1,4 @@
+import { cashRows } from '../../data';
 import type { TrialBalanceRow } from '@erp/shared';
 import { type Payment, payments } from '../../areas/money';
 import { type Bill, bills } from '../../areas/purchasing';
@@ -20,7 +21,8 @@ export const dayKey = (iso: string) => {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 };
 
-export const accountsOf = (d: Data) => d.tbAll.filter((r) => r.isLeaf && r.kind === 'asset' && r.code.startsWith('11'));
+/** Cash and bank accounts (bx/data.ts cashRows: the sample chart, or on real data the treasury accounts' ledger accounts). */
+export const accountsOf = (d: Data) => cashRows(d);
 export const isCash = (r: TrialBalanceRow) => r.code === '1101';
 export const accName = (r: TrialBalanceRow | undefined, code: string, ar: boolean) => (r ? (ar ? r.nameAr ?? r.name : r.name) : code);
 export const accountOfCode = (d: Data, code: string) => d.tbAll.find((r) => r.code === code);

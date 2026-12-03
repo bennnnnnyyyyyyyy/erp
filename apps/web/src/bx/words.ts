@@ -41,6 +41,13 @@ export const W = {
 
   // role centre
   hello: ['Good morning, {name}', 'صباح الخير يا {name}'],
+  helloAfternoon: ['Good afternoon, {name}', 'مساء الخير يا {name}'],
+  helloEvening: ['Good evening, {name}', 'مساء الخير يا {name}'],
+  vsSameDays: ['vs the same days last month', 'عن نفس الأيام من الشهر الماضي'],
+  salesNoneYet: ['No sales yet this month', 'لا مبيعات بعد هذا الشهر'],
+  marginYear: ['this year: {amount} gross profit', 'هذا العام: مجمل ربح {amount}'],
+  noRowsYet: ['Nothing here yet.', 'لا شيء هنا بعد.'],
+  pickAny: ['Pick a row to see its details here.', 'اختر صفًا لعرض تفاصيله هنا.'],
   needsCount: ['{n} things need you today.', '{n} أمور تحتاجك اليوم.'],
   needsOne: ['1 thing needs you today.', 'أمر واحد يحتاجك اليوم.'],
   needsNone: ['Nothing needs you right now.', 'لا شيء يحتاجك الآن.'],

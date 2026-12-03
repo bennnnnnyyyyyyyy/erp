@@ -184,7 +184,7 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
             </li>
           ))}
         </ul>
-        <section className="bx-panel bx-preview bx-factbox-b" {...part('side')}>{picked ? factsBox(picked) : <p className="bx-empty">{t('pickRow')}</p>}</section>
+        <section className="bx-panel bx-preview bx-factbox-b" {...part('side')}>{picked ? factsBox(picked) : <p className="bx-empty">{t(rows.length ? 'pickAny' : 'noRowsYet')}</p>}</section>
       </div>
     );
   } else if (version === 'C' && cfg.status) {

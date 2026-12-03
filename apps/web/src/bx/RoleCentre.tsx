@@ -1,7 +1,8 @@
+import { useLiveReports } from './live/reports';
 import { useContext } from 'react';
 import { SessionContext } from '../session';
 import { type ReactNode, useRef, useState } from 'react';
-import { act, customerOf, type Data, errText, figures, itemOf, onHand, PEOPLE, stockVerdict, useData, warehouseName } from './data';
+import { act, customerOf, type Data, errText, figures, itemOf, onHand, PEOPLE, stockVerdict, useData, warehouseName , SAMPLE } from './data';
 import { Icon, type IconName } from './icons';
 import { useLabChoice } from '../lib/labChoice';
 import { moneyState, useLiveMoney } from './live/money';
@@ -90,10 +91,14 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const topSum = top.reduce((s, [, v]) => s + v, 0) || 1;
   const maxMonth = Math.max(1, ...d.months.map((m) => m.sales));
 
+  // On real data the margin is the year's, from the gross margin report (sold items' revenue and cost), the same figure as Reports.
+  const lr = useLiveReports().r;
+  const mi = lr?.margin?.items ?? null;
+  const yearMargin = mi ? (() => { const rev = mi.reduce((s, x) => s + x.revenueMinor, 0); const gp = mi.reduce((s, x) => s + x.marginMinor, 0); return { gp, pct: rev ? Math.round((gp / rev) * 100) : null }; })() : null;
   const kpis: { label: string; value: string; sub: ReactNode; tone?: 'good' | 'bad'; to?: string }[] = [
     { label: t('cash'), value: whole(fig.cash), sub: t('cashSub', { amount: whole(fig.afterOpen) }), to: '/bx/money/bank' },
-    { label: t('salesMonth'), value: whole(fig.salesNow), sub: fig.salesChange === null ? w('salesNoLast') : fig.salesChange === 0 ? w('salesSame') : <><span className={fig.salesChange > 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange > 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t('vsLast')}</>, to: '/bx/sales/orders' },
-    { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/reports/income' },
+    { label: t('salesMonth'), value: whole(fig.salesNow), sub: !SAMPLE && fig.salesNow === 0 ? t('salesNoneYet') : fig.salesChange === null ? w('salesNoLast') : fig.salesChange === 0 ? w('salesSame') : <><span className={fig.salesChange > 0 ? 'bx-good' : 'bx-bad'}>{fig.salesChange > 0 ? '▲' : '▼'} {Math.abs(fig.salesChange)}%</span> {t(SAMPLE ? 'vsLast' : 'vsSameDays')}</>, to: '/bx/sales/orders' },
+    SAMPLE || !yearMargin ? { label: t('grossMargin'), value: fig.margin === null ? '—' : `${fig.margin}%`, sub: t('grossSub', { amount: whole(fig.gp) }), to: '/bx/reports/income' } : { label: t('grossMargin'), value: yearMargin.pct === null ? '—' : `${yearMargin.pct}%`, sub: t('marginYear', { amount: whole(yearMargin.gp) }), to: '/bx/reports/margin' },
     fig.knownIn
       ? { label: t('owedToYou'), value: whole(fig.owedIn), sub: fig.overdueIn > 0 ? <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span> : w('noneLate'), tone: fig.overdueIn > 0 ? 'bad' : undefined, to: '/bx/sales/invoices' }
       : { label: t('owedToYou'), value: '—', sub: liveSales().status === 'ready' ? w('notRead') : t('loading'), to: '/bx/sales/invoices' },
@@ -112,7 +117,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const lead = needs.length === 0 ? t('needsNone') : needs.length === 1 ? t('needsOne') : t('needsCount', { n: needs.length });
   const head = (
     <header className="bx-rc-head" {...part('head')}>
-      <div><h1 className="bx-h1">{t('hello', { name: hello })}</h1><p className="bx-lead">{lead}</p></div>
+      <div><h1 className="bx-h1">{t(new Date().getHours() < 12 ? 'hello' : new Date().getHours() < 18 ? 'helloAfternoon' : 'helloEvening', { name: hello })}</h1><p className="bx-lead">{lead}</p></div>
       <span className="bx-muted bx-small"><bdi>{f.date(new Date().toISOString())}</bdi></span>
     </header>
   );
