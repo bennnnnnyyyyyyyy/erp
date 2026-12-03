@@ -146,4 +146,5 @@ export const HW4 = {
   chCash: ['Cash, next 30 days', 'النقدية، 30 يومًا'],
   chWeeks: ['Against last year', 'مقابل العام الماضي'],
   keptHere: ['Your choice is kept on this computer.', 'اختيارك محفوظ على هذا الجهاز.'],
+  sameDaysEst: ['≈ {v} (first {n} days)', '≈ {v} (أول {n} أيام)'],
 } as const satisfies Dict;

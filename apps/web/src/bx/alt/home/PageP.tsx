@@ -24,8 +24,12 @@ export function PageP({ d, go, reload }: AltProps) {
   const now = d.months[d.months.length - 1] ?? { month: '', sales: 0, cogs: 0 };
   const last = d.months[d.months.length - 2] ?? { month: '', sales: 0, cogs: 0 };
   const ords = ordersByMonth(d), buys = purchasesByMonth(d);
-  const oNow = ords[ords.length - 1]?.n ?? 0, oLast = ords[ords.length - 2]?.n ?? 0;
-  const bNow = buys[buys.length - 1] ?? 0, bLast = buys[buys.length - 2] ?? 0;
+  // Orders and purchases are counted as they happen, so while this month runs they are compared with the same days of last month
+  // (an estimate: last month's total spread evenly by days), never with all of last month.
+  const today = new Date(), dayNo = today.getDate(), lastLen = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+  const sameDays = (v: number) => Math.round((v * Math.min(dayNo, lastLen)) / lastLen);
+  const oNow = ords[ords.length - 1]?.n ?? 0, oLast = sameDays(ords[ords.length - 2]?.n ?? 0);
+  const bNow = buys[buys.length - 1] ?? 0, bLast = sameDays(buys[buys.length - 2] ?? 0);
   const mNow = now.sales ? Math.round(((now.sales - now.cogs) / now.sales) * 100) : null;
   const mLast = last.sales ? Math.round(((last.sales - last.cogs) / last.sales) * 100) : null;
   const pct = (x: number, y: number) => (y ? Math.round(((x - y) / y) * 100) : null);
@@ -38,8 +42,8 @@ export function PageP({ d, go, reload }: AltProps) {
     { i: 0, k: 'sales', label: t('fSales'), now: whole(now.sales), last: whole(last.sales), nowV: now.sales, lastV: last.sales, ch: sP, chText: chWord(sP), tone: toneOf(sP, -10), to: '/bx/sales/orders' },
     { i: 1, k: 'profit', label: t('fProfit'), now: whole(now.sales - now.cogs), last: whole(last.sales - last.cogs), nowV: now.sales - now.cogs, lastV: last.sales - last.cogs, ch: gP, chText: chWord(gP), tone: toneOf(gP, -10), to: '/bx/reports/income' },
     { i: 2, k: 'margin', label: t('fMargin'), now: mNow === null ? '—' : `${mNow}%`, last: mLast === null ? '—' : `${mLast}%`, nowV: mNow ?? 0, lastV: mLast ?? 0, ch: mP, chText: chWord(mP, true), tone: toneOf(mP, -3), to: '/bx/reports/income' },
-    { i: 3, k: 'orders', label: t('fOrders'), now: String(oNow), last: String(oLast), nowV: oNow, lastV: oLast, ch: oP, chText: chWord(oP), tone: toneOf(oP, -10), to: '/bx/sales/orders' },
-    { i: 4, k: 'buy', label: t('fBuy'), now: whole(bNow), last: whole(bLast), nowV: bNow, lastV: bLast, ch: bP, chText: chWord(bP), tone: null, to: '/bx/buy/orders' },
+    { i: 3, k: 'orders', label: t('fOrders'), now: String(oNow), last: t('sameDaysEst', { v: String(oLast), n: dayNo }), nowV: oNow, lastV: oLast, ch: oP, chText: chWord(oP), tone: toneOf(oP, -10), to: '/bx/sales/orders' },
+    { i: 4, k: 'buy', label: t('fBuy'), now: whole(bNow), last: t('sameDaysEst', { v: whole(bLast), n: dayNo }), nowV: bNow, lastV: bLast, ch: bP, chText: chWord(bP), tone: null, to: '/bx/buy/orders' },
   ];
   const day = new Date().getDate(), monthDays = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
   const shownRows = sort.by(rows, (r, k) => (k === 'row' ? r.i : k === 'now' ? r.nowV : k === 'last' ? r.lastV : r.ch ?? -1e9));
