@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 (evening) — New ERP screens: Accounting and Settings, 3 new versions per picked screen (track-c; no SQL)
+
+**Objective.** Sections 6 and 8 of the round: new versions from Ben's picks, after a critique
+(`.temp/track-c/critique-accounting.md`, `.temp/track-c/critique-reports-settings.md`).
+
+**Actions Completed.**
+- Journal entries G, H, I (one line per journal in words, drafts waiting for approval first; a month-end checklist; a dense
+  table grouped by journal with rows that open). A journal entry G, H, I (each line's balance before and after; plain words
+  first with T-accounts; the trail from the audit log, with "Reverse" as a sample that saves nothing).
+- Accounts G (D's tree with F's equation strip and type tabs) and H (balance-sheet shape, profit so far as the balancing line).
+- A VAT month G, H, I (steps open in place and Pay names the account; the month in words against last month; the documents
+  behind the VAT, with totals checked against the closing entry).
+- Settings G, H, I (F fixed: only what is left, a step is done once nothing is missing; by who sets it; one search box).
+  Settings round 2 is merged in `bx/alt/settings/all.ts`, so imports stay one-way.
+
+**Database / System Result.** No SQL, no API change. Lab only (lab-release-17). The live ERP is unchanged.
+
+**Safety Status.** Type check and Lab tests pass (435). Approve and Reject on entries use the same API calls as before (refused
+in the sample build); Reverse and settings changes save nothing and say so.
+
 ## 2026-12-03 (afternoon) — Lab: Ben's newest comments built; votes, ranks, Final status, design rules, decision board; VAT G-I (track-c; no SQL)
 
 **Objective.** Build Ben's five newest Lab comments (2 Dec, 21:02-21:16), and pieces 1, 3 and 5 of the Lab plan
