@@ -18,11 +18,11 @@ export const LAB2_CSS = `
 .seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:999px;overflow:hidden;margin:0;padding:0;min-inline-size:0}
 .seg button{all:unset;cursor:pointer;padding:5px 11px;color:#e8e8e4}
 .seg button+button{border-inline-start:1px solid #3a3a3a}
-.seg button[aria-pressed=true]{background:#c9222e;color:#fff}
+.seg button[aria-pressed=true]{background:#141414;color:#fff}
 .seg button:focus-visible,.btn:focus-visible,.link:focus-visible{outline:2px solid #ff5a64;outline-offset:2px}
 .btn{all:unset;cursor:pointer;padding:5px 12px;border-radius:999px;border:1px solid #3a3a3a;color:#e8e8e4}
 .btn:hover{border-color:#777}
-.btn.main{background:#c9222e;border-color:#c9222e;color:#fff;font-weight:600}
+.btn.main{background:#141414;border-color:#141414;color:#fff;font-weight:600}
 .btn.main:disabled{opacity:.5;cursor:default}
 .link{all:unset;cursor:pointer;color:#ff8a92;font-weight:600}
 .panel .link{color:#c9222e}
@@ -31,7 +31,7 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .hover{position:fixed;z-index:2147482990;pointer-events:none;border:1px dashed #c9222e;border-radius:6px;background:transparent}
 .hover.armed{border:3px solid #c9222e;background:rgb(201 34 46/.08)}
 .arm{position:fixed;z-index:2147483000;width:240px;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#fff;color:#141414;box-shadow:0 6px 24px rgb(0 0 0/.25);font-size:13px}
-.arm p{margin:0 0 8px}.arm .acts{display:flex;gap:6px;margin-block-end:6px}.arm .btn{border-color:#ccc;color:#141414}.arm .btn.main{color:#fff;border-color:#c9222e}.arm .muted{margin:0;color:#666;font-size:12px}
+.arm p{margin:0 0 8px}.arm .acts{display:flex;gap:6px;margin-block-end:6px}.arm .btn{border-color:#ccc;color:#141414}.arm .btn.main{color:#fff;border-color:#141414}.arm .muted{margin:0;color:#666;font-size:12px}
 .hover span{position:absolute;inset-block-end:100%;inset-inline-start:-2px;background:#c9222e;color:#fff;font-size:12px;font-weight:600;
   padding:2px 8px;border-radius:6px 6px 0 0;white-space:nowrap}
 .pin{all:unset;cursor:pointer;position:fixed;z-index:2147482995;width:24px;height:24px;border-radius:50% 50% 50% 0;background:#c9222e;color:#fff;
@@ -66,7 +66,7 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .index .btn{border-color:#ccc;color:#141414;text-decoration:none}.index .btn.main{color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:1px solid #d6d6d2;background:#fff;font-size:14px;font-weight:600}
-.chip[aria-pressed=true]{border-color:#c9222e;background:#fbe9ea;color:#a3161f}
+.chip[aria-pressed=true]{border-color:#141414;background:#ececea;color:#141414}
 .qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .qgroup{margin-block-start:18px;padding-block:6px;font-size:12px;font-weight:700;color:#6b6b66;text-transform:uppercase;letter-spacing:.04em;border-block-end:1px solid #e2e2de}
 .qrow{border-block-end:1px solid #e2e2de;padding-block:10px}
@@ -81,11 +81,12 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .shots img{width:100%;border-radius:8px;border:1px solid #e2e2de}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 .opt{display:flex;flex-direction:column;gap:6px;border:2px solid #e2e2de;border-radius:12px;padding:10px}
-.opt.on{border-color:#c9222e}.opt img{width:100%;border-radius:8px}.opt .btn{align-self:flex-start}
+.opt.on{border-color:#141414;border-width:2px}.opt img{width:100%;border-radius:8px}.opt .btn{align-self:flex-start}
 .cmts{display:flex;flex-direction:column;gap:6px;border-block-start:1px solid #eee;padding-block-start:10px}
 .cmts textarea{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid #ccc;width:100%}
 .cmts .btn{align-self:flex-start}
 .index .warn{color:#a3161f}
+.index .saved{color:#17663a;font-weight:600;margin:8px 0 0}
 .walk{display:inline-flex;align-items:center;gap:8px;position:relative;padding-block-start:4px}
 .walk-line{position:absolute;inset-inline:0;inset-block-start:-6px;height:3px;background:#333;border-radius:3px;overflow:hidden}
 .walk-line i{display:block;height:100%;background:#ff5a64}
@@ -102,7 +103,7 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .index .walk{color:#141414}.index .walk-line{background:#e2e2de}
 .vtabs{display:flex;gap:4px;flex-wrap:wrap}
 .vtabs button{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:1px solid #ddd;font-weight:700}
-.vtabs button[aria-selected=true]{background:#c9222e;border-color:#c9222e;color:#fff}
+.vtabs button[aria-selected=true]{background:#141414;border-color:#141414;color:#fff}
 .vbox{display:flex;flex-direction:column;gap:4px;font-weight:600}
 .vbox textarea{font:inherit;font-weight:400;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid #ccc;resize:vertical;width:100%}
 .vsum{display:flex;flex-direction:column;gap:4px;font-size:14px;background:#faf7f0;border-radius:10px;padding:8px 10px;margin-block-start:6px}
@@ -225,7 +226,7 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .edit .seg button.picked[aria-pressed=true]{box-shadow:inset 0 -4px 0 #4ade80}
 .edit .btn.main{padding:10px 18px;font-size:15px;font-weight:700;border-radius:999px;box-shadow:0 2px 0 rgb(0 0 0 / .15)}
 .edit-draft{font-size:14px}
-.edit-tabs button.fast-tab{background:#c9222e;color:#fff;border-radius:8px 8px 0 0;border-block-end-color:#c9222e}
+.edit-tabs button.fast-tab{background:#141414;color:#fff;border-radius:8px 8px 0 0;border-block-end-color:#141414}
 .edit-tabs button.fast-tab[aria-selected=true]{background:#141414;border-block-end-color:#141414}
 .fast .shot{outline:2px solid transparent}
 .fast .shot:hover,.fast .shot:focus-visible{outline:3px solid #c9222e;outline-offset:2px}

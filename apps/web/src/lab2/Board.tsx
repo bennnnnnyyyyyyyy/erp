@@ -91,7 +91,7 @@ export function Rules({ feed, me, setFeed }: { feed: Lab2Feed | null; me: string
   const decider = feed?.decider ?? '';
   const all: (Lab2Rule & { who: string })[] = Object.entries(feed?.taste ?? {}).flatMap(([who, t]) => (t.rules ?? []).map((r) => ({ ...r, who })));
   const mine = all.filter((r) => r.who === me);
-  const run = async (p: Promise<{ feed: Lab2Feed }>) => { try { setFeed((await p).feed); setErr(''); return true; } catch { setErr('Not saved: no connection. Try again.'); return false; } };
+  const run = async (p: Promise<{ feed: Lab2Feed }>) => { try { setFeed((await p).feed); setErr('Saved ✓'); return true; } catch { setErr('Not saved: no connection. Try again.'); return false; } };
   const add = async (k: 'keep' | 'never', t: string, w = '') => {
     if (!me) { setErr('Choose your name in the bar first.'); return; }
     if (await run(addRule(me, { kind: k, text: t, why: w }))) { setText(''); setWhy(''); }
@@ -139,7 +139,7 @@ export function Rules({ feed, me, setFeed }: { feed: Lab2Feed | null; me: string
           ))}
         </ul>
       </section>
-      {err ? <p className="warn" role="alert">{err}</p> : null}
+      {err ? (err === 'Saved ✓' ? <p className="saved" role="status">{err}</p> : <p className="warn" role="alert">{err}</p>) : null}
     </div>
   );
 }

@@ -79,6 +79,7 @@ const AR: Record<string, string> = {
   'Choose your name first.': 'اختر اسمك أولًا.',
   'Saved: this is your pick.': 'تم الحفظ: هذا اختيارك.',
   'Saved as your advice.': 'تم الحفظ كرأيك.',
+  'Saved ✓': 'تم الحفظ ✓',
   'Not saved: no connection. Try again.': 'لم يُحفظ: لا يوجد اتصال. حاول مرة أخرى.',
   'Draft: version {v}': 'مسودة: النسخة {v}',
   ', {n} parts edited': '، {n} أجزاء معدّلة',

@@ -10,7 +10,7 @@ type Common = { feed: Lab2Feed | null; me: string; setFeed: (f: Lab2Feed) => voi
 const ORD = ['1st', '2nd', '3rd'] as const;
 
 async function run(p: Promise<{ feed: Lab2Feed }>, c: Common) {
-  try { c.setFeed((await p).feed); c.onErr(''); } catch { c.onErr(L('Not saved: no connection. Try again.')); }
+  try { c.setFeed((await p).feed); c.onErr(L('Saved ✓')); } catch { c.onErr(L('Not saved: no connection. Try again.')); }
 }
 
 /** Under one version's picture: my thumbs (with everyone's count) and my rank. */

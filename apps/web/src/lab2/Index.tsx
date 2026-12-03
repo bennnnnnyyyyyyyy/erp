@@ -117,13 +117,15 @@ function Notes({ notes, who }: { notes?: Record<string, { like: string; dislike:
 export function Card({ q, qkey, feed, me, setFeed, inLab }: { q: Lab2Question; qkey: string; feed: Lab2Feed | null; me: string; setFeed: (f: Lab2Feed) => void; inLab: boolean }) {
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
+  const [ok, setOk] = useState('');
   const sp = pickOf(feed, qkey, q.id);
   const mine = feed?.advice[me]?.[qkey];
   const isDecider = !!feed && me === feed.decider;
   const comments = (feed?.comments ?? []).filter((c) => c.screen === qkey && !c.del);
   const pick = async (k: string) => {
     if (!me) { setErr('Choose your name in the bar first.'); return; }
-    try { setFeed((await saveSpec(me, qkey, q.id, k)).feed); setErr(''); } catch { setErr('Not saved: no connection. Try again.'); }
+    setOk('Saving…');
+    try { setFeed((await saveSpec(me, qkey, q.id, k)).feed); setErr(''); setOk(isDecider ? 'Saved as your pick.' : 'Saved as your advice.'); } catch { setOk(''); setErr('Not saved: no connection. Try again.'); }
   };
   const post = async () => {
     const t = text.trim();
@@ -159,6 +161,7 @@ export function Card({ q, qkey, feed, me, setFeed, inLab }: { q: Lab2Question; q
           <button type="button" className="btn main" disabled={!text.trim()} onClick={() => void post()}>Post</button>
         </div>
       ) : null}
+      {ok && !err ? <p className="saved" role="status">{ok}</p> : null}
       {err ? <p className="warn" role="alert">{err}</p> : null}
     </div>
   );

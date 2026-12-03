@@ -42,13 +42,36 @@ export type Lab2Taste = {
   rules?: Lab2Rule[];
 };
 
+// The store's reads can lag up to a minute behind a save (3 Dec 2026: Ben's "Save as my pick" looked unsaved, though it was stored).
+// So what this computer just saved (the saver's own picks, advice, notes and taste) is laid over every feed for two minutes.
+const KEEP_MS = 120_000;
+type Mine = { at: number; person: string; screen?: string; feed: Lab2Feed };
+const mine: Mine[] = [];
+export function overlayMine(f: Lab2Feed, now = Date.now()): Lab2Feed {
+  for (let i = mine.length - 1; i >= 0; i--) if (now - (mine[i] as Mine).at > KEEP_MS) mine.splice(i, 1);
+  if (!mine.length) return f;
+  const out: Lab2Feed = { ...f, specs: { ...f.specs }, advice: { ...f.advice }, notes: { ...f.notes }, taste: { ...f.taste } };
+  for (const m of mine) {
+    const s = m.screen ? m.feed.specs[m.screen] : undefined;
+    if (s && m.person === m.feed.decider) out.specs[m.screen as string] = s;
+    if (m.feed.advice[m.person]) out.advice[m.person] = m.feed.advice[m.person] as Lab2Feed['advice'][string];
+    if (m.feed.notes[m.person]) out.notes[m.person] = m.feed.notes[m.person] as Lab2Feed['notes'][string];
+    if (m.feed.taste?.[m.person]) out.taste = { ...out.taste, [m.person]: m.feed.taste[m.person] as Lab2Taste };
+  }
+  return out;
+}
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(`/lab2api/${path}`, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return (await r.json()) as T;
+  const res = (await r.json()) as T;
+  const b = body as { person?: string; screen?: string } | undefined;
+  const fed = (res as { feed?: Lab2Feed }).feed;
+  if (fed && b?.person && path !== 'comment') mine.push({ at: Date.now(), person: b.person, screen: path === 'spec' ? b.screen : undefined, feed: fed });
+  return res;
 }
 
-export const loadFeed = () => call<Lab2Feed>('feed');
+export const loadFeed = () => call<Lab2Feed>('feed').then((f) => overlayMine(f));
 export const addComment = (c: { person: string; screen: string; part: string; ver: string; text: string; pin?: Lab2Pin; hint?: string; replyTo?: string }) =>
   call<{ feed: Lab2Feed }>('comment', { action: 'add', ...c });
 export const deleteComment = (person: string, id: string) => call<{ feed: Lab2Feed }>('comment', { action: 'delete', person, id });
