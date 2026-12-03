@@ -35,7 +35,7 @@
 @media (max-width: 900px) { .xa2v-two { grid-template-columns: minmax(0, 1fr); } }
 /* a VAT month (G-I) */
 .xa2m-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 420px); gap: 16px; align-items: start; }
-.xa2m-entry td:first-child { white-space: nowrap; }
+.xa2m-split .xa2m-entry td:first-child { white-space: nowrap; }
 .xa2m-kv { margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .xa2m-kv > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
 .xa2m-kv dt { color: var(--bx-mute); }
