@@ -268,6 +268,13 @@ export function cashRows(d: Data): TrialBalanceRow[] {
   return leaf.filter((r) => /cash|bank|safe|نقد|بنك|خزين|صندوق/i.test(`${r.name} ${r.nameAr ?? ''}`));
 }
 
+/** A cash or bank account's kind: the treasury account's own kind on real data, the sample chart's 1101 (cash) otherwise. */
+export function cashKindOf(d: Data, r: TrialBalanceRow): 'bank' | 'cash' | 'clearing' {
+  const t = (d.treasury?.length ? d.treasury : moneyState().treasury).find((x) => x.ledgerAccountId === r.accountId);
+  if (t) return t.kind === 'cash' ? 'cash' : t.kind === 'clearing' ? 'clearing' : 'bank';
+  return r.code === '1101' ? 'cash' : 'bank';
+}
+
 export function figures(d: Data) {
   const bal = (f: (r: TrialBalanceRow) => boolean) => d.tbAll.filter((r) => r.isLeaf && f(r)).reduce((s, r) => s + r.closingMinor, 0);
   const cash = cashRows(d).reduce((s, r) => s + r.closingMinor, 0);

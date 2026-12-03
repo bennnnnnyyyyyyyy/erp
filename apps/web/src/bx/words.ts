@@ -395,6 +395,8 @@ export const W = {
   method: ['Method', 'الطريقة'],
   mBank: ['Bank transfer', 'تحويل بنكي'],
   mCash: ['Cash', 'نقدًا'],
+  mBankAcc: ['Bank account', 'حساب بنكي'],
+  mClearing: ['Clearing account', 'حساب وسيط'],
   mCheque: ['Cheque', 'شيك'],
   payment: ['Payment', 'دفعة'],
   nextPayIn: ['Received and matched to {doc}. Nothing to do.', 'تم الاستلام ومطابقتها مع {doc}. لا شيء مطلوب.'],

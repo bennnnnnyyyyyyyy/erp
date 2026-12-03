@@ -1,6 +1,6 @@
 import { liveTo } from '../live/actions';
 import type { TrialBalanceRow } from '@erp/shared';
-import { type Data, SAMPLE } from '../data';
+import { cashKindOf, cashRows, type Data, SAMPLE } from '../data';
 import { livePayments, LiveSync, useLiveMoney } from '../live/money';
 import { MoneyNote } from '../live/MoneyNote';
 import type { H, ListCfg, Tone } from '../kit/BxList';
@@ -33,7 +33,8 @@ function samplePayments(d: Data): Payment[] {
   }));
   return [...ins, ...outs].sort((a, b) => b.date.localeCompare(a.date));
 }
-const accountsOf = (d: Data) => d.tbAll.filter((r) => r.isLeaf && r.kind === 'asset' && r.code.startsWith('11'));
+/** Cash boxes and bank accounts: the sample chart's 11 accounts, or on real data the treasury accounts' ledger accounts (bx/data.ts). */
+const accountsOf = (d: Data) => cashRows(d);
 const accName = (h: H, r: TrialBalanceRow | undefined, code: string) => (r ? (h.ar ? r.nameAr ?? r.name : r.name) : code);
 const linkTo = (h: H, to: string, text: string) => <a href={to} onClick={(e) => { e.preventDefault(); e.stopPropagation(); h.go(to); }}>{text}</a>;
 const dirLabel = (s: string, h: H) => h.t(s === 'in' ? 'payIn' : 'payOut');
@@ -97,7 +98,7 @@ export const bankList: ListCfg<TrialBalanceRow> = {
     { k: 'out', label: 'moneyOut', get: (r) => whole(r.creditMinor), num: true, muted: true },
     { k: 'bal', label: 'balance', get: (r) => whole(r.closingMinor), sort: (r) => r.closingMinor, num: true },
   ],
-  status: { get: (r) => (r.code === '1101' ? 'cash' : 'bank'), label: (s, h) => h.t(s === 'cash' ? 'mCash' : 'mBank'), tone: () => 'done', order: ['bank', 'cash'] },
+  status: { get: (r, d) => cashKindOf(d, r), label: (s, h) => h.t(s === 'cash' ? 'mCash' : s === 'clearing' ? 'mClearing' : 'mBankAcc'), tone: () => 'done', order: ['bank', 'cash', 'clearing'] },
   total: (r) => r.closingMinor,
   facts: (r, h) => (
     <>
