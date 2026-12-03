@@ -11,6 +11,24 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 (late) — New ERP screens: Reports, 3 new versions per picked screen; the round is complete (track-c; no SQL)
+
+**Objective.** Section 7 of the round (Reports), from Ben's pick D and his note "I like E and G"
+(`.temp/track-c/critique-reports-settings.md`).
+
+**Actions Completed.**
+- Reports list H (E and G merged: questions answered in words, what needs someone first), I (one sortable table with the
+  change on the same period last year), J (my reports: pinned on top with a small chart and its point in words; pins kept in
+  this browser only, marked as a sample).
+- A report H (G with a period switch and a fair compare table), I (G with "why it moved": the 3 biggest changes, each linked to
+  its entries), J (the statement table first, words and waterfall folded).
+- Compares are fair (full months, or 30 days against 30 days; ended VAT months only). Last year is a sample (one factor,
+  about 12% smaller, small spread per line) and every page says so; costs spread by days are marked "estimate".
+
+**Database / System Result.** No SQL, no API change. Lab only (lab-release-18). The live ERP is unchanged.
+
+**Safety Status.** Type check and Lab tests pass (435).
+
 ## 2026-12-03 (evening) — New ERP screens: Accounting and Settings, 3 new versions per picked screen (track-c; no SQL)
 
 **Objective.** Sections 6 and 8 of the round: new versions from Ben's picks, after a critique
