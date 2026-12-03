@@ -11,6 +11,50 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 — General journal and general ledger printouts (no migration)
+
+**Objective.** Grant's report list, report 3 (Ben, 3 Dec 2026). The books for a period, ready to print, file or download.
+
+**Actions Completed.**
+- API `GET /v1/accounting/books` (`from`, `to`, optional `currency`; `format=journal-csv` or `ledger-csv`),
+  `accounting.ledger.view`: the period's entries with their lines, oldest first; the accounts; the opening balances of the detail
+  accounts (from `acc_trial_balance`, sql/049). More than 3000 entries is refused ("choose a shorter period").
+- `packages/shared/src/accounting.ts`: `BooksAnswer`, `buildGeneralLedger` (each account with an opening balance or lines, code
+  order, running balance debit minus credit). Tests: `packages/shared/src/books.test.ts`.
+- Old UI: Accounting → General journal and General ledger (`apps/web/src/modules/accounting/Books.tsx`, registered in
+  `registry.tsx`): period picker (default this month), CSV, print (controls hidden when printing), company name and period on the page,
+  entry numbers open the entry. Arabic drafts in its own file `apps/web/src/lib/i18nBooks.ts` (with its test); page names in
+  `i18nNav.ts`.
+- Branch `feat/acc-books` is stacked on `feat/acc-cashflow-equity` (both change the same part of `accounting.ts`): merge that first.
+
+**Database / System Result.** None (no migration; reads existing tables and functions).
+
+**Safety Status.** Read-only. Shared, API and web typecheck and tests pass locally.
+
+## 2026-12-03 — Cash flow statement and statement of changes in equity (no migration)
+
+**Objective.** Grant's report list, reports 1 and 2 (Ben, 3 Dec 2026: go while ETA registration is pending). Working pages in
+the old UI; the new UI decides the look later.
+
+**Actions Completed.**
+- `packages/shared/src/accounting.ts`: `buildCashFlow` (indirect method, EAS 4: profit, then the change of each balance sheet
+  line; operating = receivables, inventory, other current assets, current liabilities; investing = non-current assets; financing =
+  non-current liabilities and equity accounts; opening cash + net change − closing cash shown as a difference, zero when the books
+  balance), `buildEquityChanges` (each equity account and the profit not yet closed: opening, profit for the period, other changes,
+  closing), `dayBefore`. Tests: `packages/shared/src/cashFlow.test.ts`.
+- API `apps/api/src/modules/accounting/routes.ts`: `GET /v1/accounting/statements/cash-flow` and `/statements/equity`
+  (`from`, `to`, optional `currency`, `format=csv`), `accounting.ledger.view`. Both read `acc_balance_sheet` (sql/085) for the day
+  before `from` and for `to`.
+- Old UI: Accounting → Cash flow statement and Changes in equity (`apps/web/src/modules/accounting/CashFlowEquity.tsx`, registered
+  in `registry.tsx`): period picker, CSV, print, each account opens its entries. Arabic drafts in its own file
+  `apps/web/src/lib/i18nCashFlow.ts` (with its test); page names in `i18nNav.ts`.
+
+**Database / System Result.** None (no migration; reads existing functions).
+
+**Safety Status.** Read-only. Shared, API and web typecheck and tests pass locally. Known limits, for Grant: depreciation and other
+non-cash items have no separate add-back yet (they show under their account's statement line); until year-end closing (list item 9)
+exists, profit stays in "profit not yet closed".
+
 ## 2026-12-03 (night) — Lab: "Mark as Final" in every screen's panel; Home part versions O, P, Q (track-c; no SQL)
 
 **Objective.** Ben's go (3 Dec, through erp-master): a visible Final mark on every Lab screen, and part versions for Home,

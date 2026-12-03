@@ -3,6 +3,12 @@ import {
   ACCOUNT_KINDS,
   type VatMonth,
   ACCOUNT_ROLES,
+  type BooksAnswer,
+  buildCashFlow,
+  buildEquityChanges,
+  buildGeneralLedger,
+  type CashFlowLine,
+  dayBefore,
   hasPermission,
   journalProblem,
   type Account,
@@ -840,6 +846,80 @@ accountingRoutes.get('/statements/balance', requirePermission('accounting.ledger
   return ok(c, { currency, current, compare });
 });
 
+// Cash flow statement and changes in equity (Grant's report list, 3 Dec 2026): two balance sheets, the day before `from` and `to`.
+// The web builds both with the shared functions; the CSV uses the same ones.
+async function twoBalanceSheets(c: Ctx) {
+  const p = period(c);
+  const db = userDb(c);
+  const [opening, closing] = await Promise.all([
+    callRpc<StmtDbRow[]>(db, 'acc_balance_sheet', { p_at: dayBefore(p.from), p_currency: p.currency }),
+    callRpc<StmtDbRow[]>(db, 'acc_balance_sheet', { p_at: p.to, p_currency: p.currency }),
+  ]);
+  return {
+    ...p,
+    currency: p.currency ?? c.var.tenant.defaultCurrency,
+    opening: toStatementRows(opening),
+    closing: toStatementRows(closing),
+  };
+}
+
+accountingRoutes.get('/statements/cash-flow', requirePermission('accounting.ledger.view'), async (c) => {
+  const s = await twoBalanceSheets(c);
+  if (c.req.query('format') === 'csv') {
+    const cf = buildCashFlow(s.opening, s.closing);
+    const m = (v: number) => minorToText(v, s.currency);
+    const part = (section: string, lines: CashFlowLine[]) =>
+      lines.flatMap((l) =>
+        l.rows.map((r) => [section, STATEMENT_LINE_LABELS[l.line], r.code ?? '', r.name, r.nameAr ?? '', m(r.amountMinor)]),
+      );
+    return csvResponse(
+      c,
+      `cash-flow-${s.from}-to-${s.to}.csv`,
+      ['section', 'line', 'code', 'name', 'name_ar', 'amount'],
+      [
+        ['operating', 'Profit for the period', '', '', '', m(cf.netProfitMinor)],
+        ...part('operating', cf.operating),
+        ['operating', 'Total', '', '', '', m(cf.operatingTotalMinor)],
+        ...part('investing', cf.investing),
+        ['investing', 'Total', '', '', '', m(cf.investingTotalMinor)],
+        ...part('financing', cf.financing),
+        ['financing', 'Total', '', '', '', m(cf.financingTotalMinor)],
+        ['cash', 'Net change in cash', '', '', '', m(cf.netChangeMinor)],
+        ['cash', 'Cash at the start', '', '', '', m(cf.openingCashMinor)],
+        ['cash', 'Cash at the end', '', '', '', m(cf.closingCashMinor)],
+        ['cash', 'Difference', '', '', '', m(cf.differenceMinor)],
+      ],
+    );
+  }
+  return ok(c, s);
+});
+
+accountingRoutes.get('/statements/equity', requirePermission('accounting.ledger.view'), async (c) => {
+  const s = await twoBalanceSheets(c);
+  if (c.req.query('format') === 'csv') {
+    const ec = buildEquityChanges(s.opening, s.closing);
+    const m = (v: number) => minorToText(v, s.currency);
+    return csvResponse(
+      c,
+      `changes-in-equity-${s.from}-to-${s.to}.csv`,
+      ['code', 'name', 'name_ar', 'opening', 'profit', 'other_changes', 'closing'],
+      [
+        ...ec.rows.map((r) => [
+          r.code ?? '',
+          r.name,
+          r.nameAr ?? '',
+          m(r.openingMinor),
+          m(r.profitMinor),
+          m(r.otherMinor),
+          m(r.closingMinor),
+        ]),
+        ['', 'Total', '', m(ec.total.openingMinor), m(ec.total.profitMinor), m(ec.total.otherMinor), m(ec.total.closingMinor)],
+      ],
+    );
+  }
+  return ok(c, s);
+});
+
 /** Each account's own statement line (null = from its parent or the chart default). Separate from /accounts so the chart keeps working
  *  before sql/085 is applied. */
 accountingRoutes.get('/statement-lines', requirePermission('accounting.ledger.view'), async (c) => {
@@ -901,6 +981,106 @@ accountingRoutes.get('/trial-balance', requirePermission('accounting.ledger.view
       minorToText(r.closingMinor, r.currency),
     ]),
   );
+});
+
+// ---- General journal and general ledger printouts (Grant's report list, 3 Dec 2026). One read for both pages: the period's entries
+// with their lines (oldest first), the accounts, and the opening balances of the detail accounts (acc_trial_balance). A printout over
+// BOOKS_MAX entries is refused: a shorter period prints faster and reads better. ?format=journal-csv or ledger-csv downloads.
+const BOOKS_MAX = 3000;
+
+accountingRoutes.get('/books', requirePermission('accounting.ledger.view'), async (c) => {
+  const p = period(c);
+  const currency = p.currency ?? c.var.tenant.defaultCurrency;
+  const db = userDb(c);
+  const { data: es, error: ee } = await db
+    .from('acc_entries')
+    .select(ENTRY_COLS)
+    .eq('org_id', orgOf(c))
+    .eq('currency', currency)
+    .gte('entry_date', p.from)
+    .lte('entry_date', p.to)
+    .order('entry_date')
+    .order('number')
+    .limit(BOOKS_MAX + 1);
+  if (ee) throw ee;
+  const entryRows = (es ?? []) as EntryRow[];
+  if (entryRows.length > BOOKS_MAX) invalid(`More than ${BOOKS_MAX} entries in this period. Choose a shorter period.`);
+  const lines: EntryLineRow[] = [];
+  const ids = entryRows.map((e) => e.id);
+  for (let i = 0; i < ids.length; i += 150) {
+    const { data: ls, error: le } = await db
+      .from('acc_entry_lines')
+      .select(ENTRY_LINE_COLS)
+      .eq('org_id', orgOf(c))
+      .in('entry_id', ids.slice(i, i + 150));
+    if (le) throw le;
+    lines.push(...((ls ?? []) as EntryLineRow[]));
+  }
+  const [tb, accts] = await Promise.all([
+    callRpc<TbRow[]>(db, 'acc_trial_balance', { p_from: p.from, p_to: p.to, p_currency: currency }),
+    fetchAll<{ id: string; code: string; name: string; name_ar: string | null }>((a, b) =>
+      db.from('acc_accounts').select('id, code, name, name_ar').eq('org_id', orgOf(c)).order('code').range(a, b),
+    ),
+  ]);
+  const books: BooksAnswer = {
+    currency,
+    from: p.from,
+    to: p.to,
+    accounts: accts.map((a) => ({ id: a.id, code: a.code, name: a.name, nameAr: a.name_ar })),
+    openings: (tb ?? [])
+      .filter((r) => r.is_leaf && num(r.opening_minor) !== 0)
+      .map((r) => ({ accountId: r.account_id, openingMinor: num(r.opening_minor) })),
+    entries: entryRows.map((e) => shapeEntry(e, lines, true)),
+  };
+  const format = c.req.query('format');
+  const m = (v: number) => minorToText(v, currency);
+  const acct = new Map(books.accounts.map((a) => [a.id, a]));
+  if (format === 'journal-csv')
+    return csvResponse(
+      c,
+      `general-journal-${p.from}-to-${p.to}.csv`,
+      ['entry', 'date', 'description', 'line', 'code', 'account', 'account_ar', 'debit', 'credit', 'line_note'],
+      books.entries.flatMap((e) =>
+        (e.lines ?? []).map((l) => {
+          const a = acct.get(l.accountId);
+          return [
+            e.number,
+            e.entryDate,
+            e.memo ?? '',
+            String(l.lineNo),
+            a?.code ?? '',
+            a?.name ?? '',
+            a?.nameAr ?? '',
+            m(l.debitMinor),
+            m(l.creditMinor),
+            l.memo ?? '',
+          ];
+        }),
+      ),
+    );
+  if (format === 'ledger-csv')
+    return csvResponse(
+      c,
+      `general-ledger-${p.from}-to-${p.to}.csv`,
+      ['code', 'account', 'account_ar', 'date', 'entry', 'description', 'debit', 'credit', 'balance'],
+      buildGeneralLedger(books).flatMap((a) => [
+        [a.code, a.name, a.nameAr ?? '', p.from, '', 'Opening balance', '', '', m(a.openingMinor)],
+        ...a.lines.map((l) => [
+          a.code,
+          a.name,
+          a.nameAr ?? '',
+          l.entryDate,
+          l.entryNumber,
+          l.memo ?? '',
+          m(l.debitMinor),
+          m(l.creditMinor),
+          m(l.balanceMinor),
+        ]),
+        [a.code, a.name, a.nameAr ?? '', p.to, '', 'Closing balance', m(a.debitMinor), m(a.creditMinor), m(a.closingMinor)],
+      ]),
+    );
+  if (format) invalid('format is journal-csv or ledger-csv');
+  return ok(c, books);
 });
 
 // ---- VAT settlement (sql/091, VAT plan part 4). Every entry is a manual journal with the usual approval; the database checks again.
