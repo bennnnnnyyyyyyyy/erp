@@ -118,3 +118,4 @@
 /* figures read top-down: label, value, source, all from the start edge (bx-num would push the value to the end) */
 .xm2b-fig dd.bx-num { text-align: start; }
 .xm2b-table td:first-child { min-inline-size: 170px; }
+.xm2b-pick { inline-size: 1%; white-space: nowrap; }

@@ -17,7 +17,7 @@ export function BankI({ d, go }: AltProps) {
   const m = useM2();
   const [kind, setKind] = useState<'all' | 'bank' | 'cash'>('all');
   const [q, setQ] = useState('');
-  const { s: sort, by, press } = useSort<Col>('last');
+  const { s: sort, by, press } = useSort<Col>('bal');
   const all = accsOf(d);
   const needle = q.trim().toLowerCase();
   const rows = all
@@ -53,7 +53,7 @@ export function BankI({ d, go }: AltProps) {
       <div className="bx-panel bx-tablewrap" data-part={`${S}.table`}>
         <table className="bx-table xm2b-table">
           <thead>
-            <tr className="xm2b-srcrow"><td colSpan={2} /><th scope="colgroup" colSpan={3}><Src m={m} k="books" /></th><th scope="colgroup" colSpan={3}><Src m={m} k="pays" /></th><td /></tr>
+            <tr className="xm2b-srcrow"><td /><th scope="colgroup" colSpan={3}><Src m={m} k="books" /></th><th scope="colgroup" colSpan={3}><Src m={m} k="pays" /></th></tr>
             <tr>
               <SortTh col="name" s={sort} press={press} label={m.t('account')} text />
               <th scope="col">{m.t('status')}</th>
@@ -63,24 +63,22 @@ export function BankI({ d, go }: AltProps) {
               <SortTh col="n" s={sort} press={press} label={m.t('iToMatchN')} num />
               <SortTh col="amt" s={sort} press={press} label={m.t('iToMatchAmt')} num />
               <SortTh col="matched" s={sort} press={press} label={m.t('lastMatchedCol')} />
-              <SortTh col="last" s={sort} press={press} label={m.t('iLastMove')} />
             </tr>
           </thead>
           <tbody>
             {sorted.map(({ a, v, items, amt, last }) => (
               <tr key={a.r.accountId} className={`xy-click ${v.needs ? `xm2b-row-needs xm2b-row-${v.tone}` : ''}`} onClick={() => go(accTo(a.r))}>
                 <td><To go={go} to={accTo(a.r)}>{nameOf(m, a.r)}</To><small className="bx-muted xm2b-under">{m.t(a.s.cash ? 'cashBox' : 'bankAcc')} · {a.r.code}{a.s.cash ? '' : ` · •••• ${a.s.last4}`}</small></td>
-                <td><VerdictBadge m={m} v={v} /></td>
+                <td><VerdictBadge m={m} v={v} />{last ? <small className="bx-muted xm2b-under">{m.t('iLastMove')}: {m.f.short(last)}</small> : null}</td>
                 <td className="bx-num xm2b-nowrap"><b>{EGP(a.r.closingMinor)}</b></td>
                 <td className="bx-num xm2b-nowrap bx-muted">{EGP(a.r.debitMinor)}</td>
                 <td className="bx-num xm2b-nowrap bx-muted">{EGP(a.r.creditMinor)}</td>
                 <td className="bx-num">{a.s.cash ? '—' : items.length}</td>
                 <td className="bx-num xm2b-nowrap">{a.s.cash ? '—' : EGP(amt)}</td>
                 <td className="xm2b-nowrap">{a.s.cash ? <span className="bx-muted">{m.t('iNoStatement')}</span> : <>{m.f.short(a.s.matchedAt)}<small className="bx-muted xm2b-under">{m.t('daysAgoN', { n: daysAgo(a.s.matchedAt) })}</small></>}</td>
-                <td className="xm2b-nowrap">{last ? m.f.short(last) : '—'}</td>
               </tr>
             ))}
-            {sorted.length ? null : <tr><td colSpan={9} className="bx-muted">{m.t('noneFound')}</td></tr>}
+            {sorted.length ? null : <tr><td colSpan={8} className="bx-muted">{m.t('noneFound')}</td></tr>}
           </tbody>
           <tfoot data-part={`${S}.band`}>
             <tr>

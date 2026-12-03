@@ -42,14 +42,14 @@ function Side({ m, go, title, src, lines, picked, onPick, done, idp }: { m: M2; 
         <div className="bx-tablewrap">
           <table className="bx-table xm2b-table">
             <thead><tr>
-              <th scope="col"><span className="bx-sr">{m.t('pick')}</span></th>
+              <th scope="col" className="xm2b-pick"><span className="bx-sr">{m.t('pick')}</span></th>
               <SortTh col="date" s={s} press={press} label={m.t('date')} />
               <SortTh col="text" s={s} press={press} label={m.t('description')} text />
               <SortTh col="amt" s={s} press={press} label={m.t('amount')} num />
             </tr></thead>
             <tbody>{rows.map((l) => (
               <tr key={l.id} className={picked.has(l.id) ? 'xm2b-row-picked' : undefined}>
-                <td><input type="checkbox" checked={picked.has(l.id)} onChange={() => onPick(l.id)} aria-label={m.t('pickOne', { n: `${l.text} ${money(Math.abs(l.minor))}` })} /></td>
+                <td className="xm2b-pick"><input type="checkbox" checked={picked.has(l.id)} onChange={() => onPick(l.id)} aria-label={m.t('pickOne', { n: `${l.text} ${money(Math.abs(l.minor))}` })} /></td>
                 <td className="xm2b-nowrap">{m.f.short(l.date)}</td>
                 <td>{l.to ? <To go={go} to={l.to}>{l.text}</To> : l.text}<small className="bx-muted xm2b-under">{l.sub}</small></td>
                 <td className="bx-num xm2b-nowrap"><Signed m={m} minor={l.minor} /></td>
