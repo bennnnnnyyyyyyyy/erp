@@ -120,6 +120,7 @@ export const NAV_AR: Record<string, string> = {
   'General journal': 'دفتر اليومية العامة',
   'General ledger': 'دفتر الأستاذ العام',
   Ageing: 'أعمار الديون',
+  'Income statement by month': 'قائمة الدخل حسب الشهر',
   'Statement lines': 'بنود القوائم المالية',
   Journal: 'دفتر اليومية',
   'Journal entry': 'قيد يومية',

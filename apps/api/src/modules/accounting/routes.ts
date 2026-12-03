@@ -7,6 +7,9 @@ import {
   buildCashFlow,
   buildEquityChanges,
   buildGeneralLedger,
+  buildIncomeStatement,
+  type IncomeStatement,
+  monthsOfYear,
   type CashFlowLine,
   dayBefore,
   hasPermission,
@@ -828,6 +831,56 @@ accountingRoutes.get('/statements/income', requirePermission('accounting.ledger.
   const currency = p.currency ?? c.var.tenant.defaultCurrency;
   if (c.req.query('format') === 'csv') return statementCsv(c, `income-statement-${p.from}-to-${p.to}.csv`, current, compare, currency);
   return ok(c, { currency, current, compare });
+});
+
+// Income statement month by month for one year (Grant's report list, report 5, 3 Dec 2026): twelve income statements side by side.
+accountingRoutes.get('/statements/income-months', requirePermission('accounting.ledger.view'), async (c) => {
+  const year = Number(c.req.query('year'));
+  const cur = (c.req.query('currency') ?? '').toUpperCase();
+  if (!Number.isInteger(year) || year < 1900 || year > 2100) invalid('year is required (1900-2100)');
+  if (cur && !CUR_RE.test(cur)) invalid('currency must be a three-letter code');
+  const db = userDb(c);
+  const months = await Promise.all(
+    monthsOfYear(year).map(async (m) => ({
+      ...m,
+      rows: toStatementRows(
+        await callRpc<StmtDbRow[]>(db, 'acc_income_statement', { p_from: m.from, p_to: m.to, p_currency: cur || null }),
+      ),
+    })),
+  );
+  const currency = cur || c.var.tenant.defaultCurrency;
+  if (c.req.query('format') === 'csv') {
+    const built = months.map((m) => buildIncomeStatement(m.rows));
+    const line = (label: string, pick: (s: IncomeStatement) => number) => {
+      const v = built.map(pick);
+      return [
+        label,
+        ...v.map((x) => minorToText(x, currency)),
+        minorToText(
+          v.reduce((s, x) => s + x, 0),
+          currency,
+        ),
+      ];
+    };
+    const section = (l: FinancialLine) => (s: IncomeStatement) => s.sections.find((x) => x.line === l)?.totalMinor ?? 0;
+    return csvResponse(
+      c,
+      `income-statement-by-month-${year}.csv`,
+      ['line', ...months.map((m) => m.month), 'year'],
+      [
+        line(STATEMENT_LINE_LABELS.revenue, section('revenue')),
+        line(STATEMENT_LINE_LABELS.cost_of_sales, section('cost_of_sales')),
+        line('Gross profit', (s) => s.grossProfitMinor),
+        line(STATEMENT_LINE_LABELS.other_income, section('other_income')),
+        line(STATEMENT_LINE_LABELS.operating_expenses, section('operating_expenses')),
+        line('Operating profit', (s) => s.operatingProfitMinor),
+        line(STATEMENT_LINE_LABELS.finance_costs, section('finance_costs')),
+        line(STATEMENT_LINE_LABELS.income_tax, section('income_tax')),
+        line('Net profit', (s) => s.netProfitMinor),
+      ],
+    );
+  }
+  return ok(c, { currency, year, months });
 });
 
 accountingRoutes.get('/statements/balance', requirePermission('accounting.ledger.view'), async (c) => {

@@ -103,6 +103,7 @@ const BalanceSheetPage = lazyNamed(() => import('./accounting/Statements'), 'Bal
 const StatementLinesPage = lazyNamed(() => import('./accounting/Statements'), 'StatementLinesPage');
 const CashFlowPage = lazyNamed(() => import('./accounting/CashFlowEquity'), 'CashFlowPage');
 const EquityChangesPage = lazyNamed(() => import('./accounting/CashFlowEquity'), 'EquityChangesPage');
+const IncomeByMonthPage = lazyNamed(() => import('./accounting/IncomeByMonth'), 'IncomeByMonthPage');
 const GeneralJournalPage = lazyNamed(() => import('./accounting/Books'), 'GeneralJournalPage');
 const GeneralLedgerPage = lazyNamed(() => import('./accounting/Books'), 'GeneralLedgerPage');
 
@@ -309,6 +310,7 @@ export const APPS: AppDef[] = [
       { path: '/trial-balance', label: 'Trial balance', permission: 'accounting.ledger.view', component: TrialBalancePage, nav: false, parent: '' },
       { path: '/income-statement', label: 'Income statement', permission: 'accounting.ledger.view', component: IncomeStatementPage },
       { path: '/balance-sheet', label: 'Balance sheet', permission: 'accounting.ledger.view', component: BalanceSheetPage },
+      { path: '/income-by-month', label: 'Income statement by month', permission: 'accounting.ledger.view', component: IncomeByMonthPage },
       { path: '/cash-flow', label: 'Cash flow statement', permission: 'accounting.ledger.view', component: CashFlowPage },
       { path: '/equity-changes', label: 'Changes in equity', permission: 'accounting.ledger.view', component: EquityChangesPage },
       { path: '/general-journal', label: 'General journal', permission: 'accounting.ledger.view', component: GeneralJournalPage },

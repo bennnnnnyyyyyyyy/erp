@@ -547,6 +547,43 @@ export function buildGeneralLedger(books: Pick<BooksAnswer, 'accounts' | 'openin
   return [...out.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
 
+// ---------------------------------------------------------------- comparisons (Grant's report list, report 5, 3 Dec 2026)
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const utc = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  return { y, m, d };
+};
+const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+/** The period just before this one, of the same length: whole months give the months before (March 2027 → February 2027, Q2 → Q1);
+ *  any other period gives the same number of days just before it. */
+export function previousPeriod(from: string, to: string): { from: string; to: string } {
+  const f = utc(from);
+  const t = utc(to);
+  if (f.d === 1 && t.d === monthEnd(t.y, t.m)) {
+    const months = (t.y - f.y) * 12 + (t.m - f.m) + 1;
+    const start = new Date(Date.UTC(f.y, f.m - 1 - months, 1));
+    return { from: isoDay(start), to: dayBefore(from) };
+  }
+  const days = Math.round((Date.UTC(t.y, t.m - 1, t.d) - Date.UTC(f.y, f.m - 1, f.d)) / 86_400_000) + 1;
+  return { from: isoDay(new Date(Date.UTC(f.y, f.m - 1, f.d - days))), to: dayBefore(from) };
+}
+
+/** The change from `prior` to `now` as a percentage of `prior`, rounded to one decimal; null when there is nothing to compare with. */
+export function changePercent(now: number, prior: number): number | null {
+  if (!prior) return null;
+  return Math.round(((now - prior) / Math.abs(prior)) * 1000) / 10;
+}
+
+/** The twelve months of a year: [{ month: '2027-01', from: '2027-01-01', to: '2027-01-31' }, ...]. */
+export function monthsOfYear(year: number): { month: string; from: string; to: string }[] {
+  return Array.from({ length: 12 }, (_, i) => {
+    const m = String(i + 1).padStart(2, '0');
+    return { month: `${year}-${m}`, from: `${year}-${m}-01`, to: `${year}-${m}-${String(monthEnd(year, i + 1)).padStart(2, '0')}` };
+  });
+}
+
 /** The same day one year earlier (the comparison default), clamped at month end: 2028-02-29 → 2027-02-28. */
 export function sameDateLastYear(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
