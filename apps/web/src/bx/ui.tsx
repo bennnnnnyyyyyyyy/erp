@@ -1,3 +1,6 @@
+import { SAMPLE } from './data';
+import { useEffect } from 'react';
+import { orderMoney, SOON_OLD } from './live/actions';
 import type { ReactNode } from 'react';
 import { type Data, type Order, PEOPLE, type Status, vatOf } from './data';
 import { Icon } from './icons';
@@ -15,7 +18,9 @@ export function StatusBadge({ s, strong = false }: { s: Status; strong?: boolean
 }
 
 /** The order's total with VAT (the sample API's total is before VAT). */
-export const withVat = (o: Order) => o.totalMinor + vatOf(o.totalMinor);
+/** An order's total with VAT: the company's own VAT rules on real data (prices with VAT, not registered: nothing added; bx/live/actions
+ *  orderMoney), 14% on top in the sample build. */
+export const withVat = (o: Order) => orderMoney(o).gross;
 
 /** What happened to an order, newest last, from its own state (the sample build keeps no event log for orders). */
 export function orderHistory(o: Order, ar: boolean, t: ReturnType<typeof useT>['t']) {
@@ -54,6 +59,9 @@ export function ComingNext({ page, go }: { page: Key; go: (to: string) => void }
   const { t } = useT();
   // On real data, Recent, Pinned and Quotes have a page of their own (bx/live/pages.tsx); the sample build keeps this one.
   const live = liveSoonPage(page, go);
+  // On real data a "coming next" address that has a real page goes there (bx/live/actions SOON_OLD), so nothing is a dead end.
+  const real = SAMPLE ? null : SOON_OLD[page as string] ?? null;
+  useEffect(() => { if (real) go(real); }, [real, go]);
   if (live) return live;
   return (
     <div className="bx-page">
