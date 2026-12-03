@@ -234,6 +234,11 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .live-badge.live{background:#dcfce7;color:#14532d}
 .live-badge.building{background:#fef3c7;color:#78350f}
 .live-badge.lab{background:#efefec;color:#3f3f3f}
+.live-badge.cov-live{background:#dcfce7;color:#14532d}
+.live-badge.cov-sample{background:#fef3c7;color:#78350f}
+.live-badge.cov-none{background:#efefec;color:#3f3f3f}
+.board .live-badge{margin-inline-start:0}
+.board .chips + .chips{margin-block-start:6px}
 .parked{display:inline-flex;gap:8px;align-items:center;margin-inline-start:6px}.parked a{color:inherit;font-weight:600}
 .archive-link{margin-inline-start:8px;font-size:12px;color:inherit;opacity:.75}
 .shot-wrap{display:flex;flex-direction:column;gap:4px;min-inline-size:0}

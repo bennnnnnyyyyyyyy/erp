@@ -37,6 +37,8 @@ export const W = {
   lightDark: ['Light or dark', 'فاتح أو داكن'],
   sample: ['Sample company', 'شركة تجريبية'],
   switchCompany: ['Switch company', 'تبديل الشركة'],
+  allPages: ['All pages', 'كل الصفحات'],
+  allPagesLead: ['Every page you can open. Pages without a new design yet open their current screen here.', 'كل صفحة يمكنك فتحها. الصفحات التي لم يُصمَّم لها شكل جديد بعد تفتح بشاشتها الحالية هنا.'],
   signOut: ['Sign out', 'تسجيل الخروج'],
 
   // role centre

@@ -6,6 +6,7 @@ import { type EditTab, EditPanel, ShotImage, useDraft } from './Edit';
 import { Lab2Index, useQuestions } from './Index';
 import { L, N } from './l10n';
 import { Views, WALKED, WALK_SCREENS, screenUrl } from './Walk';
+import { liveStateOf } from '../bx/coverage';
 import { KIT_LIVE, KIT_SCREENS } from './kitScreens';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, isWhole, partLabel, screensFor, wholeOf } from './parts';
@@ -399,6 +400,7 @@ function Lab2() {
           {screens.map((s) => <option key={s.key} value={s.key}>{N(s.label)}</option>)}
         </select></label>
       ) : <b>{N(screen.label)}</b>}
+      {!isParked(screen) ? <LiveBadge s={screen} picked={!!spec} /> : null}
       {!isParked(screen) ? <span className="taste-final-wrap"><FinalButton screen={screen.key} question={screen.question} isDecider={isDecider} hasPick={!!spec} feed={feed} me={me} setFeed={setFeed} onErr={setMsg} /></span> : null}
       {isParked(screen) ? <span className="parked"><span className="live-badge lab">{L('Parked · read-only')}</span> <a href="/bx">{L('Back to the new screens')}</a></span> : <a className="archive-link" href="/directions">{L('Archive')}</a>}
       <div className="edit-verrow">
@@ -607,7 +609,13 @@ function liveState(s: Lab2Screen, picked: boolean): 'live' | 'building' | 'lab' 
   if (!KIT_KEYS.has(s.key) || KIT_LIVE.includes(s.key)) return 'live';
   return picked ? 'building' : 'lab';
 }
+/** The words of a new screen's state on the live site (bx/coverage.ts, the same list the live menu reads). */
+const coverageWord = (st: 'live' | 'sample' | 'none') => (st === 'live' ? L('Live') : st === 'sample' ? L('Sample only') : L('Not built'));
 function LiveBadge({ s, picked }: { s: Lab2Screen; picked: boolean }) {
+  if (s.key.startsWith('bx')) {
+    const cs = liveStateOf(s.key);
+    return <span className={`live-badge cov-${cs}`} title={L('On the live site (bellvox-app)')}>{coverageWord(cs)}</span>;
+  }
   const st = liveState(s, picked);
   return <span className={`live-badge ${st}`}>{st === 'live' ? L('Live: built') : st === 'building' ? L('Picked, being built') : L('Lab only for now')}</span>;
 }
@@ -671,7 +679,7 @@ export function mountLab2() {
   css.textContent = ASSEMBLE_CSS;
   document.head.appendChild(css);
   // For the release script that takes the Versions tab's pictures (.temp/lab-site/shots.mjs): which screens and versions exist.
-  (window as unknown as { __LAB2_SCREENS: unknown }).__LAB2_SCREENS = LAB2_SCREENS.map((s) => ({ key: s.key, label: s.label, kit: KIT_KEYS.has(s.key), live: KIT_LIVE.includes(s.key), open: s.open, phoneOnly: !!s.phoneOnly, versions: s.versions.map((v) => v.value) }));
+  (window as unknown as { __LAB2_SCREENS: unknown }).__LAB2_SCREENS = LAB2_SCREENS.map((s) => ({ key: s.key, label: s.label, kit: KIT_KEYS.has(s.key), live: KIT_LIVE.includes(s.key), coverage: s.key.startsWith('bx') ? liveStateOf(s.key) : undefined, open: s.open, phoneOnly: !!s.phoneOnly, versions: s.versions.map((v) => v.value) }));
   // Apply the versions chosen earlier on this computer before the first screen renders.
   for (const s of LAB2_SCREENS) {
     const v = localStorage.getItem(verKey(s.key));

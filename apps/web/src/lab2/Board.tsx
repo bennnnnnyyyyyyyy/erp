@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { type Lab2Feed, type Lab2Rule, type Lab2Status, addRule, leadOf, pickOf, ruleOp, statusOf, votesOf } from './api';
+import { type LiveState, liveStateOf } from '../bx/coverage';
+import { L } from './l10n';
 import { LAB2_SCREENS } from './parts';
 
 // The decision board and "My design rules" (plan of 2 Dec 2026, pieces 5 and 3). The board: every new ERP screen with where it
@@ -10,9 +12,13 @@ const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numer
 const WORD: Record<Lab2Status, string> = { exploring: 'Exploring', leaning: 'Leaning', picked: 'Picked', final: 'Final' };
 const ORDER: Lab2Status[] = ['exploring', 'leaning', 'picked', 'final'];
 type Show = 'needs' | Lab2Status | 'all';
+/** The live-site filter: one chip per state in bx/coverage.ts (the list the live menu reads), or any. */
+type Cov = LiveState | 'any';
+const COV_WORD = (k: LiveState) => (k === 'live' ? L('Live') : k === 'sample' ? L('Sample only') : L('Not built'));
 
 export function Board({ feed }: { feed: Lab2Feed | null }) {
   const [show, setShow] = useState<Show>('needs');
+  const [cov, setCov] = useState<Cov>('any');
   const screens = LAB2_SCREENS.filter((s) => s.key.startsWith('bx'));
   const rows = screens.map((s) => {
     const st = statusOf(feed, s.key, s.question);
@@ -22,10 +28,13 @@ export function Board({ feed }: { feed: Lab2Feed | null }) {
     const lead = leadOf(feed, s.key, s.question);
     const pick = pickOf(feed, s.key, s.question);
     const last = (feed?.comments ?? []).filter((c) => c.screen === s.key && !c.del).map((c) => c.at).sort().pop() ?? pick?.saved ?? '';
-    return { s, st, open, up, down, lead, pick, last, needs: st === 'exploring' || st === 'leaning' || open > 0 };
+    return { s, st, cs: liveStateOf(s.key), open, up, down, lead, pick, last, needs: st === 'exploring' || st === 'leaning' || open > 0 };
   });
-  const shown = rows.filter((r) => show === 'all' || (show === 'needs' ? r.needs : r.st === show));
-  const count = (k: Show) => rows.filter((r) => k === 'all' || (k === 'needs' ? r.needs : r.st === k)).length;
+  const covOk = (r: (typeof rows)[number], k: Cov) => k === 'any' || r.cs === k;
+  const showOk = (r: (typeof rows)[number], k: Show) => k === 'all' || (k === 'needs' ? r.needs : r.st === k);
+  const shown = rows.filter((r) => showOk(r, show) && covOk(r, cov));
+  const count = (k: Show) => rows.filter((r) => showOk(r, k) && covOk(r, cov)).length;
+  const covCount = (k: Cov) => rows.filter((r) => covOk(r, k) && showOk(r, show)).length;
   return (
     <div className="board">
       <p className="muted">Every new ERP screen: where it stands, the leading version, open comments and votes. “Needs you”: not picked yet, or open comments. Final: decided; its parts get their own versions next.</p>
@@ -34,13 +43,19 @@ export function Board({ feed }: { feed: Lab2Feed | null }) {
           <button key={k} type="button" className="chip" aria-pressed={show === k} onClick={() => setShow(k)}>{k === 'needs' ? 'Needs you' : k === 'all' ? 'All' : WORD[k as Lab2Status]} ({count(k)})</button>
         ))}
       </div>
+      <div className="chips" role="group" aria-label={L('On the live site')}>
+        {(['live', 'sample', 'none', 'any'] as Cov[]).map((k) => (
+          <button key={k} type="button" className="chip" aria-pressed={cov === k} onClick={() => setCov(k)}>{k === 'any' ? L('Any') : COV_WORD(k)} ({covCount(k)})</button>
+        ))}
+      </div>
       <table className="board-t">
-        <thead><tr><th scope="col">Screen</th><th scope="col">Status</th><th scope="col">Leading</th><th scope="col">Open comments</th><th scope="col">Votes</th><th scope="col">Last change</th><th scope="col"><span className="sr">Open</span></th></tr></thead>
+        <thead><tr><th scope="col">Screen</th><th scope="col">Status</th><th scope="col">{L('On the live site')}</th><th scope="col">Leading</th><th scope="col">Open comments</th><th scope="col">Votes</th><th scope="col">Last change</th><th scope="col"><span className="sr">Open</span></th></tr></thead>
         <tbody>
           {shown.map((r) => (
             <tr key={r.s.key} className={r.needs ? 'board-needs' : undefined}>
               <th scope="row">{r.s.label}</th>
               <td><span className={`board-st board-${r.st}`}>{WORD[r.st]}</span></td>
+              <td><span className={`live-badge cov-${r.cs}`}>{COV_WORD(r.cs)}</span></td>
               <td>{r.lead ?? '—'}{r.pick && r.lead && r.pick.base !== r.lead ? <span className="muted small"> (pick {r.pick.base})</span> : null}</td>
               <td>{r.open || '—'}</td>
               <td>{r.up || r.down ? `👍 ${r.up} · 👎 ${r.down}` : '—'}</td>

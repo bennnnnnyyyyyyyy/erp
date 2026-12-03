@@ -11,7 +11,10 @@ import { areaPage, screenOfPath } from './routes';
 import { SalesOrder } from './SalesOrder';
 import { SalesOrders } from './SalesOrders';
 import { ComingNext } from './ui';
+import { AllPages, OldPage } from './OldPage';
+import { usePath, navigate } from '../lib/router';
 import { SAMPLE } from './data';
+import { LIVE_HIDDEN } from './coverage';
 import { W } from './words';
 import { type Key, useT } from './words';
 import './bx.css';
@@ -33,16 +36,18 @@ export function useFmt() {
   };
 }
 
+// The address, shared with the app's router (lib/router.tsx), so the old pages opened inside the new frame (bx/OldPage.tsx) and the new
+// screens move each other.
 function useAddress(): [string, Go] {
-  const [path, setPath] = useState(location.pathname);
-  useEffect(() => { const on = () => setPath(location.pathname); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
-  const go: Go = (to) => { history.pushState(null, '', to); setPath(to.split('?')[0] ?? to); window.scrollTo(0, 0); };
+  const path = usePath();
+  const go: Go = (to) => { navigate(to); window.scrollTo(0, 0); };
   return [path, go];
 }
 
 /** On real data (bellvox-app), pages that are still sample only stay out of the menu until they are wired to the real API. The Lab
  *  (sample build) shows everything. Remove an address here once its page reads real data. */
-export const LIVE_HIDDEN = new Set(['/bx/soon/quotes', '/bx/settings', '/bx/soon/recent', '/bx/soon/pinned']);
+// The list of what is live is one shared list (bx/coverage.ts), also read by the Design Lab.
+export { LIVE_HIDDEN };
 const shown = (to?: string) => SAMPLE || !to || !LIVE_HIDDEN.has(to);
 const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: string }[] = [
   { area: 'sales', icon: 'sales', links: [{ k: 'salesOrders', to: '/bx/sales/orders' }, { k: 'quotes', to: '/bx/soon/quotes' }, { k: 'invoices', to: '/bx/sales/invoices' }, { k: 'customers', to: '/bx/sales/customers' }, { k: 'whoToCall', to: '/bx/sales/collect' }] },
@@ -82,7 +87,7 @@ function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folde
           {!folded && open === g.area ? g.links.map((l) => link(l.k, l.to, undefined, true)) : null}
         </div>
       ))}
-      <div className="bx-nav-end">{shown('/bx/settings') ? link('settings', '/bx/settings', 'gear') : null}</div>
+      <div className="bx-nav-end">{SAMPLE ? null : link('allPages', '/bx/all', 'grid')}{shown('/bx/settings') ? link('settings', '/bx/settings', 'gear') : null}</div>
     </nav>
   );
 }
@@ -131,6 +136,7 @@ function AppBar({ onMenu, exits }: { onMenu: () => void; exits: Exits }) {
 
 export function BxApp(exits: Exits = {}) {
   const [path, go] = useAddress();
+  const { t } = useT();
   const [folded, setFolded] = useState(() => localStorage.getItem('bx.nav.folded') === '1');
   const [drawer, setDrawer] = useState(false);
   const fold = () => { const v = !folded; setFolded(v); localStorage.setItem('bx.nav.folded', v ? '1' : '0'); };
@@ -142,6 +148,9 @@ export function BxApp(exits: Exits = {}) {
   else if (/^\/bx\/sales\/orders\/?$/.test(path)) page = <SalesOrders go={go} />;
   else if (soon && soon in W) page = <ComingNext page={soon as Key} go={go} />;
   else if (path === '/bx' || path === '/bx/') page = <RoleCentre go={go} />;
+  else if (path === '/bx/all' || path === '/bx/all/') page = <AllPages go={go} title={t('allPages')} lead={t('allPagesLead')} />;
+  // On real data, any other address of the app opens its page inside the new frame (the old screen until a new one is built).
+  else if (!SAMPLE && !path.startsWith('/bx')) page = <OldPage path={path} go={go} />;
   else {
     // An area page, or a plain "coming next" page for an address that is not built yet (never Home, never a dead page).
     const seg = path.split('/').filter(Boolean).slice(1).reverse().find((x) => x in W);

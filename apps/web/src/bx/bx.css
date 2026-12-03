@@ -586,3 +586,4 @@ html.dark .bx-bar-b { fill: #6b655c; }
 .bx-me-who { padding: 6px 10px; font-size: 12px; color: var(--bx-mute); border-block-end: 1px solid var(--bx-line); margin-block-end: 4px; overflow-wrap: anywhere; }
 .bx-me-menu button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 6px; }
 .bx-me-menu button:hover, .bx-me-menu button:focus-visible { background: var(--bx-sunk); }
+.bx-allpages { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; } .bx-allpages ul { margin: 6px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; } .bx-oldpage { min-inline-size: 0; }
