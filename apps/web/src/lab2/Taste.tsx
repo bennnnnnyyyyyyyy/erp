@@ -90,3 +90,29 @@ export function RuleButtons({ screen, part, partLabel, ver, ...c }: Common & { s
     </div>
   );
 }
+
+/** "Mark as Final" in the panel header (Ben's go, 3 Dec 2026): a confirm first ("Final: its parts get their own versions next"), and
+ *  "Undo final" afterwards, which goes back to Picked (or Leaning / Exploring when there is no pick). Only the decider sees the button;
+ *  others see the word Final when it is set. */
+export function FinalButton({ screen, question, isDecider, hasPick, ...c }: Common & { screen: string; question?: string; isDecider: boolean; hasPick: boolean }) {
+  const [ask, setAsk] = useState(false);
+  const s = statusOf(c.feed, screen, question);
+  const ranked = !!c.feed?.taste?.[c.feed.decider]?.ranks?.[screen]?.order.length;
+  const back: Lab2Status = hasPick ? 'picked' : ranked ? 'leaning' : 'exploring';
+  if (!isDecider) return s === 'final' ? <span className="taste-final-on">{L('Final')}</span> : null;
+  if (s === 'final') {
+    return (
+      <span className="taste-final">
+        <span className="taste-final-on">✓ {L('Final')}</span>
+        <button type="button" className="btn small" onClick={() => void run(setStatus(c.me, screen, back), c)}>{L('Undo final')}</button>
+      </span>
+    );
+  }
+  return ask ? (
+    <span className="taste-final" role="group" aria-label={L('Mark as Final')}>
+      <span className="small">{L('Final: its parts get their own versions next.')}</span>
+      <button type="button" className="btn small main" onClick={() => { setAsk(false); void run(setStatus(c.me, screen, 'final'), c); }}>{L('Yes, mark Final')}</button>
+      <button type="button" className="btn small" onClick={() => setAsk(false)}>{L('Cancel')}</button>
+    </span>
+  ) : <button type="button" className="btn small" onClick={() => setAsk(true)}>{L('Mark as Final')}</button>;
+}

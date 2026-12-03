@@ -9,7 +9,7 @@ import { Views, WALKED, WALK_SCREENS, screenUrl } from './Walk';
 import { KIT_LIVE, KIT_SCREENS } from './kitScreens';
 import { LAB2_CSS } from './lab2Css';
 import { LAB2_SCREENS, type Lab2Screen, currentPart, isWhole, partLabel, screensFor, wholeOf } from './parts';
-import { RuleButtons, StatusPick, VoteRow } from './Taste';
+import { FinalButton, RuleButtons, StatusPick, VoteRow } from './Taste';
 
 // Design Lab 2 (plan: .temp/2026-11-30-design-lab-2-plan.md; Ben's go 30 Nov 2026). A bar on the real screens of the sample build:
 //   Use      the screen works as normal.
@@ -399,6 +399,7 @@ function Lab2() {
           {screens.map((s) => <option key={s.key} value={s.key}>{N(s.label)}</option>)}
         </select></label>
       ) : <b>{N(screen.label)}</b>}
+      {!isParked(screen) ? <span className="taste-final-wrap"><FinalButton screen={screen.key} question={screen.question} isDecider={isDecider} hasPick={!!spec} feed={feed} me={me} setFeed={setFeed} onErr={setMsg} /></span> : null}
       {isParked(screen) ? <span className="parked"><span className="live-badge lab">{L('Parked · read-only')}</span> <a href="/bx">{L('Back to the new screens')}</a></span> : <a className="archive-link" href="/directions">{L('Archive')}</a>}
       <div className="edit-verrow">
         <fieldset className="seg" aria-label={L('Version')}>

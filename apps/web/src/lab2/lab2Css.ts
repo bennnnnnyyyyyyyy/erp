@@ -267,4 +267,7 @@ select{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;background:
 .rule-add{display:flex;flex-direction:column;gap:8px;max-inline-size:560px}
 .rule-add label{display:flex;flex-direction:column;gap:3px;font-size:12px}
 .rule-add input{font:inherit;padding:6px 9px;border:1px solid #3a3a3a;border-radius:6px;background:transparent;color:inherit}
+.taste-final-wrap{display:block;margin-block:6px}
+.taste-final{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.taste-final-on{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#dcfce7;color:#14532d}
 `;

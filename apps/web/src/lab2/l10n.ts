@@ -196,6 +196,10 @@ const AR: Record<string, string> = {
   'Never do this again': 'لا تكرر هذا أبدًا',
   'The rule': 'القاعدة',
   'Why (optional)': 'السبب (اختياري)',
+  'Undo final': 'تراجع عن النهائي',
+  'Mark as Final': 'اجعلها نهائية',
+  'Final: its parts get their own versions next.': 'نهائي: أجزاؤها تأخذ نسخها الخاصة بعد ذلك.',
+  'Yes, mark Final': 'نعم، اجعلها نهائية',
   'Add to my design rules': 'أضف إلى قواعد التصميم الخاصة بي',
 };
 
