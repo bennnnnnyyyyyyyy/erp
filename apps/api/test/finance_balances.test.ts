@@ -17,6 +17,11 @@ const routes: [string, string][] = [
   ['GET', '/v1/finance/open-items?direction=out'],
   ['GET', `/v1/sales/invoices/${ID}`],
   ['GET', `/v1/purchasing/supplier-invoices/${ID}`],
+  ['GET', '/v1/finance/salesperson-report?from=2026-01-01&to=2026-12-31'],
+  ['GET', '/v1/sales/salespeople'],
+  ['PUT', `/v1/sales/salespeople/${ID}`],
+  ['PUT', '/v1/sales/salesperson-rule'],
+  ['PUT', `/v1/sales/orders/${ID}/salesperson`],
 ];
 
 describe('record and balance endpoints', () => {
@@ -33,7 +38,7 @@ describe('record and balance endpoints', () => {
   it('guards every new finance read with the finance report permission', () => {
     const declared = balances.match(/financeRoutes\.get\(/g) ?? [];
     const guarded = balances.match(/financeRoutes\.get\([^\n]*requirePermission\('finance\.reports\.view'\)/g) ?? [];
-    expect(declared.length).toBe(6); // GET /ageing and /gross-margin (Grant's reports 4 and 6, 3 Dec 2026)
+    expect(declared.length).toBe(7); // GET /ageing, /gross-margin and /salesperson-report (Grant's reports 4, 6 and 7, 3-4 Dec 2026)
     expect(guarded.length).toBe(declared.length);
   });
 

@@ -133,6 +133,56 @@ function OrderSteps({ status }: { status: SOStatus }) {
   );
 }
 
+/**
+ * The order's salesperson (sql/135, report 7): by default the person who made the order, when marked as a salesperson (Settings →
+ * Users). Owners and admins may pick another marked person; members only when the company allows it. The database decides; a refusal
+ * is shown as its message.
+ */
+function SalespersonFact({ orderId, current, cancelled, onChanged }: { orderId: string; current: string | null; cancelled: boolean; onChanged: () => void }) {
+  const session = useSession();
+  const people = useLoad(() => api<{ userId: string; name: string }[]>('/v1/core/people'));
+  const sellers = useLoad(() => api<{ userIds: string[]; needsManager: boolean }>('/v1/sales/salespeople').catch(() => null));
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!sellers.data) return null; // before sql/135, or no access
+  const name = (id: string | null) => (id ? (people.data?.find((p) => p.userId === id)?.name ?? tr('Someone')) : tr('No salesperson'));
+  const isManager = session.role === 'owner' || session.role === 'admin';
+  const mayChange = !cancelled && hasPermission(session.permissions, 'sales.orders.create') && (isManager || !sellers.data.needsManager);
+  async function pick(userId: string | null) {
+    setError(null);
+    try {
+      await api(`/v1/sales/orders/${orderId}/salesperson`, { method: 'PUT', body: JSON.stringify({ userId }) });
+      setEditing(false);
+      onChanged();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+  return (
+    <div>
+      <dt>{tr('Salesperson')}</dt>
+      <dd>
+        {editing ? (
+          <select
+            defaultValue={current ?? ''}
+            onChange={(e) => pick(e.target.value || null)}
+            aria-label={tr('Salesperson')}
+          >
+            <option value="">{tr('No salesperson')}</option>
+            {sellers.data.userIds.map((u) => <option key={u} value={u}>{name(u)}</option>)}
+          </select>
+        ) : (
+          <>
+            {name(current)}
+            {mayChange && <> · <button type="button" className="link-btn" onClick={() => setEditing(true)}>{tr('Change')}</button></>}
+          </>
+        )}
+        {error && <span className="error small"> {error}</span>}
+      </dd>
+    </div>
+  );
+}
+
 export function SalesOrderPage() {
   const id = useParam('id');
   const session = useSession();
@@ -180,6 +230,7 @@ export function SalesOrderPage() {
         <div><dt>{tr('Customer')}</dt><dd>{customer?.name}{customer?.city ? <span className="muted"> · {customer.city}</span> : ''}</dd></div>
         <div><dt>{tr('Ships from')}</dt><dd>{cat.warehouseName(o.warehouseId)}</dd></div>
         <div><dt>{tr('Ordered')}</dt><dd>{formatDateTime(o.createdAt, session.org)}</dd></div>
+        {!demoMode && <SalespersonFact orderId={o.id} current={o.salespersonId ?? null} cancelled={o.status === 'cancelled'} onChanged={order.reload} />}
         <div><dt>{totalLabel}</dt><dd className="amount">{money(o.totalMinor, o.currency)}</dd></div>
       </dl>
       <OrderSteps status={o.status} />

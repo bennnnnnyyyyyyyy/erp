@@ -36,19 +36,26 @@ type Order = {
   request_id: string | null;
   created_by: string;
   created_at: string;
+  salesperson_id?: string | null;
 };
 async function loadOrders(c: Context<AppEnv>, id?: string) {
-  let q = userDb(c)
-    .from('sal_orders')
-    .select('id,number,customer_id,warehouse_id,status,currency,request_id,created_by,created_at')
-    .eq('org_id', orgOf(c))
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .range(...pageRange(c, 200));
-  if (id) q = q.eq('id', id);
-  const { data, error } = await q;
+  const read = (cols: string) => {
+    let q = userDb(c)
+      .from('sal_orders')
+      .select(cols)
+      .eq('org_id', orgOf(c))
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .range(...pageRange(c, 200));
+    if (id) q = q.eq('id', id);
+    return q;
+  };
+  // The salesperson (sql/135); before it is applied the orders are read without it.
+  const cols = 'id,number,customer_id,warehouse_id,status,currency,request_id,created_by,created_at';
+  let { data, error } = await read(`${cols},salesperson_id`);
+  if (error && isMissingSchema(error)) ({ data, error } = await read(cols));
   if (error) throw error;
-  const rows = (data ?? []) as Order[];
+  const rows = (data ?? []) as unknown as Order[];
   const ids = rows.map((o) => o.id);
   const lineMap = new Map<
     string,
@@ -124,6 +131,7 @@ async function loadOrders(c: Context<AppEnv>, id?: string) {
       requestNumber: request?.number ?? null,
       createdBy: o.created_by,
       createdAt: o.created_at,
+      salespersonId: o.salesperson_id ?? null,
     };
   });
 }
@@ -300,6 +308,44 @@ salesRoutes.post('/orders', requirePermission('sales.orders.create'), async (c) 
   });
   const unitsError = await setLineUnits(c, 'sal_set_order_line_units', made.id, lines);
   return ok(c, { ...(await one(c, made.id)), unitsError }, 201);
+});
+// ---- salespeople (sql/135; report 7, Ben 3 Dec 2026): members marked as salespeople; an order's salesperson is its maker by default.
+// Changing it needs an owner or admin unless the company switches that off: the database decides who may. Before sql/135 the error
+// handler answers 503 not_set_up.
+salesRoutes.get('/salespeople', requirePermission('sales.orders.read'), async (c) => {
+  const { data, error } = await userDb(c).from('sal_salespeople').select('user_id,active').eq('org_id', orgOf(c));
+  if (error) throw error;
+  const rows = (data ?? []) as { user_id: string; active: boolean }[];
+  const { data: org, error: oe } = await userDb(c).from('organizations').select('settings').eq('id', orgOf(c)).maybeSingle();
+  if (oe) throw oe;
+  const settings = ((org as { settings?: Record<string, unknown> | null } | null)?.settings ?? {}) as Record<string, unknown>;
+  return ok(c, {
+    userIds: rows.filter((r) => r.active).map((r) => r.user_id),
+    // on unless the company switched it off (sql/135)
+    needsManager: settings.salesperson_change_needs_manager !== false,
+  });
+});
+salesRoutes.put('/salespeople/:userId', requirePermission('sales.orders.manage'), async (c) => {
+  const userId = c.req.param('userId') ?? '';
+  if (!UUID_RE.test(userId)) throw new HttpError(404, 'Not found', 'not_found');
+  const body = await jsonBody(c);
+  if (typeof body.on !== 'boolean') invalid('on must be true or false');
+  await callRpc(userDb(c), 'sal_set_salesperson', { p_user_id: userId, p_on: body.on });
+  return ok(c, { userId, on: body.on });
+});
+salesRoutes.put('/salesperson-rule', requirePermission('sales.orders.manage'), async (c) => {
+  const body = await jsonBody(c);
+  if (typeof body.needsManager !== 'boolean') invalid('needsManager must be true or false');
+  const needsManager = await callRpc<boolean>(userDb(c), 'sal_set_salesperson_rule', { p_needs_manager: body.needsManager });
+  return ok(c, { needsManager });
+});
+salesRoutes.put('/orders/:id/salesperson', requirePermission('sales.orders.create'), async (c) => {
+  const id = idParam(c);
+  const body = await jsonBody(c);
+  const userId = body.userId === null ? null : text(body.userId);
+  if (userId !== null && !UUID_RE.test(userId)) invalid('userId must be a person or null');
+  await callRpc(userDb(c), 'sal_set_order_salesperson', { p_order_id: id, p_user_id: userId });
+  return ok(c, await one(c, id));
 });
 salesRoutes.post('/orders/:id/request-stock', requirePermission('sales.orders.fulfill'), async (c) => {
   const id = idParam(c);
