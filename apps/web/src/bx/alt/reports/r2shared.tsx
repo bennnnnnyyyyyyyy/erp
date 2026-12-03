@@ -17,11 +17,12 @@ const DAY = 86_400_000;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Last year: the sample company keeps no books for last year, so last year's figures are SAMPLE figures, made from this year's with a
-// fixed factor per line (between 0.80 and 1.10). Every page that shows them says so.
+// company-wide factor (last year about 12% smaller) with a small spread per line (plus or minus 3%), so the changes look like a real
+// business and not like noise. Every page that shows them says so.
 export function lastYear(key: string, v: number) {
   let h = 7;
   for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return Math.round(v * (0.8 + (h % 31) / 100));
+  return Math.round(v * (0.88 + ((h % 7) - 3) / 100));
 }
 
 /** Change in whole per cent, or null when there is nothing to compare with. */
