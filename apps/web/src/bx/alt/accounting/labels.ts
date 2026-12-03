@@ -1,3 +1,4 @@
+import { LABELS_A2 } from './labelsA2';
 import { LABELS_A2V } from './labelsA2V';
 // The accounting section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows.
@@ -34,7 +35,7 @@ const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   ],
 };
 
-const ROUND2 = [LABELS_A2V];
+const ROUND2 = [LABELS_A2V, LABELS_A2];
 export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
   [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
 );

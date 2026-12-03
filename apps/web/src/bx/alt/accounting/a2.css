@@ -1,0 +1,117 @@
+/* Accounting round 2 versions (A2: entries G-I, entry G-I, accounts G-H). Every class starts with xa2-. Logical properties only. */
+.xa2-ic { display: inline-flex; align-items: center; vertical-align: -2px; margin-inline-end: 4px; }
+.xa2-ok { color: var(--bx-good); font-weight: 600; margin: 0; }
+.xa2-hint { margin: 0; align-self: center; }
+.xa2-arrow { font-weight: 400; color: var(--bx-mute); }
+.xa2-sample { display: flex; gap: 6px; align-items: flex-start; margin: 0; padding: 8px 12px; border: 1px dashed var(--bx-line-2); border-radius: var(--bx-r); background: var(--bx-sunk); font-size: 13px; }
+
+/* entries G: the journal strip, needs-approval rows, hand-made rows */
+.xa2-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border: 1px solid var(--bx-line-2); border-radius: var(--bx-r-lg); background: var(--bx-surface); overflow: hidden; }
+.xa2-strip > li + li { border-inline-start: 1px solid var(--bx-line); }
+.xa2-jbtn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 3px; inline-size: 100%; block-size: 100%; padding: 12px 14px; }
+.xa2-jbtn:hover { background: var(--bx-hover); }
+.xa2-jbtn:focus-visible { outline: 2px solid var(--bx-ink); outline-offset: -2px; }
+.xa2-jbtn[aria-pressed='true'] { background: var(--bx-sel); box-shadow: inset 0 -3px 0 var(--bx-ink); }
+.xa2-jbtn-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.xa2-jbtn-say { font-weight: 600; font-variant-numeric: tabular-nums; }
+.xa2-table td { vertical-align: middle; }
+.xa2-needs > tr > td { background: var(--bx-sel); }
+.xa2-needs > tr > td:first-child { box-shadow: inset 3px 0 0 var(--bx-warn); }
+[dir='rtl'] .xa2-needs > tr > td:first-child { box-shadow: inset -3px 0 0 var(--bx-warn); }
+.xa2-needs-head { text-align: start; font-weight: 600; background: var(--bx-sunk); color: var(--bx-ink); text-transform: none; letter-spacing: 0; }
+.xa2-decide { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.xa2-decide .bx-btn { min-block-size: 30px; padding-inline: 10px; }
+.xa2-tag { display: inline-flex; align-items: center; padding: 1px 8px; border: 1px solid var(--bx-line-2); border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.xa2-hand > td:first-child { box-shadow: inset 3px 0 0 var(--bx-ink-2); }
+[dir='rtl'] .xa2-hand > td:first-child { box-shadow: inset -3px 0 0 var(--bx-ink-2); }
+
+/* entries H: month switcher, the summary in words, the checklist */
+.xa2-monthnav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.xa2-monthnav .xa-fld { min-inline-size: 220px; }
+.xa2-say { padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; border-inline-start: 4px solid var(--bx-good); }
+.xa2-say-bad { border-inline-start-color: var(--bx-bad); }
+.xa2-say p { margin: 0; }
+.xa2-say-big { font-size: 18px; line-height: 26px; font-weight: 600; }
+.xa2-progress { display: block; block-size: 8px; border-radius: 4px; background: var(--bx-sunk); border: 1px solid var(--bx-line); overflow: hidden; max-inline-size: 420px; }
+.xa2-progress > span { display: block; block-size: 100%; background: var(--bx-good); }
+.xa2-ck { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.xa2-ck > li { padding: 0; overflow: hidden; border-inline-start: 4px solid var(--bx-line-2); }
+.xa2-ck-ok { border-inline-start-color: var(--bx-good) !important; }
+.xa2-ck-bad { border-inline-start-color: var(--bx-bad) !important; border-color: var(--bx-bad); }
+.xa2-ck-warn { border-inline-start-color: var(--bx-warn) !important; }
+.xa2-ck-info { border-inline-start-color: var(--bx-ink-2) !important; }
+.xa2-ck-row { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 20px; gap: 12px; align-items: center; inline-size: 100%; padding: 12px 16px; }
+.xa2-ck-row:hover { background: var(--bx-hover); }
+.xa2-ck-row:focus-visible { outline: 2px solid var(--bx-ink); outline-offset: -2px; }
+.xa2-ck-row:disabled { cursor: default; background: none; }
+.xa2-ck-mark { display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 50%; border: 2px solid var(--bx-line-2); font-weight: 700; color: var(--bx-mute); }
+.xa2-ck-ok .xa2-ck-mark { border-color: var(--bx-good); color: var(--bx-good); }
+.xa2-ck-bad .xa2-ck-mark { border-color: var(--bx-bad); color: var(--bx-bad); }
+.xa2-ck-warn .xa2-ck-mark { border-color: var(--bx-warn); color: var(--bx-ink); }
+.xa2-ck-body { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.xa2-ck-open { padding: 0 16px 14px; }
+
+/* entries I: group rows */
+.xa2-grp > th, .xa2-grp > td { background: var(--bx-sunk); border-block-start: 2px solid var(--bx-line-2); text-align: start; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--bx-ink); }
+.xa2-grp > td.bx-num { text-align: end; }
+.xa2-grouped .xa-iconbtn { inline-size: 24px; block-size: 24px; }
+
+/* entry G: facts beside the lines */
+.xa2-split { grid-template-columns: minmax(0, 1fr) 320px; }
+.xa2-facts { margin: 0; display: flex; flex-direction: column; gap: 0; }
+.xa2-facts > div { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-block-end: 1px solid var(--bx-line); }
+.xa2-facts dt { font-size: 12px; color: var(--bx-mute); }
+.xa2-facts dd { margin: 0; text-align: end; }
+.xa2-facts-tot { border-block-start: 2px solid var(--bx-ink); }
+.xa2-facts-tot dd { font-weight: 600; }
+.xa2-daylist { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--bx-line); border-radius: var(--bx-r-lg); background: var(--bx-surface); }
+.xa2-daylist li { display: grid; grid-template-columns: 100px minmax(0, 1fr) auto auto; gap: 12px; padding: 8px 12px; align-items: center; }
+.xa2-daylist li + li { border-block-start: 1px solid var(--bx-line); }
+
+/* entry H and accounts H: plain words first */
+.xa2-plain { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; border-inline-start: 4px solid var(--bx-ink); }
+.xa2-plain p { margin: 0; }
+.xa2-plain-head { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+.xa2-plain-list { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; }
+.xa2-plain-meta { display: block; }
+
+/* entry I: the trail */
+.xa2-trail { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; }
+.xa2-trail li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding-block-end: 14px; position: relative; }
+.xa2-trail li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 15px; inset-block: 30px 0; border-inline-start: 2px solid var(--bx-line-2); }
+.xa2-trail-dot { display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; border: 2px solid var(--bx-ink); background: var(--bx-surface); }
+.xa2-trail p { margin: 2px 0 0; }
+
+/* accounts G: the equation strip */
+.xa2-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; }
+.xa2-eqpart { all: unset; box-sizing: border-box; display: flex; flex-direction: column; padding: 6px 10px; border-radius: var(--bx-r); border: 1px solid transparent; }
+button.xa2-eqpart { cursor: pointer; border-color: var(--bx-line); }
+button.xa2-eqpart:hover { background: var(--bx-hover); }
+button.xa2-eqpart:focus-visible { outline: 2px solid var(--bx-ink); outline-offset: 2px; }
+button.xa2-eqpart[aria-pressed='true'] { border-color: var(--bx-ink); box-shadow: inset 0 0 0 1px var(--bx-ink); }
+.xa2-eqpart small { font-size: 12px; color: var(--bx-mute); }
+.xa2-eqpart b { font-size: 18px; line-height: 26px; }
+.xa2-eqop { font-size: 20px; color: var(--bx-mute); }
+.xa2-eqsay { margin-inline-start: auto; }
+
+/* accounts H: the two sides */
+.xa2-bs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.xa2-bs-side { padding: 0; }
+.xa2-bs-root > td { font-weight: 700; background: var(--bx-sunk); border-block-end: 2px solid var(--bx-line-2); }
+.xa2-bs-profit > td { font-weight: 600; background: var(--bx-sel); border-block-start: 2px solid var(--bx-ink); }
+.xa2-bs-pl > td { font-size: 13px; }
+.xa2-bs-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0; padding: 12px; border: 1px solid var(--bx-line-2); border-radius: var(--bx-r-lg); background: var(--bx-surface); font-size: 16px; }
+
+@media (max-width: 960px) {
+  .xa2-split, .xa2-bs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .xa2-strip { grid-template-columns: minmax(0, 1fr); }
+  .xa2-strip > li + li { border-inline-start: 0; border-block-start: 1px solid var(--bx-line); }
+  .xa2-ck-row { grid-template-columns: 28px minmax(0, 1fr) 20px; }
+  .xa2-ck-row > .bx-badge { grid-column: 2; grid-row: 2; justify-self: start; }
+  .xa2-daylist li { grid-template-columns: minmax(0, 1fr) auto; }
+  .xa2-eqsay { margin-inline-start: 0; inline-size: 100%; }
+  .xa2-monthnav .xa-fld { min-inline-size: 0; flex: 1; }
+  .xa2-plain-head { font-size: 17px; line-height: 24px; }
+}

@@ -5,7 +5,7 @@ import { PAGES as money } from './money/pages';
 import { PAGES as purchasing } from './purchasing/pages';
 import { PAGES as reports } from './reports/pages';
 import { PAGES as sales } from './sales/pages';
-import { PAGES as settings } from './settings/pages';
+import { PAGES as settings } from './settings/all';
 import { PAGES as stock } from './stock/pages';
 import { PAGES as stockmoves } from './stockmoves/pages';
 

@@ -21,13 +21,13 @@ import { SW } from './words';
 //      Shopify onboarding checklist, Odoo's onboarding panel).
 // The page is /bx/settings; /bx/settings/<id> opens a group (D, E) or a step (F).
 
-const part = (id: 'title' | 'groups' | 'edit' | 'preview') => ({ 'data-part': `bxsettings.${id}` });
+export const part = (id: 'title' | 'groups' | 'edit' | 'preview') => ({ 'data-part': `bxsettings.${id}` });
 type Tone = 'ok' | 'warn' | 'bad' | 'off';
 
 // ---------------------------------------------------------------- the groups (D) and what each says at a glance
 
-type GroupKey = 'company' | 'people' | 'money' | 'documents' | 'stock' | 'apps';
-const GROUPS: { k: GroupKey; title: keyof typeof SW; about: keyof typeof SW; icon: IconName }[] = [
+export type GroupKey = 'company' | 'people' | 'money' | 'documents' | 'stock' | 'apps';
+export const GROUPS: { k: GroupKey; title: keyof typeof SW; about: keyof typeof SW; icon: IconName }[] = [
   { k: 'company', title: 'gCompany', about: 'gCompanyAbout', icon: 'home' },
   { k: 'people', title: 'gPeople', about: 'gPeopleAbout', icon: 'user' },
   { k: 'money', title: 'gMoney', about: 'gMoneyAbout', icon: 'coin' },
@@ -53,7 +53,7 @@ function glance(k: GroupKey, s: S, p: AltProps, w: W): { text: string; tone: Ton
 }
 
 /** What a group shows when opened (D) — the page-specific blocks, not a generic form. */
-function groupBody(k: GroupKey, s: S, set: Set, p: AltProps, w: W): ReactNode {
+export function groupBody(k: GroupKey, s: S, set: Set, p: AltProps, w: W): ReactNode {
   const box = (title: keyof typeof SW, body: ReactNode, aside?: ReactNode) => (
     <section className="bx-panel xs-box" key={title}><h2 className="bx-h2">{w.t(title)}</h2>{aside ? <div className="xs-with-preview"><div>{body}</div><div {...part('preview')}>{aside}</div></div> : body}</section>
   );
@@ -68,7 +68,7 @@ function groupBody(k: GroupKey, s: S, set: Set, p: AltProps, w: W): ReactNode {
 }
 
 /** Every setting, for the search (D): its name, its group and its value now. */
-function index(s: S, p: AltProps, w: W): { label: string; value: string; g: GroupKey }[] {
+export function index(s: S, p: AltProps, w: W): { label: string; value: string; g: GroupKey }[] {
   const yn = (b: boolean) => (b ? w.t('on') : w.t('off'));
   return [
     { label: w.t('companyName'), value: s.name, g: 'company' }, { label: w.t('taxNo'), value: s.taxNo || w.t('missing'), g: 'company' },
@@ -236,8 +236,8 @@ const TwoPane: AltPage = (p) => {
 
 // ---------------------------------------------------------------- F: setup checklist
 
-type StepKey = 'company' | 'letter' | 'region' | 'year' | 'vat' | 'team' | 'numbers' | 'warehouses' | 'einvoice' | 'shipping' | 'pay';
-const STEPS: { k: StepKey; title: keyof typeof SW; why: keyof typeof SW; group: GroupKey }[] = [
+export type StepKey = 'company' | 'letter' | 'region' | 'year' | 'vat' | 'team' | 'numbers' | 'warehouses' | 'einvoice' | 'shipping' | 'pay';
+export const STEPS: { k: StepKey; title: keyof typeof SW; why: keyof typeof SW; group: GroupKey }[] = [
   { k: 'company', title: 'sCompany', why: 'sCompanyWhy', group: 'company' }, { k: 'letter', title: 'sLetter', why: 'sLetterWhy', group: 'company' },
   { k: 'region', title: 'sRegion', why: 'sRegionWhy', group: 'money' }, { k: 'year', title: 'sYear', why: 'sYearWhy', group: 'money' },
   { k: 'vat', title: 'sVat', why: 'sVatWhy', group: 'money' }, { k: 'team', title: 'sTeam', why: 'sTeamWhy', group: 'people' },

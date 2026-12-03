@@ -1,3 +1,4 @@
+import { PAGES_A2 } from './pagesA2';
 import { PAGES_A2V } from './pagesA2V';
 import type { AltPage } from '../kit';
 import { AccountD, AccountE, AccountF } from './account';
@@ -19,7 +20,7 @@ const ALL: Record<string, Record<string, AltPage>> = {
 };
 
 // Round 2 (3 Dec 2026, .temp/track-c/critique-accounting.md): new versions from Ben's picks, merged in.
-const ROUND2 = [PAGES_A2V];
+const ROUND2 = [PAGES_A2V, PAGES_A2];
 export const PAGES: Record<string, Record<string, AltPage>> = Object.fromEntries(
   [...new Set([...Object.keys(ALL), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, Object.assign({}, ALL[k], ...ROUND2.map((r) => r[k] ?? {}))]),
 );

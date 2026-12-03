@@ -1,0 +1,23 @@
+// Words for the lead's Settings versions of round 2 (G, H, I): English and Arabic; {x} marks a value.
+export const S2W = {
+  stillMissing: ['Still missing: {what}', 'ما زال ناقصًا: {what}'],
+  missingN: ['Missing: {n}', 'ناقص: {n}'],
+  doneWhen: ['This step is done by itself once {what} is filled in.', 'تكتمل هذه الخطوة وحدها عند إدخال {what}.'],
+  leftN: ['Left to do: {n}', 'متبقٍ: {n}'],
+  leftTitle: ['What is left', 'ما تبقى'],
+  doneN: ['Done steps: {n}', 'خطوات منتهية: {n}'],
+  moreSettings: ['Other settings', 'إعدادات أخرى'],
+  byRoleTitle: ['Settings by who sets them', 'الإعدادات حسب من يضبطها'],
+  byRoleLead: ['Each person sees their own list first. The others are below.', 'يرى كل شخص قائمته أولًا، والباقي بالأسفل.'],
+  iAm: ['I am', 'أنا'],
+  iAmX: ['I am the {who}', 'أنا {who}'],
+  rOwner: ['owner', 'المالك'],
+  rAccountant: ['accountant', 'المحاسب'],
+  rStore: ['store keeper', 'أمين المخزن'],
+  yourList: ['Your list ({who})', 'قائمتك ({who})'],
+  theirList: ['The {who}\'s list', 'قائمة {who}'],
+  searchTitle: ['What do you want to change?', 'ماذا تريد أن تغيّر؟'],
+  searchHint: ['Type a word, for example tax, logo or approval', 'اكتب كلمة، مثل الضريبة أو الشعار أو الموافقة'],
+  tryWords: ['Try:', 'جرّب:'],
+  noSetting: ['No setting has that word. Try another word.', 'لا يوجد إعداد بهذه الكلمة. جرّب كلمة أخرى.'],
+} as const;

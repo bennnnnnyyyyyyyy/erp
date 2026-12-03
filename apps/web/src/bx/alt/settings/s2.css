@@ -1,0 +1,21 @@
+/* Settings round 2 (the lead's G, H, I; prefix xs2-). Logical properties only. */
+.xs2-page { display: flex; flex-direction: column; gap: 14px; }
+.xs2-gap { margin-block-start: 14px; }
+.xs2-left { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.xs2-left li { display: flex; flex-direction: column; }
+.xs2-role { display: flex; flex-direction: column; gap: 8px; }
+.xs2-mine { border-inline-start: 4px solid var(--bx-ink); }
+.xs2-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.xs2-rows > li { border-block-end: 1px solid var(--bx-line); }
+.xs2-rows > li:last-child { border-block-end: 0; }
+.xs2-row { all: unset; box-sizing: border-box; cursor: pointer; inline-size: 100%; display: grid; grid-template-columns: minmax(160px, 220px) minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 10px 4px; }
+.xs2-row:hover { background: var(--bx-sunk); }
+.xs2-row:focus-visible { outline: 2px solid var(--bx-ink); outline-offset: 2px; }
+.xs2-body { padding: 4px 4px 14px; }
+.xs2-search-head { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.xs2-search { font: inherit; font-size: 17px; inline-size: min(640px, 100%); padding: 12px 14px; border: 1px solid var(--bx-line-2); border-radius: var(--bx-r); background: var(--bx-surface); }
+.xs2-chip { all: unset; cursor: pointer; margin-inline-start: 6px; padding: 1px 9px; border: 1px solid var(--bx-line-2); border-radius: 999px; }
+.xs2-chip:focus-visible { outline: 2px solid var(--bx-ink); }
+.xs2-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.xs2-open { display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 700px) { .xs2-row { grid-template-columns: minmax(0, 1fr); } }
