@@ -1,6 +1,7 @@
+import { LABELS_R2 } from './labelsR2';
 // The reports section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows.
-export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = {
+const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   bxreports: [
     { value: 'E', label: 'E: Business Central role centre: cues, then report tiles with small charts by area', ar: 'E: مركز الدور في Business Central: مؤشرات تنبيه، ثم بطاقات التقارير برسوم صغيرة حسب القسم' },
     { value: 'F', label: 'F: NetSuite / Xero report index: a printed contents list with stars and "last run"', ar: 'F: فهرس التقارير في NetSuite / Xero: قائمة محتويات مطبوعة مع نجوم و«آخر تشغيل»' },
@@ -12,3 +13,7 @@ export const LABELS: Record<string, { value: string; label: string; ar: string }
     { value: 'G', label: 'G: QuickBooks / Zoho insights: the story in plain words, a waterfall, what to do next', ar: 'G: رؤى QuickBooks / Zoho: القصة بكلمات بسيطة، ورسم شلالي، وما تفعله بعد ذلك' },
   ],
 };
+
+export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
+  [...new Set([...Object.keys(BASE), ...Object.keys(LABELS_R2)])].map((k) => [k, [...(BASE[k] ?? []), ...(LABELS_R2[k] ?? [])]]),
+);
