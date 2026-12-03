@@ -117,6 +117,8 @@ export const NAV_AR: Record<string, string> = {
   'Balance sheet': 'قائمة المركز المالي',
   'Cash flow statement': 'قائمة التدفقات النقدية',
   'Changes in equity': 'قائمة التغير في حقوق الملكية',
+  'General journal': 'دفتر اليومية العامة',
+  'General ledger': 'دفتر الأستاذ العام',
   'Statement lines': 'بنود القوائم المالية',
   Journal: 'دفتر اليومية',
   'Journal entry': 'قيد يومية',

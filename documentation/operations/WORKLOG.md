@@ -11,6 +11,26 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 — General journal and general ledger printouts (no migration)
+
+**Objective.** Grant's report list, report 3 (Ben, 3 Dec 2026). The books for a period, ready to print, file or download.
+
+**Actions Completed.**
+- API `GET /v1/accounting/books` (`from`, `to`, optional `currency`; `format=journal-csv` or `ledger-csv`),
+  `accounting.ledger.view`: the period's entries with their lines, oldest first; the accounts; the opening balances of the detail
+  accounts (from `acc_trial_balance`, sql/049). More than 3000 entries is refused ("choose a shorter period").
+- `packages/shared/src/accounting.ts`: `BooksAnswer`, `buildGeneralLedger` (each account with an opening balance or lines, code
+  order, running balance debit minus credit). Tests: `packages/shared/src/books.test.ts`.
+- Old UI: Accounting → General journal and General ledger (`apps/web/src/modules/accounting/Books.tsx`, registered in
+  `registry.tsx`): period picker (default this month), CSV, print (controls hidden when printing), company name and period on the page,
+  entry numbers open the entry. Arabic drafts in its own file `apps/web/src/lib/i18nBooks.ts` (with its test); page names in
+  `i18nNav.ts`.
+- Branch `feat/acc-books` is stacked on `feat/acc-cashflow-equity` (both change the same part of `accounting.ts`): merge that first.
+
+**Database / System Result.** None (no migration; reads existing tables and functions).
+
+**Safety Status.** Read-only. Shared, API and web typecheck and tests pass locally.
+
 ## 2026-12-03 — Cash flow statement and statement of changes in equity (no migration)
 
 **Objective.** Grant's report list, reports 1 and 2 (Ben, 3 Dec 2026: go while ETA registration is pending). Working pages in

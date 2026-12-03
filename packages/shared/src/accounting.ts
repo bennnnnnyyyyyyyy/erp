@@ -458,6 +458,95 @@ export function buildEquityChanges(opening: StatementRow[], closing: StatementRo
   };
 }
 
+// ---------------------------------------------------------------- general journal and general ledger printouts (3 Dec 2026)
+
+/** The books for a period, for printing: every entry with its lines (oldest first), the accounts, and each account's opening balance. */
+export type BooksAnswer = {
+  currency: string;
+  from: string;
+  to: string;
+  accounts: { id: string; code: string; name: string; nameAr: string | null }[];
+  /** Debit minus credit before `from`, per detail account (accounts with no opening balance are left out). */
+  openings: { accountId: string; openingMinor: number }[];
+  entries: LedgerEntry[];
+};
+
+export type LedgerBookLine = {
+  entryId: string;
+  entryNumber: string;
+  lineNo: number;
+  entryDate: string;
+  memo: string | null;
+  debitMinor: number;
+  creditMinor: number;
+  /** Running balance after this line, debit minus credit. */
+  balanceMinor: number;
+};
+export type LedgerBookAccount = {
+  accountId: string;
+  code: string;
+  name: string;
+  nameAr: string | null;
+  openingMinor: number;
+  debitMinor: number;
+  creditMinor: number;
+  closingMinor: number;
+  lines: LedgerBookLine[];
+};
+
+/** The general ledger: each account with an opening balance or lines in the period, in code order, lines oldest first with a running
+ *  balance (debit minus credit, as the account lines page). A line's own memo wins over its entry's. */
+export function buildGeneralLedger(books: Pick<BooksAnswer, 'accounts' | 'openings' | 'entries'>): LedgerBookAccount[] {
+  const out = new Map<string, LedgerBookAccount>();
+  const info = new Map(books.accounts.map((a) => [a.id, a]));
+  const get = (id: string) => {
+    let x = out.get(id);
+    if (!x) {
+      const a = info.get(id);
+      x = {
+        accountId: id,
+        code: a?.code ?? '',
+        name: a?.name ?? id,
+        nameAr: a?.nameAr ?? null,
+        openingMinor: 0,
+        debitMinor: 0,
+        creditMinor: 0,
+        closingMinor: 0,
+        lines: [],
+      };
+      out.set(id, x);
+    }
+    return x;
+  };
+  for (const o of books.openings) if (o.openingMinor) get(o.accountId).openingMinor = o.openingMinor;
+  const entries = [...books.entries].sort((a, b) => a.entryDate.localeCompare(b.entryDate) || a.number.localeCompare(b.number));
+  for (const e of entries)
+    for (const l of e.lines ?? []) {
+      const x = get(l.accountId);
+      x.debitMinor += l.debitMinor;
+      x.creditMinor += l.creditMinor;
+      x.lines.push({
+        entryId: e.id,
+        entryNumber: e.number,
+        lineNo: l.lineNo,
+        entryDate: e.entryDate,
+        memo: l.memo ?? e.memo,
+        debitMinor: l.debitMinor,
+        creditMinor: l.creditMinor,
+        balanceMinor: 0,
+      });
+    }
+  for (const x of out.values()) {
+    let run = x.openingMinor;
+    for (const l of x.lines) {
+      run += l.debitMinor - l.creditMinor;
+      l.balanceMinor = run;
+    }
+    x.closingMinor = run;
+  }
+  return [...out.values()].sort((a, b) => a.code.localeCompare(b.code));
+}
+
 /** The same day one year earlier (the comparison default), clamped at month end: 2028-02-29 → 2027-02-28. */
 export function sameDateLastYear(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
