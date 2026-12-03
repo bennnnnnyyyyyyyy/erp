@@ -1,3 +1,4 @@
+import { getOnce } from './live/cache';
 import { useCallback, useEffect, useState } from 'react';
 import type { LedgerEntry, TreasuryAccount, TrialBalanceRow, VatMonth } from '@erp/shared';
 import { api } from '../lib/api';
@@ -178,8 +179,8 @@ export const plainEntry = (e: LedgerEntry): LedgerEntry => (SAMPLE ? e : { ...e,
 async function vatMonthsOfYear(): Promise<VatMonth[]> {
   const y = new Date().getFullYear();
   const [xs, reg] = await Promise.all([
-    Promise.all(Array.from({ length: new Date().getMonth() + 1 }, (_, k) => api<VatMonth>(`/v1/accounting/vat-months/${y}-${pad(k + 1)}`).catch(() => null))),
-    SAMPLE ? Promise.resolve(null) : api<{ vatRegistered?: boolean; vatFrom?: string | null }>('/v1/core/org/vat').catch(() => null),
+    Promise.all(Array.from({ length: new Date().getMonth() + 1 }, (_, k) => getOnce<VatMonth>(`/v1/accounting/vat-months/${y}-${pad(k + 1)}`).catch(() => null))),
+    SAMPLE ? Promise.resolve(null) : getOnce<{ vatRegistered?: boolean; vatFrom?: string | null }>('/v1/core/org/vat').catch(() => null),
   ]);
   const from = reg?.vatFrom ? String(reg.vatFrom).slice(0, 7) : '';
   return xs.filter((x): x is VatMonth => !!x && typeof x === 'object')
@@ -192,21 +193,23 @@ export function useData() {
   const [tick, setTick] = useState(0);
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // A reload draws again from the short read cache (live/cache.ts): every saved change empties it (lib/api.ts afterChange), so
+  // data is fresh after a change; a redraw when late data arrives (LiveSync) must not read everything again.
   const reload = useCallback(() => setTick((t) => t + 1), []);
   useEffect(() => {
     let live = true;
-    const tb = (from: Date, to: Date) => api<TrialBalanceRow[]>(`/v1/accounting/trial-balance?from=${ymd(from)}&to=${ymd(to)}`).catch(() => [] as TrialBalanceRow[]);
+    const tb = (from: Date, to: Date) => getOnce<TrialBalanceRow[]>(`/v1/accounting/trial-balance?from=${ymd(from)}&to=${ymd(to)}`).catch(() => [] as TrialBalanceRow[]);
     const leafMove = (rows: TrialBalanceRow[], f: (r: TrialBalanceRow) => boolean) => rows.filter((r) => r.isLeaf && f(r)).reduce((s, r) => s + (r.creditMinor - r.debitMinor), 0);
     void Promise.all([
-      api<Omit<Order, 'past'>[]>('/v1/sales/orders'), api<Customer[]>('/v1/sales/customers'), api<Item[]>('/v1/inventory/items'),
-      api<Warehouse[]>('/v1/inventory/warehouses'), api<StockRow[]>('/v1/inventory/stock'), api<Req[]>('/v1/inventory/requests'),
-      api<PO[]>('/v1/purchasing/orders'), api<Supplier[]>('/v1/purchasing/suppliers').catch(() => [] as Supplier[]),
-      Promise.all([api<Move[]>('/v1/inventory/ledger').catch(() => [] as Move[]), api<Transfer[]>('/v1/inventory/transfers').catch(() => [] as Transfer[]), api<Count[]>('/v1/inventory/adjustments').catch(() => [] as Count[]),
-        api<LedgerEntry[]>('/v1/accounting/entries').catch(() => [] as LedgerEntry[]),
+      getOnce<Omit<Order, 'past'>[]>('/v1/sales/orders'), getOnce<Customer[]>('/v1/sales/customers'), getOnce<Item[]>('/v1/inventory/items'),
+      getOnce<Warehouse[]>('/v1/inventory/warehouses'), getOnce<StockRow[]>('/v1/inventory/stock'), getOnce<Req[]>('/v1/inventory/requests'),
+      getOnce<PO[]>('/v1/purchasing/orders'), getOnce<Supplier[]>('/v1/purchasing/suppliers').catch(() => [] as Supplier[]),
+      Promise.all([getOnce<Move[]>('/v1/inventory/ledger').catch(() => [] as Move[]), getOnce<Transfer[]>('/v1/inventory/transfers').catch(() => [] as Transfer[]), getOnce<Count[]>('/v1/inventory/adjustments').catch(() => [] as Count[]),
+        getOnce<LedgerEntry[]>('/v1/accounting/entries').catch(() => [] as LedgerEntry[]),
         vatMonthsOfYear()]), tb(new Date(2000, 0, 1), new Date()),
       Promise.all([5, 4, 3, 2, 1, 0].map(async (back) => { const rows = await tb(monthStart(back), back ? monthEnd(back) : new Date()); return { month: ymd(monthStart(back)).slice(0, 7), sales: leafMove(rows, (r) => r.kind === 'revenue'), cogs: -leafMove(rows, (r) => r.kind === 'expense' && r.code.startsWith('51')) }; })),
-      api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
-      SAMPLE ? Promise.resolve([] as TreasuryAccount[]) : api<unknown>('/v1/treasury/accounts').then((x) => (Array.isArray(x) ? (x as TreasuryAccount[]) : []), () => [] as TreasuryAccount[]),
+      getOnce<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
+      SAMPLE ? Promise.resolve([] as TreasuryAccount[]) : getOnce<unknown>('/v1/treasury/accounts').then((x) => (Array.isArray(x) ? (x as TreasuryAccount[]) : []), () => [] as TreasuryAccount[]),
       SAMPLE ? Promise.resolve(null) : (async () => { const s = monthStart(1); const e = new Date(s.getFullYear(), s.getMonth(), Math.min(new Date().getDate(), monthEnd(1).getDate())); return leafMove(await tb(s, e), (r) => r.kind === 'revenue'); })(),
     ]).then(([orders0, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat, treasuryRows, sameDays]) => {
       if (!live) return;

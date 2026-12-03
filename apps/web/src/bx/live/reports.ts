@@ -1,3 +1,4 @@
+import { getOnce } from './cache';
 import { useEffect, useState } from 'react';
 import {
   type BalanceSheet,
@@ -84,20 +85,20 @@ async function fetchLive(): Promise<LiveReports> {
   const to = ymd(today);
   const from = `${today.getFullYear()}-01-01`;
   const [inc, bal, cf, eq, ain, aout, ins, im, gm, sv] = await Promise.all([
-    ok(api<StmtAnswer>(`/v1/accounting/statements/income?from=${from}&to=${to}&compareFrom=${sameDateLastYear(from)}&compareTo=${sameDateLastYear(to)}`)),
-    ok(api<StmtAnswer>(`/v1/accounting/statements/balance?at=${to}`)),
-    ok(api<TwoSheets>(`/v1/accounting/statements/cash-flow?from=${from}&to=${to}`)),
-    ok(api<TwoSheets>(`/v1/accounting/statements/equity?from=${from}&to=${to}`)),
-    ok(api<AgeAnswer>('/v1/finance/ageing?direction=in')),
-    ok(api<AgeAnswer>('/v1/finance/ageing?direction=out')),
-    ok(api<InsightsAnswer>('/v1/finance/insights')),
-    ok(api<MonthsAnswer>(`/v1/accounting/statements/income-months?year=${today.getFullYear()}`)),
-    ok(api<MarginAnswer>(`/v1/finance/gross-margin?from=${from}&to=${to}`)),
-    ok(api<unknown>('/v1/accounting/stock-value')),
+    ok(getOnce<StmtAnswer>(`/v1/accounting/statements/income?from=${from}&to=${to}&compareFrom=${sameDateLastYear(from)}&compareTo=${sameDateLastYear(to)}`)),
+    ok(getOnce<StmtAnswer>(`/v1/accounting/statements/balance?at=${to}`)),
+    ok(getOnce<TwoSheets>(`/v1/accounting/statements/cash-flow?from=${from}&to=${to}`)),
+    ok(getOnce<TwoSheets>(`/v1/accounting/statements/equity?from=${from}&to=${to}`)),
+    ok(getOnce<AgeAnswer>('/v1/finance/ageing?direction=in')),
+    ok(getOnce<AgeAnswer>('/v1/finance/ageing?direction=out')),
+    ok(getOnce<InsightsAnswer>('/v1/finance/insights')),
+    ok(getOnce<MonthsAnswer>(`/v1/accounting/statements/income-months?year=${today.getFullYear()}`)),
+    ok(getOnce<MarginAnswer>(`/v1/finance/gross-margin?from=${from}&to=${to}`)),
+    ok(getOnce<unknown>('/v1/accounting/stock-value')),
   ]);
   // Sales by item without gross margin (sql/133 not applied, or the call failed): the days of this year so far, as the old screen asks.
   const yearDays = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(today.getFullYear(), 0, 1)) / 86_400_000) + 1;
-  const ps = gm ? null : await ok(api<ProductSalesAnswer>(`/v1/finance/product-sales?days=${yearDays}`));
+  const ps = gm ? null : await ok(getOnce<ProductSalesAnswer>(`/v1/finance/product-sales?days=${yearDays}`));
   const currency = (inc?.currency ?? bal?.currency ?? cf?.currency ?? ins?.currency ?? 'EGP').toUpperCase();
   let other = 0;
   const mine = (a: AgeAnswer | null) => {

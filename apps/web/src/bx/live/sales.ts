@@ -1,3 +1,4 @@
+import { getOnce } from './cache';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { api } from '../../lib/api';
 import { PAGE } from './paging';
@@ -76,14 +77,14 @@ function load() {
   if (SAMPLE || state.status === 'loading') return;
   if (state.status === 'ready' && !(state.invoices === null && Date.now() - failedAt > 30_000)) return;
   state = { ...state, status: 'loading' };
-  const get = <T,>(path: string, map: (r: Record<string, unknown>) => T) => api<unknown>(path).then((v) => arr(v).map(map), () => null);
+  const get = <T,>(path: string, map: (r: Record<string, unknown>) => T) => getOnce<unknown>(path).then((v) => arr(v).map(map), () => null);
   // The invoice list comes 200 at a time (?offset=, as the old invoices page pages): read every page, so the list and its totals hold
   // all invoices (they added up only the newest 200: tester, 3 Dec 2026). Stops at 50 pages.
   const getAll = async <T,>(path: string, size: number, map: (r: Record<string, unknown>) => T): Promise<T[] | null> => {
     const out: T[] = [];
     for (let k = 0; k < 50; k++) {
       let page: Record<string, unknown>[];
-      try { page = arr(await api<unknown>(k ? `${path}?offset=${k * size}` : path)); } catch { return k ? out : null; }
+      try { page = arr(await getOnce<unknown>(k ? `${path}?offset=${k * size}` : path)); } catch { return k ? out : null; }
       out.push(...page.map(map));
       if (page.length < size) break;
     }
@@ -114,7 +115,7 @@ export function liveSales(): LiveSales {
 export function askInvoice(id: string) {
   if (SAMPLE || id in state.one || asking.has(id) || !/^[0-9a-f-]{36}$/i.test(id)) return;
   asking.add(id);
-  void Promise.resolve().then(() => api<unknown>(`/v1/sales/invoices/${id}`).then(
+  void Promise.resolve().then(() => getOnce<unknown>(`/v1/sales/invoices/${id}`).then(
     (v) => (v && typeof v === 'object' ? toInvoice(v as Record<string, unknown>) : null),
     () => null,
   )).then((inv) => { asking.delete(id); set({ one: { ...state.one, [id]: inv } }); });

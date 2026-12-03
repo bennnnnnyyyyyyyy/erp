@@ -1,3 +1,4 @@
+import { getOnce } from './cache';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { AccountLine, TreasuryAccount } from '@erp/shared';
 import { api } from '../../lib/api';
@@ -47,7 +48,7 @@ const snap = () => store;
 const asList = <T,>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
 /** One list; with `size`, every page of a list the API pages (?offset=, bx/live/paging.ts: payments and bills stopped at 300 / 250). */
 async function get<T>(path: string, name: string, failed: string[], size?: number): Promise<{ rows: T[]; ok: boolean }> {
-  try { return { rows: size ? await allPages<T>(path, size) : asList<T>(await api<unknown>(path)), ok: true }; } catch { failed.push(name); return { rows: [], ok: false }; }
+  try { return { rows: size ? await allPages<T>(path, size) : asList<T>(await getOnce<unknown>(path)), ok: true }; } catch { failed.push(name); return { rows: [], ok: false }; }
 }
 
 /** Starts the one load of this page load (nothing in the sample build). Safe to call while drawing: it tells the pages only when the
@@ -241,7 +242,7 @@ export function useAccountLines(treasuryId: string | undefined): AccountLine[] |
     if (SAMPLE || !treasuryId || lines.has(treasuryId)) return;
     lines.set(treasuryId, { state: 'loading', rows: [] });
     const to = Date.now();
-    api<{ lines?: AccountLine[] }>(`/v1/treasury/accounts/${treasuryId}/lines?from=${ymd(to - 365 * DAY)}&to=${ymd(to)}`)
+    getOnce<{ lines?: AccountLine[] }>(`/v1/treasury/accounts/${treasuryId}/lines?from=${ymd(to - 365 * DAY)}&to=${ymd(to)}`)
       .then((r) => asList<AccountLine>(r?.lines), () => [] as AccountLine[])
       .then((rows) => { lines.set(treasuryId, { state: 'ready', rows: rows.filter((l) => !l.isOpening).map((l) => ({ ...l, memo: plainMemo(l.memo) })) }); emit(); });
   }, [treasuryId]);

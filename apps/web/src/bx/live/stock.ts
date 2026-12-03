@@ -1,3 +1,4 @@
+import { getOnce } from './cache';
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '../../lib/api';
 import { COST, PRICE, SAMPLE } from '../data';
@@ -27,7 +28,7 @@ const num = (x: unknown) => { const n = typeof x === 'number' ? x : Number(x); r
 function loadValue() {
   if (SAMPLE || valueLoading || st.value) return;
   valueLoading = true;
-  api<unknown>('/v1/accounting/stock-value').then(
+  getOnce<unknown>('/v1/accounting/stock-value').then(
     (rows) => {
       const m = new Map<string, ValueRow>();
       for (const r of Array.isArray(rows) ? (rows as Record<string, unknown>[]) : []) {
@@ -43,7 +44,7 @@ function pump() {
   while (running < 4 && queue.length) {
     const id = queue.shift()!;
     running++;
-    api<{ salesPrice?: { priceMinor?: number | null } | null }>(`/v1/sales/items/${id}/prices`).then(
+    getOnce<{ salesPrice?: { priceMinor?: number | null } | null }>(`/v1/sales/items/${id}/prices`).then(
       (r) => { const p = r?.salesPrice?.priceMinor; st.price.set(id, p == null ? null : num(p)); },
       () => { st.price.set(id, null); },
     ).finally(() => { running--; asking.delete(id); done++; if ((running === 0 && !queue.length) || done % 12 === 0) emit(); pump(); });
