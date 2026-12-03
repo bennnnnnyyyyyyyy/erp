@@ -100,6 +100,10 @@ const AccountLinesPage = lazyNamed(() => import('./accounting/Ledger'), 'Account
 const IncomeStatementPage = lazyNamed(() => import('./accounting/Statements'), 'IncomeStatementPage');
 const BalanceSheetPage = lazyNamed(() => import('./accounting/Statements'), 'BalanceSheetPage');
 const StatementLinesPage = lazyNamed(() => import('./accounting/Statements'), 'StatementLinesPage');
+const CashFlowPage = lazyNamed(() => import('./accounting/CashFlowEquity'), 'CashFlowPage');
+const EquityChangesPage = lazyNamed(() => import('./accounting/CashFlowEquity'), 'EquityChangesPage');
+const GeneralJournalPage = lazyNamed(() => import('./accounting/Books'), 'GeneralJournalPage');
+const GeneralLedgerPage = lazyNamed(() => import('./accounting/Books'), 'GeneralLedgerPage');
 
 
 // Apps shown as tiles on the home screen. Each belongs to a module (packages/shared/src/modules.ts);
@@ -303,6 +307,10 @@ export const APPS: AppDef[] = [
       { path: '/trial-balance', label: 'Trial balance', permission: 'accounting.ledger.view', component: TrialBalancePage, nav: false, parent: '' },
       { path: '/income-statement', label: 'Income statement', permission: 'accounting.ledger.view', component: IncomeStatementPage },
       { path: '/balance-sheet', label: 'Balance sheet', permission: 'accounting.ledger.view', component: BalanceSheetPage },
+      { path: '/cash-flow', label: 'Cash flow statement', permission: 'accounting.ledger.view', component: CashFlowPage },
+      { path: '/equity-changes', label: 'Changes in equity', permission: 'accounting.ledger.view', component: EquityChangesPage },
+      { path: '/general-journal', label: 'General journal', permission: 'accounting.ledger.view', component: GeneralJournalPage },
+      { path: '/general-ledger', label: 'General ledger', permission: 'accounting.ledger.view', component: GeneralLedgerPage },
       { path: '/statement-lines', label: 'Statement lines', permission: 'accounting.ledger.view', component: StatementLinesPage, nav: false, parent: '/income-statement' },
       { path: '/entries', label: 'Journal', permission: 'accounting.ledger.view', component: EntriesPage },
       { path: '/entries/:id', label: 'Journal entry', permission: 'accounting.ledger.view', component: EntryPage, nav: false, parent: '/entries' },
