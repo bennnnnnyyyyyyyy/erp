@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { api } from '../../../lib/api';
-import { act, type Count, type Data, errText, itemOf, PEOPLE, type Req, type Transfer, warehouseName } from '../../data';
+import { act, type Count, type Data, errText, itemOf, PEOPLE, type Req, SAMPLE, type Transfer, warehouseName } from '../../data';
+import { personName } from '../../live/actions';
 import { Icon } from '../../icons';
 import { useW } from '../kit';
 import { W } from './words';
@@ -15,7 +16,8 @@ export const useX = () => useW(W);
 export type WKey = keyof typeof W;
 export type Tone = 'warn' | 'ok' | 'done' | 'bad' | 'off' | 'info';
 
-export const person = (id: string | null | undefined, ar: boolean, fallback?: string) => (id ? (ar ? PEOPLE[id]?.nameAr : PEOPLE[id]?.name) ?? fallback ?? id : '—');
+/** On real data a person's name comes from the company's members (personName), never the raw id (tester, 3 Dec 2026). */
+export const person = (id: string | null | undefined, ar: boolean, fallback?: string) => (id ? (SAMPLE ? (ar ? PEOPLE[id]?.nameAr : PEOPLE[id]?.name) ?? fallback ?? id : fallback || personName(id, ar)) : '—');
 export const itemName = (d: Data, id: string, ar: boolean) => { const i = itemOf(d, id); return i ? (ar ? i.nameAr : i.name) : id; };
 export const uom = (d: Data, id: string) => itemOf(d, id)?.uom ?? '';
 export const wh = warehouseName;

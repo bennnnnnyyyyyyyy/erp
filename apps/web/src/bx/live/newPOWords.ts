@@ -19,7 +19,11 @@ export const NPO = {
   unit: ['Unit', 'الوحدة'],
   unitCost: ['Unit cost', 'تكلفة الوحدة'],
   lineTotal: ['Line total', 'إجمالي البند'],
-  total: ['Order total', 'إجمالي الأمر'],
+  // The old purchase form shows no VAT (VAT comes on the supplier's bill), so the total says it is before VAT.
+  total: ['Order total before VAT', 'إجمالي الأمر قبل ضريبة القيمة المضافة'],
+  placeWhyBoth: ['Choose a supplier and add a line with an item, a quantity and a cost to place the order.', 'اختر موردًا وأضف بندًا فيه صنف وكمية وتكلفة لإرسال الأمر.'],
+  placeWhySupplier: ['Choose a supplier to place the order.', 'اختر موردًا لإرسال الأمر.'],
+  placeWhyLine: ['Add a line with an item, a quantity and a cost to place the order.', 'أضف بندًا فيه صنف وكمية وتكلفة لإرسال الأمر.'],
   suggested: ['Last cost from this supplier; you can change it.', 'آخر تكلفة من هذا المورد؛ يمكنك تغييرها.'],
   addLine: ['Add a line', 'أضف بندًا'],
   removeLine: ['Remove this line', 'احذف هذا البند'],

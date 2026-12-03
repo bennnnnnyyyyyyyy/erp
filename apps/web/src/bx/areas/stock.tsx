@@ -1,4 +1,4 @@
-import { ActionHost, liveTo, personName } from '../live/actions';
+import { ActionHost, liveTo, personName, useLiveBasics } from '../live/actions';
 import { AW } from '../live/actionWords';
 import { useW } from '../alt/kit';
 import { act, freeQty, type Count, type Data, type Item, itemOf, type Move, onHand, PEOPLE, type Req, SAMPLE, type StockRow, stockVerdict, type Transfer, warehouseName } from '../data';
@@ -16,7 +16,10 @@ import type { Key } from '../words';
 // (nobody approves their own; an outgoing movement needs an approval) answer here, and their refusal is shown in plain words.
 
 const iname = (h: H, id: string) => (h.ar ? itemOf(h.d, id)?.nameAr : itemOf(h.d, id)?.name) ?? id;
-const who = (h: H, id: string | null | undefined) => (id ? (h.ar ? PEOPLE[id]?.nameAr : PEOPLE[id]?.name) ?? id : '—');
+/** Who asked (transfers, counts): the sample people in the sample build; on real data the company's members by name (personName, as the
+ *  stock requests), never the raw id (tester, 3 Dec 2026). <Who> draws again when the names arrive. */
+function Who({ id, ar }: { id: string; ar: boolean }) { useLiveBasics(); return <>{personName(id, ar)}</>; }
+const who = (h: H, id: string | null | undefined) => (!id ? '—' : SAMPLE ? (h.ar ? PEOPLE[id]?.nameAr : PEOPLE[id]?.name) ?? id : <Who id={id} ar={h.ar} />);
 const linkTo = (h: H, to: string, text: string) => <a href={to} onClick={(e) => { e.preventDefault(); e.stopPropagation(); h.go(to); }}>{text}</a>;
 const badge = (tone: Tone, text: string) => <span className={`bx-badge bx-badge-${tone}`}>{text}</span>;
 const qtyLines = (lines: { itemId: string; qty: number }[], h: H) => (

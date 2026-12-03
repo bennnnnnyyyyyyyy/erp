@@ -98,6 +98,10 @@ function Form({ d, go }: { d: Data; go: Go }) {
     // biome-ignore lint/correctness/useExhaustiveDependencies: refetch when the supplier or the chosen items change
   }, [sup, itemKey]);
 
+  // "Place the order" waits for a supplier and at least one line with an item, a quantity and a cost, and says why (tester, 3 Dec
+  // 2026: it was active on an empty form; as the new sales order does). The checks on save stay for what this does not cover.
+  const filled = lines.filter((l) => l.itemId && goodQty(parseAmount(l.qty)) && l.cost.trim() !== '' && Number.isFinite(parseAmount(l.cost)) && parseAmount(l.cost) >= 0);
+  const why = !sup && !filled.length ? t('placeWhyBoth') : !sup ? t('placeWhySupplier') : !filled.length ? t('placeWhyLine') : null;
   const total = lines.reduce((s, l) => (l.itemId ? s + (Number.isFinite(saved(l).lineMinor) ? saved(l).lineMinor : 0) : s), 0);
 
   const save = async () => {
@@ -134,9 +138,10 @@ function Form({ d, go }: { d: Data; go: Go }) {
         <p className="bx-muted bx-small">{t('intro')}</p>
       </header>
       <div className="bx-cmd" role="toolbar" aria-label={t('title')} data-part="bxpo.actions">
-        <button type="button" className="bx-btn bx-btn-primary" disabled={busy || !whs.length} onClick={() => void save()}><Icon name="check" size={16} />{busy ? t('saving') : t('place')}</button>
+        <button type="button" className="bx-btn bx-btn-primary" disabled={busy || !whs.length || !!why} aria-describedby={why ? 'bx-po-why' : undefined} onClick={() => void save()}><Icon name="check" size={16} />{busy ? t('saving') : t('place')}</button>
         <button type="button" className="bx-btn bx-btn-ghost" onClick={() => go('/bx/buy/orders')}>{t('cancel')}</button>
       </div>
+      {why ? <p id="bx-po-why" className="bx-small bx-muted" role="status">{why}</p> : null}
       {err ? <p className="bx-note bx-note-bad" role="alert">{err}</p> : null}
       <div className="bx-panel">
         <Section title={t('general')} part="bxpo.general">

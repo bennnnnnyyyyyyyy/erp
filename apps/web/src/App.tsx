@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Loading } from './components/Loading';
 import type { Session } from '@supabase/supabase-js';
 import type { SessionInfo } from '@erp/shared';
-import { api, getActiveOrgId, setActiveOrgId } from './lib/api';
+import { api, ApiError, getActiveOrgId, setActiveOrgId } from './lib/api';
 import { arrivedFromInvite, arrivedToSetPassword, supabase } from './lib/supabase';
 import { SessionContext } from './session';
 import { setCompanyTimeZone } from './lib/dates';
@@ -55,16 +55,29 @@ export function App() {
   // renewal or the tab regaining focus, which are new `auth` objects for the same person (see lib/sessionKey.ts).
   const loadKey = sessionKey(auth?.user.id, orgId);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  // The new screens on real data only (bellvox-app): a session call that fails for a passing reason (slow or busy server, no network)
+  // is tried again instead of forgetting the company, so a reload goes straight back in (tester, 3 Dec 2026: after a hard reload the
+  // busy server timed the session call out and the company picker showed). A real refusal (not a member) still clears the company.
+  // erp-live (the old UI) is unchanged.
+  const retries = useRef(0);
   useEffect(() => {
     const mode = reloadMode(loadedFor, loadKey);
     if (mode !== 'refresh') setSession(null);
     if (mode === 'none') return;
     api<SessionInfo>('/v1/core/session')
       .then((s) => {
+        retries.current = 0;
         setSession(s);
         setLoadedFor(loadKey);
       })
       .catch((e: Error) => {
+        const passing = e instanceof ApiError && (e.status === 0 || e.status >= 500);
+        if (bxLive && passing && retries.current < 4) {
+          retries.current += 1;
+          window.setTimeout(() => setSessionTick((t) => t + 1), 1500 * retries.current);
+          return;
+        }
+        retries.current = 0;
         setError(e.message);
         chooseOrg(null);
       });

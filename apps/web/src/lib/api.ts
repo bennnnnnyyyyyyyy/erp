@@ -95,9 +95,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!body.success) throw new ApiError(body.status, withNextStep(translateServerError(body.error), body.code), body.code);
   // Live updates: a change made here reaches this person's other open tabs at once (lib/liveChanges.ts).
-  if ((init.method ?? 'GET').toUpperCase() !== 'GET') changedHere();
+  if ((init.method ?? 'GET').toUpperCase() !== 'GET') {
+    changedHere();
+    for (const f of afterChange) f();
+  }
   return body.data;
 }
+
+/** Called after each change this tab saves (any call that is not a GET). The new screens' short read cache (bx/live/cache.ts) forgets
+ *  what it holds here; nothing else listens, so the old screens are unchanged. */
+export const afterChange = new Set<() => void>();
 
 /**
  * A blocked action says what unblocks it (lib/nextStep.ts, one table for every error): the sentence is added to the message every
