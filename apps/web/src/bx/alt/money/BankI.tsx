@@ -53,10 +53,9 @@ export function BankI({ d, go }: AltProps) {
       <div className="bx-panel bx-tablewrap" data-part={`${S}.table`}>
         <table className="bx-table xm2b-table">
           <thead>
-            <tr className="xm2b-srcrow"><td colSpan={3} /><th scope="colgroup" colSpan={3}><Src m={m} k="books" /></th><th scope="colgroup" colSpan={3}><Src m={m} k="pays" /></th><td /></tr>
+            <tr className="xm2b-srcrow"><td colSpan={2} /><th scope="colgroup" colSpan={3}><Src m={m} k="books" /></th><th scope="colgroup" colSpan={3}><Src m={m} k="pays" /></th><td /></tr>
             <tr>
               <SortTh col="name" s={sort} press={press} label={m.t('account')} text />
-              <SortTh col="kind" s={sort} press={press} label={m.t('kind')} />
               <th scope="col">{m.t('status')}</th>
               <SortTh col="bal" s={sort} press={press} label={m.t('balance')} num />
               <SortTh col="in" s={sort} press={press} label={m.t('moneyIn')} num />
@@ -70,8 +69,7 @@ export function BankI({ d, go }: AltProps) {
           <tbody>
             {sorted.map(({ a, v, items, amt, last }) => (
               <tr key={a.r.accountId} className={`xy-click ${v.needs ? `xm2b-row-needs xm2b-row-${v.tone}` : ''}`} onClick={() => go(accTo(a.r))}>
-                <td><To go={go} to={accTo(a.r)}>{nameOf(m, a.r)}</To><small className="bx-muted xm2b-under">{a.r.code}{a.s.cash ? '' : ` · •••• ${a.s.last4}`}</small></td>
-                <td>{m.t(a.s.cash ? 'cashBox' : 'bankAcc')}</td>
+                <td><To go={go} to={accTo(a.r)}>{nameOf(m, a.r)}</To><small className="bx-muted xm2b-under">{m.t(a.s.cash ? 'cashBox' : 'bankAcc')} · {a.r.code}{a.s.cash ? '' : ` · •••• ${a.s.last4}`}</small></td>
                 <td><VerdictBadge m={m} v={v} /></td>
                 <td className="bx-num xm2b-nowrap"><b>{EGP(a.r.closingMinor)}</b></td>
                 <td className="bx-num xm2b-nowrap bx-muted">{EGP(a.r.debitMinor)}</td>
@@ -82,11 +80,11 @@ export function BankI({ d, go }: AltProps) {
                 <td className="xm2b-nowrap">{last ? m.f.short(last) : '—'}</td>
               </tr>
             ))}
-            {sorted.length ? null : <tr><td colSpan={10} className="bx-muted">{m.t('noneFound')}</td></tr>}
+            {sorted.length ? null : <tr><td colSpan={9} className="bx-muted">{m.t('noneFound')}</td></tr>}
           </tbody>
           <tfoot data-part={`${S}.band`}>
             <tr>
-              <td colSpan={3}>{m.t('total')} · {m.t('accountsN', { n: rows.length })}</td>
+              <td colSpan={2}>{m.t('total')} · {m.t('accountsN', { n: rows.length })}</td>
               <td className="bx-num xm2b-nowrap"><b>{EGP(sum(rows, (x) => x.a.r.closingMinor))}</b></td>
               <td className="bx-num xm2b-nowrap">{EGP(sum(rows, (x) => x.a.r.debitMinor))}</td>
               <td className="bx-num xm2b-nowrap">{EGP(sum(rows, (x) => x.a.r.creditMinor))}</td>
