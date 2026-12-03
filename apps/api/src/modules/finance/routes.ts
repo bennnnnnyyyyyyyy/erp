@@ -383,6 +383,51 @@ financeRoutes.get('/ageing', requirePermission('finance.reports.view'), async (c
   return ok(c, { direction, today, rows: out });
 });
 
+// Gross margin by item and by customer (Grant's report list, report 6, 3 Dec 2026; sql/133 fin_gross_margin, owners and admins):
+// revenue less credit notes, cost at the issue cost of each order less returns. Cost is in the company's currency, so sales in another
+// currency show revenue only. ?format=csv&by=item|customer downloads. Before sql/133 the error handler answers 503 not_set_up.
+type MarginRow = { currency: string; revenueMinor: number; costMinor: number | null; marginMinor: number | null };
+financeRoutes.get('/gross-margin', requirePermission('finance.reports.view'), async (c) => {
+  const from = c.req.query('from') ?? '';
+  const to = c.req.query('to') ?? '';
+  if (!DATE_RE.test(from) || !DATE_RE.test(to) || to < from) invalid('from and to are required (YYYY-MM-DD, from first)');
+  const r = await callRpc<{
+    from: string;
+    to: string;
+    currency: string;
+    items: (MarginRow & { itemId: string; sku: string; name: string; qty: number })[];
+    customers: (MarginRow & { customerId: string; name: string })[];
+  }>(userDb(c), 'fin_gross_margin', { p_from: from, p_to: to });
+  const pct = (m: MarginRow) =>
+    m.marginMinor === null || !m.revenueMinor ? null : Math.round((m.marginMinor / m.revenueMinor) * 1000) / 10;
+  const items = r.items.map((x) => ({ ...x, qty: Number(x.qty), marginPercent: pct(x) }));
+  const customers = r.customers.map((x) => ({ ...x, marginPercent: pct(x) }));
+  if (c.req.query('format') === 'csv') {
+    const money = (v: number | null, cur: string) => (v === null ? '' : minorToText(v, cur));
+    const tail = (x: MarginRow & { marginPercent: number | null }) => [
+      x.currency,
+      money(x.revenueMinor, x.currency),
+      money(x.costMinor, x.currency),
+      money(x.marginMinor, x.currency),
+      x.marginPercent === null ? '' : String(x.marginPercent),
+    ];
+    if (c.req.query('by') === 'customer')
+      return csvResponse(
+        c,
+        `gross-margin-by-customer-${from}-to-${to}.csv`,
+        ['customer', 'currency', 'revenue', 'cost', 'margin', 'margin_percent'],
+        customers.map((x) => [x.name, ...tail(x)]),
+      );
+    return csvResponse(
+      c,
+      `gross-margin-by-item-${from}-to-${to}.csv`,
+      ['sku', 'item', 'qty', 'currency', 'revenue', 'cost', 'margin', 'margin_percent'],
+      items.map((x) => [x.sku, x.name, String(x.qty), ...tail(x)]),
+    );
+  }
+  return ok(c, { from: r.from, to: r.to, currency: r.currency, items, customers });
+});
+
 // Everything still owed, with its outstanding balance computed over all payments: customer invoices (direction=in), or supplier
 // invoices and expenses (direction=out). The payment form offers exactly these, so an old unpaid invoice can always be paid.
 financeRoutes.get('/open-items', requirePermission('finance.reports.view'), async (c) => {
