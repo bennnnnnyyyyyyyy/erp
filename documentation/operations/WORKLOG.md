@@ -124,6 +124,29 @@ the old UI; the new UI decides the look later.
 non-cash items have no separate add-back yet (they show under their account's statement line); until year-end closing (list item 9)
 exists, profit stays in "profit not yet closed".
 
+## 2026-12-03 (late night, 2) — The new UI: every page on real data, the demo workflows, the tester's findings, Ben's Lab comments (track-c; front end only)
+
+**Objective.** Ben (3 Dec, 9 pm): every page ready on bellvox-app for a walkthrough with Grant; the demo workflows end to end; the
+tester's (audit-fix) findings; every Lab comment built or answered; a way in the Lab to see which pages are live.
+
+**Actions Completed.**
+- One shared coverage list (`bx/coverage.ts`) drives the live menu and the Lab's Live / Sample only / Not built badges and filter.
+  37 of 37 new screens are live on real data; every other app page opens inside the new frame (`bx/OldPage.tsx`, menu "All pages").
+- Workflows in the new UI, each with the old UI's call and body, a success message and no reload: sales order (real prices) ->
+  approve the stock request -> ship -> create invoice -> record payment; ask for stock -> approve; receive goods -> record the
+  supplier's bill -> pay. New purchase order still opens the old form inside the new frame. Dialogs in `bx/live/actions.tsx`.
+- Real-data fixes from the tester: VAT months (month format), item price/cost/value (`bx/live/stock.ts`), all invoices counted,
+  one "you owe" source, bank and cash from the treasury accounts, cash flow minus signs, names instead of ids, VAT not added twice,
+  wording and phone-width fixes.
+- More pages live: sales by customer/item and stock value reports, Recent, Pinned, Quotes, Settings (real values and links).
+- Ben's Lab comments: 30 of 30 answered in their threads by a reply-only Lab writer "Claude" (Lab site `lib/lab2.js` WRITERS,
+  outside the repo); Payments E got six equal tiles and a graph that says its point in words.
+
+**Database / System Result.** No SQL, no API change. bellvox-app and the Lab redeployed. The old UI (erp-live) is unchanged.
+
+**Safety Status.** Type check and Lab tests pass (435); web lib tests pass (147). Writes on the live site are only the calls the old
+UI already makes. Not yet confirmed on real data by a signed-in person: the tester rechecks. Nothing pushed.
+
 ## 2026-12-03 (late night) — The new UI on real data at bellvox-app.pages.dev for Ben's management demo (track-c; front end only)
 
 **Objective.** Ben's priority change (3 Dec, 8 pm, via erp-master): show the new screens (bx) on his real company tomorrow. Front end
