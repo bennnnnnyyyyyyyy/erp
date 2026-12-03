@@ -63,7 +63,7 @@ export type Step = { k: string; label: string; value: number; total?: boolean };
  *  berry with −, totals in ink. Right to left in Arabic. */
 export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; label: string }) {
   const { t } = useW(XW);
-  const W = 84, H = 220, top = 22, bottom = 40;
+  const W = 84, top = 22;
   let run = 0;
   const bars = steps.map((s) => {
     const from = s.total ? 0 : run;
@@ -73,6 +73,8 @@ export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; la
   });
   const lo = Math.min(0, ...bars.map((b) => Math.min(b.from, b.to)));
   const hi = Math.max(1, ...bars.map((b) => Math.max(b.from, b.to)));
+  // A bar that ends below zero carries its amount under it, so the chart needs room there (tester, 3 Dec 2026: minus signs were lost).
+  const bottom = lo < 0 ? 58 : 40, H = lo < 0 ? 238 : 220;
   const y = (v: number) => top + ((hi - v) / (hi - lo || 1)) * (H - top - bottom);
   const n = bars.length;
   const x = (i: number) => (ar ? n - 1 - i : i) * W;
@@ -92,13 +94,16 @@ export function Waterfall({ steps, ar, label }: { steps: Step[]; ar: boolean; la
         {bars.map((b, i) => {
           const y1 = y(Math.max(b.from, b.to)), h = Math.max(1, Math.abs(y(b.from) - y(b.to)));
           const kind = b.total ? 'total' : b.value >= 0 ? 'rise' : 'fall';
-          const sign = b.total ? '' : b.value >= 0 ? '+' : '−';
+          // Totals show a minus when below zero; changes show + or −. A bar ending below zero has its amount under it.
+          const sign = b.total ? (b.value < 0 ? '−' : '') : b.value >= 0 ? '+' : '−';
+          const below = Math.min(b.from, b.to) < 0 && (b.total ? b.value < 0 : b.to < 0 && b.value < 0);
+          const ty = below ? y(Math.min(b.from, b.to)) + 14 : y1 - 6;
           return (
             <g key={b.k}>
               <title>{`${b.label}: ${sign}${whole(Math.abs(b.value))}`}</title>
               <rect x={x(i) + 12} y={y1} width={W - 24} height={h} className={`xr-wf-${kind}`} rx={2} />
               {i < n - 1 ? <line className="xr-wf-link" x1={ar ? x(i) + 12 : x(i) + W - 12} x2={ar ? x(i) - 12 : x(i) + W + 12} y1={y(b.to)} y2={y(b.to)} /> : null}
-              <text x={x(i) + W / 2} y={y1 - 6} textAnchor="middle" className="xr-wf-val">{sign}{amt(Math.abs(b.value))}</text>
+              <text x={x(i) + W / 2} y={ty} textAnchor="middle" className="xr-wf-val">{sign}{amt(Math.abs(b.value))}</text>
               <text x={x(i) + W / 2} y={H - 24} textAnchor="middle" className={`xr-wf-lab${b.total ? ' xr-wf-lab-t' : ''}`}>{lines(b.label).map((l, j) => <tspan key={l} x={x(i) + W / 2} dy={j ? 13 : 0}>{l}</tspan>)}</text>
             </g>
           );

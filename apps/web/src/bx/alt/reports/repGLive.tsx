@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { type FinancialLine, STATEMENT_LINE_LABELS } from '@erp/shared';
 import { tr } from '../../../lib/i18n';
-import type { Data } from '../../data';
+import { type Data, itemOf } from '../../data';
 import { Icon } from '../../icons';
-import { AGE_BUCKETS, type AgeingRow, ageTotals, type LiveReports, reloadLiveReports, useLiveReports } from '../../live/reports';
+import { AGE_BUCKETS, type AgeingRow, ageTotals, type LiveReports, reloadLiveReports, type SalesRow, useLiveReports } from '../../live/reports';
 import { type Go, useFmt, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { type Key, useT } from '../../words';
@@ -55,7 +55,7 @@ function ageStory(dir: 'in' | 'out', rows: AgeingRow[], w: W, xt: (k: keyof type
   };
 }
 
-function liveStory(id: LiveId, r: LiveReports, d: Data, w: W, xt: (k: keyof typeof XW) => string, ar: boolean, f: ReturnType<typeof useFmt>): LiveStory | null {
+function liveStory(id: LiveId, r: LiveReports, d: Data, w: W, xt: (k: keyof typeof XW) => string, ar: boolean, f: ReturnType<typeof useFmt>, goTo: Go): LiveStory | null {
   switch (id) {
     case 'income': {
       if (!r.income) return null;
@@ -95,6 +95,7 @@ function liveStory(id: LiveId, r: LiveReports, d: Data, w: W, xt: (k: keyof type
         w('balL1', { own: whole(b.totalAssetsMinor), owe: whole(b.totalLiabilitiesMinor), worth: whole(b.totalEquityMinor) }),
         w('balL2', { cash: whole(cash), pct: share(cash, b.totalAssetsMinor) }),
         b.differenceMinor ? w('balancesOff', { diff: abs(b.differenceMinor) }) : w('balancesOk'),
+        w('balOwe'),
       ];
       return {
         lines, tone: b.differenceMinor || b.totalEquityMinor < 0 ? 'bad' : 'ok', chartTitle: xt('wfBalance'),
@@ -232,6 +233,83 @@ function liveStory(id: LiveId, r: LiveReports, d: Data, w: W, xt: (k: keyof type
         ),
       };
     }
+    case 'bycustomer':
+    case 'byitem': {
+      const item = id === 'byitem';
+      const xs = item ? r.sales?.items : r.sales?.customers;
+      if (!xs) return null;
+      const name = (x: SalesRow) => {
+        if (x.name) return x.name;
+        const it = item ? itemOf(d, x.id) : d.customers.find((c) => c.id === x.id);
+        return (it ? (item && ar ? (it as { nameAr?: string }).nameAr || it.name : it.name) : '') || '—';
+      };
+      const to = (x: SalesRow) => (x.id ? (item ? `/bx/stock/items/${x.id}` : `/bx/sales/customers/${x.id}`) : item ? '/bx/stock/items' : '/bx/sales/customers');
+      const sold = xs.filter((x) => x.revenueMinor);
+      if (!sold.length) return { lines: [w('lvNoSales')], tone: 'info', chartTitle: '', steps: [], todo: [{ k: 'orders', text: w('lvTodoOrders'), to: '/bx/sales/orders' }] };
+      const total = sum(sold, (x) => x.revenueMinor);
+      const top = sold[0]!;
+      const anyMargin = item && sold.some((x) => x.marginMinor !== null);
+      const lines = [
+        w(item ? 'biL1' : 'bcL1', { total: whole(total), n: sold.length }),
+        w(item ? 'biL2' : 'bcL2', { name: name(top), amt: whole(top.revenueMinor), pct: share(top.revenueMinor, total) }),
+        ...(!item && sold.length > 3 ? [w('bcL3', { pct: share(sum(sold.slice(0, 3), (x) => x.revenueMinor), total) })] : []),
+        ...(item && !anyMargin ? [w('biNoMargin')] : []),
+        ...(r.sales?.otherRows ? [w('lvOtherCur', { n: r.sales.otherRows })] : []),
+      ];
+      const head = sold.slice(0, 5), rest = sold.slice(5);
+      return {
+        lines, tone: 'ok', chartTitle: say(item ? 'rByItem' : 'rByCustomer', ar, (k) => w(k)),
+        steps: [
+          ...head.map((x, i) => ({ k: `${x.id}-${i}`, label: name(x), value: x.revenueMinor })),
+          ...(rest.length ? [{ k: 'others', label: w('lvOthers', { n: rest.length }), value: sum(rest, (x) => x.revenueMinor) }] : []),
+          { k: 'tot', label: w('lvSales'), value: total, total: true },
+        ],
+        todo: [
+          ...head.slice(0, 3).map((x, i) => ({ k: `open-${i}`, text: w(item ? 'lvTodoItem' : 'lvTodoCustomer', { name: name(x) }), to: to(x) })),
+          { k: 'margin', text: w('lvTodoMargin'), to: '/bx/reports/margin' },
+        ],
+        table: (
+          <table className="bx-table xr-tbl">
+            <thead><tr><th scope="col">{w(item ? 'lvItem' : 'lvCustomer')}</th>{item ? <th scope="col" className="bx-num">{w('lvQty')}</th> : null}<th scope="col" className="bx-num">{w('lvSales')}</th><th scope="col" className="bx-num">{w('lvShare')}</th>{anyMargin || !item ? <th scope="col" className="bx-num">{w('grossProfit')}</th> : null}</tr></thead>
+            <tbody>{sold.map((x, i) => <tr key={`${x.id}-${i}`}><td>{x.id ? <a href={to(x)} onClick={(e) => { e.preventDefault(); goTo(to(x)); }}>{item && x.sku ? `${x.sku} ` : ''}{name(x)}</a> : name(x)}</td>{item ? <td className="bx-num">{f.num(x.qty)}</td> : null}<td className="bx-num">{whole(x.revenueMinor)}</td><td className="bx-num">{share(x.revenueMinor, total)}%</td>{anyMargin || !item ? <td className={`bx-num${(x.marginMinor ?? 0) < 0 ? ' bx-bad' : ''}`}>{x.marginMinor === null ? '—' : whole(x.marginMinor)}</td> : null}</tr>)}</tbody>
+            <tfoot><tr><td>{w('lvTotal')}</td>{item ? <td /> : null}<td className="bx-num">{whole(total)}</td><td className="bx-num">100%</td>{anyMargin || !item ? <td /> : null}</tr></tfoot>
+          </table>
+        ),
+      };
+    }
+    case 'stockvalue': {
+      const xs = r.stock;
+      if (!xs) return null;
+      if (!xs.length) return { lines: [w('lvNoStock')], tone: 'info', chartTitle: '', steps: [], todo: [{ k: 'onhand', text: w('lvTodoOnHand'), to: '/bx/stock/onhand' }] };
+      const book = sum(xs, (x) => x.bookMinor), target = sum(xs, (x) => x.targetMinor);
+      const top = xs[0]!;
+      const lines = [
+        w('svL1', { book: whole(book), n: xs.length }),
+        w('svL2', { name: `${top.sku ? `${top.sku} ` : ''}${top.name}`, amt: whole(top.bookMinor), pct: share(top.bookMinor, book) }),
+        book === target ? w('svOk') : w('svOff', { target: whole(target), diff: abs(book - target) }),
+      ];
+      const head = xs.slice(0, 5), rest = xs.slice(5);
+      return {
+        lines, tone: book === target ? 'ok' : 'info', chartTitle: say('rStockValue', ar, (k) => w(k)),
+        steps: [
+          ...head.map((x, i) => ({ k: `${x.itemId}-${i}`, label: x.name || x.sku || '—', value: x.bookMinor })),
+          ...(rest.length ? [{ k: 'others', label: w('lvOthers', { n: rest.length }), value: sum(rest, (x) => x.bookMinor) }] : []),
+          { k: 'tot', label: w('lvBookValue'), value: book, total: true },
+        ],
+        todo: [
+          ...(book !== target ? [{ k: 'fix', text: w('lvTodoStockValue'), to: '/accounting/stock-value', tone: 'warn' as const }] : []),
+          { k: 'onhand', text: w('lvTodoOnHand'), to: '/bx/stock/onhand' },
+          { k: 'balance', text: w('lvTodoBalance'), to: '/bx/reports/balance' },
+        ],
+        table: (
+          <table className="bx-table xr-tbl">
+            <thead><tr><th scope="col">{w('lvItem')}</th><th scope="col" className="bx-num">{w('lvOnHand')}</th><th scope="col" className="bx-num">{w('lvAvgCost')}</th><th scope="col" className="bx-num">{w('lvBookValue')}</th><th scope="col" className="bx-num">{w('lvAtAvg')}</th></tr></thead>
+            <tbody>{xs.map((x, i) => <tr key={`${x.itemId}-${i}`}><td>{x.itemId ? <a href={`/bx/stock/items/${x.itemId}`} onClick={(e) => { e.preventDefault(); goTo(`/bx/stock/items/${x.itemId}`); }}>{x.sku ? `${x.sku} ` : ''}{x.name}</a> : x.name}</td><td className="bx-num">{f.num(x.onHand)}</td><td className="bx-num">{x.avgCostMinor === null ? '—' : whole(x.avgCostMinor)}</td><td className="bx-num"><b>{whole(x.bookMinor)}</b></td><td className={`bx-num${x.targetMinor !== x.bookMinor ? ' bx-bad' : ''}`}>{whole(x.targetMinor)}</td></tr>)}</tbody>
+            <tfoot><tr><td colSpan={3}>{w('lvTotal')}</td><td className="bx-num">{whole(book)}</td><td className="bx-num">{whole(target)}</td></tr></tfoot>
+          </table>
+        ),
+      };
+    }
     default: return null;
   }
 }
@@ -279,7 +357,7 @@ export function RepGLive({ d, id, go }: AltProps) {
       </div>
     );
   }
-  const s: LiveStory | null = rep.id === 'vat' ? story('vat', { d, t: xt, tt, ar, f, go }) : r || rep.id === 'tb' ? liveStory(rep.id, r ?? EMPTY, d, w, xt, ar, f) : null;
+  const s: LiveStory | null = rep.id === 'vat' ? story('vat', { d, t: xt, tt, ar, f, go }) : r || rep.id === 'tb' ? liveStory(rep.id, r ?? EMPTY, d, w, xt, ar, f, go) : null;
   if (!s) {
     return (
       <div className="bx-page xr xr-story-page">
@@ -291,6 +369,8 @@ export function RepGLive({ d, id, go }: AltProps) {
   const total = s.steps.filter((x) => x.total).slice(-1)[0]?.value ?? 0;
   const mark: Record<Story['tone'], ReactNode> = { ok: '✓', bad: '!', info: 'i' };
   const isAge = rep.id === 'aged' || rep.id === 'agedout';
+  // The trial balance and the sales and stock lists are the report itself: their table shows open, not folded.
+  const tableUp = rep.id === 'tb' || rep.id === 'bycustomer' || rep.id === 'byitem' || rep.id === 'stockvalue';
   const note = isAge && r?.otherCurrencyRows ? w('lvOtherCur', { n: r.otherCurrencyRows }) : null;
   return (
     <div className="bx-page xr xr-story-page">
@@ -306,7 +386,7 @@ export function RepGLive({ d, id, go }: AltProps) {
           <Waterfall steps={s.steps} ar={ar} label={s.chartTitle} />
         </section>
       ) : null}
-      {rep.id === 'tb' && s.table ? <section className="bx-panel" aria-label={w('lvBalances')} data-part="bxreport.lines"><h2 className="bx-h3">{w('lvBalances')}</h2><div className="bx-tablewrap">{s.table}</div></section> : null}
+      {tableUp && s.table ? <section className="bx-panel" aria-label={w('lvBalances')} data-part="bxreport.lines"><h2 className="bx-h3">{w('lvBalances')}</h2><div className="bx-tablewrap">{s.table}</div></section> : null}
       <section className="xr-todo" aria-labelledby="xr-todo-h" data-part="bxreport.next">
         <h2 className="bx-h3" id="xr-todo-h">{xt('whatYouCanDo')}</h2>
         <ul className="xr-plain">
@@ -322,7 +402,7 @@ export function RepGLive({ d, id, go }: AltProps) {
         <div data-part="bxreport.totals">
           <Fold className="bx-panel xr-fold" open={false} title={xt('figuresBehind')}>
             <div className="bx-tablewrap">
-              {s.table ?? (
+              {(!tableUp && s.table) || (
                 <table className="bx-table xr-tbl">
                   <thead><tr><th scope="col">{xt('line')}</th><th scope="col" className="bx-num">{xt('amount')}</th><th scope="col" className="bx-num">{xt('shareWord')}</th></tr></thead>
                   <tbody>{s.steps.map((x) => <tr key={x.k} className={x.total ? 'xr-st-sub' : undefined}><td>{x.label}</td><td className="bx-num">{x.total ? '' : x.value < 0 ? '− ' : '+ '}{abs(x.value)}</td><td className="bx-num">{total ? `${share(Math.abs(x.value), Math.abs(total))}%` : '—'}</td></tr>)}</tbody>
@@ -336,4 +416,4 @@ export function RepGLive({ d, id, go }: AltProps) {
   );
 }
 
-const EMPTY: LiveReports = { from: '', to: '', currency: '', income: null, balance: null, cashFlow: null, equity: null, ageIn: null, ageOut: null, otherCurrencyRows: 0, months: null, margin: null };
+const EMPTY: LiveReports = { from: '', to: '', currency: '', income: null, balance: null, cashFlow: null, equity: null, ageIn: null, ageOut: null, otherCurrencyRows: 0, months: null, margin: null, sales: null, stock: null };

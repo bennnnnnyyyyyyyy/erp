@@ -45,11 +45,12 @@ export const COVERAGE: Record<string, { state: LiveState; to: string }> = {
   bxvatmonth: { state: 'live', to: '/bx/acc/vat' },
   bxreports: { state: 'live', to: '/bx/reports' },
   bxreport: { state: 'live', to: '/bx/reports' },
-  bxsettings: { state: 'sample', to: '/bx/settings' },
+  bxsettings: { state: 'live', to: '/bx/settings' },
 };
 
-/** Menu addresses in the new UI that are not screens of their own yet ("coming next" pages): hidden on the live site. */
-export const NOT_BUILT_ADDRESSES = ['/bx/soon/quotes', '/bx/soon/recent', '/bx/soon/pinned'];
+/** Menu addresses in the new UI that are not screens of their own yet ("coming next" pages): hidden on the live site. Recent, Pinned
+ *  and Quotes have live pages now (bx/live/pages.tsx, 3 Dec 2026), so none is hidden. */
+export const NOT_BUILT_ADDRESSES: string[] = [];
 
 export const liveStateOf = (key: string): LiveState => COVERAGE[key]?.state ?? 'none';
 

@@ -94,7 +94,8 @@ function LiveBand({ h }: { h: H }) {
     { label: h.t('salesThisMonth'), value: now ? whole(now.sales) : dash, onClick: () => h.go('/bx/reports/margin') },
     { label: h.t('profitYear'), value: r?.income ? whole(r.income.now.netProfitMinor) : dash, onClick: () => h.go('/bx/reports/income') },
     { label: h.t('stOverdue'), value: r?.ageIn ? whole(ageTotals(r.ageIn).late) : dash, tone: 'bad', onClick: () => h.go('/bx/reports/aged') },
-    { label: h.t('youOwe'), value: r?.ageOut ? whole(ageTotals(r.ageOut).total) : dash, onClick: () => h.go('/bx/reports/agedout') },
+    // Open supplier bills and expenses only; the balance sheet's payables hold more (tester, 3 Dec 2026), so the label says which.
+    { label: say('lvOweOpen', h.ar, h.t), value: r?.ageOut ? whole(ageTotals(r.ageOut).total) : dash, onClick: () => h.go('/bx/reports/agedout') },
   ]} />;
 }
 
@@ -118,6 +119,9 @@ const reportsListD: ListCfg<Report> = {
   band: (_rows, h) => { if (!SAMPLE) return <LiveBand h={h} />; const fig = figures(REPORTS[0]!, h.d); const now = h.d.months[h.d.months.length - 1]; return <Kpis items={[{ label: h.t('salesThisMonth'), value: whole(now?.sales ?? 0), onClick: () => h.go('/bx/reports/income') }, { label: h.t('profitYear'), value: whole(fig.profit), onClick: () => h.go('/bx/reports/income') }, { label: h.t('stOverdue'), value: whole(Object.values(CUSTOMER_FACTS).reduce((s, c) => s + c.overdueMinor, 0)), tone: 'bad', onClick: () => h.go('/bx/reports/aged') }, { label: h.t('stockValue'), value: whole(fig.stockValue), onClick: () => h.go('/bx/reports/stockvalue') }]} />; },
   open: (r) => `/bx/reports/${r.id}`,
   actions: [{ label: 'buildReport', icon: 'plus', primary: true, to: '/bx/soon/buildReport' }],
+  // On real data one click on a tile opens the report (tester, 3 Dec 2026: a side panel and then "Open" took two clicks), and there is
+  // no status filter: a report has no status. The sample build stays as Ben voted on it.
+  ...(SAMPLE ? {} : { facts: undefined, status: undefined }),
 };
 
 /** Income by month: sales, cost of goods, gross profit and margin side by side for the last 3 or 6 months, with the chart. */

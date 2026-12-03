@@ -6,9 +6,10 @@ import { share } from './calc';
 import { type LK, LW } from './wordsLive';
 
 // The report list on real data (bellvox-app): the reports the real books can answer. The sample build keeps its own list (calc.ts
-// REPORTS and areas/reports.tsx); sales by customer, sales by item and stock value use sample costs and prices, so they are not here.
+// REPORTS and areas/reports.tsx). Sales by customer and by item come from the real gross margin (or product sales), stock value from
+// the real stock value check (live/reports.ts).
 
-export type LiveId = 'income' | 'balance' | 'cashflow' | 'equity' | 'tb' | 'aged' | 'agedout' | 'margin' | 'vat';
+export type LiveId = 'income' | 'balance' | 'cashflow' | 'equity' | 'tb' | 'aged' | 'agedout' | 'margin' | 'vat' | 'bycustomer' | 'byitem' | 'stockvalue';
 export type LiveRep = { id: LiveId; title: Key | LK; about: Key | LK; group: 'money' | 'sales' | 'stock' };
 export const LIVE_REPORTS: LiveRep[] = [
   { id: 'income', title: 'rIncome', about: 'rIncomeAbout', group: 'money' },
@@ -20,6 +21,9 @@ export const LIVE_REPORTS: LiveRep[] = [
   { id: 'agedout', title: 'lvAgedOut', about: 'lvAgedOutAbout', group: 'money' },
   { id: 'margin', title: 'lvMargin', about: 'lvMarginAbout', group: 'sales' },
   { id: 'vat', title: 'rVat', about: 'rVatAbout', group: 'money' },
+  { id: 'bycustomer', title: 'rByCustomer', about: 'lvByCustomerAbout', group: 'sales' },
+  { id: 'byitem', title: 'rByItem', about: 'lvByItemAbout', group: 'sales' },
+  { id: 'stockvalue', title: 'rStockValue', about: 'lvStockValueAbout', group: 'stock' },
 ];
 export const liveRepOf = (id?: string) => LIVE_REPORTS.find((r) => r.id === id);
 
@@ -51,6 +55,9 @@ export function liveHead(id: LiveId, r: LiveReports | null, failed: boolean, d: 
       const sales = r.months.reduce((s, m) => s + m.sales, 0), cogs = r.months.reduce((s, m) => s + m.cogs, 0);
       return { value: sales ? `${share(sales - cogs, sales)}%` : '—', sub: w('grossMargin'), trend: r.months.map((m) => m.sales - m.cogs) };
     }
+    case 'bycustomer': return r?.sales?.customers ? { value: whole(r.sales.customers.reduce((s, x) => s + x.revenueMinor, 0)), sub: w('lvSalesYear') } : none(w('lvSalesYear'));
+    case 'byitem': return r?.sales ? { value: whole(r.sales.items.reduce((s, x) => s + x.revenueMinor, 0)), sub: w('lvSalesYear') } : none(w('lvSalesYear'));
+    case 'stockvalue': return r?.stock ? { value: whole(r.stock.reduce((s, x) => s + x.bookMinor, 0)), sub: w('lvInBooks') } : none(w('lvInBooks'));
     default: return { value: whole(d.vatMonths.reduce((s, v) => s + v.ledgerDueMinor, 0)), sub: w('vatDueCol'), trend: [...d.vatMonths].reverse().map((v) => v.ledgerDueMinor) };
   }
 }

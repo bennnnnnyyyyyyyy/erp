@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { type Data, type Order, PEOPLE, type Status, vatOf } from './data';
 import { Icon } from './icons';
+import { liveSoonPage } from './live/pages';
 import { type Key, useT } from './words';
 
 // Small shared pieces of the new ERP screens (bx).
@@ -51,6 +52,9 @@ export function StepBar({ s }: { s: Status }) {
 /** A page that is not built yet in the new design: says so plainly, and offers the way back. Never a dead click, never an old page. */
 export function ComingNext({ page, go }: { page: Key; go: (to: string) => void }) {
   const { t } = useT();
+  // On real data, Recent, Pinned and Quotes have a page of their own (bx/live/pages.tsx); the sample build keeps this one.
+  const live = liveSoonPage(page, go);
+  if (live) return live;
   return (
     <div className="bx-page">
       <div className="bx-soon">
