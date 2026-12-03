@@ -11,6 +11,30 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 — Cash flow statement and statement of changes in equity (no migration)
+
+**Objective.** Grant's report list, reports 1 and 2 (Ben, 3 Dec 2026: go while ETA registration is pending). Working pages in
+the old UI; the new UI decides the look later.
+
+**Actions Completed.**
+- `packages/shared/src/accounting.ts`: `buildCashFlow` (indirect method, EAS 4: profit, then the change of each balance sheet
+  line; operating = receivables, inventory, other current assets, current liabilities; investing = non-current assets; financing =
+  non-current liabilities and equity accounts; opening cash + net change − closing cash shown as a difference, zero when the books
+  balance), `buildEquityChanges` (each equity account and the profit not yet closed: opening, profit for the period, other changes,
+  closing), `dayBefore`. Tests: `packages/shared/src/cashFlow.test.ts`.
+- API `apps/api/src/modules/accounting/routes.ts`: `GET /v1/accounting/statements/cash-flow` and `/statements/equity`
+  (`from`, `to`, optional `currency`, `format=csv`), `accounting.ledger.view`. Both read `acc_balance_sheet` (sql/085) for the day
+  before `from` and for `to`.
+- Old UI: Accounting → Cash flow statement and Changes in equity (`apps/web/src/modules/accounting/CashFlowEquity.tsx`, registered
+  in `registry.tsx`): period picker, CSV, print, each account opens its entries. Arabic drafts in its own file
+  `apps/web/src/lib/i18nCashFlow.ts` (with its test); page names in `i18nNav.ts`.
+
+**Database / System Result.** None (no migration; reads existing functions).
+
+**Safety Status.** Read-only. Shared, API and web typecheck and tests pass locally. Known limits, for Grant: depreciation and other
+non-cash items have no separate add-back yet (they show under their account's statement line); until year-end closing (list item 9)
+exists, profit stays in "profit not yet closed".
+
 ## 2026-12-02 — Central Bank of Egypt rates, typed by the company (sql/132 + test 129, applied to live)
 
 **Objective.** Accounting plan job 6 (Ben, Q9 = A). Companies in Egypt book foreign currency at the Central Bank of Egypt (CBE)

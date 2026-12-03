@@ -115,6 +115,8 @@ export const NAV_AR: Record<string, string> = {
   'Trial balance': 'ميزان المراجعة',
   'Income statement': 'قائمة الدخل',
   'Balance sheet': 'قائمة المركز المالي',
+  'Cash flow statement': 'قائمة التدفقات النقدية',
+  'Changes in equity': 'قائمة التغير في حقوق الملكية',
   'Statement lines': 'بنود القوائم المالية',
   Journal: 'دفتر اليومية',
   'Journal entry': 'قيد يومية',

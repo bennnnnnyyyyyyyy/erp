@@ -293,6 +293,171 @@ export function buildBalanceSheet(rows: StatementRow[]): BalanceSheet {
   };
 }
 
+// ---------------------------------------------------------------- cash flow and changes in equity (Grant's report list, 3 Dec 2026)
+// Both come from two balance sheets: the day before the period and its last day. Nothing new is stored.
+
+/** The day before an ISO date: 2027-03-01 → 2027-02-28. */
+export function dayBefore(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/** One account's movement on a cash flow line: what it added to cash (+) or took from it (−). */
+export type CashFlowRow = { accountId: string | null; code: string | null; name: string; nameAr: string | null; amountMinor: number };
+export type CashFlowLine = { line: FinancialLine; rows: CashFlowRow[]; totalMinor: number };
+export type CashFlow = {
+  /** Profit for the period (the change in the profit not yet closed). */
+  netProfitMinor: number;
+  operating: CashFlowLine[];
+  operatingTotalMinor: number;
+  investing: CashFlowLine[];
+  investingTotalMinor: number;
+  financing: CashFlowLine[];
+  financingTotalMinor: number;
+  netChangeMinor: number;
+  openingCashMinor: number;
+  closingCashMinor: number;
+  /** Opening cash + net change − closing cash. Zero when the books balance; any other value is shown, never hidden. */
+  differenceMinor: number;
+};
+
+const OPERATING_LINES = ['receivables', 'inventory', 'other_current_assets', 'current_liabilities'] as const;
+const rowId = (r: StatementRow) => `${r.line}|${r.accountId ?? r.name}`;
+
+/** Each account's change between the two balance sheets, in its natural sign (closing − opening). */
+function changes(opening: StatementRow[], closing: StatementRow[]): StatementRow[] {
+  const out = new Map<string, StatementRow>();
+  for (const r of closing) out.set(rowId(r), { ...r });
+  for (const r of opening) {
+    const x = out.get(rowId(r));
+    if (x) x.amountMinor -= r.amountMinor;
+    else out.set(rowId(r), { ...r, amountMinor: -r.amountMinor });
+  }
+  return [...out.values()].filter((r) => r.amountMinor !== 0).sort((a, b) => (a.code ?? '~').localeCompare(b.code ?? '~'));
+}
+
+const isProfitRow = (r: StatementRow) => r.line === 'equity' && r.accountId === null;
+
+/**
+ * The cash flow statement, indirect method (EAS 4): the profit for the period, then what each balance sheet line's change did to
+ * cash. More assets took cash (−); more liabilities or equity brought it (+). Operating: receivables, inventory, other current
+ * assets and current liabilities. Investing: non-current assets. Financing: non-current liabilities and equity accounts.
+ * Non-cash items such as depreciation show where their accounts sit (a statement line); there is no separate add-back yet.
+ */
+export function buildCashFlow(opening: StatementRow[], closing: StatementRow[]): CashFlow {
+  const delta = changes(opening, closing);
+  const total = (rows: StatementRow[], line: FinancialLine) => rows.filter((r) => r.line === line).reduce((s, r) => s + r.amountMinor, 0);
+  const lineOf = (line: FinancialLine): CashFlowLine => {
+    const asset = (ASSET_LINES as readonly string[]).includes(line);
+    const rows = delta
+      .filter((r) => r.line === line && !isProfitRow(r))
+      .map((r) => ({
+        accountId: r.accountId,
+        code: r.code,
+        name: r.name,
+        nameAr: r.nameAr,
+        amountMinor: asset ? -r.amountMinor : r.amountMinor,
+      }));
+    return { line, rows, totalMinor: rows.reduce((s, r) => s + r.amountMinor, 0) };
+  };
+  const sum = (ls: CashFlowLine[]) => ls.reduce((s, l) => s + l.totalMinor, 0);
+  const netProfit = delta.filter(isProfitRow).reduce((s, r) => s + r.amountMinor, 0);
+  const operating = OPERATING_LINES.map(lineOf);
+  const investing = [lineOf('non_current_assets')];
+  const financing = [lineOf('non_current_liabilities'), lineOf('equity')];
+  const operatingTotal = netProfit + sum(operating);
+  const net = operatingTotal + sum(investing) + sum(financing);
+  const openingCash = total(opening, 'cash');
+  const closingCash = total(closing, 'cash');
+  return {
+    netProfitMinor: netProfit,
+    operating,
+    operatingTotalMinor: operatingTotal,
+    investing,
+    investingTotalMinor: sum(investing),
+    financing,
+    financingTotalMinor: sum(financing),
+    netChangeMinor: net,
+    openingCashMinor: openingCash,
+    closingCashMinor: closingCash,
+    differenceMinor: openingCash + net - closingCash,
+  };
+}
+
+/** One part of equity: an equity account, or (accountId null) the profit not yet closed into an account. */
+export type EquityChangeRow = {
+  accountId: string | null;
+  code: string | null;
+  name: string;
+  nameAr: string | null;
+  openingMinor: number;
+  profitMinor: number;
+  otherMinor: number;
+  closingMinor: number;
+};
+export type EquityChanges = { rows: EquityChangeRow[]; total: Omit<EquityChangeRow, 'accountId' | 'code' | 'name' | 'nameAr'> };
+
+/**
+ * The statement of changes in equity (EAS 1): each equity account and the profit not yet closed, from the opening to the closing
+ * balance. The period's profit is the change in the profit not yet closed; every equity account's change (capital paid in, drawings,
+ * reserves) is "other changes". Until year-end closing exists, profit stays in the "not yet closed" part.
+ */
+export function buildEquityChanges(opening: StatementRow[], closing: StatementRow[]): EquityChanges {
+  const eq = (rows: StatementRow[]) => rows.filter((r) => r.line === 'equity');
+  const open = eq(opening);
+  const close = eq(closing);
+  const accounts = new Map<string, EquityChangeRow>();
+  const blank = (r: StatementRow): EquityChangeRow => ({
+    accountId: r.accountId,
+    code: r.code,
+    name: r.name,
+    nameAr: r.nameAr,
+    openingMinor: 0,
+    profitMinor: 0,
+    otherMinor: 0,
+    closingMinor: 0,
+  });
+  const profit: EquityChangeRow = {
+    accountId: null,
+    code: null,
+    name: 'Profit not yet closed',
+    nameAr: 'أرباح لم تُقفل بعد',
+    openingMinor: 0,
+    profitMinor: 0,
+    otherMinor: 0,
+    closingMinor: 0,
+  };
+  for (const r of open) {
+    if (r.accountId === null) profit.openingMinor += r.amountMinor;
+    else {
+      const x = accounts.get(r.accountId) ?? blank(r);
+      x.openingMinor += r.amountMinor;
+      accounts.set(r.accountId, x);
+    }
+  }
+  for (const r of close) {
+    if (r.accountId === null) profit.closingMinor += r.amountMinor;
+    else {
+      const x = accounts.get(r.accountId) ?? blank(r);
+      x.closingMinor += r.amountMinor;
+      accounts.set(r.accountId, x);
+    }
+  }
+  for (const x of accounts.values()) x.otherMinor = x.closingMinor - x.openingMinor;
+  profit.profitMinor = profit.closingMinor - profit.openingMinor;
+  const rows = [...[...accounts.values()].sort((a, b) => (a.code ?? '').localeCompare(b.code ?? '')), profit];
+  const add = (k: 'openingMinor' | 'profitMinor' | 'otherMinor' | 'closingMinor') => rows.reduce((s, r) => s + r[k], 0);
+  return {
+    rows,
+    total: {
+      openingMinor: add('openingMinor'),
+      profitMinor: add('profitMinor'),
+      otherMinor: add('otherMinor'),
+      closingMinor: add('closingMinor'),
+    },
+  };
+}
+
 /** The same day one year earlier (the comparison default), clamped at month end: 2028-02-29 → 2027-02-28. */
 export function sameDateLastYear(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];

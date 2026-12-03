@@ -3,6 +3,10 @@ import {
   ACCOUNT_KINDS,
   type VatMonth,
   ACCOUNT_ROLES,
+  buildCashFlow,
+  buildEquityChanges,
+  type CashFlowLine,
+  dayBefore,
   hasPermission,
   journalProblem,
   type Account,
@@ -838,6 +842,80 @@ accountingRoutes.get('/statements/balance', requirePermission('accounting.ledger
   const currency = cur || c.var.tenant.defaultCurrency;
   if (c.req.query('format') === 'csv') return statementCsv(c, `balance-sheet-${at}.csv`, current, compare, currency);
   return ok(c, { currency, current, compare });
+});
+
+// Cash flow statement and changes in equity (Grant's report list, 3 Dec 2026): two balance sheets, the day before `from` and `to`.
+// The web builds both with the shared functions; the CSV uses the same ones.
+async function twoBalanceSheets(c: Ctx) {
+  const p = period(c);
+  const db = userDb(c);
+  const [opening, closing] = await Promise.all([
+    callRpc<StmtDbRow[]>(db, 'acc_balance_sheet', { p_at: dayBefore(p.from), p_currency: p.currency }),
+    callRpc<StmtDbRow[]>(db, 'acc_balance_sheet', { p_at: p.to, p_currency: p.currency }),
+  ]);
+  return {
+    ...p,
+    currency: p.currency ?? c.var.tenant.defaultCurrency,
+    opening: toStatementRows(opening),
+    closing: toStatementRows(closing),
+  };
+}
+
+accountingRoutes.get('/statements/cash-flow', requirePermission('accounting.ledger.view'), async (c) => {
+  const s = await twoBalanceSheets(c);
+  if (c.req.query('format') === 'csv') {
+    const cf = buildCashFlow(s.opening, s.closing);
+    const m = (v: number) => minorToText(v, s.currency);
+    const part = (section: string, lines: CashFlowLine[]) =>
+      lines.flatMap((l) =>
+        l.rows.map((r) => [section, STATEMENT_LINE_LABELS[l.line], r.code ?? '', r.name, r.nameAr ?? '', m(r.amountMinor)]),
+      );
+    return csvResponse(
+      c,
+      `cash-flow-${s.from}-to-${s.to}.csv`,
+      ['section', 'line', 'code', 'name', 'name_ar', 'amount'],
+      [
+        ['operating', 'Profit for the period', '', '', '', m(cf.netProfitMinor)],
+        ...part('operating', cf.operating),
+        ['operating', 'Total', '', '', '', m(cf.operatingTotalMinor)],
+        ...part('investing', cf.investing),
+        ['investing', 'Total', '', '', '', m(cf.investingTotalMinor)],
+        ...part('financing', cf.financing),
+        ['financing', 'Total', '', '', '', m(cf.financingTotalMinor)],
+        ['cash', 'Net change in cash', '', '', '', m(cf.netChangeMinor)],
+        ['cash', 'Cash at the start', '', '', '', m(cf.openingCashMinor)],
+        ['cash', 'Cash at the end', '', '', '', m(cf.closingCashMinor)],
+        ['cash', 'Difference', '', '', '', m(cf.differenceMinor)],
+      ],
+    );
+  }
+  return ok(c, s);
+});
+
+accountingRoutes.get('/statements/equity', requirePermission('accounting.ledger.view'), async (c) => {
+  const s = await twoBalanceSheets(c);
+  if (c.req.query('format') === 'csv') {
+    const ec = buildEquityChanges(s.opening, s.closing);
+    const m = (v: number) => minorToText(v, s.currency);
+    return csvResponse(
+      c,
+      `changes-in-equity-${s.from}-to-${s.to}.csv`,
+      ['code', 'name', 'name_ar', 'opening', 'profit', 'other_changes', 'closing'],
+      [
+        ...ec.rows.map((r) => [
+          r.code ?? '',
+          r.name,
+          r.nameAr ?? '',
+          m(r.openingMinor),
+          m(r.profitMinor),
+          m(r.otherMinor),
+          m(r.closingMinor),
+        ]),
+        ['', 'Total', '', m(ec.total.openingMinor), m(ec.total.profitMinor), m(ec.total.otherMinor), m(ec.total.closingMinor)],
+      ],
+    );
+  }
+  return ok(c, s);
 });
 
 /** Each account's own statement line (null = from its parent or the chart default). Separate from /accounts so the chart keeps working
