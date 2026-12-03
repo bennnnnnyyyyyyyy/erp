@@ -11,6 +11,29 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 — New ERP screens: Money, 3 new versions per picked screen; one stock-verdict rule (track-c; no SQL)
+
+**Objective.** Section 5 of the round (Money): 3 new versions per screen from Ben's picks, after a critique. Also erp-master's
+rule for stock status, the same everywhere.
+
+**Actions Completed.**
+- Stock verdict (`bx/data.ts`: `LEAD_DAYS`, `usedOut30`, `coverDays`, `stockVerdict`): "Problem" when stock is at or below the
+  reorder level or lasts less than the supplier's delivery time; "Watch" when it lasts less than delivery time + 7 days; else
+  "Enough". Days of cover come from the stock ledger (last 30 days of issues). Used by Home, the items, item and on-hand pages
+  and stock request I.
+- Critique: `.temp/track-c/critique-money.md` (outside the repo).
+- 12 new pages (`bx/alt/money`, merged through `ROUND2` in `pages.tsx` / `labels.ts`): payments G-I and payment G-I (M2P: one
+  sortable table with filters, by customer and supplier, cash book; receipt with the bank step, the books, the chain from order
+  to bank); bank G-I and bank account G-I (M2B: a verdict per account, cash in the next 14 days, calm table; one source per figure,
+  match with the statement, the statement from the books). Matching is sample only and saves nothing.
+- Fixes seen in pictures: the cash book's running figure is the net of the payments alone (it went negative when mixed with the
+  book balance); bank figures read from the start edge; the bank table fits at 1360 px (kind under the name, last move under
+  the status).
+
+**Database / System Result.** No SQL, no API change. Lab only (lab-release-15). The live ERP is unchanged.
+
+**Safety Status.** Type check and Lab tests pass (429). Sample figures say they are samples; nothing is saved.
+
 ## 2026-12-02 (night, Stock) — New ERP screens: Stock, 3 new versions per picked screen; PO-0001 sample costs (track-c; no SQL)
 
 **Objective.** Section 4 of the round (Stock): 3 new versions per screen from Ben's picks, after a critique; transfers and counts
