@@ -1,4 +1,5 @@
 import { LABELS_H3 } from './labelsH3';
+import { LABELS_H4 } from './labelsH4';
 // The home section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows, e.g. "E: NetSuite-style saved search with a summary row".
 const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
@@ -12,4 +13,4 @@ const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
   ],
 };
 
-export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = { ...BASE, bxhome: [...(BASE.bxhome ?? []), ...(LABELS_H3.bxhome ?? [])] };
+export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = { ...BASE, bxhome: [...(BASE.bxhome ?? []), ...(LABELS_H3.bxhome ?? []), ...(LABELS_H4.bxhome ?? [])] };

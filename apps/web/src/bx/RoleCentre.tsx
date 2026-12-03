@@ -7,6 +7,7 @@ import { useT } from './words';
 import { useW } from './alt/kit';
 import { HW2 } from './alt/home/wordsIJK';
 import './alt/home/h3.css';
+import './alt/home/h4.css';
 
 // The owner's role centre (after Dynamics 365 Business Central's role centre: behaviour only). A greeting with the count of what needs
 // you; one actions bar; five key figures that open the list behind them; the "needs you" list with the decision buttons in place;
