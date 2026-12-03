@@ -11,7 +11,7 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
-## 2026-12-03 — Gross margin by item and by customer (sql/133, not applied)
+## 2026-12-03 — Gross margin by item and by customer (sql/133, applied to live)
 
 **Objective.** Grant's report list, report 6 (Ben, 3 Dec 2026). The finance home showed sales by product (revenue only) and the
 owner home a monthly cost of goods; nothing showed margin per item or per customer. Item costs are hidden from signed-in users
@@ -30,9 +30,9 @@ column by column (sql/023), so the margin must be summed in the database.
   Arabic drafts in its own file `apps/web/src/lib/i18nMargin.ts` (with its test); page name in `i18nNav.ts`.
 - Branch `feat/acc-margin` from `feat/acc-compare` after main was merged in (dd81135).
 
-**Database / System Result.** Not applied. Rolled-back dry run on live (ggoerp) 3 Dec 2026: migration body + test 130 →
-"ALL TESTS PASSED (everything rolled back)". Safe to apply: one new read-only function, nothing changed or removed. Until then the
-page answers 503 not_set_up.
+**Database / System Result.** Rolled-back dry run on live (ggoerp) 3 Dec 2026: migration body + test 130 → "ALL TESTS PASSED
+(everything rolled back)". **Applied to live 3 Dec 2026 by erp-master**: end checks all ok; test 130 on live passed. One new
+read-only function, nothing changed or removed.
 
 **Safety Status.** Read-only. API and web typecheck and tests pass locally; migration and doc-link checks pass.
 
