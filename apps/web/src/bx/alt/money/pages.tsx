@@ -1,4 +1,5 @@
 import { PAGES_M2P } from './pagesM2P';
+import { PAGES_M2B } from './pagesM2B';
 import type { AltPage } from '../kit';
 import { BankD, BankE, BankF } from './bank';
 import { BankAccD, BankAccE, BankAccF } from './bankacc';
@@ -15,7 +16,7 @@ const ALL: Record<string, Record<string, AltPage>> = {
 };
 
 /** Round 2 (2 Dec 2026): three more per screen, merged into each screen's letters. */
-const ROUND2 = [PAGES_M2P];
+const ROUND2 = [PAGES_M2P, PAGES_M2B];
 export const PAGES: Record<string, Record<string, AltPage>> = Object.fromEntries(
   [...new Set([...Object.keys(ALL), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, Object.assign({}, ALL[k], ...ROUND2.map((r) => r[k] ?? {}))]),
 );

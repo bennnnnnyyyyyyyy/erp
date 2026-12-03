@@ -1,4 +1,5 @@
 import { LABELS_M2P } from './labelsM2P';
+import { LABELS_M2B } from './labelsM2B';
 // The money section's new versions, by screen: the names the Lab shows, in English and Arabic (plain data, no React). Each name says
 // which ERP's idea it follows.
 const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
@@ -25,7 +26,7 @@ const BASE: Record<string, { value: string; label: string; ar: string }[]> = {
 };
 
 /** Round 1 plus round 2 (2 Dec 2026: three more per screen; .temp/track-c/critique-money.md). */
-const ROUND2 = [LABELS_M2P];
+const ROUND2 = [LABELS_M2P, LABELS_M2B];
 export const LABELS: Record<string, { value: string; label: string; ar: string }[]> = Object.fromEntries(
   [...new Set([...Object.keys(BASE), ...ROUND2.flatMap((r) => Object.keys(r))])].map((k) => [k, [...(BASE[k] ?? []), ...ROUND2.flatMap((r) => r[k] ?? [])]]),
 );
