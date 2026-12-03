@@ -36,6 +36,8 @@ export const W = {
   menu: ['Menu', 'القائمة'],
   lightDark: ['Light or dark', 'فاتح أو داكن'],
   sample: ['Sample company', 'شركة تجريبية'],
+  switchCompany: ['Switch company', 'تبديل الشركة'],
+  signOut: ['Sign out', 'تسجيل الخروج'],
 
   // role centre
   hello: ['Good morning, {name}', 'صباح الخير يا {name}'],

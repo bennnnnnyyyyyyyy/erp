@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useState } from 'react';
+import { SessionContext } from '../session';
 import { formatMoney } from '@erp/shared';
 import { useI18n } from '../lib/i18n';
 import { useTheme } from '../lib/theme';
@@ -86,7 +87,13 @@ function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folde
   );
 }
 
-function AppBar({ onMenu }: { onMenu: () => void }) {
+/** On real data the app bar shows the signed-in person and offers switching company and signing out (from App.tsx). */
+export type Exits = { onSignOut?: () => void; onSwitchOrg?: () => void };
+function AppBar({ onMenu, exits }: { onMenu: () => void; exits: Exits }) {
+  const sess = useContext(SessionContext)?.session;
+  const [menu, setMenu] = useState(false);
+  const who = sess ? sess.name || sess.email : 'Layla Hassan';
+  const ini = who.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x.charAt(0).toUpperCase()).join('');
   const { t, ar } = useT();
   const { setPersonalLang } = useI18n();
   const { dark, toggle } = useTheme();
@@ -95,7 +102,7 @@ function AppBar({ onMenu }: { onMenu: () => void }) {
     <header className="bx-bar">
       <button type="button" className="bx-icon-btn bx-only-phone" onClick={onMenu} aria-label={t('menu')}><Icon name="menu" /></button>
       <span className="bx-brand"><span className="bx-brand-mark" aria-hidden="true">B</span><span className="bx-brand-name">{t('appName')}</span></span>
-      <span className="bx-company">{company || t('sampleCompany')}<small>{t('sample')}</small></span>
+      <span className="bx-company">{company || t('sampleCompany')}{SAMPLE ? <small>{t('sample')}</small> : null}</span>
       <label className="bx-search">
         <Icon name="search" size={16} />
         <input type="search" placeholder={t('search')} aria-label={t('search')} />
@@ -105,13 +112,24 @@ function AppBar({ onMenu }: { onMenu: () => void }) {
         <button type="button" className="bx-icon-btn" onClick={() => setPersonalLang(ar ? 'en' : 'ar')} aria-label={ar ? 'English' : 'العربية'} title={ar ? 'English' : 'العربية'}><Icon name="globe" /></button>
         <button type="button" className="bx-icon-btn" onClick={toggle} aria-label={t('lightDark')} title={t('lightDark')} aria-pressed={dark}><Icon name="moon" /></button>
         <button type="button" className="bx-icon-btn bx-has-dot" aria-label={t('alerts')} title={t('alerts')}><Icon name="bell" /></button>
-        <span className="bx-avatar" title="Layla Hassan">LH</span>
+        {exits.onSignOut ? (
+          <span className="bx-me">
+            <button type="button" className="bx-avatar bx-avatar-btn" title={who} aria-expanded={menu} onClick={() => setMenu(!menu)}>{ini}</button>
+            {menu ? (
+              <span className="bx-me-menu" role="menu">
+                <span className="bx-me-who">{who}</span>
+                {exits.onSwitchOrg ? <button type="button" role="menuitem" onClick={exits.onSwitchOrg}>{t('switchCompany')}</button> : null}
+                <button type="button" role="menuitem" onClick={exits.onSignOut}>{t('signOut')}</button>
+              </span>
+            ) : null}
+          </span>
+        ) : <span className="bx-avatar" title={who}>{ini}</span>}
       </span>
     </header>
   );
 }
 
-export function BxApp() {
+export function BxApp(exits: Exits = {}) {
   const [path, go] = useAddress();
   const [folded, setFolded] = useState(() => localStorage.getItem('bx.nav.folded') === '1');
   const [drawer, setDrawer] = useState(false);
@@ -134,7 +152,7 @@ export function BxApp() {
   if (scr) page = <AltGate key={`${scr.screen}:${scr.id ?? ''}`} screen={scr.screen} id={scr.id} go={go}>{page}</AltGate>;
   return (
     <div className={`bx${folded ? ' bx-folded' : ''}${drawer ? ' bx-drawer' : ''}`}>
-      <AppBar onMenu={() => setDrawer(!drawer)} />
+      <AppBar onMenu={() => setDrawer(!drawer)} exits={exits} />
       <div className="bx-body">
         <Nav path={path} go={go} folded={folded && !drawer} onFold={drawer ? () => setDrawer(false) : fold} onPick={() => setDrawer(false)} />
         {drawer ? <button type="button" className="bx-scrim" aria-label="×" onClick={() => setDrawer(false)} /> : null}

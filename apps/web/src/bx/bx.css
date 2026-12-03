@@ -578,3 +578,11 @@ html.dark .bx-bar-b { fill: #6b655c; }
 .bx-legend .a0 { background: #9cc7a9; } .bx-legend .a1 { background: #d9a441; } .bx-legend .a2 { background: #c26a3d; } .bx-legend .a3 { background: var(--bx-bad); }
 .bx-kl-d .bx-table td.bx-muted, .bx-kl-d .bx-table td.bx-num { white-space: nowrap; }
 .bx-doc-a:not(:has(.bx-doc-side)) { grid-template-columns: 1fr; }
+
+/* the signed-in person's menu (real data only) */
+.bx-me { position: relative; }
+.bx-avatar-btn { border: 0; cursor: pointer; font: inherit; }
+.bx-me-menu { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; min-inline-size: 200px; padding: 6px; background: var(--bx-surface); border: 1px solid var(--bx-line-2); border-radius: var(--bx-r); box-shadow: var(--bx-shadow); }
+.bx-me-who { padding: 6px 10px; font-size: 12px; color: var(--bx-mute); border-block-end: 1px solid var(--bx-line); margin-block-end: 4px; overflow-wrap: anywhere; }
+.bx-me-menu button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 6px; }
+.bx-me-menu button:hover, .bx-me-menu button:focus-visible { background: var(--bx-sunk); }

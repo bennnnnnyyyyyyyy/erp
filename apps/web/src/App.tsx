@@ -106,7 +106,7 @@ export function App() {
         };
         if (bxLive) {
           if (!window.location.pathname.startsWith('/bx')) window.history.replaceState(null, '', '/bx');
-          return <Suspense fallback={<main className="center"><Loading /></main>}><BxApp /></Suspense>;
+          return <Suspense fallback={<main className="center"><Loading /></main>}><BxApp {...props} /></Suspense>;
         }
         return newUi ? <Suspense fallback={<main className="center"><Loading /></main>}><ShellNew {...props} /></Suspense> : <Shell {...props} />;
       })()}
