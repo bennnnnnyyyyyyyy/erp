@@ -11,6 +11,24 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-03 (night) — Lab: "Mark as Final" in every screen's panel; Home part versions O, P, Q (track-c; no SQL)
+
+**Objective.** Ben's go (3 Dec, through erp-master): a visible Final mark on every Lab screen, and part versions for Home,
+which Ben marked Final.
+
+**Actions Completed.**
+- Lab panel header: "Mark as Final" with a confirm ("Final: its parts get their own versions next") and "Undo final" (back to
+  Picked, Leaning or Exploring). Only the decider sees the button; others see the word Final. Arabic for every new word.
+- Home O, P, Q: Home A with three new designs each for the figures strip, the needs-you list and the chart, under A's part
+  names, so any one can be mixed into A from the Parts tab (with L, M, N there are now six options per part).
+- Fair compare kept: in P, orders and purchases this month are compared with the same days of last month (an estimate that says
+  so). Sample parts (payment days in the cash chart, last year's weeks, who must act, targets) are marked on screen.
+- Accounts A and B are hidden from the Lab list (Ben: "replace A and B"); accounts open on D outside the Lab (lab-release-19).
+
+**Database / System Result.** No SQL, no API change. Lab only (lab-release-20). The live ERP is unchanged.
+
+**Safety Status.** Type check and Lab tests pass (435).
+
 ## 2026-12-03 (late) — New ERP screens: Reports, 3 new versions per picked screen; the round is complete (track-c; no SQL)
 
 **Objective.** Section 7 of the round (Reports), from Ben's pick D and his note "I like E and G"
