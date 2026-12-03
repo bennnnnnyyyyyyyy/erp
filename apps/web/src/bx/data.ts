@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { LedgerEntry, TrialBalanceRow, VatMonth } from '@erp/shared';
 import { api } from '../lib/api';
 import { demoMode } from '../lib/demo';
-import { ensureMoney, liveDueWeekMinor, liveOwedOutMinor, moneyState } from './live/money';
+import { ensureMoney, liveDueWeekMinor, liveLateOutMinor, liveOwedOutMinor, moneyState } from './live/money';
 import { allCustFacts, owedInKnown } from './live/sales';
 
 /** Sample history (past orders, customers, purchase orders, transfers, counts, stock moves) is for the sample build and the Lab only.
@@ -22,7 +22,7 @@ export type Order = {
 };
 export type Customer = { id: string; name: string; contact: string; phone: string; city: string; address: string };
 export type Item = { id: string; sku: string; name: string; nameAr: string; uom: string; reorderLevel: number | null };
-export type Warehouse = { id: string; name: string; nameAr?: string };
+export type Warehouse = { id: string; name: string; nameAr?: string; /** A hold area (quarantine, returns; sql/124): its stock is never offered. */ holdArea?: boolean };
 export type StockRow = { itemId: string; warehouseId: string; onHand: number; available: number };
 export type Req = { id: string; number: string; requesterId: string; requesterName: string; warehouseId: string; reason: string; status: string; lines: { itemId: string; qty: number }[]; createdAt: string };
 export type PO = { id: string; number: string; supplierId: string; warehouseId?: string; status: string; createdAt: string; receivedAt?: string | null; createdBy?: string; lines: { itemId: string; qty: number; unitCostMinor: number }[]; past?: boolean };
@@ -149,6 +149,28 @@ export type Data = {
   salesSameDaysLast?: number | null;
 };
 
+/** A posting memo for people: quantities the database writes with three decimals ("receipt 5640.000 PO-0162") lose the trailing
+ *  zeros ("receipt 5640 PO-0162"; "1.500" reads "1.5"). Real data only; the sample memos are already plain. */
+export const plainMemo = (m: string | null): string | null => (m == null || SAMPLE ? m : m.replace(/(-?\d+)\.(\d*?)0+(?!\d)/g, (_x, a: string, b: string) => (b ? `${a}.${b}` : a)));
+/** The same for an entry and its lines. */
+export const plainEntry = (e: LedgerEntry): LedgerEntry => (SAMPLE ? e : { ...e, memo: plainMemo(e.memo), ...(e.lines ? { lines: e.lines.map((l) => ({ ...l, memo: plainMemo(l.memo) })) } : {}) });
+
+/** This year's VAT months, newest first. The API dates a month '2026-11-01'; the pages key it 'YYYY-MM' (as the sample build does). On
+ *  real data the months before the company became VAT registered (GET /v1/core/org/vat, as the old VAT settings read it) are left out:
+ *  nothing can be filed for them. */
+async function vatMonthsOfYear(): Promise<VatMonth[]> {
+  const y = new Date().getFullYear();
+  const [xs, reg] = await Promise.all([
+    Promise.all(Array.from({ length: new Date().getMonth() + 1 }, (_, k) => api<VatMonth>(`/v1/accounting/vat-months/${y}-${pad(k + 1)}`).catch(() => null))),
+    SAMPLE ? Promise.resolve(null) : api<{ vatRegistered?: boolean; vatFrom?: string | null }>('/v1/core/org/vat').catch(() => null),
+  ]);
+  const from = reg?.vatFrom ? String(reg.vatFrom).slice(0, 7) : '';
+  return xs.filter((x): x is VatMonth => !!x && typeof x === 'object')
+    .map((x) => ({ ...x, month: String(x.month ?? '').slice(0, 7), end: String(x.end ?? '').slice(0, 10), returnDueOn: String(x.returnDueOn ?? '').slice(0, 10) }))
+    .filter((x) => SAMPLE || !reg || (reg.vatRegistered !== false && (!from || x.month >= from)))
+    .reverse();
+}
+
 export function useData() {
   const [tick, setTick] = useState(0);
   const [d, setD] = useState<Data | null>(null);
@@ -164,7 +186,7 @@ export function useData() {
       api<PO[]>('/v1/purchasing/orders'), api<Supplier[]>('/v1/purchasing/suppliers').catch(() => [] as Supplier[]),
       Promise.all([api<Move[]>('/v1/inventory/ledger').catch(() => [] as Move[]), api<Transfer[]>('/v1/inventory/transfers').catch(() => [] as Transfer[]), api<Count[]>('/v1/inventory/adjustments').catch(() => [] as Count[]),
         api<LedgerEntry[]>('/v1/accounting/entries').catch(() => [] as LedgerEntry[]),
-        Promise.all(Array.from({ length: new Date().getMonth() + 1 }, (_, k) => api<VatMonth>(`/v1/accounting/vat-months/${new Date().getFullYear()}-${pad(k + 1)}`).catch(() => null))).then((xs) => xs.filter((x): x is VatMonth => !!x).reverse())]), tb(new Date(2000, 0, 1), new Date()),
+        vatMonthsOfYear()]), tb(new Date(2000, 0, 1), new Date()),
       Promise.all([5, 4, 3, 2, 1, 0].map(async (back) => { const rows = await tb(monthStart(back), back ? monthEnd(back) : new Date()); return { month: ymd(monthStart(back)).slice(0, 7), sales: leafMove(rows, (r) => r.kind === 'revenue'), cogs: -leafMove(rows, (r) => r.kind === 'expense' && r.code.startsWith('51')) }; })),
       api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
       SAMPLE ? Promise.resolve(null) : (async () => { const s = monthStart(1); const e = new Date(s.getFullYear(), s.getMonth(), Math.min(new Date().getDate(), monthEnd(1).getDate())); return leafMove(await tb(s, e), (r) => r.kind === 'revenue'); })(),
@@ -172,7 +194,9 @@ export function useData() {
       if (!live) return;
       setD({
         orders: [...orders.map((o) => ({ ...o, past: false })), ...ifSample(PAST)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        customers: [...customers, ...ifSample(PAST_CUSTOMERS)], items, warehouses, stock, reqs, suppliers, ledger: [...ledger, ...ifSample(pastMoves(stock, ledger))].sort((a, b) => b.postedAt.localeCompare(a.postedAt)), transfers: [...transfers, ...ifSample(PAST_TRANSFERS)], counts: [...counts, ...ifSample(PAST_COUNTS)], entries, vatMonths,
+        // Real data: an item without an Arabic name shows its English name on Arabic pages (the column was empty: tester, 3 Dec 2026).
+        // The API gives no Arabic unit name, so units stay as kept.
+        customers: [...customers, ...ifSample(PAST_CUSTOMERS)], items: SAMPLE ? items : items.map((i) => ({ ...i, nameAr: i.nameAr?.trim() ? i.nameAr : i.name })), warehouses, stock, reqs, suppliers, ledger: [...ledger, ...ifSample(pastMoves(stock, ledger))].sort((a, b) => b.postedAt.localeCompare(a.postedAt)), transfers: [...transfers, ...ifSample(PAST_TRANSFERS)], counts: [...counts, ...ifSample(PAST_COUNTS)], entries: SAMPLE ? entries : entries.map(plainEntry), vatMonths,
         pos: [...pos.map((p) => ({ ...p, past: false })), ...ifSample(PAST_POS)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor, salesSameDaysLast: sameDays,
       });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
@@ -223,7 +247,10 @@ export function figures(d: Data) {
   return {
     cash, owedIn, owedOut, afterOpen: cash + owedIn - owedOut, salesNow: now.sales, salesChange: SAMPLE ? (last.sales ? Math.round(((now.sales - last.sales) / last.sales) * 100) : null) : d.salesSameDaysLast ? Math.round(((now.sales - d.salesSameDaysLast) / d.salesSameDaysLast) * 100) : null,
     gp, margin: now.sales ? Math.round((gp / now.sales) * 100) : null,
-    overdueIn: cf.reduce((s, c) => s + c.overdueMinor, 0), dueWeek: SAMPLE ? BILLS_DUE.filter((b) => b.inDays <= 7).reduce((s, b) => s + b.amountMinor, 0) : liveDueWeekMinor(),
+    overdueIn: cf.reduce((s, c) => s + c.overdueMinor, 0),
+    /** Of what you owe, what is already late (real data; the sample has none). dueWeek counts it too. */
+    lateOut: SAMPLE ? 0 : liveLateOutMinor(),
+    dueWeek: SAMPLE ? BILLS_DUE.filter((b) => b.inDays <= 7).reduce((s, b) => s + b.amountMinor, 0) : liveDueWeekMinor(),
     knownIn: owedInKnown(), knownOut: SAMPLE || (moneyState().state === 'ready' && moneyState().openOk),
   };
 }

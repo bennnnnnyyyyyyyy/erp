@@ -28,7 +28,8 @@ export type RecCfg<R> = {
   summary: (r: R, h: H) => { label: Key; value: ReactNode }[];
   sections: (r: R, h: H) => { title: Key; body: ReactNode; open?: boolean }[];
   lines?: (r: R, h: H) => ReactNode;
-  totals?: (r: R) => { sub: number; vat: number } | null;
+  /** rate: real data only, the one VAT rate of all lines (per cent), or null when the lines mix rates; left out = the sample's 14%. */
+  totals?: (r: R) => { sub: number; vat: number; rate?: number | null } | null;
   side?: (r: R, h: H) => { title: Key; body: ReactNode }[];
   note?: (r: R, h: H) => string | null;
   /** Version D: this record's own design; only used when D is chosen (A's layout). */
@@ -113,7 +114,7 @@ export function BxRecord<R>({ cfg: base, d, id, go, reload }: { cfg: RecCfg<R>; 
   const totals = tot ? (
     <dl className="bx-totals" {...part('totals')}>
       <div><dt>{t('subtotal')}</dt><dd>{money(tot.sub)}</dd></div>
-      <div><dt>{t('vatAmount')}</dt><dd>{money(tot.vat)}</dd></div>
+      <div><dt>{tot.rate === undefined ? t('vatAmount') : tot.rate === null ? t('vat') : t('vatAt', { rate: tot.rate })}</dt><dd>{money(tot.vat)}</dd></div>
       <div className="bx-totals-big"><dt>{t('totalWithVat')}</dt><dd>{money(tot.sub + tot.vat)}</dd></div>
     </dl>
   ) : null;

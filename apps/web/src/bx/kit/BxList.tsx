@@ -42,6 +42,8 @@ export type ListCfg<R> = {
   card?: (r: R, h: H) => ReactNode;
   /** Open on the cards rather than the table. */
   gridFirst?: boolean;
+  /** Real data only: true while the rows are still being read (the list then says "Loading…", not "Nothing matches"). */
+  loading?: (h: H) => boolean;
   /** Version D: this page's own design (Ben, 1 Dec 2026: "keep what I chose; introduce new versions"). Only used when D is chosen. */
   D?: Partial<ListCfg<R>>;
 };
@@ -208,7 +210,7 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
               </section>
             );
           })}
-          {!rows.length ? <p className="bx-empty">{t('noMatch')}</p> : null}
+          {!rows.length ? <p className="bx-empty">{t(cfg.loading?.(h) ? 'loading' : 'noMatch')}</p> : null}
         </div>
       </>
     );
@@ -227,7 +229,7 @@ export function BxList<R>({ cfg: base, d, go, reload }: { cfg: ListCfg<R>; d: Da
             </div>
           </aside>
         ) : null}
-        <div className={grid ? 'bx-cardgrid-wrap' : 'bx-panel bx-tablewrap'} {...part('table')}>{grid && cfg.card ? <div className="bx-cardgrid">{rows.map((r) => <button key={cfg.id(r)} type="button" className={`bx-card${picked && cfg.id(r) === cfg.id(picked) ? ' sel' : ''}`} onClick={() => (cfg.facts ? setSel(cfg.id(r)) : open(r))}>{cfg.card!(r, h)}</button>)}</div> : table(rows)}{!rows.length ? <p className="bx-empty">{t('noMatch')}</p> : null}</div>
+        <div className={grid ? 'bx-cardgrid-wrap' : 'bx-panel bx-tablewrap'} {...part('table')}>{grid && cfg.card ? <div className="bx-cardgrid">{rows.map((r) => <button key={cfg.id(r)} type="button" className={`bx-card${picked && cfg.id(r) === cfg.id(picked) ? ' sel' : ''}`} onClick={() => (cfg.facts ? setSel(cfg.id(r)) : open(r))}>{cfg.card!(r, h)}</button>)}</div> : table(rows)}{!rows.length ? <p className="bx-empty">{t(cfg.loading?.(h) ? 'loading' : 'noMatch')}</p> : null}</div>
         {picked && cfg.facts ? (
           <aside className="bx-panel bx-factbox" aria-label={t('details')} {...part('side')}>
             <button type="button" className="bx-icon-btn bx-fact-x" onClick={() => setSel(null)} aria-label={t('closePanel')}><Icon name="x" size={16} /></button>

@@ -47,7 +47,8 @@ export function CustomerD({ d, id, go }: AltProps) {
       <header data-part="bxcustomer.title">
         <Crumbs go={go} items={[{ label: t('home'), to: '/bx' }, { label: t('customers'), to: '/bx/sales/customers' }, { label: c.name }]} />
         <div className="xsl-title"><h1 className="bx-h1">{c.name}</h1>{late ? <span className="bx-badge bx-badge-bad">{t('tagLate', { n: x?.daysLate ?? 0 })}</span> : <span className="bx-badge bx-badge-ok">{t('tagOnTime')}</span>}</div>
-        <p className="bx-muted">{c.contact} · <bdi>{c.phone}</bdi> · {cityName(c.city, ar)}</p>
+        {/* Only the parts the customer has (no empty part between dots). */}
+        <p className="bx-muted">{[c.contact ? <span key="c">{c.contact}</span> : null, c.phone ? <bdi key="p">{c.phone}</bdi> : null, c.city ? <span key="t">{cityName(c.city, ar)}</span> : null].filter(Boolean).flatMap((x, k) => (k ? [' · ', x] : [x]))}</p>
       </header>
       <div className="bx-cmd" role="toolbar" aria-label={t('actions')} data-part="bxcustomer.actions">
         <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/sales/orders/new')}><Icon name="plus" size={16} />{t('newOrder')}</button>

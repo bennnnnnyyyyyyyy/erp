@@ -226,8 +226,8 @@ export function EntriesH({ d, go }: AltProps) {
   // VAT: from the VAT month itself (closed, approved, paid), the same state the VAT pages show.
   const v = d.vatMonths.find((x) => x.month === ym);
   const vStep = v ? vatStep(v) : null;
-  const vLate = !!v && vStep !== 'paid' && v.ended && v.returnDueOn < new Date().toISOString().slice(0, 10);
-  const vSt: CkState = !v ? 'none' : vStep === 'open' ? 'notYet' : vStep === 'paid' ? 'in' : vLate ? 'late' : 'todo';
+  const vLate = !!v && vStep !== 'paid' && vStep !== 'none' && v.ended && v.returnDueOn < new Date().toISOString().slice(0, 10);
+  const vSt: CkState = !v ? 'none' : vStep === 'open' ? 'notYet' : vStep === 'paid' || vStep === 'none' ? 'in' : vLate ? 'late' : 'todo';
   const vDetail = !v ? t('ckVatNone') : vStep === 'open' ? t('afterMonthEnds') : vStep === 'paid' ? t('ckVatDone') : t(vStep === 'file' ? 'ckVatFile' : 'ckVatPay', { date: f.date(v.returnDueOn) });
   const need = [...lines.filter((x) => !x.ck.optional), { st: vSt, ck: { w: 'ckVat' as K2 } }];
   const inCount = need.filter((x) => x.st === 'in').length;

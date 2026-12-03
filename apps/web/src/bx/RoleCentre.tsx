@@ -103,7 +103,8 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
       ? { label: t('owedToYou'), value: whole(fig.owedIn), sub: fig.overdueIn > 0 ? <span className="bx-bad">{t('overdue', { amount: whole(fig.overdueIn) })}</span> : w('noneLate'), tone: fig.overdueIn > 0 ? 'bad' : undefined, to: '/bx/sales/invoices' }
       : { label: t('owedToYou'), value: '—', sub: liveSales().status === 'ready' ? w('notRead') : t('loading'), to: '/bx/sales/invoices' },
     fig.knownOut
-      ? { label: t('youOwe'), value: whole(fig.owedOut), sub: t('dueWeek', { amount: whole(fig.dueWeek) }), to: '/bx/buy/bills' }
+      // Real data: what is late is said apart from what falls due this week (all of it late read as "due this week": tester).
+      ? { label: t('youOwe'), value: whole(fig.owedOut), sub: fig.lateOut > 0 ? <span className="bx-bad">{t('oweLateWeek', { late: whole(fig.lateOut), week: whole(Math.max(0, fig.dueWeek - fig.lateOut)) })}</span> : t('dueWeek', { amount: whole(fig.dueWeek) }), tone: fig.lateOut > 0 ? 'bad' : undefined, to: '/bx/buy/bills' }
       : { label: t('youOwe'), value: '—', sub: moneyState().state === 'ready' ? w('notRead') : t('loading'), to: '/bx/buy/bills' },
   ];
 

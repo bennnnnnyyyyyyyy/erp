@@ -247,6 +247,8 @@ export const W = {
   // VAT months
   vOpen: ['Month running', 'الشهر جارٍ'],
   vFile: ['To close and file', 'للإقفال والتقديم'],
+  vNone: ['No VAT this month', 'لا ضريبة هذا الشهر'],
+  closeAsk: ['Close {month}? This writes the VAT closing entry; it then waits for approval.', 'إقفال {month}؟ سيُكتب قيد إقفال الضريبة وينتظر الموافقة.'],
   vPay: ['To pay', 'للسداد'],
   vPaid: ['Paid', 'مسدد'],
   stepOpen: ['Month ended', 'انتهى الشهر'],

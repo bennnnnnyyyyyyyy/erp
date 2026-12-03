@@ -1,3 +1,4 @@
+import { liveTo } from '../live/actions';
 import type { TrialBalanceRow } from '@erp/shared';
 import { type Data, SAMPLE } from '../data';
 import { livePayments, LiveSync, useLiveMoney } from '../live/money';
@@ -58,7 +59,7 @@ export const paymentsList: ListCfg<Payment> = {
     </>
   ),
   open: (p) => `/bx/money/payments/${p.id}`,
-  actions: [{ label: 'recordPayment', icon: 'plus', primary: true, to: '/bx/soon/recordPayment' }],
+  actions: [{ label: 'recordPayment', icon: 'plus', primary: true, to: liveTo('/bx/soon/recordPayment') }],
   // On real data the list redraws when the payments arrive (they come after the page data).
   ...(SAMPLE ? {} : { band: (_rows: Payment[], h: H) => <MoneyNote reload={h.reload} /> }),
 };
@@ -105,7 +106,7 @@ export const bankList: ListCfg<TrialBalanceRow> = {
     </>
   ),
   open: (r) => `/bx/money/bank/${r.accountId}`,
-  actions: [{ label: 'reconcile', icon: 'check', primary: true, to: '/bx/soon/reconcile' }],
+  actions: [{ label: 'reconcile', icon: 'check', primary: true, to: liveTo('/bx/soon/reconcile') }],
 };
 
 export const bankRecord: RecCfg<TrialBalanceRow> = {
@@ -113,7 +114,7 @@ export const bankRecord: RecCfg<TrialBalanceRow> = {
   find: (d, id) => accountsOf(d).find((r) => r.accountId === id), all: (d) => accountsOf(d), id: (r) => r.accountId,
   kicker: 'account', title: (r, h) => `${r.code} · ${accName(h, r, r.code)}`,
   next: (_r, h) => h.t('nextReconcile'),
-  primary: () => ({ label: 'reconcile', icon: 'check', to: '/bx/soon/reconcile' }),
+  primary: () => ({ label: 'reconcile', icon: 'check', to: liveTo('/bx/soon/reconcile') }),
   summary: (r) => [{ label: 'balance', value: whole(r.closingMinor) }, { label: 'openingBal', value: whole(r.openingMinor) }, { label: 'moneyIn', value: whole(r.debitMinor) }, { label: 'moneyOut', value: whole(r.creditMinor) }],
   sections: (r, h) => {
     const ps = payments(h.d).filter((p) => p.accountCode === r.code).slice(0, 15);

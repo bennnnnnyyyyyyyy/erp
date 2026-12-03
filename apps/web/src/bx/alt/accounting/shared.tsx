@@ -1,7 +1,7 @@
 import type { AccountLine, LedgerEntry, ManualJournal, TrialBalanceRow, VatMonth, VatSummary } from '@erp/shared';
 import { type ReactNode, useEffect, useState } from 'react';
 import { api } from '../../../lib/api';
-import { type Data, errText } from '../../data';
+import { type Data, errText, plainEntry, SAMPLE } from '../../data';
 import { type Go, whole } from '../../Shell';
 import { Crumbs } from '../../ui';
 import { useW } from '../kit';
@@ -71,7 +71,7 @@ export function useEntries(ids: string[]) {
     let live = true;
     const miss = key ? key.split(',').filter((id) => !entryCache.has(id)) : [];
     if (!miss.length) return;
-    Promise.all(miss.map((id) => api<LedgerEntry>(`/v1/accounting/entries/${id}`).then((e) => { entryCache.set(id, e); }))).then(
+    Promise.all(miss.map((id) => api<LedgerEntry>(`/v1/accounting/entries/${id}`).then((e) => { entryCache.set(id, plainEntry(e)); }))).then(
       () => { if (live) setTick((n) => n + 1); },
       (x) => { if (live) setErr(errText(x)); },
     );
@@ -138,16 +138,22 @@ export function useVatMonth(d: Data, month: string) {
   useEffect(() => {
     if (have) { setV(have); return; }
     let live = true;
-    api<VatMonth>(`/v1/accounting/vat-months/${month}`).then((x) => { if (live) setV(x); }, (x) => { if (live) setErr(errText(x)); });
+    api<VatMonth>(`/v1/accounting/vat-months/${month}`).then((x) => { if (live) setV(normVatMonth(x)); }, (x) => { if (live) setErr(errText(x)); });
     return () => { live = false; };
   }, [month, have]);
   return { v, err };
 }
 
 // ---- VAT months
-export type VatStep = 'open' | 'file' | 'pay' | 'paid';
-export const vatStep = (v: VatMonth): VatStep => (!v.ended ? 'open' : !v.period || v.period.journalStatus !== 'posted' ? 'file' : v.period.leftMinor > 0 ? 'pay' : 'paid');
-export const VSTEP: Record<VatStep, [WKey, Tone]> = { open: ['vOpen', 'info'], file: ['vFile', 'warn'], pay: ['vPay', 'bad'], paid: ['vPaid', 'ok'] };
+/** The API gives dates (month '2026-11-01', end, returnDueOn); the pages key months as 'YYYY-MM' (the sample build already does). */
+export const normVatMonth = (v: VatMonth): VatMonth => ({ ...v, month: String(v.month ?? '').slice(0, 7), end: String(v.end ?? '').slice(0, 10), returnDueOn: String(v.returnDueOn ?? '').slice(0, 10) });
+/** none (real data only): an ended month with no VAT in the books and nothing closed; the database refuses to close it, so there is
+ *  nothing to file and it is never late. */
+export type VatStep = 'open' | 'none' | 'file' | 'pay' | 'paid';
+export const vatStep = (v: VatMonth): VatStep => (!v.ended ? 'open'
+  : !SAMPLE && !v.period && !v.ledgerOutputMinor && !v.ledgerInputMinor ? 'none'
+  : !v.period || v.period.journalStatus !== 'posted' ? 'file' : v.period.leftMinor > 0 ? 'pay' : 'paid');
+export const VSTEP: Record<VatStep, [WKey, Tone]> = { open: ['vOpen', 'info'], none: ['vNone', 'done'], file: ['vFile', 'warn'], pay: ['vPay', 'bad'], paid: ['vPaid', 'ok'] };
 /** Credit carried between months (oldest first): a credit month adds to it; a month with tax due uses it first. */
 export function carry(months: VatMonth[]) {
   const asc = [...months].sort((a, b) => a.month.localeCompare(b.month));
@@ -162,6 +168,8 @@ export function carry(months: VatMonth[]) {
   }
   return out;
 }
+/** On real data closing a month writes a journal, so it is asked first (a click in a demo must not close a month by mistake). */
+export const confirmClose = (text: string) => SAMPLE || (typeof window !== 'undefined' && window.confirm(text));
 export const closeVatMonth = (month: string) => api<unknown>(`/v1/accounting/vat-months/${month}/close`, { method: 'POST', body: JSON.stringify({ post: false }) });
 
 /** Sums of a list of leaf rows. */

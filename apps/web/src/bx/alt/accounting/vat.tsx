@@ -4,7 +4,7 @@ import { errText } from '../../data';
 import { Icon } from '../../icons';
 import { useFmt, whole } from '../../Shell';
 import type { AltProps } from '../kit';
-import { Badge, carry, closeVatMonth, daysTo, Head, monthLong, monthShort, type Tr, useA, VSTEP, vatStep, type VatStep } from './shared';
+import { Badge, carry, closeVatMonth, confirmClose, daysTo, Head, monthLong, monthShort, type Tr, useA, VSTEP, vatStep, type VatStep } from './shared';
 
 // VAT months (bxvat), three new versions:
 // D: Dynamics 365 "sales tax settlement periods": one row per month with its steps (open, closed, paid) and the next action.
@@ -19,6 +19,7 @@ function useClose(reload: () => void) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const close = async (m: string, label: string) => {
+    if (!confirmClose(t('closeAsk', { month: label }))) return;
     setBusy(m); setMsg(null);
     try { await closeVatMonth(m); setMsg({ ok: true, text: t('closedMsg', { month: label }) }); reload(); } catch (x) { setMsg({ ok: false, text: t('failed', { why: errText(x) }) }); } finally { setBusy(null); }
   };
@@ -75,7 +76,7 @@ export function VatD({ d, go, reload }: AltProps) {
           <table className="bx-table xa-dense">
             <thead><tr><th scope="col">{t('month')}</th><th scope="col" className="bx-num">{t('vatOnSales')}</th><th scope="col" className="bx-num">{t('vatOnBuys')}</th><th scope="col" className="bx-num">{t('toPayOrCredit')}</th><th scope="col">{t('steps')}</th><th scope="col">{t('returnBy')}</th><th scope="col"><span className="bx-sr">{t('nextAction')}</span></th></tr></thead>
             <tbody>
-              {rows.map((v) => { const s = vatStep(v); const late = s !== 'paid' && s !== 'open' && daysTo(v.returnDueOn) < 0; return (
+              {rows.map((v) => { const s = vatStep(v); const late = s !== 'paid' && s !== 'open' && s !== 'none' && daysTo(v.returnDueOn) < 0; return (
                 <tr key={v.month}>
                   <td><a className="xa-link" href={`/bx/acc/vat/${v.month}`} onClick={(x) => { x.preventDefault(); go(`/bx/acc/vat/${v.month}`); }}>{monthLong(v.month, ar)}</a></td>
                   <td className="bx-num">{whole(v.ledgerOutputMinor)}</td><td className="bx-num">{whole(v.ledgerInputMinor)}</td>
@@ -85,7 +86,7 @@ export function VatD({ d, go, reload }: AltProps) {
                       {STEPS.map((x) => <li key={x.k} className={x.done(s) ? 'done' : ''}><span aria-hidden="true">{x.done(s) ? '✓' : '○'}</span>{t(x.k)}</li>)}
                     </ol>
                   </td>
-                  <td>{s === 'open' ? <span className="bx-muted">{t('afterMonthEnds')}</span> : <>{f.date(v.returnDueOn)}{s !== 'paid' ? <span className={`bx-small${late ? ' xa-bad' : ' bx-muted'}`}> · {deadline(v, t)}</span> : null}</>}</td>
+                  <td>{s === 'open' ? <span className="bx-muted">{t('afterMonthEnds')}</span> : s === 'none' ? <span className="bx-muted">{t('vNone')}</span> : <>{f.date(v.returnDueOn)}{s !== 'paid' ? <span className={`bx-small${late ? ' xa-bad' : ' bx-muted'}`}> · {deadline(v, t)}</span> : null}</>}</td>
                   <td className="xa-cell-act">{act(v)}</td>
                 </tr>
               ); })}
@@ -193,7 +194,7 @@ export function VatF({ d, go }: AltProps) {
               {asc.map((v) => { const s = vatStep(v); return (
                 <th key={v.month} scope="col" className={`bx-num${hl === v.month ? ' xa-hl' : ''}`}>
                   <button type="button" className="xa-sortbtn" onMouseEnter={() => setHl(v.month)} onMouseLeave={() => setHl(null)} onFocus={() => setHl(v.month)} onBlur={() => setHl(null)} onClick={() => go(`/bx/acc/vat/${v.month}`)}>{monthShort(v.month, ar)}</button>
-                  <small className={`xa-mstate xa-mstate-${s}`}>{s === 'paid' ? '✓ ' : s === 'pay' ? '! ' : s === 'file' ? '• ' : '○ '}{t(VSTEP[s][0])}</small>
+                  <small className={`xa-mstate xa-mstate-${s}`}>{s === 'paid' || s === 'none' ? '✓ ' : s === 'pay' ? '! ' : s === 'file' ? '• ' : '○ '}{t(VSTEP[s][0])}</small>
                 </th>
               ); })}
               <th scope="col" className="bx-num">{t('yearTotal')}</th>

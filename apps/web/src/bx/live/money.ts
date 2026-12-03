@@ -135,9 +135,11 @@ export function liveBills(d: Data): Bill[] {
   });
   // Open expenses are bills to pay too (Home counts them from the same open items): shown beside the supplier invoices, with their own
   // number, so the bills page never says 0 while Home says there are bills to pay.
+  // Open supplier bills older than the newest the bill list holds are added from the open items too, so every page that adds up what
+  // we owe (Home, Who to pay, Suppliers, the bills list) counts the same open items (tester, 3 Dec 2026: four different "you owe").
   const have = new Set(rows.map((b) => b.id));
   for (const o of store.openOut) {
-    if (o.kind !== 'expense' || have.has(o.id)) continue;
+    if ((o.kind !== 'expense' && o.kind !== 'supplier_invoice') || have.has(o.id)) continue;
     const due = dayIso(o.dueDate) || new Date().toISOString();
     const stub: PO = { id: '', number: '—', supplierId: o.partyId ?? '', status: 'received', createdAt: due, receivedAt: null, lines: [] } as unknown as PO;
     rows.push({ id: o.id, number: o.number, po: stub, supplierId: o.partyId ?? '', date: due, due, subMinor: o.totalMinor, vatMinor: 0, status: o.leftMinor === 0 ? 'paid' : o.daysOverdue > 0 ? 'overdue' : 'unpaid', openMinor: o.leftMinor, paidMinor: o.paidMinor, paidAt: null });
@@ -206,11 +208,13 @@ export function liveSupplierFacts(d: Data, supplierId: string) {
   const now = Date.now();
   const inDays = (due: string) => Math.round((new Date(dayIso(due)).getTime() - now) / DAY);
   const owedMinor = xs.reduce((s, o) => s + o.leftMinor, 0);
-  const dueSoonMinor = xs.filter((o) => inDays(o.dueDate) <= 7).reduce((s, o) => s + o.leftMinor, 0);
+  // Late and due this week are apart: "due soon" never counts a bill that is already late.
+  const lateMinor = xs.filter((o) => inDays(o.dueDate) < 0).reduce((s, o) => s + o.leftMinor, 0);
+  const dueSoonMinor = xs.filter((o) => { const n = inDays(o.dueDate); return n >= 0 && n <= 7; }).reduce((s, o) => s + o.leftMinor, 0);
   const next = [...xs].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
   const sup = d.suppliers.find((s) => s.id === supplierId) as { paymentTermsDays?: number | null } | undefined;
   const terms = typeof sup?.paymentTermsDays === 'number' ? sup.paymentTermsDays : null;
-  return { owedMinor, dueSoonMinor, termsDays: terms, next: next ? { inDays: inDays(next.dueDate), amountMinor: xs.filter((o) => o.dueDate === next.dueDate).reduce((s, o) => s + o.leftMinor, 0) } : null };
+  return { owedMinor, lateMinor, dueSoonMinor, termsDays: terms, next: next ? { inDays: inDays(next.dueDate), amountMinor: xs.filter((o) => o.dueDate === next.dueDate).reduce((s, o) => s + o.leftMinor, 0) } : null };
 }
 
 /** All we owe a supplier (open bills and expenses). */
@@ -219,6 +223,8 @@ export const liveOwedMinor = (supplierId: string) => store.openOut.filter((o) =>
 /** For Home (L1's figures()): all we owe (open bills and expenses), and what is late or due within 7 days. 0 until loaded. */
 export const liveOwedOutMinor = () => store.openOut.reduce((s, o) => s + o.leftMinor, 0);
 export const liveDueWeekMinor = () => store.openOut.filter((o) => new Date(dayIso(o.dueDate)).getTime() - Date.now() <= 7 * DAY).reduce((s, o) => s + o.leftMinor, 0);
+/** Of that: what is already late (past its due date). */
+export const liveLateOutMinor = () => store.openOut.filter((o) => o.daysOverdue > 0).reduce((s, o) => s + o.leftMinor, 0);
 
 /** The treasury account behind a ledger account (bank and cash pages open by ledger account id). */
 export const treasuryOf = (ledgerAccountId: string) => store.treasury.find((t) => t.ledgerAccountId === ledgerAccountId);

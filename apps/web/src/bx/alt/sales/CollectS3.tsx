@@ -117,7 +117,7 @@ export function CollectA({ d, go }: AltProps) {
                 {say === c.id ? <blockquote className="xs3-say">{words(c)}</blockquote> : null}
               </div>
               <div className="xs3-call-act">
-                <TelLink phone={c.phone} big label={<span>{t('callWho', { who: first(c) })} · <bdi>{c.phone}</bdi></span>} />
+                {c.phone?.trim() ? <TelLink phone={c.phone} big label={<span>{t('callWho', { who: first(c) })} · <bdi>{c.phone}</bdi></span>} /> : <span className="bx-muted bx-small">{t('noPhone')}</span>}
                 {o ? (
                   <p className="xs3-outcome" role="status">
                     <span className="xs3-ico"><Icon name={o.kind === 'noAnswer' ? 'clock' : 'check'} size={14} /></span>
@@ -161,7 +161,7 @@ export function CollectA({ d, go }: AltProps) {
                 <td className="bx-num">{bal(c.id) ? whole(bal(c.id)) : <span className="bx-muted">{t('owesNothing')}</span>}</td>
                 <td>{nd ? <Day iso={nd} /> : <span className="bx-muted">—</span>}</td>
                 <td>{lo ? <Day iso={lo} /> : <span className="bx-muted">—</span>}</td>
-                <td><TelLink phone={c.phone} /></td>
+                <td>{c.phone?.trim() ? <TelLink phone={c.phone} /> : '—'}</td>
               </tr>
             ); })}</tbody>
           </table>

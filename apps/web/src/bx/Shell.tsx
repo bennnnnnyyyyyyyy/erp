@@ -60,7 +60,11 @@ const NAV: { area: Key; icon: IconName; links: { k: Key; to?: string }[]; to?: s
 
 function Nav({ path, go, folded, onFold, onPick }: { path: string; go: Go; folded: boolean; onFold: () => void; onPick: () => void }) {
   const { t, ar } = useT();
-  const [open, setOpen] = useState<Key | null>('sales');
+  // The group of the page shown is open (a payment page opens Money, not Sales; tester, 3 Dec 2026); a click still opens another.
+  const areaOf = (p: string) => NAV.find((g) => g.links.some((l) => !!l.to && !l.to.startsWith('/bx/soon') && p.startsWith(l.to.split('/').slice(0, 3).join('/') + '/')))?.area ?? null;
+  const [open, setOpen] = useState<Key | null>(() => areaOf(path) ?? 'sales');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the address only
+  useEffect(() => { const a = areaOf(path); if (a) setOpen(a); }, [path]);
   const link = (k: Key, to: string | undefined, icon?: IconName, sub = false) => {
     const on = !!to && (to === '/bx' ? path === '/bx' || path === '/bx/' : path.startsWith(to));
     return (

@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react';
 import { DateInput } from '../components/DateInput';
 import { useLabChoice } from '../lib/labChoice';
-import { act, CUSTOMER_FACTS, type Data, errText, itemOf, type Order, type Status, useData, warehouseName } from './data';
+import { act, CUSTOMER_FACTS, type Data, errText, itemOf, type Order, SAMPLE, type Status, useData, warehouseName } from './data';
+import { orderMoney, useLiveBasics } from './live/actions';
+import { custFacts, useLiveSales } from './live/sales';
 import { Icon } from './icons';
 import { type Go, money, useFmt, whole } from './Shell';
-import { Crumbs, customerName, StatusBadge, StepBar, STATUS_KEY, withVat } from './ui';
+import { Crumbs, customerName, StatusBadge, StepBar, STATUS_KEY } from './ui';
+
+/** The order's total with VAT: the sample's 14% in the sample build; the company's own VAT basis on real data (bx/live/actions.tsx). */
+const withVat = (o: Order) => orderMoney(o).gross;
 import { type Key, useT } from './words';
 
 // Sales orders, the list (bx screen 2; after Dynamics 365's list pages: behaviour only). Three versions for the Design Lab:
@@ -23,6 +28,8 @@ const ACTIVE: Status[] = ['open', 'stock_requested', 'approved'];
 export function SalesOrders({ go }: { go: Go }) {
   const { t } = useT();
   const { d, err, reload } = useData();
+  useLiveBasics();
+  useLiveSales();
   if (!d) return <div className="bx-page"><p className="bx-muted">{err ? t('failed', { why: err }) : t('loading')}</p></div>;
   return <List d={d} go={go} reload={reload} />;
 }
@@ -100,7 +107,7 @@ function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
   const note = msg ? <p className={msg.ok ? 'bx-note bx-note-ok' : 'bx-note bx-note-bad'} role="status">{msg.text}</p> : null;
 
   const facts = (o: Order) => {
-    const c = CUSTOMER_FACTS[o.customerId];
+    const c = SAMPLE ? CUSTOMER_FACTS[o.customerId] : custFacts(o.customerId);
     return (
       <>
         <header className="bx-fact-head">
@@ -118,7 +125,7 @@ function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
             <h3 className="bx-h3">{t('customerFacts')}</h3>
             <dl className="bx-facts">
               <div><dt>{t('balance')}</dt><dd className="bx-num">{whole(c.balanceMinor)}</dd></div>
-              <div><dt>{t('creditLimit')}</dt><dd className="bx-num">{whole(c.limitMinor)}</dd></div>
+              {SAMPLE ? <div><dt>{t('creditLimit')}</dt><dd className="bx-num">{whole(c.limitMinor)}</dd></div> : null}
               {c.overdueMinor ? <div><dt>{t('owedToYou')}</dt><dd className="bx-num bx-bad">{t('overdue', { amount: whole(c.overdueMinor) })}</dd></div> : null}
             </dl>
           </>
@@ -160,7 +167,7 @@ function List({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
                   <thead><tr><th scope="col">{t('item')}</th><th scope="col" className="bx-num">{t('qty')}</th><th scope="col" className="bx-num">{t('unitPrice')}</th><th scope="col" className="bx-num">{t('lineTotal')}</th></tr></thead>
                   <tbody>{picked.lines.map((l, i) => <tr key={`${l.itemId}${i}`}><td>{ar ? itemOf(d, l.itemId)?.nameAr : itemOf(d, l.itemId)?.name}</td><td className="bx-num">{l.qty}</td><td className="bx-num">{money(l.unitPriceMinor)}</td><td className="bx-num">{money(l.qty * l.unitPriceMinor)}</td></tr>)}</tbody>
                 </table>
-                <dl className="bx-totals"><div><dt>{t('subtotal')}</dt><dd>{money(picked.totalMinor)}</dd></div><div><dt>{t('vatAmount')}</dt><dd>{money(withVat(picked) - picked.totalMinor)}</dd></div><div className="bx-totals-big"><dt>{t('totalWithVat')}</dt><dd>{money(withVat(picked))}</dd></div></dl>
+                <dl className="bx-totals"><div><dt>{t('subtotal')}</dt><dd>{money(orderMoney(picked).net)}</dd></div><div><dt>{t('vatAmount')}</dt><dd>{money(orderMoney(picked).vat)}</dd></div><div className="bx-totals-big"><dt>{t('totalWithVat')}</dt><dd>{money(withVat(picked))}</dd></div></dl>
               </div>
             </>
           ) : <p className="bx-empty">{t('pickRow')}</p>}

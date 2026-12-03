@@ -76,8 +76,20 @@ function load() {
   if (state.status === 'ready' && !(state.invoices === null && Date.now() - failedAt > 30_000)) return;
   state = { ...state, status: 'loading' };
   const get = <T,>(path: string, map: (r: Record<string, unknown>) => T) => api<unknown>(path).then((v) => arr(v).map(map), () => null);
+  // The invoice list comes 200 at a time (?offset=, as the old invoices page pages): read every page, so the list and its totals hold
+  // all invoices (they added up only the newest 200: tester, 3 Dec 2026). Stops at 50 pages.
+  const getAll = async <T,>(path: string, size: number, map: (r: Record<string, unknown>) => T): Promise<T[] | null> => {
+    const out: T[] = [];
+    for (let k = 0; k < 50; k++) {
+      let page: Record<string, unknown>[];
+      try { page = arr(await api<unknown>(k ? `${path}?offset=${k * size}` : path)); } catch { return k ? out : null; }
+      out.push(...page.map(map));
+      if (page.length < size) break;
+    }
+    return out;
+  };
   void Promise.all([
-    get('/v1/sales/invoices', toInvoice), get('/v1/finance/open-items?direction=in', toOpen), get('/v1/finance/open-items?direction=out', toOpen),
+    getAll('/v1/sales/invoices', 200, toInvoice), get('/v1/finance/open-items?direction=in', toOpen), get('/v1/finance/open-items?direction=out', toOpen),
     get('/v1/finance/payments', toPayment),
   ]).then(([invoices, openIn, openOut, payments]) => {
     if (invoices === null) failedAt = Date.now();

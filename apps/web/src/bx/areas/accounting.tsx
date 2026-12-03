@@ -1,3 +1,4 @@
+import { liveTo } from '../live/actions';
 import type { AccountLine, LedgerEntry, TrialBalanceRow, VatMonth } from '@erp/shared';
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
@@ -49,7 +50,7 @@ export const entriesList: ListCfg<LedgerEntry> = {
     </>
   ),
   open: (e) => `/bx/acc/entries/${e.id}`,
-  actions: [{ label: 'newJournal', icon: 'plus', primary: true, to: '/bx/soon/newJournal' }],
+  actions: [{ label: 'newJournal', icon: 'plus', primary: true, to: liveTo('/bx/soon/newJournal') }],
 };
 
 export const entryRecord: RecCfg<LedgerEntry> = {
@@ -136,7 +137,7 @@ export const vatList: ListCfg<VatMonth> = {
     </>
   ),
   open: (v) => `/bx/acc/vat/${v.month}`,
-  actions: [{ label: 'vatReport', icon: 'file', primary: true, to: '/bx/soon/vatReport' }],
+  actions: [{ label: 'vatReport', icon: 'file', primary: true, to: liveTo('/bx/soon/vatReport') }],
 };
 export const vatRecord: RecCfg<VatMonth> = {
   key: 'bxvatmonth', area: 'accounting', areaTo: '/bx/acc/entries', list: 'vatMonths', listTo: '/bx/acc/vat',
@@ -144,7 +145,7 @@ export const vatRecord: RecCfg<VatMonth> = {
   kicker: 'vatMonth', title: (v, h) => h.f.month(v.month),
   status: (v, h) => ({ label: h.t(VS[vatState(v)]![0]), tone: VS[vatState(v)]![1] }),
   next: (v, h) => { const s = vatState(v); return s === 'file' ? h.t('nextVatFile', { date: h.f.date(v.returnDueOn) }) : s === 'pay' ? h.t('nextVatPay', { amount: whole(v.period?.leftMinor ?? 0) }) : s === 'open' ? h.t('nextVatOpen') : h.t('nextPaid'); },
-  primary: (v) => (vatState(v) === 'file' ? { label: 'prepareReturn', icon: 'file', to: '/bx/soon/vatReport' } : vatState(v) === 'pay' ? { label: 'pay', icon: 'wallet', to: '/bx/soon/recordPayment' } : null),
+  primary: (v) => (vatState(v) === 'file' ? { label: 'prepareReturn', icon: 'file', to: liveTo('/bx/soon/vatReport') } : vatState(v) === 'pay' ? { label: 'pay', icon: 'wallet', to: liveTo('/bx/soon/recordPayment') } : null),
   summary: (v, h) => [{ label: 'vatOnSales', value: whole(v.ledgerOutputMinor) }, { label: 'vatOnBuys', value: whole(v.ledgerInputMinor) }, { label: 'vatDueCol', value: whole(v.ledgerDueMinor) }, { label: 'returnBy', value: h.f.date(v.returnDueOn) }],
   sections: (v, h) => [
     { title: 'general', body: <Fields items={[{ label: h.t('month'), value: h.f.month(v.month) }, { label: h.t('vatOnSales'), value: whole(v.ledgerOutputMinor) }, { label: h.t('vatOnBuys'), value: whole(v.ledgerInputMinor) }, { label: h.t('vatDueCol'), value: <b>{whole(v.ledgerDueMinor)}</b> }, { label: h.t('returnBy'), value: h.f.date(v.returnDueOn) }, { label: h.t('paidSoFar'), value: v.period ? whole(v.period.paidMinor) : '—' }]} /> },

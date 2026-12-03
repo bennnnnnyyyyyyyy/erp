@@ -101,7 +101,7 @@ export function ToPayA({ d, go }: AltProps) {
         <span className="bx-cmd-gap" />
         {branches.length > 1 ? (
           <div data-part="bxtopay.filters">
-            <Chips<Branch> label={t('branch')} value={branch} set={setBranch} items={[{ k: 'all', label: t('allBranches'), n: all.length }, ...branches.map((w) => ({ k: w, label: branchName(w), n: all.filter((b) => whOf(b) === w).length }))]} />
+            <Chips<Branch> label={t(SAMPLE ? 'branch' : 'warehouseW')} value={branch} set={setBranch} items={[{ k: 'all', label: t(SAMPLE ? 'allBranches' : 'allWarehousesW'), n: all.length }, ...branches.map((w) => ({ k: w, label: branchName(w), n: all.filter((b) => whOf(b) === w).length }))]} />
           </div>
         ) : null}
       </div>
@@ -180,7 +180,7 @@ export function ToPayA({ d, go }: AltProps) {
         </div>
         {!supRows.length ? <p className="bx-empty">{t('nothingToPay')}</p> : null}
       </section>
-      {SAMPLE ? <p className="bx-small bx-muted">{t('newestFirst')} {t('sampleBills')}</p> : <MoneyNote text="realBills" />}
+      {SAMPLE ? <p className="bx-small bx-muted">{t('newestFirst')} {t('sampleBills')}</p> : <MoneyNote text="oweSource" />}
     </div>
   );
 }

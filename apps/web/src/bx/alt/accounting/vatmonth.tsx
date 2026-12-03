@@ -4,7 +4,7 @@ import { type Data, errText } from '../../data';
 import { Icon } from '../../icons';
 import { type Go, money, useFmt, whole } from '../../Shell';
 import type { AltProps } from '../kit';
-import { accName, Badge, carry, closeVatMonth, daysTo, Head, Missing, monthLong, type Tr, useA, useVatMonth, useVatSummary, VSTEP, vatStep, type WKey } from './shared';
+import { accName, Badge, carry, closeVatMonth, confirmClose, daysTo, Head, Missing, monthLong, type Tr, useA, useVatMonth, useVatSummary, VSTEP, vatStep, type WKey } from './shared';
 
 // A VAT month (bxvatmonth), three new versions:
 // D: The month laid out in the order of the Egyptian monthly VAT return (form 10): sales, purchases, then the tax and what to pay.
@@ -21,6 +21,7 @@ function useMonth(d: Data, id: string | undefined, reload: () => void) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const close = async (label: string) => {
+    if (!confirmClose(t('closeAsk', { month: label }))) return;
     setBusy(true); setMsg(null);
     try { await closeVatMonth(month); setMsg({ ok: true, text: t('closedMsg', { month: label }) }); reload(); } catch (x) { setMsg({ ok: false, text: t('failed', { why: errText(x) }) }); } finally { setBusy(false); }
   };
@@ -190,11 +191,12 @@ export function VatMonthF({ d, id, go, reload }: AltProps) {
   const { v, err, busy, msg, close, c } = useMonth(d, id, reload);
   if (!v || !c) return <Waiting go={go} err={err} />;
   const p = v.period;
+  const none = vatStep(v) === 'none';
   const days = daysTo(v.returnDueOn);
   const checks: Check[] = [
     { k: 'ckEnded', state: v.ended ? 'done' : 'wait', text: v.ended ? t('endedOn', { date: f.date(v.end) }) : t('closesOn', { date: f.date(v.end) }) },
     { k: 'ckMatch', state: v.differenceMinor === null ? 'wait' : v.differenceMinor === 0 ? 'done' : 'bad', text: v.differenceMinor === null ? t('cannotCheck') : v.differenceMinor === 0 ? t('docsMatch') : t('diffWarn', { amount: whole(v.differenceMinor) }), act: v.differenceMinor ? <button type="button" className="bx-btn" onClick={() => go('/bx/acc/entries')}>{t('seeEntries')}</button> : undefined },
-    { k: 'ckEntry', state: p ? 'done' : v.ended ? 'todo' : 'wait', text: p ? t('entryMade', { status: t(JS[p.journalStatus] ?? 'jsDraft') }) : t('entryNotYet'), act: !p && v.ended ? <button type="button" className="bx-btn bx-btn-primary" disabled={busy} onClick={() => void close(monthLong(v.month, ar))}>{t('closeMonth')}</button> : undefined },
+    { k: 'ckEntry', state: p || none ? 'done' : v.ended ? 'todo' : 'wait', text: p ? t('entryMade', { status: t(JS[p.journalStatus] ?? 'jsDraft') }) : none ? t('vNone') : t('entryNotYet'), act: !p && v.ended && !none ? <button type="button" className="bx-btn bx-btn-primary" disabled={busy} onClick={() => void close(monthLong(v.month, ar))}>{t('closeMonth')}</button> : undefined },
     { k: 'ckApproved', state: p?.journalStatus === 'posted' ? 'done' : p?.journalStatus === 'rejected' ? 'bad' : p ? 'todo' : 'wait', text: p?.journalStatus === 'posted' ? t('approvedPosted') : p ? t('waitingDecision') : t('afterEntry'), act: p && p.journalStatus === 'draft' ? <button type="button" className="bx-btn" onClick={() => go('/bx/acc/entries')}>{t('toApprovals')}</button> : undefined },
     { k: 'ckPaid', state: p?.journalStatus === 'posted' && p.leftMinor === 0 ? 'done' : p?.journalStatus === 'posted' ? (days < 0 ? 'bad' : 'todo') : 'wait', text: p?.journalStatus === 'posted' ? (p.leftMinor === 0 ? t('paidAll', { amount: whole(p.paidMinor) }) : t('leftBy', { amount: whole(p.leftMinor), date: f.date(v.returnDueOn) })) : t('returnByDate', { date: f.date(v.returnDueOn) }), act: p?.journalStatus === 'posted' && p.leftMinor > 0 ? <button type="button" className="bx-btn bx-btn-primary" onClick={() => go('/bx/soon/recordPayment')}><Icon name="wallet" size={16} />{t('pay')}</button> : undefined },
   ];

@@ -1,7 +1,8 @@
 import { hasPermission } from '@erp/shared';
 import { type ComponentType, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { SessionContext } from '../../../session';
-import { act, type Data, errText, itemOf, type Order, warehouseName } from '../../data';
+import { api } from '../../../lib/api';
+import { type Data, errText, itemOf, type Order, warehouseName } from '../../data';
 import { Icon } from '../../icons';
 import { type AltProps, useW } from '../kit';
 import { SW } from './words';
@@ -9,7 +10,7 @@ import './ship.css';
 
 // "Ship now" from a sales order (Ben, 2 Dec 2026: "Ready to ship" ships in one press). Someone who may issue stock
 // (inventory.stock.issue) presses Ship now; a short confirm shows what leaves (items, quantities, warehouse); yes issues the
-// order's approved stock request (act.issue), the same call as on the stock request page. The database keeps every rule: the request
+// order's approved stock request (POST /v1/inventory/requests/:id/issue {comment}), the same call and body as the old request page. The database keeps every rule: the request
 // must be approved, the stock must be there, the movement is audited. One confirm box serves every order page (withShip, pages.tsx).
 
 type Msg = { ok: boolean; text: string } | null;
@@ -45,7 +46,7 @@ export function ShipConfirm({ d }: { d: Data }) {
   const ship = async () => {
     if (!o.requestId) return;
     setBusy(true);
-    try { await act.issue(o.requestId); a.setMsg({ ok: true, text: t('doneShipped', { n: o.number }) }); } catch (e) { a.setMsg({ ok: false, text: t('failed', { why: errText(e) }) }); }
+    try { await api(`/v1/inventory/requests/${o.requestId}/issue`, { method: 'POST', body: JSON.stringify({ comment: '' }) }); a.setMsg({ ok: true, text: t('doneShipped', { n: o.number }) }); } catch (e) { a.setMsg({ ok: false, text: t('failed', { why: errText(e) }) }); }
     setBusy(false); set(null); a.reload();
   };
   return (

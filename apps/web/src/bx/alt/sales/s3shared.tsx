@@ -77,5 +77,7 @@ export function Chips<K extends string>({ items, value, set, label }: { items: {
 /** A date in the page's language, kept in one direction (dates mix Latin digits and Arabic month names). */
 export const Day = ({ iso, short = false }: { iso: string; short?: boolean }) => {
   const { f } = useS3();
-  return <bdi className="xs3-nowrap">{short ? f.short(iso) : f.date(iso)}</bdi>;
+  // A short date of another year keeps its year ("9 Nov" of last year read as this year's: tester, 3 Dec 2026).
+  const otherYear = !!iso && iso.slice(0, 4) !== String(new Date().getFullYear());
+  return <bdi className="xs3-nowrap">{short && !otherYear ? f.short(iso) : f.date(iso)}</bdi>;
 };
