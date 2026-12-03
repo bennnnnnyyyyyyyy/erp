@@ -79,7 +79,7 @@ export function BankG({ d, go }: AltProps) {
   const shown = withV.filter((x) => (show === 'all' ? true : show === 'needs' ? x.v.needs : !x.v.needs)).sort((x, y) => Number(y.v.needs) - Number(x.v.needs) || y.a.r.closingMinor - x.a.r.closingMinor);
   const total = sum(all, (a) => a.r.closingMinor);
   const head = needs.length
-    ? m.t('gHeadNeeds', { n: needs.length, all: all.length, names: needs.map((x) => nameOf(m, x.a.r)).join(m.ar ? '، ' : ', ') })
+    ? m.t('gHeadNeeds', { n: needs.length, all: all.length, names: needs.map((x) => nameOf(m, x.a.r)).join(' · ') })
     : m.t('gHeadOk', { all: all.length });
   return (
     <div className="bx-page bx-wide xm2b-page">
