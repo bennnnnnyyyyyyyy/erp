@@ -587,3 +587,11 @@ html.dark .bx-bar-b { fill: #6b655c; }
 .bx-me-menu button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 6px; }
 .bx-me-menu button:hover, .bx-me-menu button:focus-visible { background: var(--bx-sunk); }
 .bx-allpages { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; } .bx-allpages ul { margin: 6px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; } .bx-oldpage { min-inline-size: 0; }
+
+/* Phone width (3 Dec 2026 check): tables keep one line per cell and scroll sideways instead of squeezing (dates and chips stay
+   readable); wide charts scroll too. */
+@media (max-width: 600px) {
+  .bx-tablewrap .bx-table th, .bx-tablewrap .bx-table td { white-space: nowrap; }
+  .bx-tablewrap { -webkit-overflow-scrolling: touch; }
+  .xr-wf-wrap { overflow-x: auto; }
+}
