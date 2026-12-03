@@ -12,7 +12,7 @@ import { requirePermission } from '../../middleware/tenant';
 import type { ItemStatementLine, PartyStatementLine, VatSummary } from '@erp/shared';
 import { csvResponse, minorToText } from '../../lib/csv';
 import { attachProviderAddress, type LinkInfo, type Payer } from '../../lib/payments/links';
-import { type AgeBucket, ageBucket, daysOverdue, todayUtc } from './ageing';
+import { AGE_BUCKETS, type AgeBucket, ageBucket, ageingMatrix, daysOverdue, todayUtc } from './ageing';
 
 // Expenses and payments (sql/024). Owner/admin only: the permissions below are not granted to members, and the tables
 // return nothing to them anyway. Every change goes through a database function that checks, changes and audits in one step.
@@ -332,6 +332,55 @@ financeRoutes.get('/expenses/:id', requirePermission('finance.reports.view'), as
     status: e.status,
     createdAt: e.created_at,
   });
+});
+
+// Ageing (Grant's report list, report 4, 3 Dec 2026): what is still owed today, one row per supplier (direction=out, the default) or
+// customer (direction=in) and currency, by days overdue: not due, 1-30, 31-60, 61-90, over 90. Same open items as the payment form
+// (fin_open_items, sql/114). Expenses with no supplier share one row. ?format=csv downloads.
+financeRoutes.get('/ageing', requirePermission('finance.reports.view'), async (c) => {
+  const direction = c.req.query('direction') === 'in' ? 'in' : 'out';
+  const today = todayUtc();
+  const db = userDb(c);
+  const items = await callRpc<{ partyId: string | null; currency: string; totalMinor: number; paidMinor: number; dueDate: string }[]>(
+    db,
+    'fin_open_items',
+    { p_direction: direction },
+  );
+  const rows = ageingMatrix(
+    (items ?? []).map((i) => ({
+      partyId: i.partyId,
+      currency: i.currency,
+      leftMinor: Number(i.totalMinor) - Number(i.paidMinor),
+      dueDate: i.dueDate,
+    })),
+    today,
+  );
+  const ids = [...new Set(rows.map((r) => r.partyId).filter((x): x is string => !!x))];
+  const names = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 150) {
+    const { data, error } = await db
+      .from(direction === 'in' ? 'sal_customers' : 'pur_suppliers')
+      .select('id, name')
+      .eq('org_id', orgOf(c))
+      .in('id', ids.slice(i, i + 150));
+    if (error) throw error;
+    for (const p of (data ?? []) as { id: string; name: string }[]) names.set(p.id, p.name);
+  }
+  const out = rows.map((r) => ({ ...r, partyName: r.partyId ? (names.get(r.partyId) ?? '') : null }));
+  if (c.req.query('format') === 'csv')
+    return csvResponse(
+      c,
+      `${direction === 'in' ? 'customer' : 'supplier'}-ageing-${today}.csv`,
+      ['party', 'currency', 'not_due', 'days_1_30', 'days_31_60', 'days_61_90', 'over_90', 'total', 'items'],
+      out.map((r) => [
+        r.partyName ?? (direction === 'out' ? 'Expenses with no supplier' : ''),
+        r.currency,
+        ...AGE_BUCKETS.map((b) => minorToText(r.buckets[b], r.currency)),
+        minorToText(r.totalMinor, r.currency),
+        String(r.items),
+      ]),
+    );
+  return ok(c, { direction, today, rows: out });
 });
 
 // Everything still owed, with its outstanding balance computed over all payments: customer invoices (direction=in), or supplier
