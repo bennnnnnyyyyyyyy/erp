@@ -123,7 +123,7 @@ function Centre({ d, go, reload }: { d: Data; go: Go; reload: () => void }) {
     </header>
   );
   const actionList: { k: Parameters<typeof t>[0]; icon: IconName; primary?: boolean; to?: string }[] = [
-    { k: 'newSalesOrder', icon: 'plus', primary: true, to: '/bx/sales/orders/new' }, { k: 'newPurchaseOrder', icon: 'plus', to: '/bx/soon/newPurchaseOrder' }, { k: 'receiveGoods', icon: 'truck', to: '/bx/buy/orders' },
+    { k: 'newSalesOrder', icon: 'plus', primary: true, to: '/bx/sales/orders/new' }, { k: 'newPurchaseOrder', icon: 'plus', to: SAMPLE ? '/bx/soon/newPurchaseOrder' : '/bx/buy/orders/new' }, { k: 'receiveGoods', icon: 'truck', to: '/bx/buy/orders' },
     { k: 'askStock', icon: 'box', to: '/bx/stock/requests' }, { k: 'recordPayment', icon: 'wallet', to: '/bx/soon/recordPayment' },
   ];
   const actions = (

@@ -446,7 +446,7 @@ export function invoiceOfOrder(o: Order): { id: string; number: string } | null 
  *  (Ask for stock); the others open the old page, which shows inside the new frame on the live site. The sample build keeps
  *  /bx/soon/*. Shared, so the "coming next" page itself can send people on too. */
 export const SOON_OLD: Record<string, string> = {
-  recordPayment: '/finance/payments', newPurchaseOrder: '/purchasing/orders/new', newRequest: '/bx/stock/requests?do=ask', askStock: '/bx/stock/requests?do=ask',
+  recordPayment: '/finance/payments', newPurchaseOrder: '/bx/buy/orders/new', newRequest: '/bx/stock/requests?do=ask', askStock: '/bx/stock/requests?do=ask',
   newTransfer: '/inventory/transfers/new', transfers: '/inventory/transfers/new', counts: '/inventory/count', customers: '/sales/customers',
   newSupplier: '/purchasing/suppliers', suppliers: '/purchasing/suppliers', items: '/inventory/stock', newItem: '/inventory/stock',
   newJournal: '/accounting/journals/new', reconcile: '/treasury', statement: '/finance/statements', vatReport: '/finance/vat',

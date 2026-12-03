@@ -222,7 +222,7 @@ export const liveOwedMinor = (supplierId: string) => store.openOut.filter((o) =>
 
 /** For Home (L1's figures()): all we owe (open bills and expenses), and what is late or due within 7 days. 0 until loaded. */
 export const liveOwedOutMinor = () => store.openOut.reduce((s, o) => s + o.leftMinor, 0);
-export const liveDueWeekMinor = () => store.openOut.filter((o) => new Date(dayIso(o.dueDate)).getTime() - Date.now() <= 7 * DAY).reduce((s, o) => s + o.leftMinor, 0);
+export const liveDueWeekMinor = () => store.openOut.filter((o) => o.daysOverdue <= 0 && new Date(dayIso(o.dueDate)).getTime() - Date.now() <= 7 * DAY).reduce((s, o) => s + o.leftMinor, 0);
 /** Of that: what is already late (past its due date). */
 export const liveLateOutMinor = () => store.openOut.filter((o) => o.daysOverdue > 0).reduce((s, o) => s + o.leftMinor, 0);
 

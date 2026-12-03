@@ -6,7 +6,8 @@ import { reportRecord, reportsList } from './areas/reports';
 import { settingRecord, settingsList } from './areas/settings';
 import { bankList, bankRecord, paymentRecord, paymentsList } from './areas/money';
 import { customerRecord, customersList, invoiceRecord, invoicesList } from './areas/sales';
-import { useData } from './data';
+import { SAMPLE, useData } from './data';
+import { NewPO } from './live/NewPO';
 import { BxList, type ListCfg } from './kit/BxList';
 import { BxRecord, type RecCfg } from './kit/BxRecord';
 import type { Go } from './Shell';
@@ -52,6 +53,7 @@ export function screenOfPath(path: string): { screen: string; id?: string } | nu
   if (p === '/bx/buy/topay') return { screen: 'bxtopay' };
   const so = /^\/bx\/sales\/orders\/([^/]+)$/.exec(p)?.[1];
   if (so) return so === 'new' ? null : { screen: 'bxorder', id: so };
+  if (!SAMPLE && p === '/bx/buy/orders/new') return null; // the new purchase order form (bx/live/NewPO.tsx), real data only
   const st = /^\/bx\/settings(?:\/([^/]+))?$/.exec(p);
   if (st) return { screen: 'bxsettings', id: st[1] };
   for (const a of AREAS) {
@@ -63,6 +65,7 @@ export function screenOfPath(path: string): { screen: string; id?: string } | nu
 
 /** The page for an address in one of these areas, or null when the address is not theirs. */
 export function areaPage(path: string, go: Go): ReactNode | null {
+  if (!SAMPLE && /^\/bx\/buy\/orders\/new\/?$/.test(path)) return <NewPO key="newpo" go={go} />;
   for (const a of AREAS) {
     if (path === a.base || path === `${a.base}/`) return <Load key={a.base} render={(d, reload) => <BxList cfg={a.list} d={d} go={go} reload={reload} />} />;
     if (a.rec && path.startsWith(`${a.base}/`)) { const id = path.slice(a.base.length + 1).replace(/\/$/, ''); return <Load key={path} render={(d, reload) => <BxRecord cfg={a.rec!} d={d} id={id} go={go} reload={reload} />} />; }

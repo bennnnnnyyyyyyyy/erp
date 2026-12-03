@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { LedgerEntry, TrialBalanceRow, VatMonth } from '@erp/shared';
+import type { LedgerEntry, TreasuryAccount, TrialBalanceRow, VatMonth } from '@erp/shared';
 import { api } from '../lib/api';
 import { demoMode } from '../lib/demo';
 import { ensureMoney, liveDueWeekMinor, liveLateOutMinor, liveOwedOutMinor, moneyState } from './live/money';
@@ -147,6 +147,8 @@ export type Data = {
   tbAll: TrialBalanceRow[]; months: { month: string; sales: number; cogs: number }[]; vatDueMinor: number;
   /** Real data only: sales in the same days of last month (1st to the same day), for a fair "this month so far" compare. */
   salesSameDaysLast?: number | null;
+  /** Real data only: the company's cash boxes and bank accounts (GET /v1/treasury/accounts); [] when not readable. */
+  treasury?: TreasuryAccount[];
 };
 
 /** A posting memo for people: quantities the database writes with three decimals ("receipt 5640.000 PO-0162") lose the trailing
@@ -189,15 +191,16 @@ export function useData() {
         vatMonthsOfYear()]), tb(new Date(2000, 0, 1), new Date()),
       Promise.all([5, 4, 3, 2, 1, 0].map(async (back) => { const rows = await tb(monthStart(back), back ? monthEnd(back) : new Date()); return { month: ymd(monthStart(back)).slice(0, 7), sales: leafMove(rows, (r) => r.kind === 'revenue'), cogs: -leafMove(rows, (r) => r.kind === 'expense' && r.code.startsWith('51')) }; })),
       api<{ dueMinor: number }>(`/v1/finance/vat-summary?from=${ymd(monthStart(1))}&to=${ymd(monthEnd(1))}`).catch(() => ({ dueMinor: 0 })),
+      SAMPLE ? Promise.resolve([] as TreasuryAccount[]) : api<unknown>('/v1/treasury/accounts').then((x) => (Array.isArray(x) ? (x as TreasuryAccount[]) : []), () => [] as TreasuryAccount[]),
       SAMPLE ? Promise.resolve(null) : (async () => { const s = monthStart(1); const e = new Date(s.getFullYear(), s.getMonth(), Math.min(new Date().getDate(), monthEnd(1).getDate())); return leafMove(await tb(s, e), (r) => r.kind === 'revenue'); })(),
-    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat, sameDays]) => {
+    ]).then(([orders, customers, items, warehouses, stock, reqs, pos, suppliers, [ledger, transfers, counts, entries, vatMonths], tbAll, months, vat, treasuryRows, sameDays]) => {
       if (!live) return;
       setD({
         orders: [...orders.map((o) => ({ ...o, past: false })), ...ifSample(PAST)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         // Real data: an item without an Arabic name shows its English name on Arabic pages (the column was empty: tester, 3 Dec 2026).
         // The API gives no Arabic unit name, so units stay as kept.
         customers: [...customers, ...ifSample(PAST_CUSTOMERS)], items: SAMPLE ? items : items.map((i) => ({ ...i, nameAr: i.nameAr?.trim() ? i.nameAr : i.name })), warehouses, stock, reqs, suppliers, ledger: [...ledger, ...ifSample(pastMoves(stock, ledger))].sort((a, b) => b.postedAt.localeCompare(a.postedAt)), transfers: [...transfers, ...ifSample(PAST_TRANSFERS)], counts: [...counts, ...ifSample(PAST_COUNTS)], entries: SAMPLE ? entries : entries.map(plainEntry), vatMonths,
-        pos: [...pos.map((p) => ({ ...p, past: false })), ...ifSample(PAST_POS)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor, salesSameDaysLast: sameDays,
+        pos: [...pos.map((p) => ({ ...p, past: false })), ...ifSample(PAST_POS)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), tbAll, months, vatDueMinor: vat.dueMinor, salesSameDaysLast: sameDays, treasury: treasuryRows,
       });
     }, (e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
@@ -211,7 +214,7 @@ export function useData() {
 export function cashRows(d: Data): TrialBalanceRow[] {
   const leaf = d.tbAll.filter((r) => r.isLeaf && r.kind === 'asset');
   if (SAMPLE) return leaf.filter((r) => r.code.startsWith('11'));
-  const treasury = moneyState().treasury;
+  const treasury = d.treasury?.length ? d.treasury : moneyState().treasury;
   if (treasury.length) {
     // One row per ledger account behind the treasury accounts; an account the trial balance does not list yet (no movement) still
     // shows, with the treasury's own balance.
