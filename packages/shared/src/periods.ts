@@ -218,3 +218,9 @@ export function asAtDate(preset: AsAtPreset, ctx: PeriodContext): string {
   const q = periodRange('this_quarter', ctx) as DateRange;
   return addDays(q.from, -1);
 }
+
+/** "All time" as a real range, for reports that need a start date: from the company's first activity date (GET
+ *  /v1/finance/first-date) to today. With no activity yet, today only. */
+export function allTimeRange(firstDate: string | null | undefined, today: string): DateRange {
+  return { from: firstDate && firstDate <= today ? firstDate : today, to: today };
+}

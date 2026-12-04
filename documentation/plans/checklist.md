@@ -1,6 +1,6 @@
 # Current project status
 
-**Updated:** 3 December 2026. Migrations 001–133 and 135 are on live (079 and 080 unused; 134 reserved for the production-clearing fix). This page is the current summary, not a running task log. For dated implementation history, use the [worklog](../operations/WORKLOG.md) (newest entries first). Older plan-by-plan snapshots are in the [checklist history](../archive/checklist-detail-2026-11-09.md). Migration status, one row per migration, is in [sql/README.md](../../sql/README.md).
+**Updated:** 4 December 2026. Migrations 001–133 and 135–137 are on live (079 and 080 unused; 134 reserved for the demo company fix; see [sql/README.md](../../sql/README.md)). This page is the current summary, not a running task log. For dated implementation history, use the [worklog](../operations/WORKLOG.md) (newest entries first). Older plan-by-plan snapshots are in the [checklist history](../archive/checklist-detail-2026-11-09.md). Migration status, one row per migration, is in [sql/README.md](../../sql/README.md).
 
 ## Status
 

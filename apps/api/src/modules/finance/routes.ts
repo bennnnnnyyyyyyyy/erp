@@ -428,6 +428,88 @@ financeRoutes.get('/gross-margin', requirePermission('finance.reports.view'), as
   return ok(c, { from: r.from, to: r.to, currency: r.currency, items, customers });
 });
 
+// Top products (20 Nov meeting, Batch 1): the gross margin numbers (sql/133, owners and admins) ranked by sales value, quantity or
+// margin, each with its share of the total. Value and margin count only sales in the company's currency (the cost is in that
+// currency); quantity counts all. No from and to: all time. ?by=value|qty|margin&limit=1-100 (10).
+financeRoutes.get('/top-products', requirePermission('finance.reports.view'), async (c) => {
+  const by = c.req.query('by') ?? 'value';
+  if (by !== 'value' && by !== 'qty' && by !== 'margin') invalid('by must be value, qty or margin');
+  const limit = Math.min(Math.max(Math.trunc(Number(c.req.query('limit') ?? 10)) || 10, 1), 100);
+  const allTime = !c.req.query('from') && !c.req.query('to');
+  const from = allTime ? '1900-01-01' : (c.req.query('from') ?? '');
+  const to = allTime ? todayUtc() : (c.req.query('to') ?? '');
+  if (!DATE_RE.test(from) || !DATE_RE.test(to) || to < from)
+    invalid('from and to are YYYY-MM-DD, from first (or leave both out for all time)');
+  const r = await callRpc<{
+    currency: string;
+    items: (MarginRow & { itemId: string; sku: string; name: string; qty: number })[];
+  }>(userDb(c), 'fin_gross_margin', { p_from: from, p_to: to });
+  return ok(c, { from: allTime ? null : from, to, by, ...rankTopProducts(r.items, r.currency, by, limit) });
+});
+
+/** Joins an item's rows (one per currency) and ranks them. Exported for the tests. */
+export function rankTopProducts(
+  rows: (MarginRow & { itemId: string; sku: string; name: string; qty: number })[],
+  currency: string,
+  by: 'value' | 'qty' | 'margin',
+  limit: number,
+) {
+  const items = new Map<
+    string,
+    { itemId: string; sku: string; name: string; qty: number; valueMinor: number; marginMinor: number | null }
+  >();
+  for (const x of rows) {
+    const it = items.get(x.itemId) ?? { itemId: x.itemId, sku: x.sku, name: x.name, qty: 0, valueMinor: 0, marginMinor: null };
+    it.qty += Number(x.qty);
+    if (x.currency === currency) {
+      it.valueMinor += Number(x.revenueMinor);
+      if (x.marginMinor !== null) it.marginMinor = (it.marginMinor ?? 0) + Number(x.marginMinor);
+    }
+    items.set(x.itemId, it);
+  }
+  const all = [...items.values()];
+  const key = (i: (typeof all)[number]) => (by === 'qty' ? i.qty : by === 'margin' ? (i.marginMinor ?? 0) : i.valueMinor);
+  const total = all.reduce((s, i) => s + Math.max(key(i), 0), 0);
+  const share = (v: number) => (total > 0 && v > 0 ? Math.round((v / total) * 1000) / 10 : 0);
+  const top = all
+    .filter((i) => (by === 'margin' ? i.marginMinor !== null : true))
+    .sort((a, b) => key(b) - key(a) || a.sku.localeCompare(b.sku))
+    .slice(0, limit)
+    .map((i) => ({
+      ...i,
+      marginPercent: i.marginMinor === null || !i.valueMinor ? null : Math.round((i.marginMinor / i.valueMinor) * 1000) / 10,
+      sharePercent: share(key(i)),
+    }));
+  return { currency, totalQty: all.reduce((s, i) => s + i.qty, 0), totalValueMinor: all.reduce((s, i) => s + i.valueMinor, 0), items: top };
+}
+
+// The company's first activity date (for "All time" on reports that need a start date): the earliest sales invoice, supplier
+// invoice, expense, payment or journal entry. Null when there is none yet.
+financeRoutes.get('/first-date', requirePermission('finance.reports.view'), async (c) => {
+  const db = userDb(c);
+  const org = c.var.tenant.orgId;
+  const sources = [
+    ['sal_invoices', 'invoice_date'],
+    ['pur_supplier_invoices', 'invoice_date'],
+    ['fin_expenses', 'expense_date'],
+    ['fin_payments', 'paid_on'],
+    ['acc_entries', 'entry_date'],
+  ] as const;
+  const dates = await Promise.all(
+    sources.map(async ([table, col]) => {
+      const { data, error } = await db.from(table).select(col).eq('org_id', org).order(col, { ascending: true }).limit(1);
+      if (error) {
+        if (isMissingSchema(error)) return null;
+        throw error;
+      }
+      const v = (data?.[0] as Record<string, string> | undefined)?.[col];
+      return v ? String(v).slice(0, 10) : null;
+    }),
+  );
+  const found = dates.filter((d): d is string => !!d).sort();
+  return ok(c, { firstDate: found[0] ?? null, today: todayUtc() });
+});
+
 // Sales and collections by salesperson and by region (Grant's report list, report 7; sql/135 sal_salesperson_report, owners and
 // admins). Sales = issued invoices' net less credit notes plus debit notes; collected = money in on those invoices. A salesperson
 // of null is "no salesperson" (old orders, orders by someone not marked); a region of null is "no region". Names come from the same

@@ -11,6 +11,43 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-04 — 20 Nov meeting, Batch 1 backend: home tiles, expiry warning days, stock value estimate, top products, "All time" (sql/136, sql/137)
+
+**Objective.** erp-master asked for the backend of Batch 1 of the 20 Nov meeting items, so that track-c can build the new-UI screens
+on top: (1) home tiles, a company default and each person's own; (2) expiry warning days per item and an expiry list; (3) stock
+losing value, an estimate on the screen that never posts to the books; (4) top products by value, quantity or margin; (5) what
+date-range presets need ("All time"). Branch `feat/meeting-batch1` (from main 7a0b0c5).
+
+**Actions Completed.**
+- `sql/136_core_home_tiles.sql` + `sql/tests/133_core_home_tiles.sql`: table `core_home_layouts` (company default row, one row per
+  person; row level security shows a person only the company row and their own), `core_save_home_layout`, `core_reset_my_home_layout`.
+  The company default is for owners and admins and is audited; a person's own layout is not audited (it changes nothing for others).
+- `packages/shared/src/homeTiles.ts` (+ test): tile kinds, the built-in layout, the request check (at most 40 tiles, unique ids).
+- `apps/api/src/modules/core/homeRoutes.ts`: `GET /v1/core/home-layout`, `PUT /v1/core/home-layout/company` (`core.org.manage`),
+  `PUT` and `DELETE /v1/core/home-layout/mine`. The two "mine" routes are open to viewers on purpose, listed with the reason in
+  `apps/api/test/auth_and_gates.test.ts` (`VIEWER_MAY`).
+- `sql/137_inv_expiry_warn_value_brackets.sql` + `sql/tests/134_inv_expiry_warn_value_brackets.sql`: expiry warning days on items
+  (column grant in the same migration) and item groups, company default 30, `inv_set_expiry_warn_days`, `inv_expiry_warnings_json`;
+  table `inv_value_brackets`, `inv_save_value_brackets`, built-in brackets, `inv_stock_value_estimate` (reads only; writes nothing,
+  posts nothing; owners and admins because it shows costs).
+- `apps/api/src/modules/inventory/batches.ts`: `GET /v1/inventory/expiry-warnings`, `PUT /v1/inventory/expiry-warn-days`,
+  `GET`/`PUT /v1/inventory/value-brackets`, `GET /v1/inventory/stock-value-estimate`. New permission `inventory.value.view`
+  (`packages/shared/src/modules.ts`, owners and admins).
+- `apps/api/src/modules/finance/routes.ts`: `GET /v1/finance/top-products` (reuses `fin_gross_margin`, sql/133; no dates = all time)
+  and `GET /v1/finance/first-date` (the company's first activity date). `packages/shared/src/periods.ts`: `allTimeRange()`.
+- Tests: `apps/api/test/core_home_layout.test.ts`, `apps/api/test/meeting_batch1.test.ts`; `finance_balances.test.ts` route count 6 → 8.
+- No old-UI screens in this batch: the new UI is the priority (track-c).
+
+**Database / System Result.**
+- sql/136: rolled-back dry run on live passed; **applied to live 4 Dec 2026 by erp-master**; its end checks were ok and test 133
+  on live printed "ALL TESTS PASSED".
+- sql/137: rolled-back dry run on live passed; **applied to live 4 Dec 2026 by erp-master**; its end checks were ok and test 134
+  on live printed "ALL TESTS PASSED (everything rolled back)".
+- Next free numbers: migration 138, SQL test 135 (134 stays reserved for the demo company fix).
+
+**Safety Status.** `npm run typecheck` passed; `npm test` passed after the two guard tests were updated (route count; viewer
+exceptions for the person's own home layout). Biome clean on the changed files. Not verified: no screen uses these routes yet
+(track-c builds them); not tried in a browser. Report 7 (`feat/acc-salesperson`) is not in this branch; merge main after it lands.
 ## 2026-12-04 — Sales and collections by salesperson and region (sql/135, applied to live)
 
 **Objective.** Grant's report list, report 7. Ben's decisions (3 Dec 2026): a salesperson is a member with a "salesperson" mark until

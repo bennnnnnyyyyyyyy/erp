@@ -28,3 +28,4 @@ export * from './wordTemplates';
 export * from './periods';
 export * from './amountWords';
 export * from './barcodes';
+export * from './homeTiles';

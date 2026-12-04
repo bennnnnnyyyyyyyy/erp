@@ -212,6 +212,8 @@ describe('per-IP limiter before sign-in', () => {
 // may use on purpose are listed in VIEWER_MAY with the reason; a new write route fails this test until it checks a permission.
 const VIEWER_MAY: Record<string, string> = {
   'POST /v1/core/me/language': 'changes only the caller’s own language',
+  'PUT /v1/core/home-layout/mine': 'saves only the caller’s own home page tiles (sql/136); the company default needs core.org.manage',
+  'DELETE /v1/core/home-layout/mine': 'resets only the caller’s own home page tiles to the company default',
   'POST /v1/core/ai/assistant': 'answers questions with the caller’s own read access; changes nothing',
   'POST /v1/core/ai/transcribe': 'turns the caller’s voice note into text; changes nothing',
   'POST /v1/messaging/notifications/read': 'marks the caller’s own notifications read',
