@@ -39,7 +39,8 @@ date-range presets need ("All time"). Branch `feat/meeting-batch1` (from main 7a
 - No old-UI screens in this batch: the new UI is the priority (track-c).
 
 **Database / System Result.**
-- sql/136: rolled-back dry run on live passed (migration + test 133). "Safe to apply" sent to erp-master. Not recorded as applied yet.
+- sql/136: rolled-back dry run on live passed; **applied to live 4 Dec 2026 by erp-master**; its end checks were ok and test 133
+  on live printed "ALL TESTS PASSED".
 - sql/137: rolled-back dry run on live passed; **applied to live 4 Dec 2026 by erp-master**; its end checks were ok and test 134
   on live printed "ALL TESTS PASSED (everything rolled back)".
 - Next free numbers: migration 138, SQL test 135 (134 stays reserved for the demo company fix).
