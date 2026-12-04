@@ -75,6 +75,8 @@ export type SalesOrder = {
   requestNumber?: string | null;
   createdBy: string;
   createdAt: string;
+  /** The order's salesperson (sql/135): its maker when marked as a salesperson; null when none. */
+  salespersonId?: string | null;
 };
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();

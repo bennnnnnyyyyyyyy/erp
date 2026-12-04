@@ -122,6 +122,7 @@ export const NAV_AR: Record<string, string> = {
   Ageing: 'أعمار الديون',
   'Income statement by month': 'قائمة الدخل حسب الشهر',
   'Gross margin': 'مجمل الربح',
+  'Sales by salesperson': 'المبيعات حسب المندوب',
   'Statement lines': 'بنود القوائم المالية',
   Journal: 'دفتر اليومية',
   'Journal entry': 'قيد يومية',
