@@ -126,6 +126,32 @@ export function UsersSettings() {
     members.setData((members.data ?? []).map((m) => (m.id === updated.id ? updated : m)));
   }
 
+  // Salespeople (sql/135, report 7): a mark on a member, until editable roles exist. Shown when the person can see sales orders.
+  const seesSales = hasPermission(session.permissions, 'sales.orders.read') && session.modules.includes('sales');
+  const canMarkSales = hasPermission(session.permissions, 'sales.orders.manage');
+  const sellers = useLoad(() =>
+    seesSales ? api<{ userIds: string[]; needsManager: boolean }>('/v1/sales/salespeople').catch(() => null) : Promise.resolve(null),
+  );
+  const markSeller = (m: Member, on: boolean) =>
+    act(m, async () => {
+      await api(`/v1/sales/salespeople/${m.userId}`, { method: 'PUT', body: JSON.stringify({ on }) });
+      const s = sellers.data;
+      if (s) sellers.setData({ ...s, userIds: on ? [...s.userIds, m.userId] : s.userIds.filter((u) => u !== m.userId) });
+    });
+  const [ruleBusy, setRuleBusy] = useState(false);
+  async function setRule(needsManager: boolean) {
+    setRuleBusy(true);
+    setError(null);
+    try {
+      await api('/v1/sales/salesperson-rule', { method: 'PUT', body: JSON.stringify({ needsManager }) });
+      if (sellers.data) sellers.setData({ ...sellers.data, needsManager });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setRuleBusy(false);
+    }
+  }
+
   const [pendingRole, setPendingRole] = useState<{ m: Member; role: Role } | null>(null);
   const changeRole = (m: Member, role: Role) =>
     act(m, async () => replace(await api<Member>(`/v1/core/members/${m.id}`, { method: 'PATCH', body: JSON.stringify({ role }) })));
@@ -203,6 +229,28 @@ export function UsersSettings() {
         );
       },
     },
+    ...(sellers.data
+      ? [
+          {
+            key: 'salesperson',
+            label: tr('Salesperson'),
+            value: (m: Member) => (sellers.data?.userIds.includes(m.userId) ? 1 : 0),
+            render: (m: Member) => {
+              const on = sellers.data?.userIds.includes(m.userId) ?? false;
+              if (!canMarkSales || m.status === 'disabled') return on ? <span>{tr('Yes')}</span> : <span className="muted">—</span>;
+              return (
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={busyId === m.id}
+                  onChange={(e) => markSeller(m, e.target.checked)}
+                  aria-label={trf('{email} is a salesperson', { email: m.name ?? m.email })}
+                />
+              );
+            },
+          } satisfies Column<Member>,
+        ]
+      : []),
     {
       key: 'status',
       label: tr('Status'),
@@ -297,6 +345,23 @@ export function UsersSettings() {
         />
       ) : (
         !members.error && <Loading />
+      )}
+
+      {sellers.data && (
+        <div className="form-card stack">
+          <strong>{tr('Salespeople')}</strong>
+          <p className="muted small">{tr('A new order counts for the person who made it, when they are marked as a salesperson. Sales by salesperson are in Finance.')}</p>
+          <label className="inline-flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={sellers.data.needsManager}
+              disabled={!isOwner || ruleBusy}
+              onChange={(e) => setRule(e.target.checked)}
+            />
+            {tr('Only owners and admins may change the salesperson of an order')}
+          </label>
+          {!isOwner && <p className="muted small">{tr('Only an owner can change this.')}</p>}
+        </div>
       )}
     </section>
   );

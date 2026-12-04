@@ -48,6 +48,31 @@ date-range presets need ("All time"). Branch `feat/meeting-batch1` (from main 7a
 **Safety Status.** `npm run typecheck` passed; `npm test` passed after the two guard tests were updated (route count; viewer
 exceptions for the person's own home layout). Biome clean on the changed files. Not verified: no screen uses these routes yet
 (track-c builds them); not tried in a browser. Report 7 (`feat/acc-salesperson`) is not in this branch; merge main after it lands.
+## 2026-12-04 — Sales and collections by salesperson and region (sql/135, applied to live)
+
+**Objective.** Grant's report list, report 7. Ben's decisions (3 Dec 2026): a salesperson is a member with a "salesperson" mark until
+editable roles exist (then it becomes a permission: [roles plan](../plans/ROLES_PERMISSIONS_APPROVALS_PLAN.md), Q1 = A); by default
+an order counts for the person who made it; choosing someone else needs a manager (a company setting, on by default).
+
+**Actions Completed.**
+- `sql/135_sal_salespeople.sql`: table `sal_salespeople`; column `sal_orders.salesperson_id`; a BEFORE INSERT trigger (the signed-in
+  maker, when marked); `sal_set_salesperson`, `sal_set_order_salesperson`, `sal_set_salesperson_rule`, `sal_salesperson_report`.
+  `sql/tests/132_sal_salespeople.sql` (known answer; marking, default, change rules, the company rule, isolation, anonymous).
+- API: `GET /v1/sales/salespeople` (marked people and the rule), `PUT /v1/sales/salespeople/:userId`, `PUT /v1/sales/salesperson-rule`,
+  `PUT /v1/sales/orders/:id/salesperson`; orders now carry `salespersonId` (read without it before sql/135);
+  `GET /v1/finance/salesperson-report` (`?format=csv&by=salesperson|region`). Route tests: `apps/api/test/finance_balances.test.ts`.
+- Old UI: Finance → Sales by salesperson (`modules/finance/SalesBySalesperson.tsx`); Settings → Users: a Salesperson column (tick) and
+  the owner's switch "Only owners and admins may change the salesperson of an order"; the sales order page shows the salesperson with
+  "Change". Arabic: `lib/i18nSalesperson.ts` (+ test), nav label in `i18nNav.ts`.
+
+**Database / System Result.** Rolled-back dry run on live (migration + test 132): passed; nothing left behind. Then erp-master applied
+sql/135 to live (4 Dec): end checks all ok; test 132 on live passed. Additive only; `sal_create_order` unchanged; old orders have no
+salesperson and show as "No salesperson".
+
+**Safety Status.** `npm run typecheck` passes; `npm test`: shared 174 (+1 skipped, the ETA SDK sample, absent in the worktree), API
+1378 (+7 skipped), web 280. Lint: no new findings in the changed files. Not done: the full request-and-approve step for a salesperson
+change (roles plan, Phase 4; today a manager changes it directly); the report in the new UI (track-c, through erp-master); a
+browser check (Ben: Settings → Users, tick a salesperson; make an order as that person; Finance → Sales by salesperson).
 
 ## 2026-12-03 — Status documents brought up to date (Codex pre-presentation audit; no migration)
 

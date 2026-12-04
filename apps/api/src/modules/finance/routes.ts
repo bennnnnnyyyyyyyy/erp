@@ -510,6 +510,49 @@ financeRoutes.get('/first-date', requirePermission('finance.reports.view'), asyn
   return ok(c, { firstDate: found[0] ?? null, today: todayUtc() });
 });
 
+// Sales and collections by salesperson and by region (Grant's report list, report 7; sql/135 sal_salesperson_report, owners and
+// admins). Sales = issued invoices' net less credit notes plus debit notes; collected = money in on those invoices. A salesperson
+// of null is "no salesperson" (old orders, orders by someone not marked); a region of null is "no region". Names come from the same
+// function every screen uses (core_org_people). ?format=csv&by=salesperson|region downloads. Before sql/135: 503 not_set_up.
+type SalesRow = { currency: string; salesMinor: number; collectedMinor: number; invoices: number };
+financeRoutes.get('/salesperson-report', requirePermission('finance.reports.view'), async (c) => {
+  const from = c.req.query('from') ?? '';
+  const to = c.req.query('to') ?? '';
+  if (!DATE_RE.test(from) || !DATE_RE.test(to) || to < from) invalid('from and to are required (YYYY-MM-DD, from first)');
+  const r = await callRpc<{
+    from: string;
+    to: string;
+    salespeople: (SalesRow & { userId: string | null })[];
+    regions: (SalesRow & { region: string | null })[];
+  }>(userDb(c), 'sal_salesperson_report', { p_from: from, p_to: to });
+  const people = await callRpc<{ user_id: string; name: string }[]>(userDb(c), 'core_org_people', {});
+  const names = new Map(people.map((p) => [p.user_id, p.name]));
+  const salespeople = r.salespeople.map((x) => ({ ...x, name: x.userId ? (names.get(x.userId) ?? null) : null }));
+  const regions = r.regions;
+  if (c.req.query('format') === 'csv') {
+    const tail = (x: SalesRow) => [
+      x.currency,
+      minorToText(x.salesMinor, x.currency),
+      minorToText(x.collectedMinor, x.currency),
+      String(x.invoices),
+    ];
+    if (c.req.query('by') === 'region')
+      return csvResponse(
+        c,
+        `sales-by-region-${from}-to-${to}.csv`,
+        ['region', 'currency', 'sales', 'collected', 'invoices'],
+        regions.map((x) => [x.region ?? '(no region)', ...tail(x)]),
+      );
+    return csvResponse(
+      c,
+      `sales-by-salesperson-${from}-to-${to}.csv`,
+      ['salesperson', 'currency', 'sales', 'collected', 'invoices'],
+      salespeople.map((x) => [x.userId ? (x.name ?? x.userId) : '(no salesperson)', ...tail(x)]),
+    );
+  }
+  return ok(c, { from: r.from, to: r.to, salespeople, regions });
+});
+
 // Everything still owed, with its outstanding balance computed over all payments: customer invoices (direction=in), or supplier
 // invoices and expenses (direction=out). The payment form offers exactly these, so an old unpaid invoice can always be paid.
 financeRoutes.get('/open-items', requirePermission('finance.reports.view'), async (c) => {
