@@ -83,6 +83,8 @@ export const MODULES: readonly ModuleManifest[] = [
       'inventory.forecast.read',
       'inventory.batches.receive',
       'inventory.batches.manage',
+      // The stock value estimate (sql/137): owners and admins (not ".read": it shows costs). Screen only, never posted.
+      'inventory.value.view',
       'inventory.transfers.read',
       'inventory.transfers.create',
       'inventory.transfers.approve',

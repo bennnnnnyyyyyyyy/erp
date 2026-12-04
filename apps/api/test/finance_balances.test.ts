@@ -33,7 +33,7 @@ describe('record and balance endpoints', () => {
   it('guards every new finance read with the finance report permission', () => {
     const declared = balances.match(/financeRoutes\.get\(/g) ?? [];
     const guarded = balances.match(/financeRoutes\.get\([^\n]*requirePermission\('finance\.reports\.view'\)/g) ?? [];
-    expect(declared.length).toBe(6); // GET /ageing and /gross-margin (Grant's reports 4 and 6, 3 Dec 2026)
+    expect(declared.length).toBe(8); // GET /ageing and /gross-margin (Grant's reports 4 and 6, 3 Dec 2026); /top-products and /first-date (Batch 1, 4 Dec)
     expect(guarded.length).toBe(declared.length);
   });
 

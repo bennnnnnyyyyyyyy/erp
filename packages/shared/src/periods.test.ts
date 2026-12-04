@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   COMMON_PERIOD_PRESETS,
+  allTimeRange,
   MORE_PERIOD_PRESETS,
   PERIOD_PRESETS,
   addMonths,
@@ -103,5 +104,12 @@ describe('period presets', () => {
     expect(readWeekStart(1, 'EG')).toBe(1);
     expect(readWeekStart(3, 'EG')).toBe(6);
     expect(readWeekStart(null, 'none')).toBe(1);
+  });
+});
+
+describe('allTimeRange', () => {
+  it('runs from the first activity date to today', () => {
+    expect(allTimeRange('2025-03-04', '2026-12-04')).toEqual({ from: '2025-03-04', to: '2026-12-04' });
+    expect(allTimeRange(null, '2026-12-04')).toEqual({ from: '2026-12-04', to: '2026-12-04' });
   });
 });

@@ -1,6 +1,6 @@
 # Current project status
 
-**Updated:** 3 December 2026. Migrations 001–133 are on live (079 and 080 unused). This page is the current summary, not a running task log. For dated implementation history, use the [worklog](../operations/WORKLOG.md) (newest entries first). Older plan-by-plan snapshots are in the [checklist history](../archive/checklist-detail-2026-11-09.md). Migration status, one row per migration, is in [sql/README.md](../../sql/README.md).
+**Updated:** 4 December 2026. Migrations 001–133, 135 and 137 are on live (079 and 080 unused; 134 reserved for the demo company fix; 136 waits to be applied; 135's file is on `feat/acc-salesperson`, see [sql/README.md](../../sql/README.md)). This page is the current summary, not a running task log. For dated implementation history, use the [worklog](../operations/WORKLOG.md) (newest entries first). Older plan-by-plan snapshots are in the [checklist history](../archive/checklist-detail-2026-11-09.md). Migration status, one row per migration, is in [sql/README.md](../../sql/README.md).
 
 ## Status
 

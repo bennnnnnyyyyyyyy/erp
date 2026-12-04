@@ -3,6 +3,7 @@ import type { AppEnv } from '../../env';
 import { ISO_DAY, invalid, jsonBody } from '../../lib/body';
 import { userDb } from '../../lib/db.user';
 import { callRpc, callRpcRows } from '../../lib/rpc';
+import { isMissingSchema } from '../../lib/errors';
 import { ok } from '../../lib/response';
 import { requirePermission } from '../../middleware/tenant';
 import { pageRange } from '../../lib/paging';
@@ -169,4 +170,89 @@ export function registerBatchRoutes(inventoryRoutes: Hono<AppEnv>) {
       })),
     );
   });
+
+  // Expiry warning days (sql/137): the item's own, else its group's, else the company default (30 until set). The list has every
+  // batch with stock that is expired or inside its warning days: the expiry tile and its list. 503 not_set_up before sql/137.
+  inventoryRoutes.get('/expiry-warnings', requirePermission('inventory.batches.read'), async (c) => {
+    const j = await callRpc<{ defaultDays: number; rows: Record<string, unknown>[] }>(userDb(c), 'inv_expiry_warnings_json', {});
+    return ok(c, {
+      defaultDays: j.defaultDays,
+      rows: j.rows.map((r) => ({
+        batchId: r.batch_id,
+        itemId: r.item_id,
+        sku: r.sku,
+        name: r.name,
+        batchNo: r.batch_no,
+        warehouseId: r.warehouse_id,
+        qty: Number(r.qty),
+        expiryDate: r.expiry_date,
+        daysLeft: r.days_left,
+        warnDays: r.warn_days,
+        state: r.state, // expired | warning
+        status: r.status, // available | quarantined
+      })),
+    });
+  });
+
+  // Owners and admins set the warning days of an item, an item group or the company default (null clears an item or a group).
+  inventoryRoutes.put('/expiry-warn-days', requirePermission('inventory.batches.manage'), async (c) => {
+    const b = await jsonBody(c);
+    const target = text(b.target);
+    if (target !== 'item' && target !== 'group' && target !== 'company') invalid('target must be item, group or company');
+    const id = target === 'company' ? null : text(b.id);
+    if (target !== 'company' && !UUID_RE.test(id ?? '')) invalid('id must be the item or group id');
+    const days = b.days === null || b.days === undefined ? null : Number(b.days);
+    if (days !== null && (!Number.isInteger(days) || days < 0 || days > 3650)) invalid('days must be a whole number from 0 to 3650');
+    if (target === 'company' && days === null) invalid('the company default needs a number');
+    await callRpc(userDb(c), 'inv_set_expiry_warn_days', { p_target: target, p_id: id, p_days: days });
+    return ok(c, { target, id, days });
+  });
+
+  // Stock losing value (sql/137): the company's brackets. An ESTIMATE for the screen; nothing is ever posted to the books.
+  inventoryRoutes.get('/value-brackets', requirePermission('inventory.batches.read'), async (c) => {
+    const { data, error } = await userDb(c)
+      .from('inv_value_brackets')
+      .select('item_group_id, basis, brackets, updated_at')
+      .eq('org_id', orgOf(c));
+    if (error && !isMissingSchema(error)) throw error;
+    return ok(c, {
+      builtIn: VALUE_BRACKETS_BUILTIN,
+      sets: (data ?? []).map((s) => ({ itemGroupId: s.item_group_id, basis: s.basis, brackets: s.brackets, updatedAt: s.updated_at })),
+    });
+  });
+
+  // Owners and admins save a set for the company (itemGroupId null) or one item group; brackets null removes the set.
+  inventoryRoutes.put('/value-brackets', requirePermission('inventory.batches.manage'), async (c) => {
+    const b = await jsonBody(c);
+    const basis = text(b.basis);
+    if (basis !== 'age' && basis !== 'to_expiry') invalid('basis must be age or to_expiry');
+    const groupId = b.itemGroupId === null || b.itemGroupId === undefined ? null : text(b.itemGroupId);
+    if (groupId !== null && !UUID_RE.test(groupId)) invalid('itemGroupId must be an item group id or null');
+    if (b.brackets !== null && !Array.isArray(b.brackets)) invalid('brackets must be a list, or null to remove the set');
+    const saved = await callRpc(userDb(c), 'inv_save_value_brackets', { p_basis: basis, p_item_group_id: groupId, p_brackets: b.brackets });
+    return ok(c, { basis, itemGroupId: groupId, brackets: saved });
+  });
+
+  // The estimate: cost and estimated worth of each stock line. Owners and admins only (costs). basis: auto | age | to_expiry.
+  inventoryRoutes.get('/stock-value-estimate', requirePermission('inventory.value.view'), async (c) => {
+    const basis = c.req.query('basis') ?? 'auto';
+    if (basis !== 'auto' && basis !== 'age' && basis !== 'to_expiry') invalid('basis must be auto, age or to_expiry');
+    return ok(c, await callRpc(userDb(c), 'inv_stock_value_estimate', { p_basis: basis }));
+  });
 }
+
+// The same numbers as inv__value_brackets_builtin in sql/137: used when a company has no set of its own.
+const VALUE_BRACKETS_BUILTIN = {
+  age: [
+    { from: 0, to: 180, pct: 0 },
+    { from: 180, to: 365, pct: 10 },
+    { from: 365, to: 730, pct: 25 },
+    { from: 730, to: null, pct: 50 },
+  ],
+  to_expiry: [
+    { from: null, to: 0, pct: 100 },
+    { from: 0, to: 30, pct: 50 },
+    { from: 30, to: 90, pct: 20 },
+    { from: 90, to: null, pct: 0 },
+  ],
+};
