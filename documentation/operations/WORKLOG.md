@@ -11,6 +11,20 @@ gets an entry with these four headings:
 Entry heading format: `## YYYY-MM-DD — Short title`. If it is not in this file, it has not been
 run or deployed.
 
+## 2026-12-04 — bellvox-app deploy link allowed to call the API (ALLOWED_ORIGINS, already live)
+
+**Objective.** Ben asked that a single-deploy link of the new screens on real data, `https://ae4f9e44.bellvox-app.pages.dev`, also
+works. The API refuses calls from any address not in `ALLOWED_ORIGINS`.
+
+**Actions Completed.** On 4 Dec 2026 the track-c chat added `,https://ae4f9e44.bellvox-app.pages.dev` to the deployed API worker
+`erp-api`'s `ALLOWED_ORIGINS` through the Cloudflare settings API (same code, secrets kept). This entry and the same line in
+`apps/api/wrangler.toml` bring the repo in step, so the next API deploy keeps it (branch `chore/allowed-origins-bellvox-link`).
+
+**Database / System Result.** Cloudflare: `erp-api` `ALLOWED_ORIGINS` now ends with the new address. CORS checked for all 4 origins
+and `/health` ok at the time. No database change.
+
+**Safety Status.** Config only; no code change. Not verified again after this commit. Manual step: Ben pushes and merges the branch.
+
 ## 2026-12-04 — 20 Nov meeting, Batch 1 backend: home tiles, expiry warning days, stock value estimate, top products, "All time" (sql/136, sql/137)
 
 **Objective.** erp-master asked for the backend of Batch 1 of the 20 Nov meeting items, so that track-c can build the new-UI screens

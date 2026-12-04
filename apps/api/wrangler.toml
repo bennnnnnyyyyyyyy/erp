@@ -20,7 +20,7 @@ APP_ENV = "production"
 # real sign-in and real data before it goes live. It reads and writes the same database as the live app. Delete it when not needed.
 # The third is the new-UI site (Cloudflare Pages project bellvox-app; Ben, 1 Dec 2026: his real company there with a real sign-in). It
 # also reads and writes the same database. Invite, reset and invoice links follow the app that asked for them (when it is on this list).
-ALLOWED_ORIGINS = "https://erp-live.pages.dev,https://worktree-ui-warm.erp-live.pages.dev,https://bellvox-app.pages.dev"
+ALLOWED_ORIGINS = "https://erp-live.pages.dev,https://worktree-ui-warm.erp-live.pages.dev,https://bellvox-app.pages.dev,https://ae4f9e44.bellvox-app.pages.dev"
 # This API's own public address (not a secret): the HR & payroll app sync gives it to the HR app as our webhook address (sql/102).
 API_PUBLIC_URL = "https://erp-api.meetings-dmedeskai.workers.dev"
 
